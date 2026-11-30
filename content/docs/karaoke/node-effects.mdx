@@ -244,3 +244,171 @@ A [plugin](/en/docs/plugins/using-plugins) can add nodes of its own. They are li
 When the plugin isn't installed, is turned off or revoked, or its files are no longer signed with the key it had when you installed it, the node stays in the graph. It shows a problem naming the plugin, such as *comes from the plugin "Zigzag", which is turned off or not trusted*, and Apply writes nothing.
 
 A graph with a plugin node can't be [exported as template lines](#exporting-as-template-lines): the node *runs in HikariSub's Lua helper, not in the templater*.
+
+## Node reference
+
+Every built-in node, by its group in **Add node**. Nodes from plugins aren't listed here.
+
+### Units
+
+#### For each [#node-units-for_each]
+
+Each unit of every karaoke line the graph applies to: the line itself, its syllables, their characters or the furigana. `skip_blank`, on at first, leaves out units with no duration or only spaces.
+
+#### Repeat [#node-units-repeat]
+
+Each unit `count` times, with `j` running from 1 to `count`.
+
+#### Frames [#node-units-frames]
+
+Each unit once for each step of time from `start` to `end`, in milliseconds from the start of the file. Without them, it uses the unit's own span. `step` is one step, in milliseconds.
+
+#### Clip gradient [#node-units-clip_gradient]
+
+Each unit once for each strip of its box, side by side from left to right or stacked from top to bottom. Each copy gets the strip's `\clip` rectangle, in whole pixels with the edges shared, and its colour along the gradient. `padding` adds to the box on every side.
+
+#### Array [#node-units-array]
+
+Each unit once for each copy: on a grid centred on it, on a circle around it, or spread evenly along a path drawn from its position. `angle` is in degrees, as `\frz` takes it.
+
+#### Particles [#node-units-particles]
+
+Each unit once for each particle, spread at random over a rectangle or an ellipse centred on it. The same graph seed, node seed and line give the same particles every time, on every computer.
+
+#### Highlights [#node-units-highlights]
+
+Each syllable or character once for each highlight, as the templater's `multi` gives them, with the highlight's start, end and duration. A furigana or line unit has one highlight, its own.
+
+#### Inline-fx [#node-units-inline_fx]
+
+Only the units whose inline-fx, `{\-name}`, kept until the next one, is `fx`, as the templater's `fx` modifier keeps them. Characters have their syllable's inline-fx, and a line unit has none.
+
+#### Unit info [#node-units-info]
+
+What the templater's `$` variables give for the current unit and its line, rounded as the templater rounds them. A syllable's times are from its line's start. `line_alignment` is the line's first `\an`, or its style's alignment.
+
+### Values
+
+#### Number [#node-values-number]
+
+A number.
+
+#### Text [#node-values-text]
+
+A text.
+
+#### Colour [#node-values-colour]
+
+A colour.
+
+#### Point [#node-values-point]
+
+A point, from its coordinates.
+
+#### Choose [#node-values-choose]
+
+One of a list of values, by its place, counting from 1. A place past the end wraps around.
+
+### Math
+
+#### Calculate [#node-math-calculate]
+
+Arithmetic as Lua does it. Modulo is `a - floor(a/b)*b`, round is `floor(a + 0.5)`, and sine and cosine take `a` in degrees and round to millionths. Operations with one input use `a`.
+
+#### Compare [#node-math-compare]
+
+Whether `a` stands in the chosen relation to `b`.
+
+#### Progress [#node-math-progress]
+
+How far `index` is through `count`, from 0 at the first to 1 at the last, eased.
+
+#### Random [#node-math-random]
+
+A seeded random number from `min` to `max`, in multiples of `step` from `min` when `step` is above 0. The same graph seed, node and scope give the same number every time, on every computer.
+
+### Time
+
+#### Retime [#node-time-retime]
+
+A line's start and end, as the templater's `retime(mode, start_offset, end_offset)` sets them.
+
+#### Stagger [#node-time-stagger]
+
+`step` times the unit's place: `index - 1` from the start, `count - index` from the end, or the distance from the middle.
+
+### Tags
+
+#### Tag [#node-tags-tag]
+
+One override tag, after `before`. `pos` and `org` take a point, `clip` and `iclip` take two points or a drawing, colour tags take a colour, alpha tags take an alpha, `fn` and `r` take text, `raw` writes the text as it is, and the others take a value.
+
+#### Move [#node-tags-move]
+
+`\move` after `before`, with its times when it's timed.
+
+#### Fade [#node-tags-fade]
+
+`\fad` after `before`.
+
+#### Transform [#node-tags-transform]
+
+`\t` over `tags`, after `before`, with `t1` and `t2` when it's timed, and `accel` when it isn't 1.
+
+### Colours
+
+#### Gradient [#node-colours-gradient]
+
+The colour at a progress from 0 to 1 along evenly spaced stops.
+
+### Audio
+
+#### Audio peaks [#node-audio-peaks]
+
+The audio's level over the unit's span, or from `start` to `end` in milliseconds from the start of the file, as the Hikari API's `audio.peaks` reads it. `level` is the loudest sample, from 0 to 1, and `low` and `high` are the lowest and highest, from -1 to 1. Without audio it gives 0, and the graph shows a problem. See [Audio peaks](#audio-peaks).
+
+### Drawings
+
+#### Shape [#node-drawings-shape]
+
+A vector drawing.
+
+#### Text to drawing [#node-drawings-text]
+
+The text, or the unit's own when nothing is wired, drawn in its line's style font, at `\p1` from the text's top left. `width` and `height` are the text's.
+
+#### Combine drawings [#node-drawings-combine]
+
+`a` and `b` combined, each filled as libass fills it: unite, subtract (`b` taken away from `a`), intersect, or exclude (what only one of them covers). Each one's `\p` scale is kept, and the result is at `\p1`.
+
+### Text
+
+#### Join [#node-text-join]
+
+The units of the current line joined: each one's tags as an override block, then its text, or the unit's own when nothing is wired.
+
+### Output
+
+#### Emit [#node-output-emit]
+
+One line for each unit: the source line with these times, layer, tags and text or drawing, and the Effect `fx` and the graph's name. Times that aren't wired are the source line's. The lines come in the templater's order: line units first, then by syllable, then by `order`.
+
+### Groups
+
+#### Group [#node-groups-group]
+
+A graph inside a node. Its inputs are its Group input's ports, and its outputs its Group output's.
+
+#### Group input [#node-groups-input]
+
+Inside a group, the group's inputs, as outputs.
+
+#### Group output [#node-groups-output]
+
+Inside a group, the group's outputs, as inputs.
+
+### Lua
+
+#### Lua [#node-lua-code]
+
+Lua code, run in the automation helper once for each line, for all its units, and only once you trust the file's Lua. Its inputs are globals, and it sets its outputs as globals. It gets no random numbers. See [Lua nodes](#lua-nodes).
