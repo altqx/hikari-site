@@ -15,7 +15,7 @@ Node effects are edited in a mode of their own. There are three ways in:
 
 - **View › Node effects**;
 - the node-effects button in the title bar, next to the layout switcher;
-- a key you give it. It has none at first: [Shift+click](/en/docs/customize/hotkeys#shiftclick) **View › Node effects**, or find **Node effects** on the Shortcuts page.
+- <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>. To change the key, [Shift+click](/en/docs/customize/hotkeys#shiftclick) **View › Node effects**, or find **Node effects** on the Shortcuts page.
 
 The mode needs an open file, and it is greyed out while the [layout is locked](/en/docs/customize/layouts#locking-the-layout).
 
@@ -32,7 +32,7 @@ The mode bar picks the graph you work on, from the graphs in the file. Its **⋯
 - **From the library**, which adds a graph from [your library](#the-library);
 - **Rename…**, which asks in a box at the top of the window and says under it why a name can't be used;
 - **Duplicate**;
-- **Save to the library**;
+- **Save to the library**, which in a Project asks whether it goes to **This project** or **Yours**;
 - **Export as template lines**, which turns the graph into [template lines](#exporting-as-template-lines);
 - **Delete graph**, which removes the graph and the lines it wrote. Undo brings them back.
 
@@ -47,22 +47,31 @@ Also on the bar:
 
 ## Panels
 
-- **Graph** is the canvas. Its header has **Add node** and **Fit the graph in view**, and shows how many nodes and wires there are.
-- **Node** shows the selected node:
-  - what it does;
-  - its **Name**, which is the node's id. You can rename it;
-  - editors for its fields;
-  - its wired inputs, each with **Disconnect**;
-  - its values on the current source line, from the last run;
-  - its timing;
-  - its problems.
+- **Graph** is the canvas. Its header has **Add node**, how many nodes there are, the zoom between **Zoom out** and **Zoom in**, and **Fit the graph in view**. Click the zoom, such as *100 %*, to go back to 100 %. The header's **⋯** menu has **Minimap**, which shows the whole graph in the canvas's lower-right corner. Drag in it to move around.
+- **Node** is a form for the selected nodes. See [The Node panel](#the-node-panel).
 - **Source lines** lists the karaoke lines the graph runs on, or a [typesetting graph](#typesetting-graphs)'s lines. The one you pick is the line the preview runs on.
+
+{/* TODO beta.6 (altqx/hikari#1436 part 4): the Source lines picker (tick the lines a graph runs on, its filters and keys, Use the Grid's selection, Sources on the mode bar, Apply on the ticked lines). Rewrite the Source lines bullet above and the Apply paragraphs when part 4 merges. */}
+
+### The Node panel
+
+The Node panel shows the selected node's title, its **Name**, which is the node's id and which you can rename, and what it does. Under them come:
+
+- **Fields**, a control for each field. Drag a number to change it, with <kbd>Shift</kbd> for fine steps, click **‹** or **›** beside it, or type a value. A number shows its unit, such as `ms`, and its range, such as *At least 1*. A value outside the range is refused, and the reason, such as *Between 10 and 400*, shows under the field. A changed field has **Reset to the default** beside it.
+- **Pick on the video**, on a point field: click the video to put the point there, or press <kbd>Esc</kbd> to leave it as it was.
+- **Wired**: a wired input names where its wire comes from in place of its control, with **Go to** that node and **Disconnect**.
+- **On line 46**: the node's values on the current source line, from the last run, and how long it took for a line.
+- **Outputs**, and **Problems** when the node has any.
+
+Select several nodes of one type, such as three Fade nodes, to change them together. The panel says *3 Fade nodes*, and a field whose value differs between them reads *Mixed* until you set it. With several nodes selected, **Group** and **Delete** are under **Selection**, and values from the last run show for one node at a time.
+
+Changes in the Node panel go into the same **Edit graph** undo step as changes on the canvas.
 
 ## Wiring
 
 A node has its inputs on the left and its outputs on the right. Drag from an output to an input to wire them.
 
-- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. In a high-contrast theme, only the shapes differ.
+- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
 - **Wrong wires are refused.** While you drag, the inputs the output can't feed are dimmed. Dropping on one is refused, with the reason, such as *A Text can't connect to a Number input.* A wire that would make a loop is refused too.
 - **An input takes one wire.** Dropping on an input that is already wired replaces its wire. Drag a wire off an input to move it, or drop it on empty space to remove it.
 - **Unwired inputs use their field.** Their port is hollow, with the value written in.
@@ -70,7 +79,15 @@ A node has its inputs on the left and its outputs on the right. Drag from an out
 - **Pointing at a wire** thickens it, and a long enough wire shows a **+** at its middle. The **+** opens **Add node** with only the nodes that fit the wire, and puts the one you choose into it. A click selects the wire, <kbd>Delete</kbd> removes it, and <kbd>Esc</kbd> lets it go.
 - **Dropping a node onto a wire** it fits marks the wire, and letting go puts the node in it. If the node has nothing that fits, it says *That node doesn't fit into this wire.*
 
-**Add node** also opens from the Graph header or a double-click on the canvas. It lists the nodes by category, with Lua last, and searches their names and what they do. **Recently added** at the top holds the nodes you added last.
+**Add node** also opens from the Graph header, with a double-click on the canvas or with <kbd>Shift</kbd>+<kbd>A</kbd>. Typing a letter on the canvas opens it with that letter in the search. It has:
+
+- **Search nodes, snippets and plugins**, which searches the nodes' names and what they do. Names come first. A node found only by what it does says *in its description*.
+- Chips that narrow the list: **All**, **Units**, **Maths**, **Colour**, **Tags**, **Text** and **Snippets**, and **Plugins** when a plugin adds nodes. <kbd>Tab</kbd> goes to the next chip.
+- **Recently added**, the nodes you added last, then the nodes by category, with Lua last.
+- A preview of the highlighted node: what it does, and its inputs and outputs.
+- **Snippets**, the graphs in [the library](#the-library). A snippet goes in as one group of its nodes.
+
+<kbd>Enter</kbd> adds the highlighted node, and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds it and keeps **Add node** open for the next one.
 
 <figure>
   <ThemedImage
@@ -84,14 +101,23 @@ A node has its inputs on the left and its outputs on the right. Drag from an out
   <figcaption>Add node, by category.</figcaption>
 </figure>
 
+### Selecting and moving around
+
+- **Select:** click a node. Drag on empty canvas to draw a box, which selects every node it touches. Hold <kbd>Shift</kbd> to add to the selection, or <kbd>Ctrl</kbd> to add or take away.
+- **Move:** drag a node. Dragging a selected node moves all the selected nodes.
+- **Pan:** drag with the middle mouse button, or hold <kbd>Space</kbd> and drag. The mouse wheel zooms at the pointer.
+- **Copy and paste:** **Copy**, **Cut** and **Paste** take the selected nodes and the wires between them. **Paste** puts them at the pointer, and renames any whose name the graph already has: `fade` becomes `fade_2`. **Duplicate** copies the selected nodes in one go.
+
+{/* TODO beta.6 (altqx/hikari#1436 parts 5b–5d): canvas section — Bypass (B) and Collapse (H) from #1600, frames, reroutes and Values on the node (5c/5d), plus the format fields bypass/collapsed/shown/via/frames (#1589). Held until 5c–5d merge. */}
+
 ### Right-click menus
 
 Right-click a node, the canvas, a wire or a port, or press <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected wire, the selected nodes or the canvas:
 
 | Menu | Rows |
 | --- | --- |
-| A node, or *3 nodes* for several | **Rename…** (<kbd>F2</kbd>, one node), **Disconnect all**, **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **About** and the node's name (<kbd>F1</kbd>, a built-in node) and **Delete** |
-| The canvas | **Add node…**, where you clicked, **Select all**, **Fit the graph** and **Zoom to 100 %** |
+| A node, or *3 nodes* for several | **Rename…** (<kbd>F2</kbd>, one node), **Duplicate**, **Copy**, **Cut**, **Disconnect all**, **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **About** and the node's name (<kbd>F1</kbd>, a built-in node) and **Delete** |
+| The canvas | **Add node…**, where you clicked, **Paste**, **Select all**, **Fit the graph** and **Zoom to 100 %** |
 | A wire, headed with its two ends, such as *sweep › colour → pop › colour* | **Insert a node here…**, **Go to** each end, and **Disconnect** |
 | A port, headed with its node, name and type, such as *pop › scale · Number* | **Connect to…** or **Connect from…**, a searchable list of only the ports a wire could join, then **Disconnect** when it's wired, and **Reset to** its default when you changed it |
 
@@ -105,6 +131,8 @@ To group nodes, select them and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. A group is o
 
 ## Keyboard
 
+The Graph's keys are in **File › Settings › Shortcuts** under **Node graph**, where you can change them. They work while the Graph has focus.
+
 | Key | What it does |
 | --- | --- |
 | Arrows | Move the selection to the nearest node in that direction |
@@ -113,16 +141,27 @@ To group nodes, select them and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. A group is o
 | <kbd>F2</kbd> | Rename the selected node |
 | <kbd>F1</kbd> | Open the selected built-in node's part of the [Node reference](#node-reference) |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Open the menu for the selected wire, the selected nodes or the canvas |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Copy, cut and paste the selected nodes. Paste puts them at the pointer |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate the selected nodes |
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> | Group the selected nodes |
 | <kbd>Enter</kbd> | Go into the selected group. The Graph header shows where you are |
 | <kbd>Backspace</kbd> | Come back out of the group |
+| <kbd>Home</kbd> | Fit the graph in view |
+| <kbd>F</kbd> | Frame the selected nodes |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zoom to 100 % |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Zoom in and out |
+| <kbd>Space</kbd> and drag | Pan |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | Open **Add node** |
 | A letter or other character | Open **Add node**, searching for what you type |
 
 Each node has an accessible name for screen readers, such as *Choose, palette: 1 of 1 inputs wired*. The Node panel lists every wire of the selected node.
 
 ## Preview and Apply
 
-While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied*. **Source lines** turns the preview on the video on and off, and can loop the line. When the graph has a problem, the preview keeps the last run that worked, dimmed.
+While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied*. **Source lines** turns the preview on the video on and off, and can loop the line. When the graph has a problem, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
+
+When the preview has nothing to show, the badge says why: *Preview · no source line here* when no source line is chosen or none is at the video's time, *Preview · fix the problems to see it* when the graph has a problem and no run has worked yet, and *Preview off until you trust this file* when it waits for [Lua trust](#lua-trust).
 
 Nothing is written to the file until you press **Apply**. Apply replaces the lines the graph wrote before, and marks each karaoke line it used as a comment with the Effect `karaoke`, as the templater does.
 
@@ -194,7 +233,7 @@ Last, under *For selected lines*, come the ten [typesetting graphs](#typesetting
 
 ## Typesetting graphs
 
-Node effects run on ordinary lines too, of any style, with or without karaoke tags. Select the lines in the Grid and choose **Subtitles › Typesetting graph…**, which is also under **Typesetting ›** in the Grid's right-click menu. The mode opens with those lines in **Source lines**, and the mode bar says **Target: selected lines** in place of **Style**. With no lines selected, HikariSub says *Select the lines a typesetting graph should run on.*
+Node effects run on ordinary lines too, of any style, with or without karaoke tags. Select the lines in the Grid and choose **Subtitles › Typesetting graph…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>), which is also under **Typesetting ›** in the Grid's right-click menu. The mode opens with those lines in **Source lines**, and the mode bar says **Target: selected lines** in place of **Style**. With no lines selected, HikariSub says *Select the lines a typesetting graph should run on.*
 
 **From a preset** has ten ready-made graphs for them, under *For selected lines*:
 
@@ -219,7 +258,11 @@ Each graph's knobs, such as Shake's `amplitude`, are value nodes: select one and
 
 ## The library
 
-**Save to the library** keeps a copy of the graph in the `node-effects` folder of your [user folder](/en/docs/automation/user-folder#whats-in-it), one file per graph. **From the library** adds one of them to the file you are working on, so you can reuse a graph in other files.
+**Save to the library** keeps a copy of the graph in the `node-effects` folder of your [user folder](/en/docs/automation/user-folder#whats-in-it), one file per graph. **From the library** adds one of them to the file you are working on, so you can reuse a graph in other files. In **Add node**, the same graphs are **Snippets**, which add their nodes to the graph you have open.
+
+In a [Project](/en/docs/basics/files-and-formats#projects), the library has two parts. **Save to the library ›** asks where the copy goes: **This project** keeps it in the Project's `.hikari` folder, for everyone who opens the Project, and **Yours** in your user folder. **From the library** lists them under those two headings.
+
+**Manage library…**, the last row of **From the library**, lists your saved graphs. Each can be renamed or deleted, and in a Project moved with **Move to project** or **Move to yours**. Files that use a graph keep their own copy.
 
 A [plugin](/en/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) can bring graphs too. They come after your own in **From the library**, in a submenu named after the plugin, and are added the same way: the graph goes into the file as a new graph line, in one undo step, and from then on it is yours to edit. The submenu goes when you turn the plugin off or uninstall it.
 
@@ -253,7 +296,18 @@ The **Lua** node runs a short piece of Lua code once per line, for all its units
 - **Deterministic.** The same graph and lines always give the same output. There is no `math.random`: use the **Random** node, which draws from the graph's seed. Nothing a row of code sets carries over to the next unit or line.
 - **Ten seconds.** If a line's Lua takes longer than 10 seconds, it is stopped, and Apply writes nothing.
 
-Lua nodes need the same trust as [templates](/en/docs/karaoke/template-editor#trusting-a-file). When a graph has a Lua node, the mode says *This file's node effects run Lua code with your rights. Preview them if you trust the file.* Press **Preview** to trust the file. It is one choice per open file: trusting it here or in the Template editor covers both. A graph without a Lua node never asks. A graph with a Lua node runs only here: through the [agent](#built-by-the-agent), its preview and Apply write nothing.
+Lua nodes need the file's trust, as [Lua trust](#lua-trust) says. A graph with a Lua node runs only here: through the [agent](#built-by-the-agent), its preview and Apply write nothing.
+
+## Lua trust [#lua-trust]
+
+Lua code in a file runs with your rights, so it could read, change or delete your files. So a graph with a Lua node waits until you trust the file. A bar under the Graph's header says *This file runs Lua code with your rights.*, and the canvas dims.
+
+- **Preview** trusts the file, so its Lua runs when you preview and apply.
+- **Details** says what trusting allows and which nodes run Lua code, such as *In this graph, Lua code runs in the node “sweep”.*, and links to this part of the guide.
+
+Until you choose, the preview on the video says *Preview off until you trust this file*, and **Source lines** says *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
+
+The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. A graph without a Lua node never asks, and neither do [nodes from plugins](#nodes-from-plugins).
 
 ## Nodes from plugins
 
@@ -270,6 +324,8 @@ A graph with a plugin node can't be [exported as template lines](#exporting-as-t
 ## Node reference
 
 Every built-in node, by its group in **Add node**. [About this node](#about-this-node) opens a node's part here. Nodes from plugins aren't listed.
+
+{/* TODO beta.6 (altqx/hikari#1436 parts 6a–6c, spec altqx/hikari#1548): new node types (Build and the part 6 math, tag and compare nodes) each need a part here with its #node-<type> anchor (dots as dashes, underscores kept), and the Node panel's new fields. Add them as the coordinator sends each part. */}
 
 ### Units
 
