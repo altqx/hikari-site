@@ -184,11 +184,13 @@ How often:
 
 - `kind`: `failed`, `lost`, `stopped` or `load_failed`.
 - `script`: the file name of a script that comes with HikariSub, such as `strip-tags.lua`, with spaces turned into `_` (`skew_gradient.lua`). It counts as one only while its contents match the copy HikariSub came with, in the program's folder or copied to your user folder. Any other script is `user script`, and its name is not sent. A macro whose check declines to run on your selection is not an error and sends nothing.
-- `$exception_list`: one entry with the crash's type, how it was caught, and where it happened:
+- `$exception_list`: one entry with the crash's type, how it was caught, and where it happened. A freeze has a second entry, `APP_HANG_RENDER_THREAD`, with the stack frames of the window's render thread, the thread that draws the window, when the window has one. It's caught and its frames are written the same way:
   - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze; `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
   - how it was caught: `signal`, `seh` or, for a freeze, `watchdog`; not handled;
   - up to 32 stack frames, each a module and an offset. The module is a file name only, and only for HikariSub's own files and the system's (in `/usr` or `/lib`, or the Windows folder). Any other module is `other`. The offset is a hex number into that module.
   - from 0.1.0-beta.2, a frame in a named module also has `image_addr`, the address the module was loaded at, and `instruction_addr`, that address plus the offset. An `other` module has neither.
+
+  {/* TODO beta.6 (altqx/hikari#1585): if the freeze diagnosis adds entries or properties to a freeze's `$exception`, list them here, beside the render thread's entry. */}
 - `$debug_images` (from 0.1.0-beta.2): for each named module, its file name (`code_file`, the same as the frame's module), where it was loaded (`image_addr`) and its debug id: the GNU build-id on Linux, or the GUID and age of its PDB on Windows. The debug id says which build the module is, so PostHog can show function names and lines from the symbols each release uploads. It names the build, not your computer.
 - `$exception_level`: `fatal`, or `error` for a freeze HikariSub came back from.
 - `crashed_version`: the version that crashed or froze.
@@ -215,7 +217,7 @@ Audio that you close or replace before it finishes loading sends nothing.
 
 {/* TODO beta.6 (altqx/hikari#1585): freeze reports say whether the computer was starved, and one session no longer sends a flood of them. Describe what the record gains. */}
 
-When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
+When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above, with the render thread's for a freeze. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
 
 A report goes once, only when you press **Send report** in its window, or by itself when you have turned on **Always send crash reports**. That is so even with usage data off.
 
