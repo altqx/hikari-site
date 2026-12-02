@@ -282,13 +282,13 @@ exit $LASTEXITCODE
 - **`contributes.settings`.** Settings that the user changes in the plugin manager and that the plugin reads with `hikari.settings.get`.
 - **`contributes.commands`, grown.** A command may add a `description`, an `icon` and `when`, a list of conditions that must all hold for it to run, such as `["selection", "!video"]`. Its handler is called as `fn(args, context)`, where `context.via` says what ran it: `menu`, `key`, `palette`, `status`, `api` or `ai`. See [Menus, status items and shortcuts](#menus-status-items-and-shortcuts).
 - **`contributes.nodes`.** Lua nodes for [node effects](/en/docs/karaoke/node-effects#nodes-from-plugins). Each names its `file`, its `inputs` and `outputs`, and the node joins the **Add node** list under your plugin's name. Its code runs in the node sandbox, not in your plugin's helper, so it can't call `hikari`. See [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) and the [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) example.
-- **`contributes.styles`, `karaokePresets`, `graphs`, `dictionaries` and `layouts`.** Files that HikariSub reads itself. See [Content packs](#content-packs).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries` and `layouts`.** Content that HikariSub reads itself. See [Content packs](#content-packs).
 - **`contributes.providers`.** Completions and hovers for the Line editor. See [Completions, hovers and problems](#completions-hovers-and-problems).
 - **`contributes.formats`.** Subtitle formats the plugin reads or writes. See [Formats](#formats).
 - **`contributes.programs` and `mcpServers`.** Programs that come with the plugin, and MCP servers they run. See [Programs](#programs).
 - **`permissions`.** What the plugin asks for, each with a reason that the install question shows. See below.
 - **`summary`, `icon`, `screenshots`.** What the marketplace shows. A `README.md` in the package is its page.
-- **Translations.** `i18n/<locale>.json` files are read by `hikari.i18n.t`.
+- **Translations.** `i18n/<locale>.json` files are read by `hikari.i18n.t`, and the manifest's text can come from them. See [Translations](#translations).
 
 ## Permissions and tiers
 
@@ -472,7 +472,7 @@ end)
 ```
 
 - **Completion.** Each item shows its `label` and `detail`, with the plugin's name, after the built-in tag list. Choosing it replaces `from` to `to`, in UTF-16 offsets, with `insert`, or with `label` when there's no `insert`. At most 200 items count, and an item that breaks the contract, such as one with `from` but no `to`, is dropped.
-- **Snippets.** `snippet = true` fills each `${n:default}` in `insert` with its default and puts the caret at `$1`, else `$0`, else the end. There are no tab stops to move between.
+- **Snippets.** With `snippet = true`, `insert` holds tab stops, as a [snippet](#content-packs) does: choosing the item fills in the defaults and selects the first stop, and <kbd>Tab</kbd> moves between them.
 - **Hover.** Asked when the pointer rests on the text for 500 ms. The first answer, in the order the plugins were installed, shows as a tooltip, *text · plugin*.
 - **Time.** Each answer gets 1 second. A later one is dropped, and the plugin keeps running. A newer request replaces one still waiting.
 - **Program plugins** answer the JSON-RPC methods `complete` and `hover` with the same items or hover.
@@ -498,17 +498,31 @@ hikari.problems.set({
 
 ## Content packs
 
-A plugin can ship files that HikariSub reads itself, with no code. Each lands beside its built-in counterpart with the plugin's name, is read-only, and goes when the plugin is turned off or uninstalled.
+A plugin can ship content that HikariSub reads itself, with no code. Each lands beside its built-in counterpart with the plugin's name, is read-only, and goes when the plugin is turned off or uninstalled.
 
 | Key | Each entry | Shows in |
 | --- | --- | --- |
 | `styles` | `{id, title, path}`, a `.sty` catalogue of `Style:` lines | The Style manager's catalogues, under *From plugins*, as `<title> (<plugin>)`. **Copy to my catalogues** makes an editable copy. |
 | `karaokePresets` | `{id, path}`, one preset `.ass` with a Title and a Description | The Template editor's **New › From a preset**, after the built-in presets. |
 | `graphs` | `{id, title, path}`, a node-effects graph `.json` | Node effects' **From the library**, in a submenu named after the plugin. |
+| `snippets` | `{id, title, prefix, insert, description}`, written in the manifest itself. `prefix` is a tag such as `\fad`, and `insert` is one line of ASS text with tab stops. `description` is optional. | The Line editor's tag list, inside an override block, after the built-in tags, with the `title`, the `description` and the plugin's name. See below. |
 | `dictionaries` | `{language, title, aff, dic}`, a Hunspell pair such as `en_US` | The spell checker's languages, as `<title> (<plugin>)`, after the user's and the bundled ones. It never replaces a language the user already has. |
 | `layouts` | `{id, title, path}`, a `.json` holding one panel arrangement | **View › Layout**, the layout switcher and **Manage layouts**, as `<title> (<plugin>)`. A saved layout of the same name wins. |
 
-A file that isn't in the package, or that fails the reader its built-in counterpart uses, refuses the package at install, and the message names the file. See [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+A file that isn't in the package, or that fails the reader its built-in counterpart uses, refuses the package at install, and the message names the file. So does a snippet whose stops don't parse. See [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+**Snippets.** A snippet shows while its `prefix` starts with the tag typed so far, so `\fa` already offers one for `\fad`:
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+- **Tab stops.** `$1` to `$9` are stops, `${1:200}` is a stop with a default, and `$0` is where the caret ends. A default can hold more stops, as in `${1:${2:0},${3:500}}`, and a number used twice shows the same text in both places.
+- **In the editor.** Choosing the snippet puts in `insert` with the defaults filled in, and selects the first stop's default. <kbd>Tab</kbd> goes to the next stop and <kbd>Shift</kbd>+<kbd>Tab</kbd> back, with `$0`, or else the end, last.
+- **Leaving.** <kbd>Esc</kbd>, a click outside the snippet or deleting it ends the stops, and <kbd>Tab</kbd> works as before. <kbd>Esc</kbd> then does what it always does, such as discarding the Line editor's draft.
 
 ## Formats
 
@@ -594,7 +608,7 @@ With `permissions.presence`, `hikari.presence.set_text(text)` puts a short text 
 
 ## Data-only packages
 
-A package without `main` and without programs runs no code. It may hold only content: `styles`, `karaokePresets`, `graphs`, `dictionaries`, `layouts`, `nodes`, and the looks below. It can't be `unrestricted` and has no `permissions` or `settings`. Its install question shows what it adds and who signed it, with no permission list. Any plugin can ship the looks too, beside its code.
+A package without `main` and without programs runs no code. It may hold only content: `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, and the looks below. It can't be `unrestricted` and has no `permissions` or `settings`. Its install question shows what it adds and who signed it, with no permission list. Any plugin can ship the looks too, beside its code.
 
 - **`contributes.themes`.** Colour themes, `{id, title, type, path}`. Each file follows the theme schema, and must pass the same contrast check as HikariSub's built-in themes. Users pick one in **File › Settings › Appearance**, after the built-in themes. Its id there is `plugin:<plugin id>/<theme id>`.
 - **`contributes.iconThemes`.** `{id, title, path}`, where `path` is a folder with one `<role>.svg` for every icon role in [`src/ui/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/src/ui/icons/manifest.json); a missing one refuses the package. Once a turned-on plugin has one, **File › Settings › Appearance** shows an **Icons** section, whose row lists **HikariSub** and each theme with its plugin, such as *Round — Looks* for the theme Round from a plugin named Looks. The choice is kept as `appearance.iconTheme`. A role that a later HikariSub adds shows HikariSub's own icon until the theme covers it.
@@ -609,12 +623,24 @@ When the plugin is turned off, uninstalled or revoked, a window showing one of i
 
 Each SVG has a `viewBox` of `0 0 16 16` and draws in `currentColor` only, so it follows the theme; a `<style>` element is refused. HikariSub checks these at install, and the marketplace's checks are the same. See [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
 
+## Translations
+
+Text in the manifest can come from the plugin's `i18n/` files, in HikariSub's language. A string that is exactly `%key%`, such as a command's `"title": "%count.title%"`, is looked up as `hikari.i18n.t` looks it up: `i18n/<locale>.json`, then `i18n/<language>.json`, then `i18n/en.json`. Anything else shows as written.
+
+- **Which texts.** The plugin's `name`, `description`, `summary` and screenshot captions; permission reasons; the titles and descriptions of commands, status items, panels, settings and the other contributions. [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text) lists every one.
+- **English always ships.** A package is refused when a key is missing from `i18n/en.json`, or when an `i18n/*.json` file isn't a JSON object of strings.
+- **What stays English.** [AI tool](#step-4-ai-tools) descriptions, and the plugin's name before them, come from `i18n/en.json`, since the AI reads them in English.
+- **Switching the language.** The plugin manager, the palette, menus, the status bar, panels and settings show the new language at once. A plugin that's running keeps its old `hikari.i18n.locale` until it starts again.
+- **The marketplace** takes the English from `i18n/en.json`. It can also show a listing's name, summary, description, screenshot captions and permission reasons in the user's language, when the registry has them for that plugin. Until then, a listing shows in English.
+
 ## Type hints
 
 Your editor can check your calls and complete them. [`docs/types/`](https://github.com/altqx/hikari/tree/main/docs/types) in HikariSub's repository has two files, generated from the Hikari API of this version. `hikarisub --export-docs <folder>` writes them too.
 
 - **Lua.** Put [`hikari.lua`](https://github.com/altqx/hikari/blob/main/docs/types/hikari.lua) where [LuaLS](https://luals.github.io/) finds it, such as `Lua.workspace.library` in your workspace settings. `hikari.call("lines.list", {})` then gives you `hikari.LinesListResult`, and `hikari.events.on("document.changed", fn)` gives `fn` its data's type.
 - **TypeScript.** A [program plugin](#program-plugins) can be written in TypeScript and compiled into one program with `bun build --compile`. Import the types from [`hikari.d.ts`](https://github.com/altqx/hikari/blob/main/docs/types/hikari.d.ts): `ProgramCalls` gives each method's params and result, and `HostRequest` is what HikariSub asks.
+
+Both cover the providers too: `hikari.providers.completion` and `hikari.providers.hover` in Lua, and the `complete` and `hover` requests a program answers.
 
 The [Word count](https://github.com/altqx/hikari/tree/main/docs/examples/word-count) sample is a program plugin in TypeScript. It answers `initialize` and its `count` command, and calls `lines.list` and `hikari/notify`:
 
