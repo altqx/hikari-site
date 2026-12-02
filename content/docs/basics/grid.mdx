@@ -107,7 +107,7 @@ Right-click a line, or press <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd>,
 </figure>
 
 - **Insert ›** Before or After, also at the video's time or frame time. **Duplicate**, **Cut**, **Copy** and **Paste**. **Paste special ›** Copy columns, Paste columns, and [Paste translation from a file…](/en/docs/translation/line-matching#paste-a-translation-from-a-file).
-- **Join ›** Join, Keep first or Keep last. **Split ›** At video time, Into frames and its **Bake animations** switch, Into characters, Into words, By wraps, [At tag blocks](#joining-and-splitting) or [Every N frames or seconds…](#splitting-every-n-frames-or-seconds). **Swap lines**, **Move lines up**, **Move lines down**, **Make times continuous ›** with the previous or the next line, and **Make line group**. [Convert Aegisub folds to line groups](#aegisub-folds) shows here only when the file has Aegisub folds.
+- **Join ›** Join, Keep first, Keep last or [As karaoke](#karaoke-syllables). **Split ›** At video time, Into frames and its **Bake animations** switch, Into characters, Into words, By wraps, [At tag blocks](#joining-and-splitting), [By karaoke syllables](#karaoke-syllables) and its **Keep layout** switch, or [Every N frames or seconds…](#splitting-every-n-frames-or-seconds). **Swap lines**, **Move lines up**, **Move lines down**, **Make times continuous ›** with the previous or the next line, and **Make line group**. [Convert Aegisub folds to line groups](#aegisub-folds) shows here only when the file has Aegisub folds.
 - [Line breaks ›, Change case ›, Swap dialogue alternatives](#line-breaks-case-and-dialogue-alternatives) and [Remove tags…](#removing-tags).
 - **Typesetting ›** [Blur and glow layers…](/en/docs/typesetting/visual-tools#blur-and-glow-layers) and **Build layers with the last values**, [Typesetting graph…](/en/docs/karaoke/node-effects#typesetting-graphs), [Interpolate across lines…](#interpolating-across-lines), and [Position to margins and Margins to position](#position-and-alignment). Then [Change alignment, keep position › and Align and distribute ›](#position-and-alignment).
 - [AI actions ›](/en/docs/ai/inline-actions).
@@ -136,6 +136,12 @@ The sections below explain each of them.
 
 Lines between the selected ones that you didn't select are left alone.
 
+To split one line where the caret is, right-click in the Line editor's text and choose **Split here ›**. The line becomes two at that point, and the second line starts with the tags in effect there:
+
+- **Estimate times** shares the line's time between the two by the number of characters on each side. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> does this one.
+- **Keep times** gives both lines the line's start and end.
+- **At the video frame** ends the first line and starts the second at the video's current frame. It needs a video.
+
 **Split lines** cuts a line at the video's time, or into one line per frame, character, word, wrapped line or tag block. A split into characters, words, wraps or tag blocks gives each piece its own position, so it stays where it was on the video. If the line is turned, with `\frx`, `\fry`, `\frz` or its style's angle, and has no `\org`, each piece also gets `\org` at the line's position, so the pieces turn about the same point and the sign doesn't jump.
 
 **Split › At tag blocks** makes one line for each piece of text and the tag block before it. Each piece keeps the tags in effect for it, so `{\b1}ab{\i1}cd` becomes `{\pos(310,470)\an2\b1}ab` and `{\pos(330,470)\an2\b1\i1}cd`. A `\r` drops the tags before it, and the `\k` syllables before a piece become one `\k` delay at its start. A line without tag blocks stays as it is.
@@ -151,6 +157,16 @@ A split into characters keeps each character together with its marks: Thai vowel
 - `\move` becomes the `\pos` for that frame.
 
 Untick **Bake animations** for the split from before: every frame keeps its `\t`, `\fad` and `\fade` tags, and only `\move` becomes `\pos`. The menu item and **File › Settings › Grid › Splitting › Bake animations when splitting into frames** are the same setting. Either way, the whole split is one undo step.
+
+### Karaoke syllables
+
+**Split › By karaoke syllables** makes one line for each `\k` syllable of the selected lines, timed to that syllable. The last syllable runs to the line's end. Each line carries the tags in effect for its syllable, without the `\k` tags, so `{\k20}ab{\kf30}cd{\K50}ef` on a line from 0:00:01.00 to 0:00:02.00 gives `ab` from 1.00 to 1.20, `cd` from 1.20 to 1.50 and `ef` from 1.50 to 2.00.
+
+With **Keep layout** ticked, each syllable's line also gets a `\pos` where the syllable sat in the whole line, so the words stay in place on the video. The menu item and **File › Settings › Grid › Splitting › Keep the layout when splitting by karaoke syllables** are the same setting, off at first.
+
+**Join › As karaoke** goes the other way: it joins the selected lines into one, from the earliest start to the latest end, with a `\k` syllable for each line's text. A gap between two lines becomes an empty syllable, `{\kN}`, so the timing stays as it was. Lines at 1.00–2.00, 5.00–6.00 and 6.50–8.00 with the texts `a`, `b` and `c` join as `{\k100}a{\k300}{\k100}b{\k50}{\k150}c`. Syllables a line already has are kept.
+
+Both are one step you can undo.
 
 ### Splitting every N frames or seconds
 
@@ -278,7 +294,7 @@ The **Filter** field on the Grid panel's header shows only the lines whose text,
 
 The filters are under **Filtering**, in the menu of the **⋯** button on the Grid panel's header:
 
-- **Hide selected lines (filter)** hides them.
+- **Filter hides selected lines** hides them, as long as it's ticked. **Hide selected lines now**, in the command palette and **File › Settings › Shortcuts**, hides them once.
 - **Hide comments** and **Hide lines with styles ›** hide those lines, and **Show unconfirmed** and **Show untranslated** show only those. **Reverse filtering** shows the opposite, and **Turn off filtering** shows them all again.
 - The marks at the left edge show where hidden lines are. Click one to open or close that run.
 - **Ignore filtering in some actions**, in the same **⋯** menu, lets Replace all and Shift times reach hidden lines too.
@@ -368,7 +384,7 @@ Turning the option off shows every line, and turning it on again folds every run
 - **Subtitles › Set FPS › Set new FPS…** and **Set FPS from video** retime lines from one frame rate to another.
 - **Select lines visible on video** selects the lines showing at the video's time.
 - **Show subtitles preview** (<kbd>Ctrl</kbd>+<kbd>Q</kbd>) opens another file beside this one, to compare or translate against.
-- **Subtitles › Font collector** gathers the fonts the file uses.
+- **Subtitles › Collect fonts…** gathers the fonts the file uses.
 - **File › Import subtitles from MKV…** opens a video's subtitle track.
 
 Every Grid command has a place in the [Shortcuts reference](/en/docs/reference/hotkeys#grid), and most have no key at first. **Shift**+click a menu item to give it one.
