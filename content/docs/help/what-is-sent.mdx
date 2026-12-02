@@ -179,13 +179,13 @@ How often:
 | Event | Sent | Properties |
 | --- | --- | --- |
 | `automation_error` | When a macro fails, its script's process is lost or force-stopped, or a script doesn't load | `kind`, `script` |
-| `$exception` | At the start after HikariSub crashed or was closed while frozen, and when it comes back from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds` |
+| `$exception` | At the start after HikariSub crashed or was closed while frozen, and when it comes back from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase` |
 | `ai_component_rolled_back` | When a new AI component failed to start, or crashed twice within 10 minutes, and HikariSub went back to the one before | `ai_failed_version`, `ai_failure`, and the AI versions of the component that runs now, as in `app_started` |
 
 - `kind`: `failed`, `lost`, `stopped` or `load_failed`.
 - `script`: the file name of a script that comes with HikariSub, such as `strip-tags.lua`, with spaces turned into `_` (`skew_gradient.lua`). It counts as one only while its contents match the copy HikariSub came with, in the program's folder or copied to your user folder. Any other script is `user script`, and its name is not sent. A macro whose check declines to run on your selection is not an error and sends nothing.
 - `$exception_list`: one entry with the crash's type, how it was caught, and where it happened:
-  - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze;
+  - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze; `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
   - how it was caught: `signal`, `seh` or, for a freeze, `watchdog`; not handled;
   - up to 32 stack frames, each a module and an offset. The module is a file name only, and only for HikariSub's own files and the system's (in `/usr` or `/lib`, or the Windows folder). Any other module is `other`. The offset is a hex number into that module.
   - from 0.1.0-beta.2, a frame in a named module also has `image_addr`, the address the module was loaded at, and `instruction_addr`, that address plus the offset. An `other` module has neither.
@@ -194,6 +194,7 @@ How often:
 - `crashed_version`: the version that crashed or froze.
 - `report_id`: a random UUID made for the report, the same as its [`crash_report`](#crash-and-freeze-reports)'s.
 - `freeze_seconds`: for a freeze, how many seconds the window didn't respond.
+- `freeze_phase`: for a freeze, `startup` if it happened before the main window first showed, else `running`.
 - `ai_failed_version`: the version of the AI component that failed.
 - `ai_failure`: `initialize` when it failed to start, or `crashed`.
 
@@ -211,6 +212,8 @@ How often:
 Audio that you close or replace before it finishes loading sends nothing.
 
 ## Crash and freeze reports
+
+{/* TODO beta.6 (altqx/hikari#1585): freeze reports say whether the computer was starved, and one session no longer sends a flood of them. Describe what the record gains. */}
 
 When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
 
