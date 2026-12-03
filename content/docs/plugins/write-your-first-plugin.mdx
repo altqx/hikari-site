@@ -279,7 +279,12 @@ exit $LASTEXITCODE
 [The manifest](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) lists every field. Besides the fields above:
 
 - **`description`, `homepage`.** Shown in the plugin manager.
-- **`contributes.settings`.** Settings that the user changes in the plugin manager and that the plugin reads with `hikari.settings.get`.
+- **`contributes.settings`.** Settings that the user changes in **File › Settings › Plugins**, and that the plugin reads with `hikari.settings.get`.
+  - **Types.** `boolean`, `integer`, `number`, `string`, `choice`, `list` and `secret`. A `string` with `"multiline": true` is a box of several lines.
+  - **Choices.** Each of a `choice`'s `options` is `{value, title}`. `value` is a lowercase id, which is saved, which `hikari.settings.get` returns and which `default` names. `title` is what the drop-down shows, so a translated title never changes a saved value.
+  - **Lists.** A `list` is a list of strings, with `default` and `maxItems`, 256 at most.
+  - **Secrets.** A `secret` has no default. HikariSub keeps it in the system keychain, never in `plugins.json` or a Project, and reads it when it starts: until then, `hikari.settings.get` returns `nil`, and `plugin_settings.changed` follows. The user sets it in Settings, and the plugin can set it with `hikari.settings.set`. Other callers of the Hikari API can't read it. Uninstalling the plugin removes it.
+  - **Projects.** A trusted Project can override a setting on its **Project** tab unless the setting has `"projectable": false`. A secret never can.
 - **`contributes.commands`, grown.** A command may add a `description`, an `icon` and `when`, a list of conditions that must all hold for it to run, such as `["selection", "!video"]`. Its handler is called as `fn(args, context)`, where `context.via` says what ran it: `menu`, `key`, `palette`, `status`, `api` or `ai`. See [Menus, status items and shortcuts](#menus-status-items-and-shortcuts).
 - **`contributes.nodes`.** Lua nodes for [node effects](/en/docs/karaoke/node-effects#nodes-from-plugins). Each names its `file`, its `inputs` and `outputs`, and the node joins the **Add node** list under your plugin's name. Its code runs in the node sandbox, not in your plugin's helper, so it can't call `hikari`. See [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) and the [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) example.
 - **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries` and `layouts`.** Content that HikariSub reads itself. See [Content packs](#content-packs).
@@ -631,7 +636,7 @@ Text in the manifest can come from the plugin's `i18n/` files, in HikariSub's la
 - **English always ships.** A package is refused when a key is missing from `i18n/en.json`, or when an `i18n/*.json` file isn't a JSON object of strings.
 - **What stays English.** [AI tool](#step-4-ai-tools) descriptions, and the plugin's name before them, come from `i18n/en.json`, since the AI reads them in English.
 - **Switching the language.** The plugin manager, the palette, menus, the status bar, panels and settings show the new language at once. A plugin that's running keeps its old `hikari.i18n.locale` until it starts again.
-- **The marketplace** takes the English from `i18n/en.json`. It can also show a listing's name, summary, description, screenshot captions and permission reasons in the user's language, when the registry has them for that plugin. Until then, a listing shows in English.
+- **The marketplace** takes the English from `i18n/en.json`, and its other languages from your other `i18n/` files. While HikariSub isn't in English, a listing's name, summary, description, screenshot captions and permission reasons show in its language, looked up as `hikari.i18n.t` looks them up. A text with no translation stays in English. A translation never changes an id, a version, a download or a permission.
 
 ## Type hints
 
