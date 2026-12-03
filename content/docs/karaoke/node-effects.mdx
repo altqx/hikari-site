@@ -42,7 +42,9 @@ Also on the bar:
 
 - **Style** picks the style of the karaoke lines the graph runs on, or **All styles**. A [typesetting graph](#typesetting-graphs) has no Style.
 - **Seed** sets the graph's seed, which every Random node draws from. **New seed** picks another.
-- The problems pill, such as **2 problems**, opens the list of the graph's problems, headed *2 problems · Apply waits until they’re fixed*. Each row names the node and the port. Picking one selects its node and brings it into view. While the graph has a problem, **Apply** is off, but the arrow next to it still opens its menu.
+- The problems pill, such as **2 problems**, opens the list of the graph's problems. Each row names the node and the port. Picking one selects its node and brings it into view. A problem is an error or a warning, and the pill and a card's edge take the colour of the worst one:
+  - **An error** keeps **Apply** off, and the list is headed *2 problems · Apply waits until they’re fixed*. The arrow next to Apply still opens its menu.
+  - **A warning**, such as *No audio to read, so the levels are 0.*, leaves the preview running and Apply on.
 - **Sources**, such as **Sources: 24 chosen lines**, says how many lines the graph runs on, and opens [Source lines](#source-lines).
 - **Apply** writes the graph's lines for the lines ticked in **Source lines**. The arrow next to it has:
   - **Apply to every karaoke line**, ticked or not. A typesetting graph doesn't have it;
@@ -180,6 +182,7 @@ The Graph's keys are in **File › Settings › Shortcuts** under **Node graph**
 | <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zoom to 100 % |
 | <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Zoom in and out |
 | <kbd>Space</kbd> and drag | Pan |
+| <kbd>\\</kbd> | Compare the preview with the source line. It's a Video key too |
 | <kbd>Shift</kbd>+<kbd>A</kbd> | Open **Add node** |
 | A letter or other character | Open **Add node**, searching for what you type |
 
@@ -187,9 +190,11 @@ Each node has an accessible name for screen readers, such as *Choose, palette: 1
 
 ## Preview and Apply
 
-While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied*. **Source lines** turns the preview on the video on and off, and can loop the line. When you change the ticks, the preview moves to a ticked line: the Grid's line if it is ticked, or else the first. When the graph has a problem, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
+While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied*. **Source lines** turns the preview on the video on and off, and can loop the line. When you change the ticks, the preview moves to a ticked line: the Grid's line if it is ticked, or else the first. When the graph has an error, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
 
-When the preview has nothing to show, the badge says why: *Preview · no source line here* when no source line is chosen or none is at the video's time, *Preview · fix the problems to see it* when the graph has a problem and no run has worked yet, and *Preview off until you trust this file* when it waits for [Lua trust](#lua-trust).
+When the preview has nothing to show, the badge says why: *Preview · no source line here* when no source line is chosen or none is at the video's time, *Preview · fix the problems to see it* when the graph has an error and no run has worked yet, and *Preview off until you trust this file* when it waits for [Lua trust](#lua-trust).
+
+**Compare with the source:** press <kbd>\\</kbd>, or click the badge, to see the source line as it was in place of the preview. The badge then says *Source · line 4*. A short press switches between the two, and holding the key shows the source until you let go. Scrubbing the video replaces a preview that is still running.
 
 Nothing is written to the file until you press **Apply**. Apply replaces the lines the graph wrote before, and marks each karaoke line it used as a comment with the Effect `karaoke`, as the templater does.
 
@@ -206,14 +211,25 @@ A `char` unit is a character as it is drawn, as in the templater's [Characters](
 Three nodes under **Units** in **Add node** give each unit, such as a line or a syllable, once for each strip, copy or particle, with its number and how many there are:
 
 - **Clip gradient** cuts the unit's box into strips, side by side or stacked, with padding around the box if you want it. Each strip gives its own `\clip` rectangle and a colour from a gradient of `#RRGGBB` stops. The edges are whole pixels, and neighbouring strips share theirs, so the strips leave no gaps.
-- **Array** places copies around the unit: on a grid centred on it, on a circle around it, or evenly along a drawing wired into its path. Each copy gives its offset, its position and an angle in degrees, as `\frz` takes it. An Array on a path with no drawing wired in is a problem.
-- **Particles** spreads copies at random over a rectangle or an ellipse centred on the unit. They draw from the graph's seed and the node's own seed, so the same graph seed, node seed and line give the same particles on every run, on Linux and Windows alike.
+- **Array** places copies around the unit: on a grid centred on it, on a circle around it, or evenly along a drawing wired into its path. Each copy gives its offset, its position and an angle in degrees, as `\frz` takes it. An Array on a path with no drawing wired in is a problem. With **Relative** on, **Rotation** and **Scale** turn and size the copies' offsets around the unit.
+- **Particles** spreads copies at random over a rectangle or an ellipse centred on the unit. They draw from the graph's seed and the node's own seed, so the same graph seed, node seed and line give the same particles on every run, on Linux and Windows alike. **Scope** says how widely one layout is shared, as for [Random](#node-math-random).
+
+## One line from many pieces [#build]
+
+The **Build** node, under **Output** in **Add node**, gathers the pieces a graph makes, such as each syllable, letter or particle, into one line, so a heavy effect writes far fewer lines. Wire the pieces into Build, with each piece's tags and its text or drawing, and Build's **units** into an **Emit**, which writes each built line. Unwired, a piece's text is the unit's text.
+
+- **Per** says what one built line holds: every piece of a source line, or one unit's pieces.
+- **Times.** A built line spans its pieces, from the earliest start to the latest end. **piece_start** and **piece_end** give where each piece starts and ends within that span, for its own `\t` tags.
+- **Scope and seed.** Build's **Scope** says what **Each piece** means for the Random and Particles nodes under it: each piece, each unit, each line, or the whole run. Build's **Seed** is added to the graph's seed for every node under it.
+- **Moving the pieces.** Inside a Build, a [Move](#node-tags-move) set to **Pieces** moves each piece along a **Path** of points, `x1, y1, x2, y2…`, or along a **Path expression** in Lua, such as `u.x + t * 80, u.y`. **Timing** shares each piece's time between the steps by their length or evenly. **Timed**, **T1** and **T2** still set when each piece moves, and **Relative**, **Rotation** and **Scale** apply to the path too. A Move with a Path expression runs Lua, so it waits for [Lua trust](#lua-trust).
 
 ## Audio peaks
 
 **Audio peaks**, under **Audio** in **Add node**, gives the level of the file's audio over each syllable, or over any span you give it in milliseconds, so an effect can follow the music. Its **level** output goes from 0 to 1 with the loudest sample. **low** and **high** give the lowest and highest samples, from -1 to 1.
 
-With no audio open, or while the audio is still opening, Audio peaks gives 0, and the graph shows a problem at the node. As with any problem, Apply writes nothing, and the preview keeps the last run that worked. Opening another audio file runs the graph again.
+**Smoothing** averages the level over a window, in milliseconds. While a video is open, the Node panel shows it in frames too, such as *≈ 3 frames*. **Anchor** reads the whole **Span**, or the moment at its **Start**, **Middle** or **End**.
+
+With no audio open, or while the audio is still opening, Audio peaks gives 0, with a warning at the node, such as *No audio to read, so the levels are 0.* A warning leaves the preview running and **Apply** on. Opening another audio file runs the graph again.
 
 ## Highlights and inline-fx
 
@@ -307,7 +323,7 @@ The **Classic fill** preset, for example, becomes a `line` and an `lsyl` templat
 
 Highlights exports as `multi`, and Inline-fx as `fx` and its name. An Inline-fx with an empty name exports as an `fxgroup`, which a code line sets for the units with no inline-fx.
 
-A graph that uses something a template can't express isn't exported. That includes random numbers, among them the Particles node, Lua nodes, [nodes from plugins](#nodes-from-plugins), a condition on an Emit, the Clip gradient, Array, Audio peaks, Text to drawing and Combine drawings nodes, and Highlights on whole lines. A popup says *These nodes have no form in a karaoke template, so the graph can't be exported:* and lists each node that blocks it with the reason, such as **dice:** draws numbers the templater can't draw again. Choosing one selects it.
+A graph that uses something a template can't express isn't exported. That includes random numbers, among them the Particles node, Lua nodes, [nodes from plugins](#nodes-from-plugins), a condition on an Emit, the Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings and Source tags nodes, a For each with **Keep tags** on, and Highlights on whole lines. Keeping the source line's tags has no template form, because the templater doesn't read them back. A popup says *These nodes have no form in a karaoke template, so the graph can't be exported:* and lists each node that blocks it with the reason, such as **dice:** draws numbers the templater can't draw again. Choosing one selects it.
 
 ### karaOK files
 
@@ -330,14 +346,14 @@ Lua nodes need the file's trust, as [Lua trust](#lua-trust) says. A graph with a
 
 ## Lua trust [#lua-trust]
 
-Lua code in a file runs with your rights, so it could read, change or delete your files. So a graph with a Lua node waits until you trust the file. A bar under the Graph's header says *This file runs Lua code with your rights.*, and the canvas dims.
+Lua code in a file runs with your rights, so it could read, change or delete your files. So a graph with a Lua node, or a Move with a Path expression, waits until you trust the file. A bar under the Graph's header says *This file runs Lua code with your rights.*, and the canvas dims.
 
 - **Preview** trusts the file, so its Lua runs when you preview and apply.
 - **Details** says what trusting allows and which nodes run Lua code, such as *In this graph, Lua code runs in the node “sweep”.*, and links to this part of the guide.
 
 Until you choose, the preview on the video says *Preview off until you trust this file*, and **Source lines** says *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
 
-The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. A graph without a Lua node never asks, and neither do [nodes from plugins](#nodes-from-plugins).
+The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. A graph without Lua never asks, and neither do [nodes from plugins](#nodes-from-plugins).
 
 ## Nodes from plugins
 
@@ -355,13 +371,13 @@ A graph with a plugin node can't be [exported as template lines](#exporting-as-t
 
 Every built-in node, by its group in **Add node**. [About this node](#about-this-node) opens a node's part here. Nodes from plugins aren't listed.
 
-{/* TODO beta.6 (altqx/hikari#1436 parts 6a–6c, spec altqx/hikari#1548): new node types (Build and the part 6 math, tag and compare nodes) each need a part here with its #node-<type> anchor (dots as dashes, underscores kept), and the Node panel's new fields. Add them as the coordinator sends each part. */}
+{/* TODO beta.6 (altqx/hikari#1436 part 6c): what exports as template lines once 6c1 (Random and Particles outside a Build, the new Tag kinds) and 6c2 (Build, Move's Pieces mode) merge. Until the coordinator's 6c note, promise no export for them. New node types get a part here with their #node-<type> anchor (dots as dashes, underscores kept). */}
 
 ### Units
 
 #### For each [#node-units-for_each]
 
-Each unit of every karaoke line the graph applies to: the line itself, its syllables, their characters or the furigana. `skip_blank`, on at first, leaves out units with no duration or only spaces.
+Each unit of every karaoke line the graph applies to: the line itself, its syllables, their characters or the furigana. `skip_blank`, on at first, leaves out units with no duration or only spaces. `keep_tags` keeps the source line's first override block and its inline tags on each unit. Where the graph sets the same tag, the graph's wins.
 
 #### Repeat [#node-units-repeat]
 
@@ -377,11 +393,11 @@ Each unit once for each strip of its box, side by side from left to right or sta
 
 #### Array [#node-units-array]
 
-Each unit once for each copy: on a grid centred on it, on a circle around it, or spread evenly along a path drawn from its position. `angle` is in degrees, as `\frz` takes it.
+Each unit once for each copy: on a grid centred on it, on a circle around it, or spread evenly along a path drawn from its position. `angle` is in degrees, as `\frz` takes it. With `relative` on, `rotation` turns the offsets, in degrees counter-clockwise, and adds to `angle`, and `scale` sizes them, in percent.
 
 #### Particles [#node-units-particles]
 
-Each unit once for each particle, spread at random over a rectangle or an ellipse centred on it. The same graph seed, node seed and line give the same particles every time, on every computer.
+Each unit once for each particle, spread at random over a rectangle or an ellipse centred on it. `scope` shares one layout for the whole run, each line, each unit or each piece, as [Random](#node-math-random)'s does. The same graph seed, node seed and line give the same particles every time, on every computer.
 
 #### Highlights [#node-units-highlights]
 
@@ -394,6 +410,10 @@ Only the units whose inline-fx, `{\-name}`, kept until the next one, is `fx`, as
 #### Unit info [#node-units-info]
 
 What the templater's `$` variables give for the current unit and its line, rounded as the templater rounds them. A syllable's times are from its line's start. `line_alignment` is the line's first `\an`, or its style's alignment.
+
+#### Source tags [#node-units-source_tags]
+
+The unit's values from the source line's override tags, or from its style where the line sets none: the four colours and alphas, position, origin, size, scale, rotation and alignment. `has_position` says whether the line sets a position.
 
 ### Values
 
@@ -453,7 +473,7 @@ How far `index` is through `count`, from 0 at the first to 1 at the last, eased.
 
 #### Random [#node-math-random]
 
-A seeded random number from `min` to `max`, in multiples of `step` from `min` when `step` is above 0. The same graph seed, node and scope give the same number every time, on every computer.
+A seeded random number from `min` to `max`, in multiples of `step` from `min` when `step` is above 0. **Scope** says how widely one number is shared: **The graph’s seed** for the whole run, **Each line**, **Each unit**, the same across repeats and frames, or **Each piece**, the default. Under a [Build](#build), Build's scope says what a piece is. **New seed** sits beside the **Seed** field, which is added to the graph's seed, shown under it. The same graph seed, node and scope give the same number every time, on every computer.
 
 ### Time
 
@@ -469,11 +489,15 @@ A line's start and end, as the templater's `retime(mode, start_offset, end_offse
 
 #### Tag [#node-tags-tag]
 
-One override tag, after `before`. `pos` and `org` take a point, `clip` and `iclip` take two points or a drawing, colour tags take a colour, alpha tags take an alpha, `fn` and `r` take text, `raw` writes the text as it is, and the others take a value.
+One override tag, after `before`. Pick the tag, and its value's editor follows: a point for `pos` and `org`, the edges or a drawing for `clip` and `iclip`, a colour for the colour tags and `c`, an alpha for the alpha tags, a font list for `fn`, a style for `r`, seven fields for the full `fade`, and a number for the others, among them `kt`, `fe`, `pbo`, `a` and `fr`. `raw` writes its text as it is. A clip drawing that is one upright rectangle with whole-number corners is written as a rectangle clip, `\clip(x1,y1,x2,y2)`.
+
+#### Several tags [#node-tags-tags]
+
+Several override tags after `before`, in order. Each row holds a tag and its value. **Add a tag** adds a row, and **Show as input** makes a row an input port named after its tag.
 
 #### Move [#node-tags-move]
 
-`\move` after `before`, with its times when it's timed.
+`\move` after `before`, with its times when it's timed. With `relative` on, `from` and `to` are offsets from the unit's position, turned by `rotation` and sized by `scale`. Inside a Build, the **Pieces** mode moves each piece along a path instead: see [One line from many pieces](#build).
 
 #### Fade [#node-tags-fade]
 
@@ -493,7 +517,7 @@ The colour at a progress from 0 to 1 along evenly spaced stops.
 
 #### Audio peaks [#node-audio-peaks]
 
-The audio's level over the unit's span, or from `start` to `end` in milliseconds from the start of the file, as the Hikari API's `audio.peaks` reads it. `level` is the loudest sample, from 0 to 1, and `low` and `high` are the lowest and highest, from -1 to 1. Without audio it gives 0, and the graph shows a problem. See [Audio peaks](#audio-peaks).
+The audio's level over the unit's span, or from `start` to `end` in milliseconds from the start of the file, as the Hikari API's `audio.peaks` reads it. `level` is the loudest sample, from 0 to 1, and `low` and `high` are the lowest and highest, from -1 to 1. `smoothing` averages it over a window in milliseconds, and `anchor` reads the whole span or the moment at its start, middle or end. Without audio it gives 0, with a warning. See [Audio peaks](#audio-peaks).
 
 ### Drawings
 
@@ -517,9 +541,13 @@ The units of the current line joined: each one's tags as an override block, then
 
 ### Output
 
+#### Build [#node-output-build]
+
+Gathers pieces into one line, from the earliest piece's start to the latest piece's end, for an Emit. `per` is a whole source line or one unit, and `scope` and `seed` set the random values under it. See [One line from many pieces](#build).
+
 #### Emit [#node-output-emit]
 
-One line for each unit: the source line with these times, layer, tags and text or drawing, and the Effect `fx` and the graph's name. Times that aren't wired are the source line's. The lines come in the templater's order: line units first, then by syllable, then by `order`.
+One line for each unit: the source line with these times, layer, tags and text or drawing, and the Effect `fx` and the graph's name. Times that aren't wired are the source line's. Each time is rounded once, down to the centisecond, as the karaoke templater does. The lines come in the templater's order: line units first, then by syllable, then by `order`.
 
 ### Groups
 
