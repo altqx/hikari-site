@@ -92,10 +92,10 @@ Catalogues are saved in `fonts.toml`, in the `catalogs` folder of your [user fol
 HikariSub notices when you add or remove a font there, after a second. Problems reading the folder or a file go to the **Log** panel.
 
 <Callout type="warn">
-  Other players don't have your Fonts folder. Before you share a file that uses its fonts, use the [Font collector](#the-font-collector) to copy them into a folder or a zip archive, and send them with the file.
+  Other players don't have your Fonts folder. Before you share a file that uses its fonts, use [Collect fonts](#the-font-collector) to copy them into a folder or a zip archive and send them with the file, or to attach them to the file itself.
 </Callout>
 
-## The Font collector
+## Collect fonts [#the-font-collector]
 
 <figure>
   <ThemedImage
@@ -109,13 +109,15 @@ HikariSub notices when you add or remove a font there, after a second. Problems 
   <figcaption>Checking a file whose Arial is drawn by another font.</figcaption>
 </figure>
 
-**Subtitles › Font collector**, also in the Grid's menu, finds the font files an ASS file needs. **Action** chooses what it does:
+**Subtitles › Collect fonts…**, also in the Grid's menu, finds the font files an ASS file needs. **Action** chooses what it does:
 
 | Action | Does |
 | --- | --- |
 | **Check fonts** | Lists the fonts the subtitles use and whether this computer has each one |
 | **Copy to a folder** | Copies each font file the subtitles use into the folder in **Save to** |
+| **Link to a folder** | Links each font file the subtitles use into the folder, without copying it. See [Linking fonts](#linking-fonts) |
 | **Zip archive** | Puts each font file into a zip archive |
+| **Attach to subtitles** | Adds each font file to the subtitles' `[Fonts]` section, as one step you can undo. See [Attaching to the subtitles](#attaching-to-the-subtitles) |
 
 **Write beside the subtitles, in a “Fonts” folder** saves next to the file instead of in **Save to**. **Take the fonts from the loaded MKV file** takes them from the video's attachments.
 
@@ -123,19 +125,50 @@ HikariSub notices when you add or remove a font there, after a second. Problems 
 
 It looks for each font where the video does, in this order: the fonts attached to the file, a [Project's fonts](/en/docs/basics/files-and-formats#project-fonts) in a Project's window, your [Fonts folder](#your-fonts-folder), then the fonts installed on your computer. So it copies a font from a Project or your Fonts folder as readily as an installed one.
 
-The check is done by the subtitle renderer: it draws the file and notes which font file answered each name, not just whether a font of that name exists. The log lists each font, the styles and lines that use it, and what is wrong:
+The check is done by the subtitle renderer: it draws the file and notes which font file answered each name, not just whether a font of that name exists. The list shows one row for each font and face (**Regular**, **Bold**, **Italic** or **Bold italic**), with the file that answered it and how many lines use it. A font that isn't found says *Not on this computer*, and a face the renderer had to make itself says so after the file name, such as *simulated bold*. The line under the list counts the fonts, the missing ones and the faces made by the renderer, and says how many files the action will write.
 
-- A font that isn't found, or whose name is answered by another font.
+Rest the pointer on a row to see the styles that use the font and what is wrong with it:
+
+- A font whose name is answered by another font.
 - A missing bold or italic face.
 - Characters the font doesn't have, or that are drawn with a fallback font.
-- Whether the collected fonts alone draw every frame the same.
 
-Double-click a line number in the log to go to that line, or a style's name to open it in the Style manager.
+Click a row to go to the first line that uses it.
 
 ### Copying and zipping
 
-**Start** only reviews. A bar under the log then says what it will write, with **Copy fonts** or **Write archive**: nothing is written until you press it. When some fonts are missing, tick **Copy it, labelled incomplete** first, and the folder or archive gets a file named `INCOMPLETE - font collection.txt`. **Show folder** opens the folder after.
+**Start** only reviews. A bar under the list then says what it will write, with **Copy fonts** or **Write archive**: nothing is written until you press it. When some fonts are missing, tick **Copy it, labelled incomplete** first, and the folder or archive gets a file named `INCOMPLETE - font collection.txt`. **Show folder** opens the folder after.
 
 When you copy to a folder that already has some of the fonts, from subtitles or from an MKV, HikariSub asks first, naming up to 10 of them: **Replace** them, **Keep existing**, which skips them and notes each one in the log, or **Cancel**.
 
 **Stop** ends a run part way. It leaves no archive, and labels a folder incomplete. An archive that already exists is replaced only after you agree, and only once the new one is being written.
+
+### Linking fonts
+
+**Link to a folder** puts a link to each font file in the folder instead of a copy, so a show's font folder doesn't hold the same fonts twice. The links break if the fonts move or are deleted. **Start** reviews, and **Link fonts** writes them; with fonts missing, tick **Link it, labelled incomplete** first.
+
+- Fonts that have no file on this computer, such as the fonts in an MKV, are copied instead, and the log says how many.
+- On Linux, each link is a symbolic link to the font's file.
+- On Windows, HikariSub makes a symbolic link, which needs Developer Mode or an administrator, or else a hard link, which needs the folder to be on the font's drive. When neither works, that font isn't written, the log says "Couldn't link font", and the folder is labelled incomplete.
+
+### Attaching to the subtitles
+
+**Attach to subtitles** puts the fonts into the ASS file itself, in its `[Fonts]` section, so they travel with the file instead of in a folder beside it. It's the other way to share the fonts with the subtitles, and players that read attached fonts draw the subtitles with them.
+
+- It works on the active tab only, and only on ASS subtitles: **Start on all tabs** and **Save to** are off. **Take the fonts from the loaded MKV file** is off too, and the line under it says why: the fonts in an MKV already travel with the video.
+- **Start** reviews, as for the other actions, and the review also warns about a font file over 10 MB, attachments that would total over 50 MB, and a font whose licence restricts embedding it in other files. **Attach fonts** still attaches them. With fonts missing, tick **Attach it, incomplete** first.
+- Each font is attached under Aegisub's name for it, with `_0` before the extension: `arial.ttf` is attached as `arial_0.ttf`.
+- If fonts of the same names are already attached, HikariSub asks first: **Replace** them, **Keep existing** or **Cancel**.
+- All the fonts go in as one step, **Attach fonts**, replaced ones included, so one **Edit › Undo** takes back the whole step.
+
+## Attachments
+
+**Subtitles › Attachments…** lists the fonts and graphics attached to the ASS subtitles in the active tab, with each one's type and size. Attached fonts are used to draw the subtitles, before your Fonts folder and the fonts installed on your computer, and they travel with the file.
+
+- **Attach font…** and **Attach graphic…** add one or more files. Fonts get Aegisub's `_0` name, as in [Attaching to the subtitles](#attaching-to-the-subtitles).
+- **Extract…** writes a copy of the selected attachments, into a folder when you choose several, and asks before it replaces a file. The subtitles don't change.
+- **Remove** takes the selected attachments out of the subtitles.
+
+Adding and removing are each one step you can undo. HikariSub asks first when a file is over 10 MB, when the attachments would total over 50 MB, or when a font's licence restricts embedding it, and **Attach** adds them anyway.
+
+Only ASS subtitles hold attachments; for other formats, the window says so.
