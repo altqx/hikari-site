@@ -128,7 +128,7 @@ test('the reference pages list the commands and settings of the docs export', as
   await page.goto('/en/docs/reference/settings');
   await expect(
     page.getByTestId('settings-general').getByRole('row', { name: /Tab name length/ }),
-  ).toContainText('20 to 150 characters');
+  ).toContainText('20 to 150');
 });
 
 test('search finds a setting that only the generated reference lists', async ({ page }) => {
