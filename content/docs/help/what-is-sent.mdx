@@ -18,7 +18,7 @@ This page is about the HikariSub app. This website uses Cloudflare Web Analytics
 
 Any of these turns it off:
 
-- **File › Settings › Updates and privacy › Privacy › Send anonymous usage data**. The change applies on **OK** or **Apply**.
+- **File › Settings › Updates and privacy › Privacy › Send anonymous usage data**. The change applies at once.
 - **Send anonymous usage data** on the Updates and privacy step of the [Getting started window](/en/docs/get-started/getting-started-window#updates-and-privacy). It is saved when you press **Finish**.
 - The `DO_NOT_TRACK` environment variable, set to anything but `0`, turns it off for each run that has it. On Linux, start HikariSub with `DO_NOT_TRACK=1 hikarisub`, or export it in your shell profile. On Windows, add a user environment variable named `DO_NOT_TRACK` with the value `1`. The switch in Settings still shows your setting.
 
@@ -38,7 +38,7 @@ Both switches are the same setting, and both have a **What is sent** link that o
 
 Only release packages send. Every release package (setup, portable zip, AppImage, deb, rpm and tar.gz) carries the key that lets HikariSub send, so they all send while the switch is on. Builds from source don't carry it, and neither do forks' builds or test builds: they queue nothing and send nothing, though the switch still shows.
 
-**Reset page** on the Updates and privacy page, and **Reset all settings…**, turn it back on, since on is the default.
+**Reset page…** on the Updates and privacy page, and **Reset all…**, turn it back on, since on is the default.
 
 ### What turning it off does
 
@@ -71,7 +71,7 @@ Events go under a random ID (a UUID), made the first time HikariSub queues an ev
 
 It is kept in `state.json` in your [user folder](/en/docs/automation/user-folder#settings-files), as `usageDataId` under `privacy`.
 
-To get a new one, turn **Send anonymous usage data** off, press **Apply**, then turn it on again. **Reset all settings…** also clears it.
+To get a new one, turn **Send anonymous usage data** off, then on again. **Reset all…** also clears it.
 
 Each run of HikariSub also has a session ID, a new random UUID for every start. It is not kept in your settings.
 
@@ -179,13 +179,13 @@ How often:
 | Event | Sent | Properties |
 | --- | --- | --- |
 | `automation_error` | When a macro fails, its script's process is lost or force-stopped, or a script doesn't load | `kind`, `script` |
-| `$exception` | At the start after HikariSub crashed or was closed while frozen, and when it comes back from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds` |
+| `$exception` | At the start after HikariSub crashed or was closed while frozen, and when it comes back from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
 | `ai_component_rolled_back` | When a new AI component failed to start, or crashed twice within 10 minutes, and HikariSub went back to the one before | `ai_failed_version`, `ai_failure`, and the AI versions of the component that runs now, as in `app_started` |
 
 - `kind`: `failed`, `lost`, `stopped` or `load_failed`.
 - `script`: the file name of a script that comes with HikariSub, such as `strip-tags.lua`, with spaces turned into `_` (`skew_gradient.lua`). It counts as one only while its contents match the copy HikariSub came with, in the program's folder or copied to your user folder. Any other script is `user script`, and its name is not sent. A macro whose check declines to run on your selection is not an error and sends nothing.
-- `$exception_list`: one entry with the crash's type, how it was caught, and where it happened:
-  - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze;
+- `$exception_list`: one entry with the crash's type, how it was caught, and where it happened. A freeze has a second entry, `APP_HANG_RENDER_THREAD`, with the stack frames of the window's render thread, the thread that draws the window, when the window has one. It's caught and its frames are written the same way:
+  - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze; `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
   - how it was caught: `signal`, `seh` or, for a freeze, `watchdog`; not handled;
   - up to 32 stack frames, each a module and an offset. The module is a file name only, and only for HikariSub's own files and the system's (in `/usr` or `/lib`, or the Windows folder). Any other module is `other`. The offset is a hex number into that module.
   - from 0.1.0-beta.2, a frame in a named module also has `image_addr`, the address the module was loaded at, and `instruction_addr`, that address plus the offset. An `other` module has neither.
@@ -194,6 +194,15 @@ How often:
 - `crashed_version`: the version that crashed or froze.
 - `report_id`: a random UUID made for the report, the same as its [`crash_report`](#crash-and-freeze-reports)'s.
 - `freeze_seconds`: for a freeze, how many seconds the window didn't respond.
+- `freeze_phase`: for a freeze, `startup` if it happened before the main window first showed, else `running`.
+- For a freeze, what the computer was doing meanwhile, as numbers only. Each is left out where the system can't tell:
+  - `freeze_cpu_ms`: how many milliseconds of CPU time the frozen thread used while frozen;
+  - `freeze_load` (Linux): the load average over the last minute, divided by the number of CPUs;
+  - `freeze_memory_stall_ms` (Linux, where the system reports memory pressure): how many milliseconds tasks waited on memory;
+  - `freeze_memory_load` (Windows): the percent of memory in use;
+  - `freeze_diagnosis`: `busy` when HikariSub's thread ran for at least half the freeze; `starved` when it ran for less than a fifth while the computer was short of CPU or memory; else `blocked`, waiting on something. It's left out when the CPU time is;
+  - `$exception_fingerprint`: what groups like freezes together: the type, the phase and the diagnosis, and, unless it was starved, the first of HikariSub's own frames as a module and an offset, such as `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` and `longest_skipped_seconds`: how many freezes were left out since the last one sent, and how long the longest of them was. See [One freeze report at a time](#one-freeze-report-at-a-time).
 - `ai_failed_version`: the version of the AI component that failed.
 - `ai_failure`: `initialize` when it failed to start, or `crashed`.
 
@@ -212,7 +221,7 @@ Audio that you close or replace before it finishes loading sends nothing.
 
 ## Crash and freeze reports
 
-When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
+When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above, with the render thread's and what the computer was doing for a freeze. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
 
 A report goes once, only when you press **Send report** in its window, or by itself when you have turned on **Always send crash reports**. That is so even with usage data off.
 
@@ -236,27 +245,59 @@ A report goes straight away to the same address, through the same proxy, with th
 
 [What a report holds](/en/docs/help/reporting-problems#what-a-report-holds) lists the settings in the summary and how the Log lines are changed. HikariSub still offers your last session after a crash; see [After a crash](/en/docs/help/troubleshooting#after-a-crash).
 
+### One freeze report at a time
+
+In one session, the first freeze HikariSub comes back from sends its `$exception`. After that, at most one goes every 30 minutes, and it carries `freezes_skipped` and `longest_skipped_seconds` for the freezes left out in between. A freeze that is left out sends no `$exception`, even when you press **Send report** or **Always send crash reports** is on: only its `crash_report` goes. The notice still shows for every freeze, and slow starts are not limited.
+
 ### AI component reports
 
 When a new AI component fails to start, or crashes twice within 10 minutes, HikariSub goes back to the one before. With **Always send crash reports** on, it then sends a `crash_report` of kind `ai_component` at once: the system, the settings summary, the windows, the AI versions now running, `ai_failed_version` and `ai_failure`. It has no Log lines and no note, and no window opens. **File › Settings › AI › AI components** says *A crash report was sent.* With the setting off, no report goes.
 
 ## Discord presence
 
-HikariSub can show what you are doing in your Discord status. It is **off by default**. Turn it on in **File › Settings › Updates and privacy › Privacy › Show what I am doing in Discord**.
+HikariSub can show what you are doing in your Discord status. It is **off by default**. Turn it on in **File › Settings › Updates and privacy › Discord › Show what I am doing in Discord**. A preview beside the rows shows roughly what the people who can see your status get, buttons included.
 
-It talks only to the Discord app on the same computer, never to a HikariSub server. Discord shows the status to the people who can see yours. Without Discord running, nothing happens; HikariSub looks for Discord again every 20 seconds.
+It talks only to the Discord app on the same computer, never to a HikariSub server. Discord shows the status to the people who can see yours. Without Discord running, nothing happens; HikariSub looks for Discord again every 20 seconds. It sends at most one update every 4 seconds.
 
-| Shown | Value |
+### What it shows
+
+| Shown | Value | Row |
+| --- | --- | --- |
+| First line | "Editing subtitles", or your own **Details** line | **Text** |
+| Second line | The mode, then the file name, then the Project's name, each if its row is on, joined with " · "; or your own **State** line | **What shows**, **Text** |
+| Time | Since HikariSub started, since the current tab's file opened, or none | **Time shown** |
+| Images | The HikariSub icon, and the mode's icon | **The mode's icon** |
+| Buttons | **Get HikariSub**, which opens [hikarisub.org](https://hikarisub.org), and one link of your own | **Buttons** |
+
+Under **What shows**, **The mode** and **The mode's icon** start on, and **The project's name** and **The file name** start off. Only a file's name is sent, never its folder. The texts are in HikariSub's interface language.
+
+**The mode** follows your workspace layout: Editing, Timing, Translation, Typesetting or Karaoke. A layout you saved shows the mode of the layout it came from. While one of these activities is going, it shows instead, the first in this order: Watching, Effects, Styling, Spell-checking, Reviewing, Exporting and With the AI agent. Untick an activity to keep the layout's mode; With the AI agent starts unticked. With no tab open, it shows "In HikariSub" and "Home".
+
+### Your own text
+
+**Text › My own** gives you a **Details (first line)** and a **State (second line)**, each up to 128 characters. Each can hold these placeholders:
+
+| Placeholder | Fills with |
 | --- | --- |
-| Activity | "Editing subtitles" |
-| Mode | Editing, Timing, Translation, Typesetting or Karaoke: the workspace layout you chose last |
-| Time | How long since presence was turned on in this run |
-| Images | The HikariSub icon, and the mode's icon |
-| Button | **Get HikariSub**, which opens [hikarisub.org](https://hikarisub.org) |
+| `{mode}` | The mode, while **The mode** is on |
+| `{file}` | The current tab's file name, while **The file name** is on |
+| `{project}` | The Project's folder name, while **The project's name** is on |
+| `{show}` | The Project's **Show name**, or else the file's Script Info title |
+| `{episode}` | An episode number in the file name, such as `- 03`, `E03` or `S01E03`, while **The file name** is on |
+| `{title}` | The file's Script Info title |
+| `{plugin}` | The text of the plugin picked under **Text from plugin** |
 
-The texts are in HikariSub's interface language. **Include the file name**, under the switch and also off by default, adds the current tab's file name after the mode, such as `Timing · episode01.ass`. Only the name is sent, never its folder.
+A line that comes out shorter than 2 characters isn't sent. A plugin can set a short text only if it has the permission to, which its install question shows, and it shows only where you put `{plugin}`, from the one plugin you picked.
 
-It never sends the video or audio name, folders or paths, subtitle text, line counts or progress.
+### Idle and away
+
+After 10 minutes without a key press or the pointer moving in HikariSub (**Minutes without input**, 1 to 120), **When idle** shows "Idle", clears the status, or keeps it. **Do the same while HikariSub is in the background**, off at first, counts the time while no HikariSub window is active too.
+
+### In a Project
+
+On the [Project tab](/en/docs/basics/files-and-formats#the-project-tab), **Updates and privacy › Discord › In this project** can hide your status while a tab of this Project is current, which applies at once, or use the Project's own **Show name**, Details and State lines, which wait until you trust the folder. The rows under **What shows** stay yours: a Project can't show the file or Project name.
+
+It never sends folders or paths, subtitle text, the video or audio name, line counts or progress.
 
 Turning it off clears your status at once, and so does quitting HikariSub.
 
@@ -277,9 +318,9 @@ The counts it needs stay in your [settings file](/en/docs/automation/user-folder
 
 ## AI
 
-HikariSub sends nothing to an AI provider until you add one in **File › Settings › AI**. AI features are on at first. **Turn off all AI features** on that page turns them off: with it ticked, HikariSub reads no keys, downloads nothing and starts nothing for AI.
+HikariSub sends nothing to an AI provider until you add one in **File › Settings › AI**. AI is off when you first install HikariSub; it stays on if an earlier HikariSub had a provider or the AI component. While **Turn off all AI features** on that page is ticked, HikariSub reads no keys, downloads nothing and starts nothing for AI. See [Turning AI on](/en/docs/ai/settings#turning-ai-on).
 
-- **The AI component.** The first time you test or add a provider, or turn on the MCP server, HikariSub downloads its AI component from HikariSub's releases on GitHub. The provider form, or the MCP section, says how big it is before it starts.
+- **The AI component.** When you turn AI on, HikariSub downloads its AI component from HikariSub's releases on GitHub, if it isn't on this computer yet. If that download failed, testing or adding a provider, turning on the MCP server, or **Install** or **Retry** in **File › Settings › AI › AI components** downloads it. The provider form and the MCP section say how big it is before it starts.
   - **Checking:** once it is there, and while AI features are on, HikariSub checks those releases for a newer version at start and once an hour. Each check fetches one small signed file, and sends only the user agent `HikariSub-AI` and a tag saying which copy of that file it already has. It sends nothing about you, your providers or your subtitles.
   - **Updating:** a newer version downloads in the background. HikariSub switches to it when AI has been unused for two minutes, and goes back to the version before if the new one fails to start, or crashes twice within 10 minutes.
   - **Signature:** every download is checked against HikariSub's release key, as app updates are (see [Checking a download](/en/docs/get-started/install#checking-a-download)).
@@ -326,11 +367,12 @@ The Marketplace's list comes from `https://marketplace.hikarisub.org`. HikariSub
 
 - **When:** at start and once a day while **Check for plugin updates** is on, and whenever you press **Check for updates**, or **Try again** after a failed try. Opening the **Marketplace** downloads the list too, when there is none yet in this run or the last try failed. **Install in HikariSub** on the marketplace website downloads it again, so the plugin is checked against the newest list.
 - **What it sends:** two plain downloads, with no query and no cookies, and the user agent `HikariSub/` followed by the version. Nothing is cached, and a redirect isn't followed. The server sees your IP address, as any server does.
+- **Listings in your language:** while HikariSub isn't in English, it also downloads `index-i18n.json`, the listings' text in other languages, and its signature, `index-i18n.json.minisig`, from the same site, the same way. It does this once for each new list. It uses the file only when the marketplace signed it for that list; otherwise the listings stay in English.
 - **Search and categories** filter the downloaded list on this computer. What you type is never sent.
 - **Install**, **Update to** a new version and **Move to the marketplace** download that one plugin's package from the same site, the same way, only when you press them.
 - **Icons and screenshots:** while the plugin manager shows the **Marketplace** view, HikariSub downloads the icons and screenshots of the plugins listed there, from the same site, the same way. It never requests an image from any other site, and the **Installed** view requests none. Each image is checked against the Marketplace's image rules, and kept in memory only, never saved to disk.
 - **Automatic updates:** after a check finds a newer version of a marketplace plugin, HikariSub downloads that plugin's package from the same site, the same way, while **Install updates automatically** is ticked for it. The download names only the plugin and version it fetches, as any download of that file would.
-- **Turning it off:** clear **Check for plugin updates**, under **Plugin updates** in the plugin manager. It is **on by default**. HikariSub then downloads the list only when you press **Check for updates**, or when you open the Marketplace and it has no list yet.
+- **Turning it off:** clear **Check for plugin updates**, under **Plugin updates** in the plugin manager or in **File › Settings › Updates and privacy › Plugins**. It is **on by default**. HikariSub then downloads the list only when you press **Check for updates**, or when you open the Marketplace and it has no list yet.
 
 Nothing else is fetched: links such as a plugin's repository open in your browser only when you click them.
 
@@ -348,6 +390,12 @@ Unless it has [full trust](#full-trust-plugins), a plugin can't connect on its o
 - **What it keeps:** nothing. Answers aren't cached, and a request is dropped after 30 seconds or when the plugin stops.
 
 Usage data has no event for plugins. It never records that a plugin connected, where, or what it sent. A plugin's own commands aren't in the list of commands it reports. Opening the plugin manager counts as one command, **Plugins**, like any other.
+
+### Programs that plugins download
+
+A plugin can name programs that HikariSub downloads for it. HikariSub fetches each one from the address in the plugin's signed package, only over HTTPS and without cookies, when the plugin starts and the program isn't there yet. It checks the size and SHA-256 before using the file. The install question shows each download's host and size. Nothing is downloaded while **Let plugins connect to the internet** is off.
+
+A program whose install question says *Connects to the internet* connects on its own from its sandbox, to any host. While **Let plugins connect to the internet** is off, it starts without the network. On Windows, a program whose install question says *Can read your files* doesn't start at all until you turn it back on.
 
 ### Full trust plugins
 
