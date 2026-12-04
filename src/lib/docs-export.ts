@@ -73,7 +73,7 @@ export interface DocsExport {
 
 // The reference pages have a heading for each; parseDocsExport fails on a new one, so
 // the build says when a page needs another section.
-export const hotkeyContexts = ['Global', 'Subtitles', 'Editor', 'Video', 'Audio'] as const;
+export const hotkeyContexts = ['Global', 'Subtitles', 'Editor', 'Video', 'Audio', 'Node graph'] as const;
 export const settingsPages = [
   'general',
   'appearance',
@@ -98,6 +98,7 @@ export const hotkeyContextTitles: Record<(typeof hotkeyContexts)[number], string
   Editor: 'Line editor',
   Video: 'Video',
   Audio: 'Audio',
+  'Node graph': 'Node graph',
 };
 
 /** The newest Qt release with its docs zip, if it carries one. */
