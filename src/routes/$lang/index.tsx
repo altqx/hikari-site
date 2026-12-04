@@ -158,7 +158,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
-      alt: 'Node effects with the Falling letters preset on a karaoke line: its graph of 19 nodes and 29 wires, the preview on the video, and the template lines it writes below.',
+      alt: 'Node effects on the sign line Brambleden Woods: a graph of 7 nodes and 7 wires, its Several tags node open in the Node panel, the preview on the video, and the tags it writes on line 2 below.',
     },
     guide: 'karaoke/node-effects',
     more: 'Node effects',
@@ -191,7 +191,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
     image: {
       light: checkingLight,
       dark: checkingDark,
-      alt: 'The Spellchecker panel on its Grammar tab: finding 1 of 6 says to use "have" rather than "of" in "We should of brought more marshmallows.", with "should have" to replace it.',
+      alt: 'The Spellchecker panel on its Grammar tab, at line 4 of 8 with 6 found so far: it says to use "have" rather than "of" in "We should of brought more marshmallows.", with "should have" to replace it.',
     },
     guide: 'checking/grammar',
     more: 'Checking',
@@ -390,7 +390,7 @@ function Home() {
       </main>
 
       <footer className="mx-auto flex w-full max-w-[1120px] flex-col gap-2 border-t px-6 py-6 text-sm text-fd-muted-foreground">
-        <PageCredits commons jibrill="node effects" />
+        <PageCredits commons />
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <span>HikariSub is free software under the GNU GPL v3.</span>
           <span className="flex-1" />
