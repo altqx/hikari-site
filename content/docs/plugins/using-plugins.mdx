@@ -304,7 +304,7 @@ A plugin can connect only to the hosts it listed, which the install question and
 
 ## Programs
 
-Some plugins come with programs of their own, or are a program, written in any language. The install question then says *Runs programs that come with it*, with their names and the plugin's reason.
+Some plugins come with external programs of their own, such as a language server or an MCP server. The install question then says *Runs programs that come with it*, with their names and the plugin's reason.
 
 A program comes inside the plugin's package, or HikariSub downloads it for the plugin:
 
@@ -316,7 +316,7 @@ A program comes inside the plugin's package, or HikariSub downloads it for the p
 
 The plugin's details list its **Programs**, each with its state: *isn't downloaded*, *Downloading…*, or why a download failed. **Download now** tries again, for example after you turn **Let plugins connect to the internet** back on.
 
-A program may be made only for some computers. One with no version for yours shows *isn't available for this computer*, and what needs it doesn't work there. A plugin that is itself such a program doesn't install there. In the **Marketplace**, a plugin with no package for your computer says **Not available for this computer**, and has no **Install**.
+A program may be made only for some computers. One with no version for yours shows *isn't available for this computer*, and what needs it doesn't work there. In the **Marketplace**, a plugin with no package for your computer says **Not available for this computer**, and has no **Install**.
 
 ### How programs run
 
@@ -354,14 +354,14 @@ A plugin can ask to *Set text in your Discord status*, with its reason, such as 
 
 ## Safety and limits
 
-- Each plugin runs in a process of its own, so a plugin that crashes ends only itself. HikariSub and your other plugins keep running. The plugin's next command starts it again.
+- Each code plugin runs as a sandboxed WebAssembly component (`wasm32-wasip2`) inside a host process of its own, so a plugin that crashes ends only itself. HikariSub and your other plugins keep running. The plugin's next command starts it again.
 - A command that runs longer than 10 seconds isn't stopped. A card above the status bar says, for example, *Line tools is still working*, with **Stop**, which ends the plugin; its next command starts it again. A long job, such as scanning a video, instead shows a card with its progress and **Cancel**. If the plugin hasn't stopped 5 seconds after **Cancel**, the card offers **Stop**, which ends it; work it hasn't applied is lost.
-- A plugin whose install question says *Works in the background while HikariSub is open*, with its reason, starts with HikariSub and can do things on a timer. While one works, the status bar shows how many plugins are working, such as *1 plugin working*. Click it for the list, with **Stop** for each. A plugin stopped there stays stopped until **Start again** in its details, or the next time HikariSub starts.
-- A plugin may use up to 2 GB of memory. A command that needs more fails, and the plugin keeps running.
-- An ordinary (restricted) plugin can't load native libraries or compiled Lua bytecode, and has no access to files, programs or the system beyond what HikariSub gives it.
-- On Linux and Windows, an ordinary plugin runs in an operating-system sandbox. It reaches only its own package and has no network of its own: HikariSub opens the files you give it and makes its requests. Where the system can't provide the sandbox, the plugin still runs under these limits, and its details say *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.*
+- A plugin whose install question says *Works in the background while HikariSub is open*, with its reason, starts with HikariSub and can do things on a timer (at least 100 ms between ticks). While one works, the status bar shows how many plugins are working, such as *1 plugin working*. Click it for the list, with **Stop** for each. A plugin stopped there stays stopped until **Start again** in its details, or the next time HikariSub starts.
+- A plugin has a 64 MiB default WebAssembly memory cap (and a 10,000 table-element cap). A command that needs more fails, and the plugin keeps running.
+- An ordinary (restricted) plugin runs inside WebAssembly with no access to files, programs or the system beyond what HikariSub gives it.
+- On Linux and Windows, an ordinary plugin's host process also runs in an operating-system sandbox. It reaches only its own package and has no network of its own: HikariSub opens the files you give it and makes its requests. Where the system can't provide the sandbox, the plugin still runs under WebAssembly and HikariSub's permission limits, and its details say *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.*
 
-A plugin with full trust runs outside the sandbox, with the same access as HikariSub, so install those only from authors you trust.
+A plugin with full trust stays WebAssembly, and gains custom web view panels and wider permissions; install those only from authors you trust.
 
 ## When something goes wrong
 
