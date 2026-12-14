@@ -7,13 +7,21 @@ export const appRepo = 'altqx/hikari';
 export const releasesUrl = `https://github.com/${appRepo}/releases`;
 export const manifestName = 'hikarisub-update.json';
 
-export type PackageKind = 'nsis' | 'portable-windows' | 'appimage' | 'deb' | 'rpm' | 'portable-linux';
+export type PackageKind =
+  | 'nsis'
+  | 'portable-windows'
+  | 'appimage'
+  | 'flatpak'
+  | 'deb'
+  | 'rpm'
+  | 'portable-linux';
 export type Os = 'windows' | 'linux';
 
 export const packageKinds: Record<PackageKind, { os: Os; label: string; format: string }> = {
   nsis: { os: 'windows', label: 'Installer', format: 'setup.exe' },
   'portable-windows': { os: 'windows', label: 'Portable', format: 'zip' },
   appimage: { os: 'linux', label: 'AppImage', format: 'AppImage' },
+  flatpak: { os: 'linux', label: 'Flatpak', format: 'flatpak' },
   deb: { os: 'linux', label: 'Debian, Ubuntu', format: 'deb' },
   rpm: { os: 'linux', label: 'Fedora, openSUSE', format: 'rpm' },
   'portable-linux': { os: 'linux', label: 'Portable', format: 'tar.gz' },
@@ -58,6 +66,13 @@ export interface Downloads {
   beta?: Channel;
 }
 
+export interface GitHubReleaseAsset {
+  name: string;
+  browser_download_url: string;
+  size?: number;
+  digest?: string | null;
+}
+
 /** The subset of GitHub's release JSON that is read. */
 export interface GitHubRelease {
   tag_name: string;
@@ -65,7 +80,7 @@ export interface GitHubRelease {
   prerelease: boolean;
   published_at: string | null;
   html_url: string;
-  assets: { name: string; browser_download_url: string }[];
+  assets: GitHubReleaseAsset[];
 }
 
 const semver =
@@ -193,21 +208,44 @@ export function toChannel(choice: ReleaseChoice, manifest: Manifest): Channel {
     throw new Error(`${choice.release.tag_name}: the manifest says ${manifest.version}`);
   }
   if (manifest.codebase !== 'qt') throw new Error(`${choice.release.tag_name}: not a Qt release`);
-  const assets = new Map(choice.release.assets.map((asset) => [asset.name, asset.browser_download_url]));
+  const assets = new Map(choice.release.assets.map((asset) => [asset.name, asset]));
   const order = Object.keys(packageKinds);
-  const packages = manifest.packages
-    .map((pkg) => {
-      const url = assets.get(pkg.name);
-      if (!url) throw new Error(`${choice.release.tag_name}: ${pkg.name} is not on the release`);
-      return { ...pkg, url };
-    })
-    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const packages: Package[] = manifest.packages.map((pkg) => {
+    const asset = assets.get(pkg.name);
+    if (!asset) throw new Error(`${choice.release.tag_name}: ${pkg.name} is not on the release`);
+    return { ...pkg, url: asset.browser_download_url };
+  });
+  // Flatpak bundles are attached to releases from 0.1.0-beta.7 on, outside hikarisub-update.json.
+  if (!packages.some((pkg) => pkg.kind === 'flatpak')) {
+    const flatpakName = `HikariSub-${choice.version}-linux-x86_64.flatpak`;
+    const asset = assets.get(flatpakName);
+    const digest = asset?.digest?.toLowerCase().startsWith('sha256:')
+      ? asset.digest.slice('sha256:'.length).toLowerCase()
+      : undefined;
+    if (
+      asset &&
+      typeof asset.size === 'number' &&
+      Number.isInteger(asset.size) &&
+      asset.size > 0 &&
+      digest &&
+      sha256.test(digest)
+    ) {
+      packages.push({
+        kind: 'flatpak',
+        name: asset.name,
+        url: asset.browser_download_url,
+        size: asset.size,
+        sha256: digest,
+      });
+    }
+  }
+  packages.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   return {
     version: choice.version,
     prerelease: choice.prerelease,
     published: manifest.published,
     notesUrl: choice.release.html_url,
-    checksumsUrl: assets.get('SHA256SUMS'),
+    checksumsUrl: assets.get('SHA256SUMS')?.browser_download_url,
     packages,
   };
 }

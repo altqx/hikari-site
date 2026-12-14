@@ -1,4 +1,4 @@
-// The app's docs export (`HikariSub --export-docs`, hikari's src/app/docs_export.cpp on qt,
+// The app's docs export (`hikarisub --export-docs`, hikari's src/app/src/docs_export.rs,
 // schema 1): the commands the Hotkeys page lists, the Settings window's controls, and the
 // page F1 opens for each panel and window. Releases attach it as hikarisub-docs-<version>.zip.
 // Pure functions only: scripts/fetch-docs.ts does the network part at build time.
@@ -170,7 +170,7 @@ export function menuPath(place: string) {
   return place.split(' > ').join(' › ');
 }
 
-/** A Qt key sequence ("Ctrl+Shift+S", "Ctrl+K, Ctrl+C") as its keys, chord by chord. */
+/** A key sequence ("Ctrl+Shift+S", "Ctrl+K, Ctrl+C") as its keys, chord by chord. */
 export function keyChords(keys: string): string[][] {
   return keys
     .split(', ')
@@ -236,7 +236,7 @@ export function referenceSearchRows(data: DocsExport, page: 'hotkeys' | 'setting
   );
 }
 
-// The Hikari API reference (hikari's src/api/reference_markdown.cpp). From the release after
+// The Hikari API reference (hikari's src/api/src/reference.rs). From the release after
 // 0.1.0-beta.3 the docs zip also carries api.md; older zips don't, and the page then says so.
 export const apiReferenceFile = 'api.md';
 /** The page fetch-docs writes from api.md; generated, so it is gitignored and has no edit link. */

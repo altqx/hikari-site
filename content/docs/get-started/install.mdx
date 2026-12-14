@@ -3,7 +3,7 @@ title: Install
 description: Download HikariSub for Windows or Linux, install it, keep it updated and remove it.
 ---
 
-HikariSub 0.1 runs on 64-bit Windows and Linux. Each release comes in seven packages; pick the one that suits how you like to install software.
+HikariSub 0.1 runs on 64-bit Windows and Linux. Pick the package that suits how you like to install software.
 
 <DownloadTable />
 
@@ -12,7 +12,7 @@ Every release also carries `SHA256SUMS`, the SHA-256 checksum of each package. T
 ## What you need
 
 - **Windows:** Windows 10 version 1809 or later, or Windows 11, 64-bit (x64). The setup refuses older or 32-bit Windows.
-- **Linux:** an x86_64 distribution with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora, openSUSE Tumbleweed, Arch Linux and their newer releases, for example. HikariSub runs on X11 and Wayland.
+- **Linux:** an x86_64 distribution with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora, openSUSE Tumbleweed, Arch Linux and their newer releases, for example. HikariSub runs on X11 and Wayland and uses Vulkan (`libvulkan1` / `vulkan-loader`).
 
 There is no ARM build yet.
 
@@ -54,7 +54,7 @@ A portable copy keeps your settings, scripts and autosaves in a `user` folder in
 
 ### Starting HikariSub
 
-From 0.1.0-beta.3, a splash appears on Windows about a second after you start HikariSub, so you can see it's on its way. It follows your HikariSub theme, or Windows' light or dark mode before HikariSub has saved one. The Light and Dark themes show the "Hikari sunrise" artwork with the version under the name, and the other themes show the icon and the name. The splash closes once the main window has drawn, or when you minimise HikariSub.
+`HikariSub.exe` opens the main window directly with no separate splash launcher. Earlier betas (0.1.0-beta.3 through 0.1.0-beta.6) showed a splash screen while the Qt runtime loaded.
 
 ## Linux
 
@@ -69,7 +69,17 @@ chmod +x HikariSub-*-linux-x86_64.AppImage
 
 If it does not start because FUSE is missing, run it with `APPIMAGE_EXTRACT_AND_RUN=1` in front of the command.
 
-The AppImage brings its own Qt and the libraries a desktop may lack. Graphics drivers, audio, fonts and glibc come from your system. HikariSub does not add the AppImage to your applications menu or register its file types itself, `.hksession` sessions among them; a tool such as Gear Lever or AppImageLauncher can. The AppImage updates itself (see [Updates](#updates)), so keep it in a folder you can write to.
+The AppImage brings its own native libraries and helper programs. Graphics drivers (including Vulkan), audio, fonts and glibc come from your system; WebKitGTK 4.1 is used when a full-trust plugin opens a web view panel. HikariSub does not add the AppImage to your applications menu or register its file types itself, `.hksession` sessions among them; a tool such as Gear Lever or AppImageLauncher can. The AppImage updates itself (see [Updates](#updates)), so keep it in a folder you can write to.
+
+### Flatpak
+
+Download `HikariSub-<version>-linux-x86_64.flatpak` and install it:
+
+```sh
+flatpak install ./HikariSub-<version>-linux-x86_64.flatpak
+```
+
+Run it from your applications menu or with `flatpak run io.github.altqx.HikariSub`. The bundle uses the GNOME 48 runtime (`org.gnome.Platform//48`) and registers the desktop entry, icons and subtitle file types. To update, install the newer `.flatpak` bundle from the releases page.
 
 ### Debian and Ubuntu (.deb)
 
@@ -133,7 +143,7 @@ How the update is installed depends on the package:
 | Setup | Downloads and installs itself. An All users install asks for administrator approval. |
 | AppImage | Replaces the AppImage file with the new one. If the new version does not start, the old one is put back. |
 | deb, rpm | Downloads the package and asks for your password to install it. |
-| Portable zip, tar.gz | Opens the download page. |
+| Flatpak, portable zip, tar.gz | Opens the download page. |
 
 Each download is checked against its SHA-256 before it is installed. From 0.1.0-beta.4, HikariSub also installs an update only from a release signed with the release key. It skips a release whose signature is missing or wrong, and only announces a release without the update file, with a link to its page. To see which version and package you have, open **Help › About**.
 
@@ -144,6 +154,7 @@ The same Settings page, **Updates and privacy**, holds **Send anonymous usage da
 - **Setup:** remove HikariSub in Windows Settings › Apps, or run `Uninstall HikariSub.exe` in the install folder.
 - **AppImage, portable zip, tar.gz:** delete the file or folder. Deleting a portable copy's folder deletes its `user` folder too. For the tar.gz, run `./install-desktop-integration.sh --uninstall` first if you used it.
 - **deb, rpm:** `sudo apt remove hikarisub`, `sudo dnf remove hikarisub` or `sudo zypper remove hikarisub`.
+- **Flatpak:** `flatpak uninstall io.github.altqx.HikariSub`.
 
 Uninstalling keeps your settings, autosaves and scripts, in your [user folder](/en/docs/automation/user-folder). To remove those too, delete it, and the cache folder beside it:
 
