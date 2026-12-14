@@ -9,8 +9,8 @@ This guide makes a small plugin in four steps: a command, then a panel, then an 
 
 ## Before you start
 
-- **Software.** You need HikariSub, a text editor and a zip tool. This guide's plugin is written in Lua 5.1 and runs on LuaJIT. A plugin can also be a program in any language: see [Program plugins](#program-plugins).
-- **Folders.** A plugin is a folder with two files: `hikari-plugin.json`, the manifest, and the Lua file that the manifest names as `main`.
+- **Software.** You need HikariSub, a text editor and a zip tool. This guide's plugin is written in Lua 5.1 and runs on LuaJIT. A plugin can also be a [WebAssembly component](#webassembly-plugins) (for example in Rust) or a [program in any language](#program-plugins).
+- **Folders.** A plugin is a folder with two files: `hikari-plugin.json`, the manifest, and the entry file that the manifest names (`main` for Lua or a program, or `wasm` for a WebAssembly component).
 - **Packages.** To install it, you zip the folder's contents into a `.hikariplugin` file.
 
 ## Step 1: a command
@@ -34,7 +34,8 @@ Make a folder `first-plugin` with this manifest:
 ```
 
 - **`id`** is reverse-DNS and lowercase. It names the plugin's folders, so don't change it later.
-- **`api`** is the lowest Hikari API version the plugin needs. A HikariSub with an older API refuses the plugin, and the message names both numbers.
+- **`api`** is the lowest Hikari API version the plugin needs (`1`). A HikariSub with an older API refuses the plugin, and the message names both numbers.
+- **`hikari`** (optional) declares a minimum stable HikariSub release, such as `">=0.1.0"` (stable SemVer only, never a pre-release tag), while keeping `"api": 1`.
 - **`$schema`** lets an editor check the file against [the published schema](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json). Point it at your own copy of the schema, or remove it.
 - **`contributes.commands`** declares each command that the plugin adds.
 
@@ -72,7 +73,7 @@ After a change, raise `version` and choose **Update from file…** in the plugin
 
 ## Step 2: a panel
 
-A panel is drawn from a tree of widgets that the plugin renders. Declare it in the manifest:
+A panel is drawn natively from a declarative tree of widgets that the plugin renders (up to 2,000 nodes, depth 24, 20,000 rows and 10,000 draw operations, using HikariSub's 9 theme roles). Declare it in the manifest, with an optional `icon` (a built-in icon role or `own:<id>`, falling back to the plugin's `icon` and then `"plugins"`):
 
 ```json title="step-2/hikari-plugin.json"
     "commands": [{"id": "count", "title": "Count lines"}],
@@ -261,7 +262,7 @@ hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
 - **The result.** It prints a line for each failed step, with its line in `tests.jsonl`, what came back and what was expected. It exits with 0 when every step passed, 1 when one failed, and 2 when the tests couldn't run, for example when the plugin doesn't load. `--json` prints a report for other tools instead.
 - **A stuck step.** Each step has 10 seconds, or `--timeout <ms>`. A step that takes longer fails, and the plugin is stopped and starts again for the next step.
 
-[The test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools) lists every step.
+[The test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools) lists every step. For [WebAssembly plugins](#webassembly-plugins), you can also run the JSONL harness directly through `hikari-plugin-host --test-plugin <dir> --script <tests.jsonl> [--document <file.ass>] [--wasm <file.wasm>]`.
 
 ### In your CI
 
@@ -278,8 +279,11 @@ exit $LASTEXITCODE
 
 [The manifest](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) lists every field. Besides the fields above:
 
-- **`description`, `homepage`.** Shown in the plugin manager.
-- **`contributes.settings`.** Settings that the user changes in **File › Settings › Plugins**, and that the plugin reads with `hikari.settings.get`.
+- **`hikari`** (optional). Minimum stable HikariSub release as `">=MAJOR.MINOR.PATCH"` (no pre-release tags), when a plugin needs a feature added within API version 1.
+- **`wasm`** (optional). Path to a `wasm32-wasip2` WebAssembly component inside the package, in place of a Lua `main`: see [WebAssembly plugins](#webassembly-plugins).
+- **`description`, `homepage`.** Shown in the Plugins panel.
+- **`contributes.panels`.** Each panel entry takes `id`, `title`, optional `area` (`left`, `right` or `bottom`) and optional `icon` (built-in role or `own:<id>`, shown on sidebar tabs, dock tabs and floating headers).
+- **`contributes.settings`.** Settings that the user changes in **File › Settings › Plugins**, and that the plugin reads with `hikari.settings.get`. Calling `settings.get` or `settings.set` on an app setting id that isn't offered by `settings.list` (such as retired legacy-import-only keys) returns `not_found`.
   - **Types.** `boolean`, `integer`, `number`, `string`, `choice`, `list` and `secret`. A `string` with `"multiline": true` is a box of several lines.
   - **Choices.** Each of a `choice`'s `options` is `{value, title}`. `value` is a lowercase id, which is saved, which `hikari.settings.get` returns and which `default` names. `title` is what the drop-down shows, so a translated title never changes a saved value.
   - **Lists.** A `list` is a list of strings, with `default` and `maxItems`, 256 at most.
@@ -307,7 +311,7 @@ A plugin gets only what its manifest asks for. The user sees each request in the
 - **Background.** `"background": "<reason>"` lets the plugin start with HikariSub and use `hikari.timer.after`, `hikari.timer.every` and `hikari.timer.cancel`. The install question shows *Works in the background while HikariSub is open:* and the reason. Without it, the timer calls answer `not_granted`.
 - **Programs.** `"programs": "<reason>"` is needed when `contributes.programs` isn't empty. See [Programs](#programs).
 - **Discord status.** `"presence": "<reason>"` lets the plugin set a short text in the user's Discord status. See [Discord status text](#discord-status-text).
-- **Full trust.** `"tier": "unrestricted"` gives the full LuaJIT libraries, no sandbox, and [QML panels](https://github.com/altqx/hikari/blob/main/docs/plugins.md#qml-panels). The user must agree to give the plugin full access to the computer. Ask for it only when the restricted tier can't do the job.
+- **Full trust.** `"tier": "unrestricted"` gives the full LuaJIT libraries, no sandbox, and custom web view panels (`entry` in `contributes.panels`). The user must agree to give the plugin full access to the computer. Ask for it only when the restricted tier and declarative widget panels can't do the job.
 
 A call that needs a permission the plugin doesn't have fails with the error `not_granted`. [The Hikari API](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors) lists every error code.
 
@@ -421,7 +425,7 @@ A plugin can place its commands in HikariSub's menus, show items in the status b
 - **Menus.** `location` is `grid.context`, the Grid's right-click menu; `lineEditor.context`, the right-click menu of the Line editor's text; or `menuBar`, the **Automation** menu after **Plugins**. Items keep manifest order, and a separator parts groups and plugins. Every command also stays in the plugin's submenu of **Automation**.
 - **Conditions.** `when` takes `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke` and `translation`, each negated by a `!` in front. A command whose conditions fail is greyed out in every menu with the reason, such as *Needs a selection*, and its keys do nothing.
 - **Status items.** At most 4 per plugin, at the end of the status bar, with `text`, an `icon` or both. `command` makes the item a button. `hikari.status.set("count", {text, icon, tooltip, tone, visible})` changes it, where `tone` is `normal`, `warning` or `danger`. The user can hide any item from the status bar's right-click menu, which lists it by `title`. Items go when the plugin stops.
-- **Default shortcuts.** One key per entry, written as Qt writes it, with modifiers in the order Ctrl, Alt, Shift, Meta. A key needs Ctrl or Alt, or is F1 to F24. A default applies while the plugin runs, unless the user bound or cleared that command's shortcut, or the key is taken by the user, HikariSub or a plugin installed earlier. A taken default is dropped, and the plugin's details say, for example, *Ctrl+Alt+K is taken by* and the owner. A default the user clears stays cleared.
+- **Default shortcuts.** One key per entry, such as `Ctrl+Alt+K`, with modifiers in the order Ctrl, Alt, Shift, Meta. A key needs Ctrl or Alt, or is F1 to F24. A default applies while the plugin runs, unless the user bound or cleared that command's shortcut, or the key is taken by the user, HikariSub or a plugin installed earlier. A taken default is dropped, and the plugin's details say, for example, *Ctrl+Alt+K is taken by* and the owner. A default the user clears stays cleared.
 
 A reference to a command that `contributes.commands` doesn't declare, a key bound twice, or a command placed twice in one location is refused at install. See [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
 
@@ -563,6 +567,26 @@ A plugin can declare programs in `contributes.programs`, with `permissions.progr
 
 See [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
 
+### WebAssembly plugins
+
+A plugin can also ship a WebAssembly component (`wasm32-wasip2`) named in the manifest's `"wasm"` field. It runs inside the sandboxed `hikari-plugin-host` runtime (Wasmtime + WASI Preview 2, 64 MiB default memory cap, 10,000 table-element cap, 100 ms minimum timer interval) against the `hikari:plugin@1.0.0` WIT world in [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit).
+
+The [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) workspace in HikariSub's repository provides the `hikari-plugin-api` Rust guest SDK and example WebAssembly components (such as `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` and `macro-chains`):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+Test a built component headlessly with `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin plugin-sdk/examples/ass-tags \
+  --script plugin-sdk/examples/ass-tags/tests/harness.jsonl \
+  --document plugin-sdk/examples/ass-tags/tests/sample.ass \
+  --wasm plugin-sdk/target/wasm32-wasip2/release/hikari_plugin_ass_tags.wasm
+```
+
 ### Program plugins
 
 A plugin whose `main` is `{"program": "<id>"}` is that program, declared with `"api": true`. It speaks JSON-RPC 2.0 with HikariSub on its stdin and stdout, one message per line, and gets the same operations, events, panels, dialogs, files, network, jobs, settings, quick picks and input boxes as a Lua plugin, with the same permissions and limits.
@@ -616,8 +640,8 @@ With `permissions.presence`, `hikari.presence.set_text(text)` puts a short text 
 A package without `main` and without programs runs no code. It may hold only content: `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, and the looks below. It can't be `unrestricted` and has no `permissions` or `settings`. Its install question shows what it adds and who signed it, with no permission list. Any plugin can ship the looks too, beside its code.
 
 - **`contributes.themes`.** Colour themes, `{id, title, type, path}`. Each file follows the theme schema, and must pass the same contrast check as HikariSub's built-in themes. Users pick one in **File › Settings › Appearance**, after the built-in themes. Its id there is `plugin:<plugin id>/<theme id>`.
-- **`contributes.iconThemes`.** `{id, title, path}`, where `path` is a folder with one `<role>.svg` for every icon role in [`src/ui/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/src/ui/icons/manifest.json); a missing one refuses the package. Once a turned-on plugin has one, **File › Settings › Appearance** shows an **Icons** section, whose row lists **HikariSub** and each theme with its plugin, such as *Round — Looks* for the theme Round from a plugin named Looks. The choice is kept as `appearance.iconTheme`. A role that a later HikariSub adds shows HikariSub's own icon until the theme covers it.
-- **`contributes.icons`.** The plugin's own icons, `{id, path}`. Name one as `own:<id>` in a command's or status item's `icon`, and it shows there, tinted like every other interface icon. Two plugins' `own:` icons of the same id never collide.
+- **`contributes.iconThemes`.** `{id, title, path}`, where `path` is a folder with one `<role>.svg` for every icon role in [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json); a missing one refuses the package. Once a turned-on plugin has one, **File › Settings › Appearance** shows an **Icons** section, whose row lists **HikariSub** and each theme with its plugin, such as *Round — Looks* for the theme Round from a plugin named Looks. The choice is kept as `appearance.iconTheme`. A role that a later HikariSub adds shows HikariSub's own icon until the theme covers it.
+- **`contributes.icons`.** The plugin's own icons, `{id, path}`. Name one as `own:<id>` in a command's, panel's or status item's `icon`, and it shows there, tinted like every other interface icon. Two plugins' `own:` icons of the same id never collide.
 
 When the plugin is turned off, uninstalled or revoked, a window showing one of its colour themes falls back to the built-in theme of the same type, and `appearance.iconTheme` goes back to `hikarisub`.
 
@@ -689,7 +713,7 @@ The marketplace lists plugins from [altqx/hikari-plugins](https://github.com/alt
 ## Next
 
 - **[Using plugins](/en/docs/plugins/using-plugins).** Installing, updating and running plugins, as your users see them.
-- **[Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md).** Dialogs, events, files, the network, QML panels and the plugin manager.
+- **[Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md).** Dialogs, events, files, the network, panels and the plugin manager.
 - **[Hikari API reference](/en/docs/plugins/api-reference).** Every operation, event and type, with its parameters and results. It is generated from HikariSub itself, so it matches the API version that HikariSub reports in `hikari.api_version`.
 - **[Line tools](https://github.com/altqx/hikari/tree/main/docs/examples/line-tools).** A larger example with a chart, a list, a menu and a dialog.
 - **[Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).** A plugin that adds one node-effects node.
