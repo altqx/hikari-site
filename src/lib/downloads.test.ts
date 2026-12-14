@@ -68,7 +68,7 @@ describe('parseManifest', () => {
   test('skips package kinds it does not know', () => {
     const manifest = parseManifest({
       ...qtManifest,
-      packages: { ...qtManifest.packages, flatpak: { name: 'x.flatpak', size: 1, sha256: 'a'.repeat(64) } },
+      packages: { ...qtManifest.packages, snap: { name: 'x.snap', size: 1, sha256: 'a'.repeat(64) } },
     });
     expect(manifest.packages).toHaveLength(6);
   });
@@ -134,6 +134,43 @@ describe('toChannel', () => {
       'https://github.com/altqx/hikari/releases/download/v0.1.0-beta.1/SHA256SUMS',
     );
     expect(channel.notesUrl).toBe('https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.1');
+  });
+
+  test('includes a flatpak release asset when attached outside the update manifest', () => {
+    const digest = 'b'.repeat(64);
+    const withFlatpak = {
+      ...choice,
+      release: {
+        ...choice.release,
+        assets: [
+          ...choice.release.assets,
+          {
+            name: 'HikariSub-0.1.0-beta.1-linux-x86_64.flatpak',
+            browser_download_url:
+              'https://github.com/altqx/hikari/releases/download/v0.1.0-beta.1/HikariSub-0.1.0-beta.1-linux-x86_64.flatpak',
+            size: 42_000_000,
+            digest: `sha256:${digest}`,
+          },
+        ],
+      },
+    };
+    const channel = toChannel(withFlatpak, parseManifest(qtManifest));
+    expect(channel.packages.map((pkg) => pkg.kind)).toEqual([
+      'nsis',
+      'portable-windows',
+      'appimage',
+      'flatpak',
+      'deb',
+      'rpm',
+      'portable-linux',
+    ]);
+    expect(channel.packages[3]).toEqual({
+      kind: 'flatpak',
+      name: 'HikariSub-0.1.0-beta.1-linux-x86_64.flatpak',
+      url: 'https://github.com/altqx/hikari/releases/download/v0.1.0-beta.1/HikariSub-0.1.0-beta.1-linux-x86_64.flatpak',
+      size: 42_000_000,
+      sha256: digest,
+    });
   });
 
   test('refuses a manifest for another version or codebase', () => {
