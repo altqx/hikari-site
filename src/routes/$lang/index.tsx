@@ -47,7 +47,7 @@ export const Route = createFileRoute('/$lang/')({
 
 // The owner's pitch (altqx/hikari#810, Q486 and gate 2 Q1).
 const pitch =
-  'Everything you do in Aegisub, rebuilt in Rust — plus .hss files, built-in Source control, MKV muxing, node effects with procedural textures, several windows and an AI that only changes what you keep. The subtitle editor for typesetting, timing, karaoke and translation, for Windows and Linux.';
+  'Everything you do in Aegisub, rebuilt in Rust, plus .hss files, Source control, MKV muxing, node effects, several windows and an AI that only changes what you keep. For typesetting, timing, karaoke and translation, on Windows and Linux.';
 
 interface Tile {
   title: string;
@@ -198,7 +198,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Plugins',
-    text: 'Add signed WebAssembly commands, panels and nodes from the marketplace in the right side bar. Each plugin asks before it reads folders or the network.',
+    text: 'Add signed WebAssembly commands, panels and nodes from the marketplace or a plugin file, in the right side bar. Each plugin asks before it reads folders or the network.',
     image: {
       light: pluginsLight,
       dark: pluginsDark,
