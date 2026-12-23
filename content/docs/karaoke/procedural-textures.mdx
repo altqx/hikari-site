@@ -7,17 +7,21 @@ Procedural textures let a [node-effects](/en/docs/karaoke/node-effects) graph fi
 
 Because standard subtitle renderers (`libass` and `xy-VSFilter`) do not support image fills, HikariSub turns every texture into **ASS vector drawings** (`\p`) or **`\clip` tags**, traced into discrete levels. The texture itself travels through the graph on a **Texture** port as a recipe, not a bitmap, so it is evaluated only where a node traces or samples it.
 
-{/* TODO: add screenshots of the Textures category in Add node, a traced Texture levels graph, and the Node panel controls and swatches once they settle. */}
+{/* TODO: add release-candidate screenshots of the Textures category in Add node, a traced Texture levels graph, and the Node panel swatch and controls. */}
 
 ## How textures work
 
-A texture gives a number from `0` to `1` at every point in script pixels. Three kinds of nodes work with the **Texture** port:
+A texture gives a number from `0` to `1` at every point in script pixels. Three kinds of nodes work with the **Texture** port (which has its own colour on the canvas; a theme without one falls back to the drawing colour):
 
 1. **Sources** make a pattern: **Noise**, **Pattern** and **Cells** (under **Textures** in **Add node**).
 2. **Modifiers** combine or remap textures: **Mix** and **Adjust** (also under **Textures**).
 3. **Consumers** turn a texture into something a line can use: **Texture levels** (under **Units**), **Trace** (under **Drawings**) and **Sample** (under **Textures**).
 
-{/* TODO: Node panel controls and live swatches for texture nodes are still open; update this section with screenshots and exact swatch behaviour once settled. */}
+### In the Node panel
+
+- **Preview swatch:** selecting a texture node shows a greyscale swatch of its texture over the source line's region; **Texture levels** and **Trace** show their levels on it. While the graph has a problem, the last picture stays, dimmed.
+- **Size readout:** under **Levels** in **Texture levels**, a line reports how many levels it makes and how large each generated line's drawing is, such as *4 levels · 6 KB per line*.
+- **Controls:** **Roughness** (in **Noise**) and **Low** and **High** (in **Adjust**) use sliders (a typed value may still lie outside 0 to 1), **Region** uses a dropdown list, and when **Octaves** is `1`, **Roughness** and **Detail** dim because they have no effect. The **Colours** list in **Texture levels** (and **Clip gradient**) shows a colour swatch on each row.
 
 All seeded textures (**Noise** and **Cells**) are deterministic: the same graph seed, node seed and scope give the same pattern on every run and platform, because HikariSub builds them from basic arithmetic, table lookups and a 256-entry permutation seeded from the graph.
 
@@ -172,6 +176,13 @@ Inputs: `units` (`Units`), `texture` (`Texture`), `padding` (`Number`). Outputs 
 - **Exact patterns:** in **Smooth** mode, **Pattern** skips marching-squares tracing and builds exact rectangles or parallelograms for **Stripes** and **Checkers**, and 64-sided polygons for **Rings** and **Radial gradient**.
 - **Driving tags directly:** use **Sample** to read a single point (for example a syllable's position) and wire `value` into scale, alpha, colour or blur.
 
+## Built-in presets
+
+**From a preset ›** in the [mode bar](/en/docs/karaoke/node-effects#presets) includes two ready-made texture examples under *For karaoke lines*:
+
+- **Noise fill:** *Each line’s text filled with soft blue and white noise, one line for each colour.* Uses **Noise**, **Adjust**, and **Texture levels** with `clip` and `colour`.
+- **Striped text:** *Each line’s text filled with slanted stripes in two colours, one line for each.* Uses **Pattern** (**Stripes**) and **Texture levels** with two levels.
+
 ## Preview, limits and export
 
 The video preview updates as you edit the graph, just like any other [node effect](/en/docs/karaoke/node-effects#preview-and-apply). Tracing results are cached per node, region and texture so unchanged levels don't re-trace on every tweak.
@@ -180,7 +191,7 @@ Three safety limits guard against oversized graphs:
 
 - **Samples:** more than `4 000 000` grid samples fails with *samples more than 4 000 000 points: use a larger cell or a smaller region*.
 - **Pieces:** more than `200 000` traced pieces fails with *makes more than 200 000 pieces: use a larger size or a smaller region*.
-- **Line size:** a generated line larger than `256 KB` fails with *makes a Line larger than 256 KB: use fewer levels, a larger cell or tolerance, blocky mode or a smaller region*.
+- **Line size:** a generated line larger than `256 KB` is reported as a problem on the node that traced most of it (including **Trace**), with *makes a Line larger than 256 KB: use fewer levels, a larger cell or tolerance, blocky mode or a smaller region*.
 
 ### Exporting as template lines
 
