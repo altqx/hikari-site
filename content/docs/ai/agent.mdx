@@ -33,7 +33,7 @@ Type in the box at the foot of the panel and press <kbd>Enter</kbd>, or **Send**
 - **Stopping.** While the agent works, <kbd>Esc</kbd> in the box, or **Stop**, stops the turn. A tool already running finishes first. The thread says *You stopped the turn.*
 - **Sending while it works.** A message you send while the agent works waits in a strip above the box, *Queued ·* and your message, and is sent when the turn ends. **Steer now** gives it to the agent at once, after its next step, and marks it *steered*. **Edit** puts it back in the box, and **Remove** drops it.
 
-Below the box, the model button names the model your next message uses, such as *Claude Code · Opus*, or says *Choose a model* when there is none yet. It opens the [model picker](#choosing-a-model). The mode button picks the thread's [mode](#modes), and its menu marks the one chosen.
+Below the box, the model button names the model your next message uses, such as *Claude Code · Opus*, or says *Choose a model* when there is none yet. It opens the [model picker](#choosing-a-model). The mode button picks the thread's [mode](#modes), and its menu marks the one chosen. In a narrow side bar, the message box hint wraps and the buttons below it wrap onto a second row so nothing is cut off.
 
 The `/` and `@` menus open above the box, and the mode menu above its button, always inside the panel.
 
@@ -44,13 +44,13 @@ The model button opens the model picker, a list of every model the thread can us
 - **Recent:** the last five models you chose in any thread, newest first, each with its provider or agent beside it. A model that is no longer offered drops out.
 - **Each [agent on this computer](#agents-on-this-computer):** Claude Code, then Codex, then each ACP agent. Each starts with **Agent default**, then the agent's own models.
 - **Each provider,** in the order of **File › Settings › AI**, under its name. A model's id shows beside its name when the two differ.
-- **Settings › AI…**, last, opens **File › Settings › AI**.
+- **Settings › AI…**, last, opens **File › Settings › AI** at **Models**.
 
 The current model is marked, in **Recent** and in its group. **File › Settings › AI › Models** uses the same picker for each role.
 
 - **Searching.** Type to find a model by its name, its id, or its provider's or agent's name. The groups stay, and **Recent** hides while you type. With nothing found, it says *No matching models*.
 - **Keys.** <kbd>Up</kbd> and <kbd>Down</kbd> move through the models, and <kbd>Enter</kbd> picks one, or the top match while you type. <kbd>Esc</kbd> closes the picker and changes nothing. The next message uses the model you picked.
-- **Models you can't use yet.** A provider whose key was refused, or that you signed out of, shows one row in place of its models: *Add a key for* and its name, or for OpenRouter, *Sign in with OpenRouter…*. Codex without HikariSub's ChatGPT sign-in shows *Sign in with ChatGPT…*. Each opens **File › Settings › AI** at that provider's or agent's row, scrolled into view and briefly highlighted.
+- **Models you can't use yet.** A provider whose key was refused, or that you signed out of, shows one row in place of its models: *Add a key for* and its name, or for OpenRouter, *Sign in with OpenRouter…*. Codex without HikariSub's ChatGPT sign-in shows *Sign in with ChatGPT…*. Sign-in rows open **File › Settings › AI** at **External agents**, and key rows open it at **Providers**, scrolled into view and briefly highlighted. When a model list fails to load, hovering its reason shows the full message.
 - **New providers.** A provider you add, sign in to or remove changes the list at once, even while the picker is open.
 
 ## What the thread shows
@@ -61,7 +61,7 @@ The current model is marked, in **Recent** and in its group. **File › Settings
 - **Each change it made,** with **Review**, which opens the Review panel. In Auto mode, a change the judge approved says *judge approved*.
 - **Its plan,** for longer work: a list it ticks off as it goes.
 - **Proposals,** in Manual mode: the subtitle edits the agent wants to make, for you to apply or decline. See [Proposals](#proposals).
-- **Questions** for you, and notices, such as *The turn failed* with **Retry the turn**.
+- **Questions** for you, and notices, such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
 - **Searches,** citations and sources, when the agent [searched the web](#searching-the-web).
 
 ## Skills
@@ -339,23 +339,24 @@ HikariSub saves the script in `ai/scripts` in your [user folder](/en/docs/automa
 
 ### Plugins
 
-The agent can write a data-only [plugin](/en/docs/plugins/write-your-first-plugin#data-only-packages) (such as styles, tag snippets, colour themes, layouts, node-effect graphs or Lua node-effect nodes) and ask to install it. It writes the plugin's `hikari-plugin.json` and content files to `ai/plugins/<id>` in your [user folder](/en/docs/automation/user-folder), and packs them as `<id>.hikariplugin` beside them. Writing it asks as other changes do, and installs nothing. The agent can also list your installed plugins and read their manifests.
+The agent can no longer write new plugins in this version, because plugins are built to WebAssembly and HikariSub has no compiler. It can still list your installed plugins, read their manifests, and ask to install a `.hikariplugin` file you attached or gave it.
 
 Every install asks first, in every mode, Full access included, and the judge never decides it. The card, *Install this plugin?*, says *asks in every mode*, and shows what [installing from a file](/en/docs/plugins/using-plugins#from-a-file) would ask:
 
-- the plugin's tier: *Restricted: it runs in the sandbox.*, or *Full trust: it runs outside the sandbox and gets full access to your computer.*;
+- the plugin's tier: *Restricted: it runs in the sandbox.*, or *Full trust: it may show its own web panels inside HikariSub.*;
 - whether it is signed: [Unverified](/en/docs/plugins/using-plugins#trust), with the key that signed it if one did;
 - the permissions it asks for, and the commands it adds;
 - a preview of the package's files, with **Show all … files** for the rest.
 
-**Install** installs it, and **Don't install** doesn't. **Tell the agent instead…** doesn't install it, and sends your message, as on a [question](#questions). A full-trust plugin turns the card red, *Install with full access?*, and its button says **Install with full access**, which is never the default. A package signed by another key than the copy you have shows the key warning, with **Trust and install**.
+{/* TODO: verify upstream fix for agent.ftl key mismatch — src/ai-ui/src/agent_panel/items.rs references agent-install-with-full-access-9e81f76d, agent-full-trust-it-runs-outside, and agent-install-with-full-access-649c7e9d, whereas i18n/locales/en/agent.ftl defines agent-install-with-full-trust-title, agent-full-trust-it-may-show, and agent-install-with-full-trust. */}
+**Install** installs it, and **Don't install** doesn't. **Tell the agent instead…** doesn't install it, and sends your message, as on a [question](#questions). A full-trust plugin turns the card red, *Install with full trust?*, and its button says **Install with full trust**, which is never the default. A package signed by another key than the copy you have shows the key warning, with **Trust and install**.
 
 - **Only what you saw installs.** If the package changes after the card shows, it isn't installed.
-- **Only its own or yours.** The agent can install a plugin it wrote, or a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
+- **Only a file you give it.** The agent can install only a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
 - **As from a file.** An installed plugin turns on, and **Automation › Plugins** can turn it off or uninstall it. The thread keeps a row, such as *Installed … · restricted* with **Open in Plugins**, or *Didn't install …* with your message.
 - **Running its commands.** The agent running a plugin's command is on the [always-ask list](#the-always-ask-list).
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't write, install or run plugins.
+Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install or run plugins.
 
 ## Threads
 

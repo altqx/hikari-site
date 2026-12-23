@@ -49,7 +49,7 @@ A **plugin** adds commands, panels and dialogs to HikariSub itself, through the 
   <figcaption>The Marketplace view, with Glossary chosen. Each plugin shows its icon, and its details show its screenshots.</figcaption>
 </figure>
 
-The question says the plugin is *Signed by* its author *and checked against the marketplace*, and lists what it asks for. A plugin with full trust asks you to install it only if you trust its author, because *it gets full access to your computer*, and its button reads **Install with full access**. A plugin made for a newer HikariSub says so, and can't be installed until you update HikariSub.
+The question says the plugin is *Signed by* its author *and checked against the marketplace*, and lists what it asks for. A plugin with full trust asks you to install it only if you trust its author, because *Full trust: it may show its own web panels inside HikariSub*, and its button reads **Install with full trust**. A plugin made for a newer HikariSub says so, and can't be installed until you update HikariSub.
 
 If the marketplace can't be reached, the view says why, with **Try again**.
 
@@ -78,7 +78,7 @@ The button works where HikariSub registered `hikarisub://` links: the Windows in
    - *Runs programs that come with it*, with their names and the plugin's reason, and each program HikariSub would download for it, with its host and size. See [Programs](#programs).
    - *Set text in your Discord status*, with the plugin's reason. See [Discord status](#discord-status).
    - *Offers MCP servers in Settings › AI, off until you turn them on*, with their names. See [MCP servers](#mcp-servers).
-   - **Full trust: it may run native code outside HikariSub's limits**, for an unrestricted plugin. Install one only if you trust its author completely.
+   - **Full trust: it may show its own web panels inside HikariSub.**, for an unrestricted plugin. Install one only if you trust its author completely.
 4. Press **Install plugin**, or **Trust and install** when the signature needs your trust.
 
 The same steps update a plugin, as does **Update from file…** in its details: HikariSub asks *Update “Line tools” from 1.2.0 to 1.3.0?*, and asks before it reinstalls a version or replaces one with an older version. A package HikariSub can't use, such as one with a broken manifest or a missing file, is not installed, and a message says why.
@@ -104,13 +104,14 @@ The **Plugins** panel docks in the right (tools) side bar (placed last in the st
 
 - **The list** shows each plugin's icon, name, version and signer. It also shows a state when the plugin isn't simply running: **Turned off**, **Didn't start**, **Stopped**, **Revoked**, an update that waits for you, such as **1.3.0 waits for you**, or **Full trust**. A plugin whose functionality has moved into HikariSub itself shows a **Built in since …** notice. The Marketplace marks a plugin with full trust **Full trust** too. **Filter** matches the name, the author and the description. <kbd>Space</kbd> turns the chosen plugin on or off, and <kbd>Del</kbd> asks to uninstall it.
 - **The details** say what the plugin does and who made it, its trust, the **Permissions** it asks for with each reason, and **What it adds**: its commands, panels, status bar items, [default shortcuts](#shortcuts), and the [colour themes and icon themes](#themes-and-icons-from-plugins) it brings. The **On** switch turns it on or off. A plugin that is off doesn't run, its commands leave the menu, and its panels show a [placeholder](#when-the-plugin-isnt-running).
-- **Settings…**, for a plugin that has settings, opens its page under **File › Settings › Plugins**. A change applies at once, and a running plugin uses it straight away.
+- **Open in Settings…**, for a plugin that has settings, opens its page under **File › Settings › Plugins**. A change applies at once, and a running plugin uses it straight away. Closing the Settings window keeps what you typed in text, number, secret and list fields even if the field still had focus.
 - **Dev**, beside a plugin's name, marks a plugin its author runs from a folder while working on it. See [Work on it in place](/en/docs/plugins/write-your-first-plugin#work-on-it-in-place).
 - **Programs**, for a plugin that comes with programs, shows each one's state, with **Download now** when one is missing. See [Programs](#programs).
 - When a plugin didn't start, crashed or ran over its time limit, the details show the error and where it happened, with **Start again** and **Copy**.
 - **Update from file…** updates the chosen plugin from a newer package. A package for a different plugin is refused.
 - **Open data folder** opens the folder where the plugin keeps its data.
 - **Remembered folders** lists the folders the plugin may use without asking. **Forget** drops one, and the plugin asks again the next time it needs it. See [Folders and files](#folders-and-files).
+- **Marks**, when a plugin has marked rows in an open file's Grid, lists them per file as *Marks 3 lines in ep01.ass*, with **Clear marks**.
 - **Uninstall…** removes the plugin after asking. If it has saved data, choose **Uninstall, keep its data**, to use it again if you reinstall, or **Uninstall and remove its data**.
 
 A plugin's settings are kept when you update it, as long as they still fit the new version. A trusted Project can turn your plugins on or off, and change their settings, in its own window: see [Project plugins](/en/docs/basics/files-and-formats#project-plugins).
@@ -357,9 +358,9 @@ A plugin can ask to *Set text in your Discord status*, with its reason, such as 
 - Each code plugin runs as a sandboxed WebAssembly component (`wasm32-wasip2`) inside a host process of its own, so a plugin that crashes ends only itself. HikariSub and your other plugins keep running. The plugin's next command starts it again.
 - A command that runs longer than 10 seconds isn't stopped. A card above the status bar says, for example, *Line tools is still working*, with **Stop**, which ends the plugin; its next command starts it again. A long job, such as scanning a video, instead shows a card with its progress and **Cancel**. If the plugin hasn't stopped 5 seconds after **Cancel**, the card offers **Stop**, which ends it; work it hasn't applied is lost.
 - A plugin whose install question says *Works in the background while HikariSub is open*, with its reason, starts with HikariSub and can do things on a timer (at least 100 ms between ticks). While one works, the status bar shows how many plugins are working, such as *1 plugin working*. Click it for the list, with **Stop** for each. A plugin stopped there stays stopped until **Start again** in its details, or the next time HikariSub starts.
-- A plugin has a 64 MiB default WebAssembly memory cap (and a 10,000 table-element cap). A command that needs more fails, and the plugin keeps running.
+- A plugin has a 2 GB WebAssembly memory cap (and a 10,000 table-element cap). A call that runs out of memory or panics ends cleanly with a one-line error (*the plugin ran out of memory: it may hold 2 GB* for memory, and a panic's own message goes to the Log panel), and the plugin's next command starts it again.
 - An ordinary (restricted) plugin runs inside WebAssembly with no access to files, programs or the system beyond what HikariSub gives it.
-- On Linux and Windows, an ordinary plugin's host process also runs in an operating-system sandbox. It reaches only its own package and has no network of its own: HikariSub opens the files you give it and makes its requests. Where the system can't provide the sandbox, the plugin still runs under WebAssembly and HikariSub's permission limits, and its details say *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.*
+- On Linux and Windows, every plugin's host process (restricted or full trust) runs in an operating-system sandbox where one is available. It reaches only its own package and has no network of its own: HikariSub opens the files you give it and makes its requests. Where the system can't provide the sandbox, the plugin still runs under WebAssembly and HikariSub's permission limits, and its details say *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.* (If HikariSub refuses to start a plugin whose sandbox couldn't be applied, the details say *It wasn't started, because HikariSub can't sandbox it on this computer:* and why.)
 
 A plugin with full trust stays WebAssembly, and gains custom web view panels and wider permissions; install those only from authors you trust.
 
@@ -407,6 +408,6 @@ It works on ASS files saved in a git repository, with git on your `PATH` (Git fo
 
 ## Writing plugins
 
-The [agent](/en/docs/ai/agent#plugins) can write a plugin for you. Installing one it wrote always asks first, in every mode, with the same details as installing from a file, and the plugin's code. Running a plugin's command from the agent asks too.
+The [agent](/en/docs/ai/agent#plugins) can no longer write new plugins in this version, because plugins are built to WebAssembly and HikariSub has no compiler. It can still ask to install a `.hikariplugin` file you give it, which always asks first, in every mode, with the same details as installing from a file. Running a plugin's command from the agent asks too.
 
 [Write your first plugin](/en/docs/plugins/write-your-first-plugin) makes a small plugin step by step, and the [Hikari API reference](/en/docs/plugins/api-reference) lists every operation and event. The full plugin format, the manifest, signing and the `hikari` API for plugin authors are in [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md) in HikariSub's repository. Its [Panels and dialogs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#panels-and-dialogs) section covers native declarative widget panels and dialogs, with a sample plugin.
