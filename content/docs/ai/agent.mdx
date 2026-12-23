@@ -83,6 +83,8 @@ While the open thread's Project has an `AGENTS.md` with something in it, a bar a
 
 In a window with a [Project](/en/docs/basics/files-and-formats#projects), the agent can read the files in the Project folder, and change and add files there. What it writes waits in the [Review panel](/en/docs/ai/review#project-files) and reaches the disk only when you press **Keep**, whether or not you trust the Project. Until then, the agent reads its own version. A file that's open in a tab isn't written this way: the agent changes its lines instead, as for any open file.
 
+A file excluded by your list or by any Project the file lies in is kept from the agent. While a Project's `project.toml` or `project.local.toml` exists but can't be read, every file in that Project is kept from AI, and the answer says why (*The settings file of this Project can’t be read, so its files are kept from AI:* and the path).
+
 A write into the Project's `.hikari` folder, which holds the Project's settings, always asks first, in every mode: see [The always-ask list](#the-always-ask-list). [What is sent](/en/docs/help/what-is-sent#ai) lists the files the agent never gets.
 
 ## Typesetting signs
@@ -133,7 +135,18 @@ Agents connected through MCP can read and preview graphs, but saving and applyin
 
 The agent can replace the video's keyframes, as **Video › Open keyframes…** does. It's a change like any other, so it asks as the thread's [mode](#modes) says. It can also list the Automation macros you loaded, but it can't run them: only plugins can. Its own [Lua scripts](#lua-scripts) ask every time, in every mode.
 
-Grid row marks, git and batches of raw video frames are for [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only. The agent looks at the video through frame images.
+Grid row marks and batches of raw video frames are for [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only. The agent looks at the video through frame images.
+
+## Git and pull requests
+
+In a trusted folder, the agent can read the repository's status, changes per line, commits, a line's history and pull requests. Files on the exclusion list of your settings or of any Project the file lies in are left out (including through renames in line history), and while a Project's `project.toml` or `project.local.toml` can't be read, all of that Project's files are kept from AI.
+
+The agent can also stage, unstage, discard, commit, create or switch branches, stash, fetch, pull, push and create pull requests:
+
+- **Most changes always ask.** Committing, discarding, branching, switching, stashing, fetching, pulling, pushing and creating pull requests are on the [always-ask list](#the-always-ask-list), in every mode. Each card names what is settled before you answer (such as **Repository**, **Branch**, **New branch**, **Message**, **Replaces the last commit**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Resolves the conflict with only one side’s version of**, **Puts your commits on top of**, **From**, **To**, **Stash**, **Into branch**, **Title** and **Text**), and the change is refused if the commit, branch, files or target changed after you answered.
+- **Staging and unstaging** follow the thread's [mode](#modes), except when a file has staged changes and newer edits after them, or when staging marks a conflict as resolved: both always ask in every mode.
+
+Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can read repositories (without files kept from AI), but can't change a repository or open pull requests.
 
 ## Searching the web
 
@@ -316,6 +329,7 @@ Some actions ask in every mode, Full access included. Their card has a red edge 
 - **Running external programs,** such as loading or rerunning an Automation script, plugin commands, the settings for the script editor and installing updates, and running [WhisperX or the Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
 - **Installing plugins or trusting them:** the settings for plugin updates, plugin network access and trusted folders.
 - **Sending local files to the network:** every privacy setting, such as crash reports and usage data, and setting the text in your Discord status, which other people can see.
+- **Changing the Git repository or exchanging commits with a Git server:** committing, discarding, branching, switching, stashing, fetching, pulling, pushing and creating pull requests (plus staging or unstaging when it would lose an earlier staged version or mark a conflict as resolved). See [Git and pull requests](#git-and-pull-requests).
 - **Changing AI settings,** such as permissions, keys and budgets.
 
 Saving, exporting and the other commands that ask for a file name aren't on the list: you choose the file yourself.
