@@ -1,0 +1,198 @@
+---
+title: Source control
+description: Track subtitle changes with Git inside HikariSub, compare files by Line, manage branches and stashes, resolve conflicts, and review pull or merge requests on GitHub, GitLab and Forgejo.
+---
+
+HikariSub includes a built-in **Source control** panel backed by Git. It opens repositories in your project or open tabs, separates staged and unstaged changes, manages branches and stashes, and warns before actions that could lose work or commit large media files.
+
+{/* TODO: Source control is still receiving final fixes before beta.8. Re-verify every section, panel screenshot, and the Pull requests / Changes / Merge tab wiring against the beta.8 release candidate. */}
+
+## Opening the panel
+
+Open it from **View › Panels › Source control**. It starts in the [tools side bar](/en/docs/customize/layouts#side-bars), on the right, and docks there alongside other panels.
+
+{/* TODO: Verify whether Source control appears in another menu path or receives a default shortcut before beta.8 ships. */}
+
+## Git and Git LFS availability
+
+Source control runs the `git` command-line program directly and needs **Git 2.34 or newer** (stashing staged changes only needs Git 2.35 or newer).
+
+- **Windows:** the Windows installer bundles **Git** and **Git LFS** (adding about 25 MB to the installer), so Source control works out of the box without a separate install.
+- **Linux:** HikariSub uses `git` from your `PATH`. Install it with your distribution's package manager (and `git-lfs` if you want to track large files with Git LFS).
+
+{/* TODO: Verify the final Windows installer bundling and size figure once the beta.8 Windows packaging change lands. */}
+
+If Git is missing or older than 2.34, the panel says *Git isn’t installed* (or *Git … is too old: HikariSub needs 2.34 or newer*) with three buttons:
+
+- **How to install Git** opens the Git installation page for your operating system.
+- **Choose git…** lets you pick a `git` executable manually. HikariSub saves that path and switches to it at once.
+- **Check again** checks your system again.
+
+## Opening or starting a repository
+
+HikariSub looks for Git repositories in two places:
+
+- **Open tabs:** each saved file's folder is searched upward for a `.git` folder or file.
+- **Open project folder:** when a project is open, HikariSub searches inside it (up to six levels deep, including nested repositories and submodules) and upward if the folder itself isn't a repository.
+
+When more than one repository is open in a window, a repository picker in the panel header lets you switch between them. Each repository keeps its own commit message draft, shared across windows that show it.
+
+If a repository holds your whole home folder or an entire drive, HikariSub doesn't open it on its own. Instead the panel says *Files here are in the repository …* and offers **Open this repository** so you decide explicitly.
+
+When there is no repository yet:
+
+- With no project open, the panel offers **Open folder…**.
+- With a project open in a trusted folder, the panel offers **Start a repository**. Clicking it shows a confirmation listing the starter `.gitignore` entries (video and audio extensions, `*.lwi`, `*.ffindex`, `/.hikari/project.local.toml`, and `/.hikari/credentials.toml`), with **Start**, **Start without .gitignore**, and **Cancel**.
+
+## Folder trust
+
+When a repository is in a folder that isn't trusted yet, HikariSub still shows its status, branches, tags and stashes, but reads them with Git hooks, filters, pagers, credential helpers, and network protocols disabled. Actions that change the repository or talk to a remote wait for trust.
+
+A banner at the top says *Commit, pull and push in … wait for trust*, with **Trust folder**. If you trust a folder that contains many other folders, HikariSub asks for confirmation first (*Trust a folder with many others?* › **Trust all of it**) because Git runs hooks and filters for everything inside a trusted folder. Trusted folders are listed in **File › Settings › Trusted folders**.
+
+## Viewing changes
+
+The panel groups files into three collapsible sections:
+
+- **Merge conflicts** (shown when a merge or rebase has conflicting files)
+- **Staged changes**
+- **Changes** (unstaged changes and new untracked files)
+
+A file with both staged and unstaged edits appears in both **Staged changes** and **Changes**, and counts once in total. Each row shows a status letter and tooltip:
+
+| Letter | Meaning |
+| --- | --- |
+| `M` | **modified** |
+| `A` | **added** |
+| `U` | **new** (untracked) |
+| `D` | **deleted** |
+| `R` | **renamed** |
+| `C` | **in conflict** |
+
+Right-click a file row or hover over it for actions:
+
+- **Open file** opens subtitles, video, audio, keyframes, or timecodes inside HikariSub; other file types open in your file manager.
+- **Stage** / **Unstage** moves the file between **Changes** and **Staged changes**. Pressing <kbd>Space</kbd> on a selected row does the same.
+- **Mark resolved** appears on conflicted rows. It saves any open edits for that file, warns if conflict markers remain (*Mark it resolved?* › **Mark resolved anyway**), and stages it.
+- **Discard…** reverts unstaged edits (see [Discard, stash and undo](#discard-stash-and-undo)). Not shown for submodules.
+- **Add to .gitignore** appears for new untracked files and adds the exact path to `.gitignore` as a literal entry.
+- **Copy path** and **Open in the file manager**.
+
+The **Changes** heading also has **Stage all** and **Discard all…**; **Staged changes** has **Unstage all**.
+
+### Viewing changes by Line
+
+For subtitle files (`.ass` and `.hss`), HikariSub includes a dedicated **Changes** tab (`<file> · Changes`) that compares versions by **Lines** rather than raw file diffs, alongside a **Raw text** toggle. In **Lines** view, each row shows its change kind, timing, style, and text differences, with unchanged stretches folded and style changes labelled **Style**.
+
+HikariSub also provides windowless Git merge and diff drivers (`--git-merge-driver` and `--git-diff-driver`) that merge `.hss` files by block and `.ass` files by Line while leaving untouched bytes and view state intact.
+
+{/* TODO: The per-Line Changes tab view exists in the panel crate but is not yet wired into the main application window in the current beta.8 tree. Confirm how users open `<file> · Changes` and whether the `.gitattributes` driver setup banner is shown before removing this TODO. */}
+
+### Large files and media
+
+**Stage all** and **Commit all** automatically leave video and audio files out (they show *Stage all leaves this out* next to the filename in **Changes**). Stage a media file individually if you really want to commit it. If nothing else changed, the commit button warns *Stage all leaves video and audio out. Stage them one by one to commit them.*
+
+When committing any staged file larger than **50 MB** (a Git LFS file counts as its pointer), HikariSub asks before committing:
+
+- **Add to .gitignore** (when all flagged files are newly added)
+- **Track with Git LFS** (shown when `git-lfs` is available; runs `git lfs install --local` if needed, tracks the file in `.gitattributes`, and re-stages it)
+- **Commit anyway**
+- **Cancel**
+
+## Committing
+
+Type a message in the **Commit message** box and press **Commit** (or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>).
+
+- If files are staged, the button reads **Commit** and commits only what is staged.
+- If nothing is staged and **Changes** isn't empty, the button reads **Commit all**, offers to save any unsaved open documents first, stages everything except video and audio, and commits.
+- During a merge, an empty message is allowed so Git can keep its default merge message.
+- During a rebase, the button reads **Continue the rebase**.
+
+The arrow beside the button (**More ways to commit**) offers **Amend the last commit**. The same command, plus **Undo the last commit…**, is in the panel's **⋯** menu.
+
+## Branches, tags and merging
+
+Below the file lists, three sections start folded: **Branches** (which nests **Remote branches** and **Tags** when expanded) and **Stashes**. The current branch is bold, and branches with an upstream show `↓behind ↑ahead` or *remote deleted*.
+
+Right-click a branch, remote branch or tag for:
+
+- **Switch to** (also double-click or <kbd>Enter</kbd> on a branch or remote branch)
+- **New branch from here…**
+- **Merge into the current branch…** (asks for confirmation first: *Merge … into …?*)
+- **Rename…** and **Delete…** (local branches only; deleting a branch with unmerged commits asks a second time with **Delete anyway**)
+
+The **Branches** heading and the panel's **⋯** menu also offer **New branch…**. Branch names are validated against Git's ref naming rules as you type, showing *Git doesn’t allow this name…* or *There is already a branch named …*.
+
+If you leave a detached HEAD that holds commits not on any branch, HikariSub warns (*Keep these commits?*) and lets you create a branch first or **Leave without them**.
+
+### Resolving merge conflicts
+
+When a merge or rebase stops with conflicts, a banner above the commit box reports how many files have conflicts, with **Abort merge…** or **Abort rebase…**.
+
+Conflicted files appear under **Merge conflicts**. You can resolve them in a text editor or subtitle tab, then choose **Mark resolved** to stage them (and finish the merge by committing, or finish the rebase with **Continue the rebase**).
+
+For `.ass` files, HikariSub includes a three-way **Merge** tab (`<file> · Merge`) with **Conflicts** / **All changes** filtering, **Base** / **Yours** / **Theirs** context, and **Take yours**, **Take theirs**, and **Take both** buttons, plus a **Finish** button once all conflicts are resolved (*All conflicts resolved* / *… conflicts left*).
+
+{/* TODO: The three-way Merge tab view exists in the panel crate but is not yet wired into the main application window in the current beta.8 tree. Confirm how users launch `<file> · Merge` from a conflicted row before removing this TODO. */}
+
+## Discard, stash and undo
+
+All destructive actions ask for confirmation first, with **Cancel** as the default button so pressing <kbd>Enter</kbd> by accident doesn't run them.
+
+- **Discard…** (and **Discard all…**, or <kbd>Delete</kbd> on an unstaged row) puts tracked files back as Git has them in the index and sends new untracked files to the system trash. Files are sent to the trash first so that a failed trash leaves everything intact. Anything untracked standing in the place of a tracked file is also sent to the trash—except a whole nested Git repository, which is left untouched and named in the error message. Discarding is not offered for submodules.
+- **Stash** (in the panel's **⋯** menu) offers **Stash changes**, **Stash staged changes**, **Apply the latest**, and **Pop the latest**. Right-click an entry under **Stashes** for **Apply**, **Pop**, or **Drop…**. **Stash changes** refuses if an untracked file stands in the place of a tracked file. When applying or popping a stash, HikariSub restores staged state where it still fits; otherwise it notifies *Your changes are back. What was staged isn’t staged any more.*
+- **Switching branches, merging, or starting a branch with unsaved documents:** HikariSub prompts **Save and continue**, **Stash and continue** (saves, stashes uncommitted work under *HikariSub: changes from before switching*, runs the action, and pops the stash afterwards), or **Cancel**. If the stash can't be put back cleanly, it stays in the newest stash with a warning notice.
+- **Undo the last commit…** (in the **⋯** menu) runs a soft reset so the commit's changes stay staged. It can also undo the very first commit when a branch is checked out and the commit truly has no parent. If the commit is already on the remote branch, the confirmation warns that changing it will require a force push.
+- **Abort merge…** and **Abort rebase…** restore files to how they were before the operation and refuse if an untracked file stands in the place of a tracked file.
+
+If Git stops partway and leaves a stale `index.lock` file, HikariSub offers **Remove the lock** (*Repository locked*) while confirming no HikariSub Git command is running.
+
+When quitting or restarting for an update, HikariSub waits for running Git write operations to finish so changes stashed during a switch can be put back.
+
+## Connecting GitHub, GitLab and Forgejo
+
+HikariSub includes host integration for **GitHub** (`github.com`), **GitLab** (`gitlab.com`), and **Forgejo** (including `codeberg.org`), plus self-hosted instances of each.
+
+- Sign-in supports OAuth device code, browser PKCE, and personal access tokens. Tokens are stored in your system's credential store (or in memory until HikariSub closes) and never exposed to plugins.
+- A host token is sent only to its own API address and to Git over HTTPS for the exact same host and port.
+- **Syncing:** the Git engine supports **Fetch**, **Pull** (following your Git pull strategy, defaulting to `--no-rebase` if unset), **Push** (setting upstream when needed; force-pushing to the default branch is refused), and **Clone repository…**.
+
+{/* TODO: Confirm which sign-in controls, Pull/Push/Fetch toolbar buttons, and self-hosted "Connect this host…" dialogs are exposed in the beta.8 release candidate UI. In the current tree, the host client and sign-in store live in `src/vcs/src/hosts/`, while the active panel exposes local Git actions only. */}
+
+## Pull requests and merge requests
+
+The **Pull requests** side panel (using *merge request* wording on GitLab) includes:
+
+- A search box: **Filter by title, author or #**
+- Four collapsible sections: **This branch**, **Waiting for your review**, **Yours**, and **All open** (up to 50)
+- Status labels: **Open**, **Draft**, **Merged**, and **Closed**
+- Actions to **Create pull request…** / **Publish branch and create pull request…** (or **Create merge request…** / **Publish branch and create merge request…** on GitLab)
+- Host API support for viewing threads, posting and replying to comments, submitting reviews (comment, approve, request changes), resolving threads, merging, listing CI checks, and rerunning failed checks.
+
+{/* TODO: The Pull requests panel view (`PullRequestsPanelView`) exists in `src/vcs-panel/src/views.rs` but is not yet registered in `src/app/` in the current beta.8 tree. Verify final wiring, review UI, and button labels against the beta.8 release candidate. */}
+
+## Panel menu and keyboard
+
+The panel's **⋯** menu contains:
+
+- **Amend the last commit**
+- **Undo the last commit…**
+- **New branch…**
+- **Stash** (**Stash changes**, **Stash staged changes**, **Apply the latest**, **Pop the latest**)
+- **Discard all…**
+- **Refresh**
+- **Open in the file manager**
+
+In the repository list:
+
+| Key | Does |
+| --- | --- |
+| <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Move between rows |
+| <kbd>←</kbd>, <kbd>→</kbd> | Fold or expand a section heading |
+| <kbd>Enter</kbd> | Toggle a heading, open a file, or switch to a branch |
+| <kbd>Space</kbd> | Stage, unstage, or mark a conflicted file resolved |
+| <kbd>Delete</kbd> | Discard changes on an unstaged file row |
+| <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | Open the row's menu |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Commit from the message box |
+
+If your system cannot watch the repository folder automatically, the panel shows *Changes made by other programs don’t show here by themselves* with **Refresh**, and also refreshes when the window regains focus.
