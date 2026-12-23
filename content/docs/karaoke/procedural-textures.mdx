@@ -9,6 +9,23 @@ Because standard subtitle renderers (`libass` and `xy-VSFilter`) do not support 
 
 {/* TODO: add release-candidate screenshots of the Textures category in Add node, a traced Texture levels graph, and the Node panel swatch and controls. */}
 
+## Built-in presets
+
+The quickest way to start is **From a preset ›** in the [mode bar](/en/docs/karaoke/node-effects#presets), under *For karaoke lines*:
+
+- **Noise fill:** *Each line’s text filled with soft blue and white noise, one line for each colour.* Uses **Noise**, **Adjust**, and **Texture levels** with `clip` and `colour` (uses the default 4 levels between `#5AB4FF` and `#FFFFFF`).
+- **Striped text:** *Each line’s text filled with slanted stripes in two colours, one line for each.* Uses **Pattern** (**Stripes**) and **Texture levels** with two levels.
+
+Insert one, then tweak **Size**, **Colours** or **Levels** while watching the preview swatch and size readout in the **Node** panel.
+
+## Combining textures with drawings, fills and clips
+
+- **Text fills with clips:** wire **For each** › **Texture levels** › **Emit** with **Texture levels**' `clip` and `colour` outputs (through **Tag** or **Several tags**) to keep the text editable while each level clips a coloured copy of it. Note that `\blur` does not soften a vector `\clip` in `libass` or `xy-VSFilter`, and vector clips can't be animated.
+- **Shape and background fills:** wire **Texture levels**' `drawing` output into **Emit** with `\an7\pos(0,0)` and `colour`. Use **Stacked** when adding `\blur` so neighbouring levels leave no seams.
+- **Cutting into text outlines or shapes:** trace a texture with **Trace**, then pass its `drawing` into **Combine drawings** with **Text to drawing** (unite, subtract, intersect or exclude).
+- **Exact patterns:** in **Smooth** mode, **Pattern** skips marching-squares tracing and builds exact rectangles or parallelograms for **Stripes** and **Checkers**, and 64-sided polygons for **Rings** and **Radial gradient**.
+- **Driving tags directly:** use **Sample** to read a single point (for example a syllable's position) and wire `value` into scale, alpha, colour or blur.
+
 ## How textures work
 
 A texture gives a number from `0` to `1` at every point in script pixels. Three kinds of nodes work with the **Texture** port (which has its own colour on the canvas; a theme without one falls back to the drawing colour):
@@ -17,13 +34,13 @@ A texture gives a number from `0` to `1` at every point in script pixels. Three 
 2. **Modifiers** combine or remap textures: **Mix** and **Adjust** (also under **Textures**).
 3. **Consumers** turn a texture into something a line can use: **Texture levels** (under **Units**), **Trace** (under **Drawings**) and **Sample** (under **Textures**).
 
+All seeded textures (**Noise** and **Cells**) are deterministic: the same graph seed, node seed and scope give the same pattern on every run and platform, because HikariSub builds them from basic arithmetic, table lookups and a 256-entry permutation seeded from the graph.
+
 ### In the Node panel
 
 - **Preview swatch:** selecting a texture node shows a greyscale swatch of its texture over the source line's region; **Texture levels** and **Trace** show their levels on it. While the graph has a problem, the last picture stays, dimmed.
-- **Size readout:** under **Levels** in **Texture levels**, a line reports how many levels it makes and how large each generated line's drawing is, such as *4 levels · 6 KB per line*.
+- **Size readout:** under **Levels** in **Texture levels**, a line reports how many levels it makes and how large each generated line's drawing is, such as *4 levels · 6.0 KB per line*. It hides while the graph has errors.
 - **Controls:** **Roughness** (in **Noise**) and **Low** and **High** (in **Adjust**) use sliders (a typed value may still lie outside 0 to 1), **Region** uses a dropdown list, and when **Octaves** is `1`, **Roughness** and **Detail** dim because they have no effect. The **Colours** list in **Texture levels** (and **Clip gradient**) shows a colour swatch on each row.
-
-All seeded textures (**Noise** and **Cells**) are deterministic: the same graph seed, node seed and scope give the same pattern on every run and platform, because HikariSub builds them from basic arithmetic, table lookups and a 256-entry permutation seeded from the graph.
 
 ### Coordinates and scope
 
@@ -145,7 +162,7 @@ Under **Drawings** in **Add node**. Traces where a texture is at or above **Thre
 | **Cell** | `4` px | At least `1` px | The sampling grid's step, in pixels. |
 | **Tolerance** | `1` px | At least `0` px | How far a simplified outline may stray, in pixels. |
 | **Mode** | **Smooth** | **Smooth**, **Blocky** | Traced outlines, or one rectangle per run of same-level cells. |
-| **Drawing scale** | `1` | `1` to `16` | The drawing's `\p` scale. |
+| **Scale** | `1` | `1` to `16` | The drawing's `\p` scale. |
 
 Inputs: `units` (`Units`), `texture` (`Texture`), `threshold` (`Number`). Output: `drawing` (`Drawing`).
 
@@ -163,29 +180,14 @@ Under **Units** in **Add node**. Gives each unit once per level of a texture, tr
 | **Tolerance** | `1` px | At least `0` px | How far a simplified outline may stray, in pixels. |
 | **Mode** | **Smooth** | **Smooth**, **Blocky** | Traced outlines, or one rectangle per run of same-level cells. |
 | **Layers** | **Stacked** | **Stacked**, **Banded** | **Stacked** covers where the texture is at or above each level's threshold (no seams under `\blur`). **Banded** puts each pixel in one level only. |
-| **Drawing scale** | `1` | `1` to `16` | The drawings' `\p` scale. |
+| **Scale** | `1` | `1` to `16` | The drawings' `\p` scale. |
 | **Precision** | **Auto (per tag)** | **Auto (per tag)**, `0` to `6` decimals | Decimal places for generated tag numbers. |
 
-Inputs: `units` (`Units`), `texture` (`Texture`), `padding` (`Number`). Outputs include `index`, `count`, `progress`, `drawing` (`Drawing`), `clip` (`Tags`), and `colour` (`Colour`).
-
-## Combining textures with drawings, fills and clips
-
-- **Text fills with clips:** wire **For each** › **Texture levels** › **Emit** with **Texture levels**' `clip` and `colour` outputs (through **Tag** or **Several tags**) to keep the text editable while each level clips a coloured copy of it. Note that `\blur` does not soften a vector `\clip` in `libass` or `xy-VSFilter`, and vector clips can't be animated.
-- **Shape and background fills:** wire **Texture levels**' `drawing` output into **Emit** with `\an7\pos(0,0)` and `colour`. Use **Stacked** when adding `\blur` so neighbouring levels leave no seams.
-- **Cutting into text outlines or shapes:** trace a texture with **Trace**, then pass its `drawing` into **Combine drawings** with **Text to drawing** (unite, subtract, intersect or exclude).
-- **Exact patterns:** in **Smooth** mode, **Pattern** skips marching-squares tracing and builds exact rectangles or parallelograms for **Stripes** and **Checkers**, and 64-sided polygons for **Rings** and **Radial gradient**.
-- **Driving tags directly:** use **Sample** to read a single point (for example a syllable's position) and wire `value` into scale, alpha, colour or blur.
-
-## Built-in presets
-
-**From a preset ›** in the [mode bar](/en/docs/karaoke/node-effects#presets) includes two ready-made texture examples under *For karaoke lines*:
-
-- **Noise fill:** *Each line’s text filled with soft blue and white noise, one line for each colour.* Uses **Noise**, **Adjust**, and **Texture levels** with `clip` and `colour`.
-- **Striped text:** *Each line’s text filled with slanted stripes in two colours, one line for each.* Uses **Pattern** (**Stripes**) and **Texture levels** with two levels.
+Inputs: `units` (`Units`), `texture` (`Texture`), `padding` (`Number`). Outputs: `index` (`Number`), `count` (`Number`), `progress` (`Number`), `drawing` (`Drawing`), `clip` (`Tags`), `colour` (`Colour`).
 
 ## Preview, limits and export
 
-The video preview updates as you edit the graph, just like any other [node effect](/en/docs/karaoke/node-effects#preview-and-apply). Tracing results are cached per node, region and texture so unchanged levels don't re-trace on every tweak.
+The video preview updates as you edit the graph, just like any other [node effect](/en/docs/karaoke/node-effects#preview-and-apply). Generated lines are reused from the run cache when a branch’s emit signature, graph seed, line layout and audio haven’t changed (there is no separate per-level trace cache).
 
 Three safety limits guard against oversized graphs:
 
