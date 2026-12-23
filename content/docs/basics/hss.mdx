@@ -1,0 +1,135 @@
+---
+title: HikariSub Source (.hss)
+description: Work with HikariSub’s own readable subtitle format, keep files clean in Git, include shared files, write a companion .ass for players, and export ASS copies.
+---
+
+`.hss` (HikariSub Source, version 1) is HikariSub’s own subtitle format. It stores one subtitle track and the source data behind it—properties, styles, Lines, comments, karaoke, notes, groups, templates, graphs, effects, motion, and chapters—in plain UTF-8 text designed to diff and merge cleanly in Git.
+
+Media players and Aegisub can’t open `.hss` files directly. To play or share them outside HikariSub, turn on [Also write an .ass file when saving a .hss](#also-write-an-ass) or use [Export as…](/en/docs/basics/export).
+
+## New documents and defaults
+
+New documents save as `.hss` by default. You can change this under **File › Settings › General › Saving › New documents save as**:
+
+- **HikariSub Source (*.hss)** (default)
+- **ASS Subtitles (*.ass)**
+
+An opened file always keeps its own format, whatever this setting holds.
+
+When you save a brand-new, unsaved document for the first time, the extension you type decides its format: naming it `.hss` saves a HikariSub Source file, and naming it `.ass` saves an ASS file. In a [Project’s Explorer panel](/en/docs/basics/projects), **New subtitle file** and **New subtitle file here** start with `untitled.hss` when **New documents save as** is **HikariSub Source (*.hss)**, or `untitled.ass` when it is **ASS Subtitles (*.ass)**.
+
+When you open a video that has both an `.hss` and an `.ass` with the same name beside it, HikariSub picks the `.hss` file first.
+
+## Opening and saving `.ass` files
+
+Existing `.ass` files open and save as `.ass` just as before. HikariSub never converts an `.ass` file behind your back.
+
+{/* TODO: Document the one-time Convert to .hss offer bar/dialog (wording, what is not carried across, and how it interacts with Source control) once it is wired into the main editor UI. The planner exists in src/hss-session/src/convert.rs and the Chapters/Mux UI already shows “Convert to .hss to keep chapters with the subtitles”. */}
+
+Once a file is saved as `.hss`, **File › Save as…** saves only as `.hss`. To write an `.ass` or another format, use [File › Export as…](#exporting-ass-from-hss).
+
+## Readable text layout for Git
+
+A `.hss` file is UTF-8 without a byte order mark and uses LF line endings. HikariSub reads files with CRLF line endings or a leading byte order mark too, and writes LF without a mark on the next save.
+
+Unlike ASS, where each Line is a single comma-separated text line and view state changes on every save, `.hss` separates each item into its own block with a stable random base32 ID (8 characters by default):
+
+```text
+HikariSub Source 1
+seed: q4m7d2xa
+title: Episode 4
+playres: 1920 1080
+video: ep04.mkv
+include: ../shared/styles.hss
+
+[style Default]
+font: 72 Gandhi Sans
+colours: &H00FFFFFF &H000000FF &H00201010 &H80000000
+margins: 120 120 60
+
+[group g4h2k7ma] Cold open
+
+@k3m5x2qa 1:02.35 1:04.8
+style: Default
+group: g4h2k7ma
+> Where are you going?
+
+[note n7c4k2pd]
+line: k3m5x2qa
+kind: review
+> Check this wording against the script.
+```
+
+What lives in a `.hss` file:
+
+- **Header:** format version (`HikariSub Source 1`), `seed:`, script properties (`title:`, `playres:`, `layoutres:`, `wrap:`, `ycbcr:`, credits, reading limits), media paths (`video:`, `audio:`, `keyframes:`, `timecodes:`), `include:` entries, and hashed references to external fonts and graphics.
+- **Styles:** `[style <name>]` blocks with font, colours, margins, alignment, direction, and optional `srv3` settings.
+- **Lines and groups:** `@<id> <start> <end>` blocks for dialogue and comment Lines, and `[group <id>]` headers. File order is Line order.
+- **Karaoke:** `[karaoke <id>] <start> <end>` blocks holding structured syllable timings, highlights, and kanji pairings rather than raw `\k` tags alone.
+- **Notes:** `[note <id>]` blocks tied to a Line by ID (for example review notes).
+- **Chapters and mux data:** `[edition <id>]`, `[chapter <id>]`, `[mux]`, `[mux-track]`, and `[mux-attachment]` blocks. See the chapters and muxing guide for what the UI currently supports. {/* TODO: Link to the MKV / chapters guide once merged, and document any .hss mux recipe controls once finalised. */}
+- **Sources for generated Lines:** `[template <id>]`, `[graph <id>]`, `[effect <id>]`, and `[motion <id>]` blocks.
+- **Extensions and future fields:** `x-` keys, `[plugin ...]` blocks, and unknown fields or block kinds are preserved as written on round-trip.
+
+View state—such as the active Line, scroll position, video zoom, and panel layout—is never written into a `.hss` file, so opening and saving a file doesn’t create noisy Git diffs.
+
+{/* TODO: Document the exact Grid and panel presentation for .hss files (row kinds, karaoke strip, note marks, speaker/status columns, and locked/read-only indicators) once the remaining panel parts settle. */}
+
+### Includes
+
+A header can include other `.hss` files with relative paths:
+
+```text
+include: ../shared/styles.hss
+include: songs/op.hss 1:30.2
+```
+
+- Paths must be relative and stay inside the file’s [Project](/en/docs/basics/projects) folder (or the `.hss` file’s own folder when there is no Project).
+- Includes can be nested up to 16 levels deep, with up to 256 included files and 256 MiB total.
+- Lines and styles from an included file are shown in the document, but they can’t be edited or removed from the host file.
+
+### Git merge and diff drivers
+
+Because each block has a persistent ID and edits stay local to that block, ordinary edits to different Lines or styles often merge cleanly on their own. For conflicts in the same area, HikariSub provides Git merge and diff drivers (`--git-merge-driver` and `--git-diff-driver`) that match `.hss` blocks by ID.
+
+{/* TODO: Link to the Source control guide once merged for setup of .gitattributes and .git/config from the app. */}
+
+## Also write an `.ass`
+
+Because media players and other programs can’t open `.hss` files, HikariSub can keep an up-to-date `.ass` copy right beside your `.hss` file.
+
+The first time you save a `.hss` file (while the setting is off), a notice reads **Saved `{file}`** / *Players can’t open .hss files.* with two buttons:
+
+- **Export as…** opens the [Export as](/en/docs/basics/export) window.
+- **Always write an .ass too** turns on the companion `.ass` setting.
+
+You can also toggle it anytime under **File › Settings › General › Saving › Also write an .ass file when saving a .hss** (*For players and other programs. The .ass is written beside the .hss.*). It is off by default.
+
+When it is on:
+
+- Every save writes `<name>.ass` beside `<name>.hss`, stamped with `HikariSub Source:` so HikariSub recognises it as generated output.
+- If an `<name>.ass` already exists there and wasn’t made from a `.hss` file, HikariSub leaves it untouched and warns: *`{ass}` wasn’t made from a .hss file, so it stays as it is. Rename or move it to have an .ass written here.*
+- If the companion `.ass` was edited by hand after HikariSub last wrote it, HikariSub keeps the previous version in the Recovery folder (under **File › Open autosave…**) before replacing it.
+- If the `.hss` contains templates, graphs, or effects that HikariSub can’t turn into Lines yet, saving still succeeds for the `.hss` file, skips writing the `.ass`, and warns: *It has templates, graphs or effects that HikariSub can’t turn into lines yet.*
+- If the `.hss` file has a problem that stops it compiling, the `.ass` isn’t updated and a warning names the file and line.
+
+## Exporting ASS from `.hss`
+
+Use **File › Export as…** to write a copy of an open `.hss` file in **ASS** or any other export format (SRT, WebVTT, TTML, DFXP, YouTube timed text, and so on). HikariSub compiles the open `.hss`—including your unsaved edits—before running export steps and writing the file.
+
+- **ASS** appears in the **Format** list for both `.hss` and `.ass` documents. With **ASS** chosen, **Mux into the video** (*Opens Mux to MKV with the exported file.*) is available too.
+- Exported files **can’t end in `.hss`**: *Exported files can’t end in .hss, because that is how HikariSub’s own files are named. Choose another name.*
+- Exporting can’t overwrite the open file itself; use **File › Save** for that.
+- For **YouTube timed text (srv3)**, changed style options are saved back to the `.hss` file—except styles from included files, which keep the options their own file sets.
+- If the file can’t be compiled or exported, nothing is written and the window explains why (a problem line, a read-only file, unsaveable changes, or templates, graphs, or effects that can’t be turned into Lines yet).
+
+See [Export](/en/docs/basics/export) for all formats, options, and reports.
+
+## Moving files, locked Lines, and limitations
+
+- **Locked Lines and styles.** Lines owned by an included file or a karaoke block stay locked: editing them leaves them unchanged and posts a warning (*An included file or a karaoke block holds these lines, so they stay as they are:*). Included styles can’t be removed from the host file.
+- **Refused saves.** If an edit can’t be represented in `.hss`—for example moving included Lines, changing a locked Line, removing an included style, unsupported group markers, attached fonts or graphics that can’t be kept, or script properties/sections the format can’t hold—the save stops with *Not saved: a .hss file can’t hold some of the changes. The file on disk is unchanged.* and lists what would be lost.
+- **Moving to another folder.** Saving a `.hss` file into a different folder warns if any included file or relative path can no longer be reached from there (*From its new folder, the .hss file can’t reach these files, so what they hold will be missing when it’s opened again:*).
+- **Local paths.** Absolute paths that can’t be stored safely in a `.hss` file are left out when saving, with a warning (*These paths can’t be written in a .hss file, so other people won’t get them:*).
+- **Read-only files.** A `.hss` file opens read-only if it uses a newer format version, a higher `engine:` level, an unknown `requires:` feature, an unsupported text format, has parse errors, or contains Git conflict markers. Saving a read-only `.hss` file is refused (*Not saved: this file is read-only. The file on disk is unchanged.*).
+- **Templates, graphs, effects, and motion.** {/* TODO: Update once live generator execution and Bake are active in companion .ass writing and export. */} In this build, `[template]`, `[graph]`, `[effect]`, and `[motion]` blocks are preserved in the `.hss` file, but writing a companion `.ass` or exporting stops when a file contains generators that HikariSub can’t turn into Lines yet.
