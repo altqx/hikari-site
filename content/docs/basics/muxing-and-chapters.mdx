@@ -7,40 +7,23 @@ HikariSub can put your video, audio, subtitles, fonts and chapters into an MKV f
 
 ## Muxing to MKV
 
-Choose **File › Mux to MKV…** to open the **Mux to MKV** window for the active document. The command has no default shortcut; give it one in **File › Settings › Shortcuts** if you use it often.
+To mux your open subtitles into an MKV file:
 
-Both `.ass` and `.hss` documents work. An open `.hss` is compiled first with your unsaved edits included, so the compiled ASS goes into the MKV rather than the `.hss` file itself (*A .hss can’t go in the MKV. Add it as subtitles to mux its compiled ASS.*). If the `.hss` contains effects that do not run here, or an included file has chapters, a warning note above the steps explains that they are left out.
+1. Open your subtitle file and video.
+2. Choose **File › Mux to MKV…** (no default shortcut; assign one in **File › Settings › Shortcuts** if you use it often).
+3. Review the four numbered cards: **Video**, **Subtitles**, **Chapters** and **Output**.
+4. Click **Mux**.
 
-If the open `.hss` has an error, references an unusable file, is read-only because it needs a newer HikariSub, or cannot be saved as it stands, HikariSub refuses to open the mux window and logs the reason.
-
-### Requirements
-
-Muxing needs **MKVToolNix 54.0 or newer** (`mkvmerge` and `mkvextract`, with `mkvpropedit` when present in the same folder). HikariSub looks in the folder saved in settings, on `PATH`, and in the usual install folders (such as `Program Files\MKVToolNix` on Windows).
-
-If MKVToolNix is missing or too old, the window shows a **Locate MKVToolNix…** button. Choosing **Choose the MKVToolNix folder** saves that folder and re-checks the installation.
-
-Some MKV features need newer MKVToolNix releases:
-
-| Feature | Minimum MKVToolNix |
-| --- | --- |
-| Muxing | 54.0 |
-| Track **Enabled** flag | 65.0 |
-| Legacy font MIME types | 67.0 |
-| Edition display names in chapter XML | 71.0 |
-| Stopping after the video ends | 76.0 |
+Muxing needs **MKVToolNix 54.0 or newer**. HikariSub looks in the folder saved by **Locate MKVToolNix…**, on `PATH`, and in the usual install folders (such as `Program Files\MKVToolNix` on Windows). If MKVToolNix is missing or too old, the window shows **Locate MKVToolNix…** so you can choose its folder with **Choose the MKVToolNix folder**. See [Requirements](#requirements) below for features that need newer MKVToolNix releases.
 
 ### The four steps
 
-The **Mux to MKV** window is arranged as four numbered cards. Each card's header summarises your choices and shows a tick or warning icon. Click a card to expand it.
+Each numbered card summarises your choices in its header and shows a tick or warning icon. Click a card to expand it.
 
-1. **Video** — Starts with the active tab's open video, if there is one; click **Browse…** to pick another. Below the track list, tick the video, audio and button tracks to keep, and set each kept track's **Name** and **Language**. The **Language** field accepts any BCP 47 tag and offers a list of 24 common languages (such as `en`, `ja`, `pt-BR` and `zh-Hans`).
+1. **Video** — Starts with the active tab's open video, if there is one; click **Browse…** to pick another. Tick the video, audio and button tracks to keep, and set each kept track's **Name** and **Language**. The **Language** field accepts any BCP 47 tag and offers a list of 24 common languages (such as `en`, `ja`, `pt-BR` and `zh-Hans`).
 2. **Subtitles** — Lists subtitle tracks from the source video alongside the active document (marked *This file*). Tracks detected as coming from an earlier HikariSub mux are marked *From an earlier mux · replaced* and turned off by default so they are not duplicated. Each kept track has its own **Name** and **Language**.
 
-   When a video is open, a font check line runs below the track list:
-   - **Checking the fonts…** while reading the video's embedded fonts, the document's attached fonts and your external font folders.
-   - **N font(s), all found**, **no fonts used**, or a warning: **N font(s) missing**, **N font(s) substituted**, **N font(s) lacks characters**, **A font the subtitles use is left out**, **Subtitles look different with only these fonts**, or **Fonts weren’t checked. The MKV keeps the fonts the video already has.**
-
-   Click **Show** to inspect each font, toggle which fonts are attached, and read its status (*In the video*, *For subtitles*, *Unused*, *Its licence doesn’t allow embedding*, *Not on this computer*, *Drawn with another font*, or *Has no `<characters>`*). Click **Hide** to collapse the list again.
+   When a video is open, a font check line runs below the track list (**Checking the fonts…**, then **N font(s), all found**, **no fonts used**, or a warning such as **1 font lacks characters** / **N fonts lack characters**). Click **Show** to inspect the fonts, or **Hide** to collapse the list. See [Font check details](#font-check-details) below for every status message.
 
 3. **Chapters** — Choose what chapters go into the output file:
    - **.hss chapters** (unavailable when the document is not a `.hss` or has no chapters: *Convert to .hss to keep chapters with the subtitles* or *This file has no chapters*).
@@ -48,23 +31,13 @@ The **Mux to MKV** window is arranged as four numbered cards. Each card's header
    - **None**.
 4. **Output** — Set **File** (click **Browse…** to choose a destination) and **Title**. By default, the output goes to `mux/{video}.mkv` beside the document, or beside the video for an unsaved document. The card summary marks whether the output is a *new file* or *already exists*.
 
-### Presets and templates
-
-{/* TODO: Presets and the `.hss` mux recipe are still OPEN in beta.8. Re-check UI controls, file layout and `.hss` recipe documentation once finalised. */}
-
-When presets are available, a **Preset** drop-down appears above the steps. It lists **Default**, any presets from the open project (`This project` or named project presets), and your personal presets (marked as *`<name>` (yours)*, read from `<name>.toml` files in your user folder's `mux-presets/` directory).
-
-If a project is not trusted, HikariSub leaves out a project preset's additional MKVToolNix options and prevents it from writing outside the project folder, showing a warning note above the steps.
-
-Click **Save as template…** at the bottom left to save the current setup. You can either **Replace “…”** (when editing an existing preset) or choose **New template**, enter a **Name**, and pick **Save in**: **This project** or **Yours** (when both places are available).
-
 ### Running and checking the output
 
-Click **Mux** to start. If the destination file already exists, HikariSub asks for confirmation (**Replace** / **Cancel**).
+Click **Mux** to start. If the destination file already exists, HikariSub asks for confirmation (**Replace** or **Cancel**).
 
 While muxing runs, a progress bar shows the percentage complete. At 100%, the label changes to **Checking the file…** while HikariSub verifies the output's title, track count, track types/codecs/names/languages/flags, attachments, chapter editions, fonts and input hash against the plan.
 
-Click **Cancel** (or press <kbd>Esc</kbd>) while running to open the confirmation prompt (*Stop muxing? The unfinished file is deleted.*), with **Keep muxing** and **Stop**.
+Press <kbd>Esc</kbd> (or try to close the window) while running to open the confirmation prompt (*Stop muxing? The unfinished file is deleted.*), with **Keep muxing** and **Stop**. Clicking **Cancel** stops muxing immediately without prompting.
 
 When it finishes, the window shows one of:
 
@@ -74,13 +47,15 @@ When it finishes, the window shows one of:
 
 Use **Show in folder** to reveal the output file, **Back** to return to the four steps, or **Close** to dismiss the window.
 
-## Mux queue
+### Font check details
 
-{/* TODO: Confirm final menu wiring, **Add to queue** button in **Mux to MKV**, and `.hss` mux recipe integration once beta.8 lands. */}
+The summary line under the **Subtitles** track list reports one of:
 
-The **Mux queue** panel tracks queued mux jobs with these states: **Pending**, **Running**, **Done**, **Done with warnings**, **Failed** and **Cancelled**. When no jobs are waiting, it reads *No mux jobs queued yet*.
+- **Checking the fonts…** while reading the video's embedded fonts, the document's attached fonts and your external font folders.
+- **N font(s), all found** or **no fonts used**.
+- A warning: **N font(s) missing**, **N font(s) substituted**, **1 font lacks characters** / **N fonts lack characters**, **A font the subtitles use is left out**, **Subtitles look different with only these fonts**, or **Fonts weren’t checked. The MKV keeps the fonts the video already has.**
 
-Its header offers **Mux all**, **Mux changed** and **Clear finished**. Each job row provides **Cancel** (while **Pending** or **Running**), **Retry** (when **Failed** or **Cancelled**) and **Show log** to expand or collapse that job's log output.
+When you click **Show**, any family-level warnings (*Not on this computer*, *Drawn with another font*, or *Has no `<characters>`*) appear first as plain rows without checkboxes. Below them, each font file has a checkbox to toggle whether it is attached and a status (*In the video*, *For subtitles*, *Unused*, or *Its licence doesn’t allow embedding*).
 
 ## The Chapters panel
 
@@ -112,8 +87,8 @@ The right-click menu holds **Go to chapter**, **Rename chapter**, **Hidden** (to
 The **Chapters** panel menu holds **Edit chapters…** and four import commands:
 
 - **Import chapter file…** — Opens Matroska XML (`.xml`) and OGM text (`.txt`, `.ogm`) chapter files up to 4 MiB, with up to 1,000 chapters total. UTF-8, declared XML encodings and detected text encodings are supported. When a video is open, start times snap to the nearest frame start.
-- **From the video** — Imports chapters from the open video. When MKVToolNix is found, HikariSub reads the full chapter structure (including editions, nesting and languages); otherwise it uses the video timeline's chapters. Needs a video open.
-- **From lines marked as chapters** — Creates chapters from non-locked lines whose **Effect** starts with `chapter` or `chptr` (case-insensitive). Any text after the marker becomes the chapter name; otherwise the line's text (with override blocks removed and `\N`, `\n` and `\h` replaced by spaces) is used. Start times snap to the first frame shown at or after the line's start. After importing, HikariSub asks whether to delete the lines they came from (**Delete lines** or **Keep lines**).
+- **From the video** — Imports chapters from the open video and snaps start times to the nearest frame start. When MKVToolNix is found and returns chapters, HikariSub reads the full chapter structure (including editions, nesting and languages); otherwise it uses the video timeline's chapters. Needs a video open.
+- **From lines marked as chapters** — Creates chapters from unlocked lines (in `.hss`, lines not locked by an include or karaoke block) whose **Effect** is `chapter` or `chptr` (case-insensitive), either alone or followed by whitespace and a name. Any text after the marker becomes the chapter name; otherwise the line's text (with override blocks removed and `\N`, `\n` and `\h` replaced by spaces) is used. Start times snap to the first frame shown at or after the line's start. After importing, HikariSub asks whether to delete the lines they came from (**Delete lines** or **Keep lines**).
 - **Every N minutes…** — Opens a dialog with **Minutes apart** (1 to 600, default 5) and **Names** (where `{n}` is replaced by the chapter number, defaulting to `Chapter {n}`). Click **Add** to generate chapters snapped to video frames. Needs a video open.
 
 If the document already has chapters, importing asks whether to **Keep both**, **Replace** or **Cancel**. When replacing only the default edition, other editions stay as they are.
@@ -122,28 +97,13 @@ If the document already has chapters, importing asks whether to **Keep both**, *
 
 Click **Edit chapters…** in the **Chapters** panel (or its menu) to open **Edit chapters · `<filename>`** in its own resizable window.
 
-Changes stay as a draft inside the window until you click **Save** (or press <kbd>Enter</kbd>). If you close the editor, close the file, or quit HikariSub with unsaved chapter changes, HikariSub asks whether to **Save**, **Discard** or **Cancel**. If the file's chapters changed elsewhere while the editor was open, it asks whether to **Replace** them with your draft.
-
-### Editions and nesting
-
-The left column shows a tree of all editions and chapters (supporting nesting up to 64 levels deep).
-
-- **Add chapter** adds a chapter at the video's current frame (or beside the selected chapter if no video is open).
-- **Add edition** creates another edition.
-- **Nest** moves the selected chapter inside the chapter above it.
-- **Move out** moves the selected chapter up one level.
-- **Delete** deletes the selected chapter or edition. Deleting an edition that contains chapters when another edition exists asks for confirmation first.
-
-You can also drag a chapter onto another chapter or edition to move or nest it. With the tree focused, <kbd>Up</kbd>/<kbd>Down</kbd>/<kbd>Home</kbd>/<kbd>End</kbd> move the selection, <kbd>Alt</kbd>+<kbd>Right</kbd> nests, <kbd>Alt</kbd>+<kbd>Left</kbd> moves out, and <kbd>Delete</kbd> deletes.
+Changes stay as a draft inside the window until you click **Save** (or press <kbd>Enter</kbd> when no bulk form or confirmation prompt is open). If you close the editor, close the file, or quit HikariSub with unsaved chapter changes, HikariSub asks whether to **Save**, **Discard** or **Cancel**. If the file's chapters changed elsewhere while the editor was open, it asks whether to **Replace** them with your draft (**Replace** or **Cancel**).
 
 ### Times and names per language
 
-The right column shows the selected item's properties:
+The right column shows the selected item's properties. For a **Chapter**, set **Start** and **End** (written as `0:01:30.090`), **Hidden** and **Enabled**. For an **Edition**, set **Default**, **Hidden** and **Ordered**.
 
-- For an **Edition**: **Default**, **Hidden** and **Ordered**. Every chapter in an ordered edition needs an **End** time.
-- For a **Chapter**: **Start** and **End** (written as `0:01:30.090`), **Hidden** and **Enabled**.
-
-Under **Names**, each row has a title and a BCP 47 language tag (editable field with the same 24 common languages as **Mux to MKV**). Click **Add language** to add a localised name, or **Remove** to delete one. HikariSub flags invalid language tags, duplicate languages on the same item, end times at or before start times, and missing end times in ordered editions. **Save** stays disabled until any fault is fixed.
+Under **Names**, each row has a title and a BCP 47 language tag (editable field with the same 24 common languages as **Mux to MKV**). Click **Add language** to add a localised name, or **Remove** to delete one. HikariSub flags unreadable times (write them as `0:01:30.090`), invalid language tags, duplicate languages on the same item, end times at or before start times, and missing end times in ordered editions. **Save** stays disabled until any fault is fixed (and while **Renumber names…** or **Shift times…** is open, or if the file has been closed).
 
 ### Renumber, shift and snap
 
@@ -152,6 +112,18 @@ Three bulk actions sit at the bottom left of the editor:
 - **Renumber names…** — Renames the chapters of the selected edition using a pattern where `{n}` is the chapter number, then click **Apply**.
 - **Shift times…** — Moves the chapters of every edition earlier or later by a signed time such as `-0:00:01.5` or `+2` (a minus sign moves them earlier). Click **Apply**. It refuses a shift that would push chapters together at `0:00`.
 - **Snap to frames** — Snaps chapter start and end times to the open video's frames. Disabled when no video is open.
+
+### Editions and nesting
+
+The left column shows a tree of all editions and chapters (supporting nesting up to 64 levels deep).
+
+- **Add chapter** adds a chapter at the video's current frame (selecting the existing chapter if one already starts there). With no video open, it starts at the selected chapter's time (or `0:00:00.000` if an edition is selected) and steps forward one second at a time until it finds a free start time.
+- **Add edition** creates another edition. Every chapter in an **Ordered** edition needs an **End** time.
+- **Nest** moves the selected chapter inside the chapter above it.
+- **Move out** moves the selected chapter up one level.
+- **Delete** deletes the selected chapter or edition. Deleting an edition that contains chapters when another edition exists asks for confirmation first.
+
+You can also drag a chapter onto another chapter or edition to move or nest it. With the tree focused, <kbd>Up</kbd>/<kbd>Down</kbd>/<kbd>Home</kbd>/<kbd>End</kbd> move the selection, <kbd>Alt</kbd>+<kbd>Right</kbd> nests, <kbd>Alt</kbd>+<kbd>Left</kbd> moves out, and <kbd>Delete</kbd> deletes.
 
 ## Attachments
 
@@ -164,16 +136,53 @@ The list shows each attachment's **Name**, **Type** (*Font* or *Graphic*) and **
 - **Extract…** saves a copy of the selected attachments without changing the subtitles. Picking one attachment opens a Save dialog; picking several opens **Extract to folder**. If a file already exists at the destination, HikariSub asks whether to **Replace** it.
 - **Remove** deletes the selected attachments.
 
-Before attaching, HikariSub warns if a single file is over **10 MB**, if the total attachments would exceed **50 MB**, or if a font's licence restricts embedding it in other files, and asks **Attach them anyway?** (**Attach** or **Cancel**).
-
-Attached fonts are used to draw the subtitles in the preview and travel with the `.ass` file.
+Attached fonts are used to draw the subtitles in the preview and travel with the `.ass` file. Before attaching, HikariSub warns if a single file is over **10 MB**, if the total attachments would exceed **50 MB**, or if a font's licence restricts embedding it in other files, and asks **Attach them anyway?** (**Attach** or **Cancel**).
 
 ## Fonts inside an MKV
 
 When you open an `.mkv` video, HikariSub reads its embedded font attachments and makes them available to the subtitle preview automatically, matching how media players render the file.
 
-Recognised MIME types include `font/ttf`, `font/otf`, `font/sfnt`, `font/collection`, `application/font-sfnt`, `application/x-font-otf`, `application/x-font-ttf`, `application/x-truetype-font` and `application/vnd.ms-opentype`.
-
-Fonts are read when a tab using that MKV is first displayed, shared across open tabs that use the same video, and released once no tab has it open. Reading is capped at 64 MiB per attachment, 256 MiB total, and 2,048 attachments per MKV.
-
 **Subtitles › Collect fonts…** also inspects every open tab's MKV, so it can find and save fonts that only exist inside the video.
+
+Fonts are read when a tab using that MKV is first displayed, shared across open tabs that use the same video, and released once no tab has it open.
+
+- **Supported MIME types:** `font/ttf`, `font/otf`, `font/sfnt`, `font/collection`, `application/font-sfnt`, `application/x-font-otf`, `application/x-font-ttf`, `application/x-truetype-font` and `application/vnd.ms-opentype`.
+- **Limits per MKV:** 64 MiB per attachment, 256 MiB total, and 2,048 attachments.
+
+## Advanced and reference
+
+### Requirements
+
+Muxing needs **MKVToolNix 54.0 or newer** (`mkvmerge` and `mkvextract`, with `mkvpropedit` when present in the same folder). Some MKV features need newer releases:
+
+| Feature | Minimum MKVToolNix |
+| --- | --- |
+| Muxing | 54.0 |
+| Track **Enabled** flag | 65.0 |
+| Legacy font MIME types | 67.0 |
+| Edition display names in chapter XML | 71.0 |
+| Stopping after the video ends | 76.0 |
+
+### Muxing `.hss` files
+
+Both `.ass` and `.hss` documents work. An open `.hss` is compiled first with your unsaved edits included, so the compiled ASS goes into the MKV rather than the `.hss` file itself. If the `.hss` contains effects that do not run here, or an included file has chapters, a warning note above the steps explains that they are left out.
+
+If the open `.hss` has an error, references an unusable file, is read-only because it needs a newer HikariSub, or cannot be saved as it stands, HikariSub refuses to open the mux window and logs the reason.
+
+### Presets and templates
+
+{/* TODO: Presets and the `.hss` mux recipe are still OPEN in beta.8. Re-check UI controls, file layout and `.hss` recipe documentation once finalised. */}
+
+When presets are available, a **Preset** drop-down appears above the steps. It lists **Default**, any presets from the open project (`This project` or named project presets), and your personal presets (marked as *`<name>` (yours)*, read from `<name>.toml` files in your user folder's `mux-presets/` directory).
+
+If a project is not trusted, HikariSub leaves out a project preset's additional MKVToolNix options and prevents it from writing outside the project folder, showing a warning note above the steps.
+
+Click **Save as template…** at the bottom left to save the current setup. You can either **Replace “…”** (when editing an existing preset) or choose **New template**, enter a **Name**, and pick **Save in**: **This project** or **Yours** (when both places are available).
+
+### Mux queue
+
+{/* TODO: Confirm final menu wiring (whether **Mux queue** ships in **View › Panels**), click handlers for **Mux all** and **Mux changed**, the **Add to queue** button in **Mux to MKV**, and `.hss` mux recipe integration once beta.8 lands. */}
+
+The **Mux queue** panel tracks queued mux jobs with these states: **Pending**, **Running**, **Done**, **Done with warnings**, **Failed** and **Cancelled**. When no jobs are waiting, it reads *No mux jobs queued yet*.
+
+Its header offers **Mux all**, **Mux changed** and **Clear finished**. Each job row provides **Cancel** (while **Pending** or **Running**), **Retry** (when **Failed** or **Cancelled**) and **Show log** to expand or collapse that job's log output.
