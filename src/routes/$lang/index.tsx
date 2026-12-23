@@ -47,7 +47,7 @@ export const Route = createFileRoute('/$lang/')({
 
 // The owner's pitch (altqx/hikari#810, Q486 and gate 2 Q1).
 const pitch =
-  'Everything you do in Aegisub, plus projects, several windows and an AI that only changes what you keep. The subtitle editor for typesetting, timing, karaoke and translation, for Windows and Linux.';
+  'Everything you do in Aegisub, rebuilt in Rust — plus .hss files, built-in Source control, MKV muxing, node effects with procedural textures, several windows and an AI that only changes what you keep. The subtitle editor for typesetting, timing, karaoke and translation, for Windows and Linux.';
 
 interface Tile {
   title: string;
@@ -111,7 +111,7 @@ const aegisubTiles: (Tile & { icon: LucideIcon; extra?: string })[] = [
   {
     icon: FileText,
     title: 'Files and formats',
-    text: 'ASS, SSA, SRT, MicroDVD and plain text, subtitles from MKV, and export to other formats.',
+    text: 'ASS, SSA, SRT, MicroDVD, plain text and HikariSub’s Git-friendly .hss format, plus MKV muxing and chapters.',
     guide: 'basics/files-and-formats',
     more: 'Files',
   },
@@ -120,8 +120,8 @@ const aegisubTiles: (Tile & { icon: LucideIcon; extra?: string })[] = [
 /** What Aegisub doesn't have: the eight Q488 tiles, in order. */
 const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } })[] = [
   {
-    title: 'Projects and the Explorer',
-    text: 'Open a folder as a Project: an Explorer for its files, with catalogues, fonts, scripts and settings that travel with it.',
+    title: 'Projects, .hss and Source control',
+    text: 'Open a folder as a Project with its own catalogues, fonts and scripts, write Git-friendly .hss files, and track changes in built-in Source control for GitHub, GitLab and Forgejo.',
     image: {
       light: projectsLight,
       dark: projectsDark,
@@ -132,13 +132,13 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Several windows',
-    text: 'Move a tab to another window. Each window plays its own video, and a session brings every window back.',
+    text: 'Drag a tab to another window or out into a new one, and drag panels to a window’s edge. Each window plays its own video, and a session brings every window back.',
     image: {
       light: windowsLight,
       dark: windowsDark,
       alt: 'Two HikariSub windows on one desktop: Sprite Fright.ass in the Editing layout, and Sprite Fright signs.ass in the Typesetting layout with its sign "Brambleden Woods", each on its own frame of the video.',
     },
-    guide: 'customize/layouts#windows',
+    guide: 'customize/windows',
     more: 'Several windows',
   },
   {
@@ -154,7 +154,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Node effects',
-    text: 'Build karaoke and typesetting effects as a graph of nodes, previewed on the video, written as template lines.',
+    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures, previewed on the video, written as template lines.',
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
@@ -198,7 +198,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Plugins',
-    text: 'Add commands, panels and nodes from the marketplace. Each plugin is signed and asks before it reads folders or the network.',
+    text: 'Add signed WebAssembly commands, panels and nodes from the marketplace in the right side bar. Each plugin asks before it reads folders or the network.',
     image: {
       light: pluginsLight,
       dark: pluginsDark,
