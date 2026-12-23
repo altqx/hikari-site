@@ -118,7 +118,7 @@ The header says how many lines there are, such as *24 karaoke lines, Default*, o
 
 A node has its inputs on the left and its outputs on the right. Drag from an output to an input to wire them.
 
-- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
+- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. **Texture** carries a procedural pattern recipe rather than pixels (see [Procedural textures](/en/docs/karaoke/procedural-textures)). A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
 - **Wrong wires are refused.** While you drag, the inputs the output can't feed are dimmed. Dropping on one is refused, with the reason, such as *A Text can’t connect to a Number input.* A wire that would make a loop is refused too.
 - **An input takes one wire.** Dropping on an input that is already wired replaces its wire. Drag a wire off an input to move it, or drop it on empty space to remove it.
 - **Unwired inputs use their field.** Their port is hollow, with the value written in.
@@ -277,6 +277,12 @@ The **Build** node, under **Output** in **Add node**, gathers the pieces a graph
 
 With no audio open, or while the audio is still opening, Audio peaks gives 0, with a warning at the node, such as *No audio to read, so the levels are 0.* A warning leaves the preview running and **Apply** on. Opening another audio file runs the graph again.
 
+## Procedural textures
+
+Nodes under **Textures** in **Add node**—together with **Texture levels** under **Units** and **Trace** under **Drawings**—let you build seeded noise, cell patterns, stripes, checkers, rings and gradients, combine them, and trace them into ASS drawings or `\clip` tags. See [Procedural textures](/en/docs/karaoke/procedural-textures) for every node, field, limit and export rule.
+
+{/* TODO: verify any new Node panel texture controls or swatches once they settle. */}
+
 ## Highlights and inline-fx
 
 Two nodes under **Units** in **Add node** work like the templater's `multi` and `fx` modifiers:
@@ -375,7 +381,7 @@ The **Classic fill** preset, for example, becomes a `line` and an `lsyl` templat
 
 Highlights exports as `multi`, and Inline-fx as `fx` and its name. An Inline-fx with an empty name exports as an `fxgroup`, which a code line sets for the units with no inline-fx.
 
-Random and Particles export too, as do every Calculate operation, every kind of Tag, Several tags and rectangle clips. The template lines make the same lines the node engine makes, in HikariSub's templater and in Aegisub 3.2.2, with its own templater or karaOK's.
+Random and Particles export too, as do every Calculate operation, every kind of Tag, Several tags, rectangle clips and [procedural texture](/en/docs/karaoke/procedural-textures#exporting-as-template-lines) nodes (except **Texture levels** inside another loop). The template lines make the same lines the node engine makes, in HikariSub's templater and in Aegisub 3.2.2, with its own templater or karaOK's.
 
 Graphs with a [Build](#build) export too, per line or per unit, with the Build's scope and seed, each piece's start and end, Highlights, inline-fx, Retime and furigana. So does Move's **Pieces** mode inside a Build: a path of points, with **Relative**, **Rotation** and **Scale**, or a Lua path expression in a file you trust, timed by length or evenly within **Timed**, **T1** and **T2**. After you export a graph with a Build, the mode bar notes that text is measured with HikariSub's fonts, so in Aegisub the pieces may sit slightly differently.
 
@@ -460,6 +466,10 @@ Each syllable or character once for each highlight, as the templater's `multi` g
 #### Inline-fx [#node-units-inline_fx]
 
 Only the units whose inline-fx, `{\-name}`, kept until the next one, is `fx`, as the templater's `fx` modifier keeps them. Characters have their syllable's inline-fx, and a line unit has none.
+
+#### Texture levels [#node-units-texture_levels]
+
+Each unit once per level of a texture, traced over a region into drawings: stacked or banded, for `\an7\pos(0,0)`. See [Texture levels](/en/docs/karaoke/procedural-textures#texture-levels).
 
 #### Unit info [#node-units-info]
 
@@ -597,6 +607,38 @@ The text, or the unit's own when nothing is wired, drawn in its line's style fon
 #### Combine drawings [#node-drawings-combine]
 
 `a` and `b` combined, each filled as libass fills it: unite, subtract (`b` taken away from `a`), intersect, or exclude (what only one of them covers). Each one's `\p` scale is kept, and the result is at `\p1`.
+
+#### Trace [#node-drawings-trace]
+
+Where a texture is at or above its threshold, traced over a region into one drawing. See [Trace](/en/docs/karaoke/procedural-textures#trace).
+
+### Textures
+
+See [Procedural textures](/en/docs/karaoke/procedural-textures) for the full field tables and limits.
+
+#### Noise [#node-textures-noise]
+
+Seeded improved gradient noise or value noise from 0 to 1, summed over octaves, with optional `time` animation along its third axis.
+
+#### Pattern [#node-textures-pattern]
+
+An exact unseeded pattern from 0 to 1: **Stripes**, **Checkers**, **Rings**, **Linear gradient** or **Radial gradient**.
+
+#### Cells [#node-textures-cells]
+
+Seeded cell noise from 0 to 1: distance to the nearest point, edges between cells, or one flat value per cell.
+
+#### Mix [#node-textures-mix]
+
+Combines two textures point by point, clamped to 0 to 1: **Mix**, **Add**, **Multiply**, **Minimum** or **Maximum**.
+
+#### Adjust [#node-textures-adjust]
+
+Remaps a texture's values with **Low** mapped to 0 and **High** to 1, clamped, and inverted if asked.
+
+#### Sample [#node-textures-sample]
+
+Reads a texture's value at a single script-pixel point, from 0 to 1.
 
 ### Text
 
