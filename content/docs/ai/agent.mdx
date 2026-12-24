@@ -115,6 +115,8 @@ These give the agent the new text and change nothing. It then writes the text in
 
 For a [template](/en/docs/karaoke/templater), the agent previews what it makes from one line, without changing anything. Then it runs the karaoke templater on every karaoke line, or on the lines you name. This replaces what the templater made last time, and goes in as one undo step that waits in the [review](/en/docs/ai/review) for **Keep** or **Undo**. Applying asks as other changes do.
 
+In a `.hss` file, karaoke templates and node graphs are blocks of their own (`[template]` and `[graph]`) rather than Comment lines. No AI tool writes a `[template]` block yet: if an edit writes an ASS template, its code or a graph as a Comment line in a `.hss`, it stays a plain comment and makes no lines, and `document.apply` lists it in `idleTemplates`. For a graph block, the agent uses `effects.save`.
+
 ### WhisperX and the Montreal Forced Aligner
 
 If you've installed WhisperX or the Montreal Forced Aligner, so that `whisperx` or `mfa` is on your `PATH`, the agent can run it on the song to find when each word is sung. Nothing is bundled. Without the program, the agent is told it isn't installed.
@@ -141,9 +143,9 @@ Grid row marks and batches of raw video frames are for [plugins](/en/docs/plugin
 
 In a trusted folder, the agent can read the repository's status, changes per line, commits, a line's history and pull requests. Files on the exclusion list of your settings or of any Project the file lies in are left out (including through renames in line history), and while a Project's `project.toml` or `project.local.toml` can't be read, all of that Project's files are kept from AI.
 
-The agent can also stage, unstage, discard, commit, create or switch branches, stash, fetch, pull, push and create pull requests:
+The agent can also stage, unstage, discard, commit, create, switch or delete branches, stash or drop stashed changes, resolve conflicts, fetch, pull, push, clone repositories, create pull requests, send comments and reviews, resolve or reopen review threads, merge pull requests, and rerun failed checks:
 
-- **Most changes always ask.** Committing, discarding, branching, switching, stashing, fetching, pulling, pushing and creating pull requests are on the [always-ask list](#the-always-ask-list), in every mode. Each card names what is settled before you answer (such as **Repository**, **Branch**, **New branch**, **Message**, **Replaces the last commit**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Resolves the conflict with only one side’s version of**, **Puts your commits on top of**, **From**, **To**, **Stash**, **Into branch**, **Title** and **Text**), and the change is refused if the commit, branch, files or target changed after you answered.
+- **Most changes always ask.** Every repository change except ordinary staging and unstaging, and every Git site write, is on the [always-ask list](#the-always-ask-list), in every mode. Each card asks in plain words (such as *Delete a branch?*, *Delete stashed changes?*, *Clone a repository?*, *Resolve a conflict?*, *Send a comment?*, *Send a review?*, *Change a review thread?*, *Merge a pull request?* and *Run the failed checks again?*) and lists what is settled before you answer — such as **Repository**, **Branch**, **New branch**, **Message**, **Address**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Replaces a commit that is already on**, **Moves to the trash as it is now**, **Last commit on it**, **Stash**, **Into branch**, **As a draft, into branch**, **Title**, **Text**, **Text line** and **Thread** — and the change is refused if the commit, branch, files or target changed after you answered.
 - **Staging and unstaging** follow the thread's [mode](#modes), except when a file has staged changes and newer edits after them, or when staging marks a conflict as resolved: both always ask in every mode.
 
 Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can read repositories (without files kept from AI), but can't change a repository or open pull requests.
@@ -329,7 +331,7 @@ Some actions ask in every mode, Full access included. Their card has a red edge 
 - **Running external programs,** such as loading or rerunning an Automation script, plugin commands, the settings for the script editor and installing updates, and running [WhisperX or the Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
 - **Installing plugins or trusting them:** the settings for plugin updates, plugin network access and trusted folders.
 - **Sending local files to the network:** every privacy setting, such as crash reports and usage data, and setting the text in your Discord status, which other people can see.
-- **Changing the Git repository or exchanging commits with a Git server:** committing, discarding, branching, switching, stashing, fetching, pulling, pushing and creating pull requests (plus staging or unstaging when it would lose an earlier staged version or mark a conflict as resolved). See [Git and pull requests](#git-and-pull-requests).
+- **Changing the Git repository or exchanging commits with a Git server:** committing, discarding, branching, deleting a branch, switching, stashing, dropping a stash, resolving a conflict, fetching, pulling, pushing, cloning, and creating, commenting on, reviewing, merging or rerunning checks on pull requests (plus staging or unstaging when it would lose an earlier staged version or mark a conflict as resolved). See [Git and pull requests](#git-and-pull-requests).
 - **Changing AI settings,** such as permissions, keys and budgets.
 
 Saving, exporting and the other commands that ask for a file name aren't on the list: you choose the file yourself.
@@ -367,9 +369,18 @@ Every install asks first, in every mode, Full access included, and the judge nev
 - **Only what you saw installs.** If the package changes after the card shows, it isn't installed.
 - **Only a file you give it.** The agent can install only a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
 - **As from a file.** An installed plugin turns on, and **Automation › Plugins** can turn it off or uninstall it. The thread keeps a row, such as *Installed … · restricted* with **Open in Plugins**, or *Didn't install …* with your message.
-- **Running its commands.** The agent running a plugin's command is on the [always-ask list](#the-always-ask-list).
+- **Running its commands.** Running a plugin's command directly (or a command without an AI tool entry) is on the [always-ask list](#the-always-ask-list).
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install or run plugins.
+#### AI tools from plugins
+
+Running [plugins](/en/docs/plugins/using-plugins#ai-tools) can offer some of their commands as AI tools, so the agent can use them directly through a gate of their own.
+
+- **Approval and trust.** Each plugin marks a tool as reading only or as making changes. Until you turn on **Trust tool marks from …** (with the plugin's name) in the plugin's details, it is off, and every tool the plugin adds asks first, or runs by the thread's [mode](#modes), as a change does. Once trusted, its tools that only read run without asking, and while one runs the plugin's writes, network requests, file writes and setting changes are refused.
+- **Allow in this thread** covers that one plugin tool until the thread is deleted.
+- **Checks and permissions.** HikariSub checks the arguments the agent passes against the tool's schema before the gate, and checks the plugin's answer against its result schema after. Each tool runs as the plugin, with the plugin's grants, never with more.
+- **Sub-agents** may use only the reading tools of plugins whose marks you trust.
+
+Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install plugins, run plugin commands or use plugin write tools; they see only the reading tools of plugins whose marks you trust.
 
 ## Threads
 

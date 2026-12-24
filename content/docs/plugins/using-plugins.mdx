@@ -74,7 +74,7 @@ The button works where HikariSub registered `hikarisub://` links: the Windows in
 2. Pick the `.hikariplugin` file.
 3. HikariSub checks the package and asks, for example, *Install “Line tools” 1.2.0?* It shows:
    - who signed it, if anyone (see [Trust](#trust));
-   - what the plugin asks for: reading and editing every open subtitle file, connecting to network hosts, or a folder to read or to read and write, each with the plugin's reason. A plugin that asks for none of these works only on the active subtitle file.
+   - what the plugin asks for: reading and editing every open subtitle file, connecting to network hosts, a folder to read or to read and write, or reading or changing your Git repositories and using Git sites, each with the plugin's reason. A plugin that asks for none of these works only on the active subtitle file.
    - *Runs programs that come with it*, with their names and the plugin's reason, and each program HikariSub would download for it, with its host and size. See [Programs](#programs).
    - *Set text in your Discord status*, with the plugin's reason. See [Discord status](#discord-status).
    - *Offers MCP servers in Settings › AI, off until you turn them on*, with their names. See [MCP servers](#mcp-servers).
@@ -131,7 +131,7 @@ To stop the daily check, clear **Check for plugin updates** under **Plugin updat
 
 #### An update that asks for more
 
-An update never gives a plugin more access by itself. When a new version moves to full trust, asks for every open subtitle file, adds a network host, or adds a folder or wants to write to one, it waits for you. So does one that adds a program, lets a program connect to the internet, adds an MCP server or asks to set text in your Discord status. The list says, for example, **1.3.0 waits for you**, and the details say *1.3.0 asks for more than 1.2.0 does, so it waits for you.*, with **Review…**.
+An update never gives a plugin more access by itself. When a new version moves to full trust, asks for every open subtitle file, adds a network host, adds a folder or wants to write to one, or asks to read or change Git repositories or use Git sites, it waits for you. So does one that adds a program, lets a program connect to the internet, adds an MCP server or asks to set text in your Discord status. The list says, for example, **1.3.0 waits for you**, and the details say *1.3.0 asks for more than 1.2.0 does, so it waits for you.*, with **Review…**.
 
 **Review…** asks first, as an install does. Each permission is marked **New** or **allowed now**, and the question shows the changes in the new version. Choose **Update plugin**, **Keep 1.2.0**, which passes over this version from then on, or **Cancel**.
 
@@ -272,11 +272,11 @@ A package whose content HikariSub can't read isn't installed, and the message na
 
 A plugin can also change how HikariSub looks:
 
-- **Colour themes** are listed in **File › Settings › Appearance** after the built-in themes. See [Themes](/en/docs/customize/themes).
-- **Icon themes** replace HikariSub's interface icons. Once a plugin that's on has one, **File › Settings › Appearance** gets an **Icons** section. Its **Icons** row offers **HikariSub**, the default, and each icon theme, named with its plugin. The change applies at once. Icons a theme doesn't cover show HikariSub's own.
+- **Colour themes** are listed in **File › Settings › Appearance** after the built-in themes, and in **Getting started** under **From plugins**. See [Themes](/en/docs/customize/themes).
+- **Icon themes** replace HikariSub's interface icons. Once a plugin that's on has one, **File › Settings › Appearance** gets an **Icons** section, and **Getting started** lists it under **Icons** too. The row offers **HikariSub**, the default, and each icon theme, named with its plugin. The change applies at once. Icons a theme doesn't cover show HikariSub's own.
 - **Its own icons** can show on the plugin's commands and status bar items, coloured like HikariSub's own icons.
 
-When you turn the plugin off or uninstall it, a window showing one of its colour themes goes back to the built-in theme of the same type, and **Icons** goes back to **HikariSub**.
+When you turn the plugin off, uninstall it or it is revoked, a window showing one of its colour themes goes back to the built-in theme of the same type, and **Icons** goes back to **HikariSub**. A notice says which went and what is used instead, such as *“…” from … is no longer available, so HikariSub uses … in its place.* or *The icons “…” from … are no longer available, so HikariSub uses its own.* While the plugin updates, its themes stay.
 
 A plugin that brings only content like this, with no code, runs nothing. Its install question shows what it adds and who signed it, with no permissions to agree to.
 
@@ -296,7 +296,12 @@ A plugin works on your subtitles through HikariSub, and keeps its own data in a 
 
 - **A folder:** the first time the plugin needs one, HikariSub asks, for example *Line tools asks for a folder to read: Font folder*, with the plugin's reason. **Choose folder…** picks it. **Remember this folder for Line tools**, ticked at first, lets the plugin use it from then on without asking, until you **Forget** it in the plugin manager or uninstall the plugin. Otherwise the plugin keeps the folder until it stops. A folder it asked to read only stays read-only.
 - **Your Project's folder:** while you work in a [Project](/en/docs/basics/files-and-formats#projects) whose folder you trust, every plugin can read and write the files in it, without asking. In a Project you haven't trusted, plugins can't open it.
-- **Your git repository:** a plugin that asks for it can read the branches, tags and history of the git repository holding your subtitle files, read-only. The install question, the plugin manager and the marketplace show it as *Read the branches, tags and history of the git repository holding your subtitle files:* and the plugin's reason. HikariSub runs git for the plugin, and never fetches anything.
+- **Your Git repositories and Git sites:** HikariSub runs git for a plugin, so it needs no program of its own. There are three separate permissions, each shown with the plugin's reason in the install question, the plugin manager and the marketplace:
+  - *Read the git repositories you have open: their files’ changes, branches, tags and history:* (`vcs.read`) covers status, changes, branches, tags, commits, line history, stashes and remotes.
+  - *Change the git repositories you have open: stage, commit, switch branches, stash, pull and push. HikariSub asks you before anything is lost or sent:* (`vcs.write`) lets it change a repository in a trusted folder.
+  - *Read pull requests with your account at the Git site, and comment, review, create and merge once you agree each time. It never gets your token:* (`hosts`) uses your account at the Git site without giving the plugin your token.
+  
+  Anything that sends or loses work (such as pushing, discarding, dropping a stash, cloning, resolving a conflict, amending a commit, force-deleting a branch, staging a conflict or losing a staged version, and every write at a Git site) asks you each time with **Allow once** and **Don’t allow**, noting that what is below **Message**, **Title**, **Text**, **Stash** and **Thread** was written by the plugin or by other people. If the branch, commit, remote address, conflict file or pull request changed while the question was open, the action isn't done. Writes happen only in trusted folders, never replace commits on a remote, and wait while you are changing the repository yourself. Files you keep from AI stay hidden from plugins too.
 - **A file:** the plugin can open the file window, titled with its name, such as *Line tools: choose a file*, or take files you drop on its panel. It gets only the file you pick or drop. When the plugin asks where to save a file, HikariSub's own file window starts with the name the plugin suggests, and a full path you type as the name saves to exactly that path.
 
 ## The internet
@@ -312,7 +317,7 @@ A program comes inside the plugin's package, or HikariSub downloads it for the p
 - **When.** The first time the plugin starts without it: after you install or update the plugin, or after a download that failed.
 - **What is checked.** HikariSub downloads only over HTTPS, and checks the file's size and SHA-256 against the ones the plugin's signed package names before it unpacks anything. An archive is unpacked with strict limits, and never with links.
 - **The install question** lists each download, such as *Downloads* and the program's name, *from* its host, with its size.
-- **Where it goes.** Into `plugin-programs` in your [user folder](/en/docs/automation/user-folder). HikariSub keeps the copies the installed version and the version kept for [rolling back](#rolling-back) need, and removes a plugin's programs when you uninstall it.
+- **Where it goes.** Into `plugin-programs` in your [user folder](/en/docs/automation/user-folder). HikariSub keeps the copies the installed version and the version kept for [rolling back](#rolling-back) need, and removes a plugin's programs once nothing needs them — if a running program or another copy of HikariSub still uses a folder, it is removed after the program ends or at a later start.
 - **The internet switch.** Nothing is downloaded while **File › Settings › Updates and privacy › Privacy › Let plugins connect to the internet** is off.
 
 The plugin's details list its **Programs**, each with its state: *isn't downloaded*, *Downloading…*, or why a download failed. **Download now** tries again, for example after you turn **Let plugins connect to the internet** back on.
@@ -392,7 +397,7 @@ These plugins come from HikariSub itself. They are on the marketplace, marked **
 
 [Git line marks](https://marketplace.hikarisub.org/plugins/hikarisub.git-line-marks) shows what changed in a subtitle file since a git branch, tag or commit, right in the Grid. In its panel (**View › Panels › Git line marks**), pick a branch, tag or recent commit, or type a revision such as `HEAD~2`. Lines added since then get a green mark, changed, moved or retimed ones an amber mark, and a red mark shows where lines were removed. Hovering a mark names the change, and the panel lists every marked line; double-click one to select it in the Grid. The marks refresh after each save while **Refresh when I save** is on, which it is at first. They are never written into the file. **Automation › Git line marks** has **Refresh git line marks** and **Clear git line marks**.
 
-It works on ASS files saved in a git repository, with git on your `PATH` (Git for Windows on Windows). Its install question asks to *Read the branches, tags and history of the git repository holding your subtitle files: Compares your subtitle file with the branch, tag or commit you pick, to mark the Lines that changed since then.* HikariSub runs git for it, read-only.
+It works on ASS files saved in a git repository, with git on your `PATH` (Git for Windows on Windows). Its install question asks to *Read the git repositories you have open: their files’ changes, branches, tags and history: Compares your subtitle file with the branch, tag or commit you pick, to mark the Lines that changed since then.* HikariSub runs git for it, read-only.
 
 ### Glossary
 
