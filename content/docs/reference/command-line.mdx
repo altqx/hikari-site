@@ -1,6 +1,6 @@
 ---
 title: Command line
-description: Opening files and folders from a terminal or a script, the switches such as -n, --version, --export-docs and --test-plugin, and what happens when HikariSub is already running.
+description: Opening files and folders from a terminal or a script, the switches such as -h, --help, -n, --version, --export-docs and --test-plugin, the compile and mux commands, and what happens when HikariSub is already running.
 ---
 
 HikariSub's command line is a list of files and folders to open, and a few switches.
@@ -20,6 +20,7 @@ hikarisub episode.ass episode.mkv
 
 | Switch | Does |
 | --- | --- |
+| `-h`, `--help` | Prints the command-line usage summary and exits. No window opens |
 | `--version` | Prints the version and the package kind, such as `0.1.0 (deb)`, and exits. No window opens |
 | `--export-docs <folder>` | Writes the commands, settings and guide links as JSON into the folder, and exits |
 | `--test-plugin <folder> <tests.jsonl>` | Runs a plugin's tests with no window, and exits. `--document <file.ass>` opens a test file first, `--timeout <ms>` gives each step longer than 10 seconds, and `--json` prints a report. See [Test it](/en/docs/plugins/write-your-first-plugin#test-it) |
@@ -29,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Connects an AI agent to the running HikariSub's MCP server. See [Connect Claude Code or Codex](/en/docs/ai/connect-an-agent) |
 | `--` | Ends the switches: anything after `--` is opened as a file or folder, even if its name starts with `-` |
 
-When both `-n` and `-r` are given, the last one counts. There is no `--help`. Unrecognised arguments starting with `-` are ignored; anything else on the command line (or anything after `--`) is opened as a file or folder.
+When both `-n` and `-r` are given, the last one counts. Unrecognised arguments starting with `-` are ignored; anything else on the command line (or anything after `--`) is opened as a file or folder.
 
 `--version` prints one of these package kinds: `nsis-user` or `nsis-machine` for the Windows installer, `appimage`, `flatpak`, `deb`, `rpm`, `arch` (the AUR packages, when they are out), or `portable-windows` and `portable-linux` for the zip and tar.gz. On Windows, `HikariSub.exe` is a windowed program, so redirect the output to see it: `HikariSub.exe --version > version.txt`.
 
@@ -38,6 +39,54 @@ When both `-n` and `-r` are given, the last one counts. There is no `--help`. Un
 For WebAssembly plugins, the `hikari-plugin-host` helper also runs `--test-plugin <folder> --script <tests.jsonl>` directly: see [Test it](/en/docs/plugins/write-your-first-plugin#test-it).
 
 Some switches starting with `--hikari-` are for the updater. Don't use them yourself.
+
+## Commands
+
+Both commands run without a window or a display. Pass `--help` after either command for its own usage summary.
+
+### `compile`
+
+Makes a subtitle file from a `.hss` source file:
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| Option | Does |
+| --- | --- |
+| `-o`, `--output <out>` | The file to write. An existing file is replaced, except the `.hss` itself or a file it uses |
+| `--format <format>` | The output format (`ass`, `srt`, `vtt`, `ttml` or `srv3`). Without it, the extension of `<out>` chooses the format |
+| `--include-sources` | Also writes karaoke as Aegisub reads it. ASS only |
+| `--embed-fonts` | Embeds the fonts and graphics of the `.hss` into the file. ASS only |
+| `--trust` | Runs the Lua in the `.hss`. Without it, that requires a folder that HikariSub trusts |
+
+When a `[template]`, `[graph]`, `[effect]` or `[motion]` block can't make its lines, nothing is written. Blocks that need frame times read the video named in the `.hss` header (for example `video: ep01.mkv`). Messages use `path:line:column: message`.
+
+### `mux`
+
+Puts subtitles, video, chapters and fonts into an MKV file using MKVToolNix (bundled on Windows, from your system on Linux):
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| Option | Does |
+| --- | --- |
+| `-o`, `--output <out>` | Sets the output file path (single-file mux, `--export-recipe` and `--import-mtxcfg`) |
+| `--video <file>` | Video file to mux with the subtitles (when not named in the `.hss` header or recipe) |
+| `--preset <name>` | Uses a saved mux preset or Project template |
+| `--all [<folder>]` | Muxes every episode with a mux recipe in the Project folder (or the current folder) |
+| `--changed [<folder>]` | Muxes only episodes with a mux recipe that were muxed before and have changed since |
+| `--jobs <1-4>` | Number of mux jobs to run in parallel for `--all` or `--changed` (1 to 4) |
+| `--force` | Replaces an existing output file |
+| `--dry-run` | Shows what would be muxed without writing any file |
+| `--trust` | Runs the Lua in `.hss` files and allows Project font folders outside the Project root |
+| `--export-recipe <file>` | Writes a `.mux.hss` recipe and MKVToolNix options JSON for a subtitle file |
+| `--import-mtxcfg <file>` | Converts an MKVToolNix GUI `.mtxcfg` settings file into a `.mux.hss` recipe |
 
 ## Files
 
@@ -90,6 +139,6 @@ On Windows, a HikariSub run as administrator is separate from one that isn't, an
 
 | Code | When |
 | --- | --- |
-| 0 | A normal quit, `--version`, a successful `--export-docs`, every `--test-plugin` step passing, or files handed to the running HikariSub |
-| 1 | `--export-docs` couldn't write the files. The reason is printed. Or a `--test-plugin` step failed |
-| 2 | `--export-docs` was given no folder, the window couldn't be created, or `--test-plugin`'s tests couldn't run |
+| 0 | A normal quit, `-h`/`--help`, `--version`, a successful `--export-docs`, `compile` or `mux` finishing cleanly, every `--test-plugin` step passing, or files handed to the running HikariSub |
+| 1 | `compile` or `mux` finished with warnings, `--export-docs` couldn't write the files (the reason is printed), or a `--test-plugin` step failed |
+| 2 | `compile` or `mux` failed, `--export-docs` was given no folder, the window couldn't be created, or `--test-plugin`'s tests couldn't run |
