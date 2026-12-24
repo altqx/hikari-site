@@ -154,7 +154,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Node effects',
-    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures, previewed on the video, written as template lines.',
+    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures, previewed on the video and updated live in .hss (or written as template lines in .ass).',
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
@@ -198,7 +198,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Plugins',
-    text: 'Add signed WebAssembly commands, panels and nodes from the marketplace or a plugin file, in the right side bar. Each plugin asks before it reads folders or the network.',
+    text: 'Add signed WebAssembly commands, panels, themes and nodes from the marketplace or a plugin file, in the right side bar. Each plugin asks before it reads folders or the network.',
     image: {
       light: pluginsLight,
       dark: pluginsDark,
