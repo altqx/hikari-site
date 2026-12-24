@@ -25,7 +25,7 @@ HikariSub reads what the file holds rather than trusting its name. A `.txt` or `
 
 If the file can't be opened, nothing changes: the tab keeps what it had, and the Log says why.
 
-Large subtitle files open in the background so the window stays responsive while they read and parse. A placeholder **Loading…** tab opens for the file, and if opening takes longer than 300 ms, a progress notice shows the stage (*Reading…* or *Parsing…*) and the file size with a **Cancel** button. Closing the loading tab cancels the open too, and opening the same file again focuses the loading tab instead of starting a second load.
+Slow or large subtitle files open in the background so the window stays responsive while they read and parse. A placeholder **Loading…** tab opens for the file, showing the stage (*Reading…* or *Parsing…*) and the file size when known, with a **Cancel** button. Closing the loading tab cancels the open too, and opening the same file again focuses the loading tab instead of starting a second load.
 
 When the subtitles name a video, audio or keyframes file, a bar offers to load them. If the video's size differs from the subtitles' resolution, HikariSub asks whether to [resample](#resolution) them.
 
@@ -82,7 +82,9 @@ HikariSub keeps these choices for next time. The file can be up to 8 MB. **File 
 | **File › Save as…** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
 | **File › Save all** | |
 
-A file is saved in the format it is in: an `.hss` file stays `.hss`, an `.ass` file stays `.ass`, and an SRT file stays SRT. For a new, unsaved document, **File › Settings › General › Saving › New documents save as** sets the default—**HikariSub Source (*.hss)** at first, or **ASS Subtitles (*.ass)**—and typing the other extension on the first save switches it. See [HikariSub Source (`.hss`)](/en/docs/basics/hss) for `.hss` saving, companion `.ass` files (**Also write an .ass file when saving a .hss**), and Git-friendly layout.
+A file is saved in the format it is in: an `.hss` file stays `.hss`, an `.ass` file stays `.ass`, and an SRT file stays SRT. For a new, unsaved document, **File › Settings › General › Saving › New documents save as** sets the default—**HikariSub Source (*.hss)** at first, or **ASS Subtitles (*.ass)**—and typing the other extension on the first save switches it. See [HikariSub Source (`.hss`)](/en/docs/basics/hss) for `.hss` saving, converting `.ass` files (**File › Convert to .hss…** or choosing `.hss` in **Save as…**), companion `.ass` files (**Also write an .ass file when saving a .hss**), and Git-friendly layout.
+
+For `.hss` files with [generated lines](/en/docs/basics/hss#generated-lines), **File › Settings › General › Saving › Generated lines** (*What to do when a finished .ass with the same lines is already there.*) lets you choose **Use the finished lines again** (default) or **Always make them again**.
 
 Save asks for a name when the file is new, and when **File › Name new files after the video** is ticked and the names differ. The right extension is added if the name lacks it.
 
@@ -121,7 +123,7 @@ Closing a tab with unsaved changes asks the same way when you save it as ASS the
 
 **File › Settings › Conversion** sets how a file is converted: the style every line gets, from a catalogue, tags to put at the start of every line, the resolution, the frame rate for a MicroDVD file (or **From video**), and new end times from each line's length.
 
-To write a copy in another format—including an `.ass` copy from an `.hss` file—and leave the open file as it is, use [Export](/en/docs/basics/export). A saved `.hss` file saves only as `.hss`.
+To write a copy in another format—including an `.ass` copy from an `.hss` file—and leave the open file as it is, use [Export](/en/docs/basics/export). For an open `.ass` file, **File › Save as…** also offers **HikariSub Source (*.hss)**, which opens the [Convert to .hss](/en/docs/basics/hss#opening-and-saving-ass-files) dialog (also available from **File › Convert to .hss…**). A saved `.hss` file saves only as `.hss`.
 
 ## The file's properties
 
@@ -237,7 +239,7 @@ Right-click a tab, or press <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> o
 - **Save** and **Save all**.
 - **Show in folder** and **Copy path**. When the tab also has a video, audio or keyframes, each has a row for every file.
 - **Subtitle comparison ›** and **Switch to ›**, which lists the open tabs.
-- **Move tab to new window** and **Move tab to window ›**. You can also drag a tab out into a new window or into another main window. {/* TODO: Confirm final drag-out tab wording once multi-window review finishes. */} See [Windows](/en/docs/customize/layouts#windows).
+- **Move tab to new window** and **Move tab to window ›**. You can also drag a tab out into a new window or into another main window. See [Windows](/en/docs/customize/layouts#windows).
 - **Close**, **Close other tabs**, **Close tabs to the right** and **Close all tabs**. Each asks about unsaved changes first.
 
 The **Open new tab** button after the tabs opens a new tab. With [HikariSub's own title bar](/en/docs/customize/themes#title-bar), the empty part of the row past the tabs is the title bar: drag it to move the window, double-click it to maximise or restore the window, and right-click it for the window menu. <kbd>Tab</kbd> reaches the current tab, and <kbd>Left</kbd> and <kbd>Right</kbd> move between tabs.
@@ -305,7 +307,7 @@ A Project can set only these:
 | [Credits written on save](#filling-in-the-credits-on-save), and whether to ask first | `scriptProperties.*` |
 | Which of your plugins are on, and their settings, in a trusted folder | The `[plugins]` table: see [Project plugins](#project-plugins) |
 | Where the AI keys come from, in a trusted folder | The `[ai.keys]` table: see [Project AI keys](#project-ai-keys) |
-| Mux presets for the Project | The `[mux]` and `[mux.preset."<name>"]` tables {/* TODO: Link to the MKV muxing guide once merged and presets are finalised. */} |
+| Mux presets for the Project | The `[mux]` and `[mux.preset."<name>"]` tables: see [Chapters and muxing](/en/docs/basics/muxing-and-chapters) |
 
 Any other setting in the files is ignored, and a notice names it. A file that can't be read is renamed with `.broken` at the end, a notice says so, and its settings don't apply.
 
@@ -411,13 +413,13 @@ An `AGENTS.md` at the root of the Project's folder gives the AI agent instructio
 
 **File › Close project** closes the window's tabs, after asking about unsaved changes, and leaves the window on the Home page without a Project. It is greyed out in a window with no Project.
 
-HikariSub keeps the tabs a Project had when you closed it, or when you closed its window. The next time the Project is open in a window with no tabs, the Home page's **Continue** card names the Project and lists them, with **Reopen last tabs (3)**.
+HikariSub keeps the tabs a Project had when you closed it, closed its window, or quit HikariSub. The next time the Project is open in a window with no tabs, the Home page's **Continue** card names the Project and lists them, with **Reopen last tabs (3)**.
 
 **Open folder…** and **Close project** have no shortcut at first. Give them one in **File › Settings › Shortcuts**.
 
 ## Autosave and recovery
 
-HikariSub keeps copies of changed files as you work, 20 seconds after a change at first. If it closes without warning, the Home page says so the next time and offers them. For `.hss` files, recovered autosaves read included files from the autosave bundle and fall back to the original file’s folder when present.
+HikariSub keeps copies of changed files as you work, 20 seconds after a change at first. If it closes without warning, the Home page says so the next time and offers them. When your computer logs out or shuts down, HikariSub does not ask to save; it keeps every unsaved file, including your newest typing, under Autosaves, and the next start shows *There are unsaved copies from earlier.* For `.hss` files, recovered autosaves read included files from the autosave bundle and fall back to the original file’s folder when present.
 
 **File › Open autosave…** lists the copies by file and time. **Open copy** opens one as a new, unsaved file, named "(recovered)": your original file is not touched. **Delete older than…** clears old ones. The autosaves of HikariSub 0.0.x are listed too, read only: see [Moving from legacy](/en/docs/get-started/moving-from-legacy#what-does-not).
 
