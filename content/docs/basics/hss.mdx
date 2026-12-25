@@ -1,0 +1,202 @@
+---
+title: HikariSub Source (.hss)
+description: Work with HikariSub’s own readable subtitle format, generate lines live from templates, graphs, effects and motion, convert .ass files, include shared files, keep files clean in Git, write a companion .ass for players, and export ASS copies.
+---
+
+`.hss` (HikariSub Source, version 1) is HikariSub’s own readable subtitle format. It keeps a subtitle track and its supporting data in plain UTF-8 text designed to diff and merge cleanly in Git.
+
+- **New documents** save as `.hss` by default.
+- **Existing `.ass` files** keep opening and saving as `.ass`, and you can convert one with **File › Convert to .hss…**.
+- **Generated lines** from `[template]`, `[graph]`, `[effect]`, and `[motion]` blocks update live as you type.
+- **Players and Aegisub** can’t open `.hss` directly: turn on [Also write an .ass file when saving a .hss](#also-write-an-ass) or use [Export as…](/en/docs/basics/export).
+
+## New documents and defaults
+
+New documents save as `.hss` by default. You can change this under **File › Settings › General › Saving › New documents save as**:
+
+- **HikariSub Source (*.hss)** (default)
+- **ASS Subtitles (*.ass)**
+
+An opened file always keeps its own format, whatever this setting holds.
+
+When you save a brand-new, unsaved document for the first time, the extension you type decides its format: naming it `.hss` saves a HikariSub Source file, and naming it `.ass` saves an ASS file. In a [Project’s Explorer panel](/en/docs/basics/projects), **New subtitle file** and **New subtitle file here** start with `untitled.hss` when **New documents save as** is **HikariSub Source (*.hss)**, or `untitled.ass` when it is **ASS Subtitles (*.ass)**.
+
+When you open a video that has both an `.hss` and an `.ass` with the same name beside it, HikariSub picks the `.hss` file first.
+
+## Opening and saving `.ass` files
+
+Existing `.ass` files open and save as `.ass` just as before. HikariSub never converts an `.ass` file behind your back.
+
+The first time you open an `.ass` file that wasn’t made from a `.hss` file, a bar offers to convert it: *A HikariSub Source file (.hss) keeps karaoke, effects, notes and groups as they are, and works well with Git.* with **Convert to .hss…** and **Not now**. You can also convert an open `.ass` file at any time from **File › Convert to .hss…**, or by choosing **HikariSub Source (*.hss)** in **File › Save as…**.
+
+The **Convert to .hss** window names the `.hss` file it will create (with **Choose another name…** if you want a different path), states whether the subtitles look the same (*The subtitles look the same.*, or *The subtitles look the same, except for the readings below.* when karaoke readings or highlight marks change), and lists:
+
+- **What changes:** QC notes kept as notes, line groups given their own place in the file, and karaoke lines whose readings (`|`) and highlight marks (`#`) no longer show as text on the video.
+- **What isn’t carried over** (or *Everything is carried over.*): for example an earlier style replaced by a later style of the same name, an unreadable attached file, a full path that a `.hss` file can’t hold, a path unreachable from the `.hss` folder, unused Aegisub extra data, unknown sections, Project keys, or an older HikariSub section.
+- **Scripts that can load when you open the .hss again**, noting that HikariSub asks before running one unless you already allowed it.
+
+Two optional boxes appear before **Convert**:
+
+- **Delete `{ass}` afterwards** moves the `.ass` file to the trash after confirming the `.hss` file is safely stored, and only while the `.ass` still matches what HikariSub last read. If it changed meanwhile or couldn’t be moved to the trash, the `.ass` stays in the folder.
+- **Commit both changes together: “Convert `{ass}` to `{hss}`”** appears when the file is inside a trusted Git repository. Only those two files are committed; everything else stays as it is.
+
+Once a file is saved as `.hss`, **File › Save as…** saves only as `.hss`. To write an `.ass` or another format, use [File › Export as…](#exporting-ass-from-hss).
+
+## Also write an `.ass`
+
+Because media players and other programs can’t open `.hss` files, HikariSub can keep an up-to-date `.ass` copy right beside your `.hss` file.
+
+The first time you save a new `.hss` file (shown once overall while the setting is off), a notice reads **Saved `{file}`** / *Players can’t open .hss files.* with two buttons:
+
+- **Export as…** opens the [Export as](/en/docs/basics/export) window.
+- **Always write an .ass too** turns on the companion `.ass` setting.
+
+You can also toggle it anytime under **File › Settings › General › Saving › Also write an .ass file when saving a .hss** (*For players and other programs. The .ass is written beside the .hss.*). It is off by default.
+
+When it is on:
+
+- Every save writes `<name>.ass` beside `<name>.hss`, stamped with `HikariSub Source:` so HikariSub recognises it as generated output.
+- Generated lines are made automatically while writing the `.ass` (showing *Making `{count}` lines…* with **Cancel** while it runs).
+- If an `<name>.ass` already exists there and wasn’t made from a `.hss` file, HikariSub leaves it untouched and warns: *`{ass}` wasn’t made from a .hss file, so it stays as it is. Rename or move it to have an .ass written here.*
+- If the companion `.ass` was changed in another program after HikariSub last wrote it, HikariSub leaves it untouched and warns: *`{ass}` was changed in another program, so it stays as it is.* When you open the `.hss`, a bar says *`{ass}` was changed in another program. Making its lines again would lose those changes.* with **Bake the edits** (when the `.hss` still matches what the `.ass` was made from) and **Make them again…** (which asks *Make the lines again?* / *The changes in `{ass}` are lost.*). Once you settle the edits and HikariSub replaces the file, the previous version is kept in the Recovery folder (under **File › Open autosave…**).
+- If the `.hss` file has a problem that stops it compiling (for example unallowed Lua, a missing included file, or a missing video for frame times), the `.ass` isn’t updated and a notice names the row, file and reason with a **Show problems** button.
+
+## Exporting ASS from `.hss`
+
+Use **File › Export as…** to write a copy of an open `.hss` file in **ASS** or any other export format (SRT, WebVTT, TTML, DFXP, YouTube timed text, and so on). HikariSub compiles the open `.hss`—including your unsaved edits and generated lines—before running export steps and writing the file.
+
+- **ASS** appears in the **Format** list for both `.hss` and `.ass` documents. With **ASS** chosen, **Embed the fonts and graphics** (on by default), **Include the karaoke, for Aegisub** (off by default), and **Mux into the video** (*Opens Mux to MKV with the exported file.*) are available.
+- Under **Versions**, you can export **Everything**, **Forced lines only**, **Without sound descriptions**, or several of them at once.
+- Exported files **can’t end in `.hss`**: *Exported files can’t end in .hss, because that is how HikariSub’s own files are named. Choose another name.*
+- Exporting can’t overwrite the open file itself; use **File › Save** for that.
+- For **YouTube timed text (srv3)**, changed style options are saved back to the `.hss` file—except styles from included files, which keep the options their own file sets.
+- If the file can’t be compiled or exported, nothing is written and the window explains why (a problem row and file with **Show problems**, a missing included file, a read-only file, or unsaveable changes). When measuring text during compilation, HikariSub also uses fonts attached to the `.hss` file’s video. If a template or graph uses Lua that hasn’t been allowed yet, HikariSub asks before running it.
+
+See [Export](/en/docs/basics/export) for all formats, versions, options, and reports.
+
+## Generated lines
+
+Inside a `.hss` file, `[template]`, `[graph]`, `[effect]`, and `[motion]` blocks make their lines live while you type, without replacing the source lines they come from.
+
+### Switching between generated and source lines
+
+Each tab has one **Show generated lines** switch in the Grid header (also under **Subtitles › Generated lines › Show generated lines**, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>). When it is on, both the picture and the Grid show the generated lines; when it is off, they show the source lines instead. Press or hold <kbd>\\</kbd> in the Video or Node graph panel to **Compare with the source**. Your choice is kept per tab with the session.
+
+At the end of a source line’s **Text** cell, a label shows how many lines were made and what made them (for example `▸ 52 · template syl`, `graph`, `gradient`, `layers`, `frames`, or `motion`). Click the label to unfold or fold its generated lines in the Grid. Click the eye icon beside it to hide or show that source’s generated lines in the picture; exports still include them (*Hidden in the preview; exports keep it*). While a block runs, the label reads *Making…*; if stopped, *Stopped*; if it fails, `!` followed by the reason.
+
+### Changing or leaving out one generated line
+
+When you select a generated line, a bar names its source (*This line is made from line `{line}`.*) with **Edit line `{line}`**, **Change only this line** (or **Leave only this line out** after pressing Delete), and **Bake into ordinary lines**.
+
+Right-click a generated line and choose **Change only this line…** (<kbd>F2</kbd>) to override its **Text**, **Start**, **End**, **Layer**, or **Style**, or choose **Leave this line out** to omit just that line. Changes stay attached to the source line and follow later edits when its lines are made again. A changed line offers **Undo this change**, and its source line’s menu offers **Undo changes in its generated lines**.
+
+### Copying effects, rerolling, and karaoke templates
+
+- **Copy effect** and **Paste effect** copy the active line’s effect or motion (or a karaoke line’s style with its templates and graphs) and apply it to the selected lines, replacing any effect they already had.
+- **Reroll** picks new random numbers for a source line that uses randomness. **Reroll…** opens six moving previews (*Try 1*–*Try 6*) with **Six more** to try another set; it notes when other lines share the effect or when random numbers don’t change that line. **Reroll all** rerolls every generated line in the file that uses random numbers.
+- **Karaoke templates…** (from a karaoke line’s right-click menu) opens a gallery grouped under **In this file**, **Your templates**, **From HikariSub**, and **From plugins**, previewed on your own karaoke line with **Loop the line**. **Apply** assigns the templates to that line’s style (showing what is replaced or stays). **Save to your templates…** and **Delete…** manage your own. Templates holding Lua from someone else wait behind **Run and show…** until you confirm.
+
+### Slow-to-play lines
+
+When a source’s generated lines are too slow to play smoothly, a clock marks the source (*Slow to play: `{count}` lines*) and lists quicker settings (such as wider strips, wider mask spacing, fewer glows, fewer shadow steps, fewer loop runs, or fewer node copies). Choosing one previews the change in a bar (*Preview: `{change}`. A frame takes `{ms}` ms instead of `{before}` ms.*) with **Use it** to apply, or **Don’t warn about this line** to silence the warning.
+
+### Baking and updating rules
+
+- **Bake** (on a source line or from the generated-line bar) turns its generated lines into ordinary editable lines and stops that source from generating lines. **Bake all** does this for the whole file. Lines from an included file stay generated until you bake them inside that file.
+- **Update rules…** (also in **Subtitles › Script properties…** under **Generated lines**, which shows the rules version the file uses) updates the file’s generated lines to this version’s rules (*Update the rules?* / *Generated lines may look a little different. You can undo this.*).
+
+### Menu, Lua trust, caching, and problems
+
+**Subtitles › Generated lines** gathers the file-wide and active-line actions:
+
+- **Show generated lines**
+- **Copy effect** and **Paste effect**
+- **Bake all**, **Reroll all**, **Update rules…**, and **Run templates**
+
+**Lua trust.** Lua code inside a `.hss` file’s `[template]` or `[graph]` blocks does not run until you allow it. A warning bar appears with **Run templates** (or **Run graphs**, or **Run templates and graphs**) to allow the current Lua text—if that text changes, HikariSub asks again—and **Trust folder…** to trust the file’s folder under **File › Settings › General › Trusted folders**. Exporting or compiling also asks before running unallowed Lua.
+
+**Reusing finished lines.** Under **File › Settings › General › Saving › Generated lines** (*What to do when a finished .ass with the same lines is already there.*), choose **Use the finished lines again** (default) or **Always make them again**.
+
+**Problems and split groups.** The **Problems** panel names each failing block and line (with edit actions where available). When a line group’s lines are no longer adjacent, Problems reports *`“{name}”` is split.* with **Move together** to bring the parts back together.
+
+**AI tools.** AI tools can’t write a `[template]` block yet.
+
+## Readable text layout for Git
+
+A `.hss` file is UTF-8 without a byte order mark and uses LF line endings. HikariSub reads files with CRLF line endings or a leading byte order mark too, and writes LF without a mark on the next save.
+
+Unlike ASS, where each Line is a single comma-separated text line and view state changes on every save, `.hss` separates each item into its own block with a stable random base32 ID (8 characters by default):
+
+```text
+HikariSub Source 1
+seed: q4m7d2xa
+title: Episode 4
+playres: 1920 1080
+video: ep04.mkv
+include: ../shared/styles.hss
+
+[style Default]
+font: 72 Gandhi Sans
+colours: &H00FFFFFF &H000000FF &H00201010 &H80000000
+margins: 120 120 60
+
+[group g4h2k7ma] Cold open
+
+@k3m5x2qa 1:02.35 1:04.8
+style: Default
+group: g4h2k7ma
+> Where are you going?
+
+[note n7c4k2pd]
+line: k3m5x2qa
+kind: review
+> Check this wording against the script.
+```
+
+What lives in a `.hss` file:
+
+- **Header:** format version (`HikariSub Source 1`), `seed:`, script properties (`title:`, `playres:`, `layoutres:`, `wrap:`, `ycbcr:`, credits, reading limits), media paths (`video:`, `audio:`, `keyframes:`, `timecodes:`), `include:` entries, and hashed references to external fonts and graphics.
+- **Styles:** `[style <name>]` blocks with font, colours, margins, alignment, direction, and optional `srv3` settings.
+- **Lines and groups:** `@<id> <start> <end>` blocks for dialogue and comment Lines, and `[group <id>]` headers. File order is Line order.
+- **Karaoke:** `[karaoke <id>] <start> <end>` blocks holding structured syllable timings, highlights, and kanji pairings rather than raw `\k` tags alone.
+- **Notes:** `[note <id>]` blocks tied to a Line by ID (for example review notes).
+- **Chapters and mux data:** `[edition <id>]`, `[chapter <id>]`, `[mux]`, `[mux-track]`, and `[mux-attachment]` blocks (see **Muxing and chapters**).
+- **Sources for generated Lines:** `[template <id>]`, `[graph <id>]`, `[effect <id>]`, and `[motion <id>]` blocks.
+- **Extensions and future fields:** `x-` keys, `[plugin ...]` blocks, and unknown fields or block kinds are preserved as written on round-trip.
+
+View state—such as the active Line, scroll position, video zoom, and panel layout—is never written into a `.hss` file, so opening and saving a file doesn’t create noisy Git diffs.
+
+In the Grid and panels, `.hss` files show:
+
+- **Row kinds:** ordinary dialogue and comment lines, karaoke block rows (with their part rows such as translations), included lines, and generated line rows beneath their source.
+- **Karaoke strip:** karaoke block rows display a syllable timing strip that updates live as you type.
+- **Line details:** the right-click menu’s **Line details** submenu sets **Speaker…**, **Status** (*Draft*, *Translated*, *Edited*, *Checked*, *Final*), **Forced**, and **Sound description**. **Speaker** and **Status** columns can be shown and filtered in the Grid.
+- **Note marks:** open `[note]` blocks mark their lines in the Grid gutter and appear in the Problems counts.
+- **Locked and read-only indicators:** included lines and karaoke block rows stay locked; source lines driven by a generator show a tool mark beside their line number; read-only `.hss` files display a warning bar with **Show problems** (or **Check for updates**) and **Save a copy…**.
+
+### Includes
+
+A header can include other `.hss` files with relative paths:
+
+```text
+include: ../shared/styles.hss
+include: songs/op.hss 1:30.2
+```
+
+- Paths must be relative and stay inside the file’s [Project](/en/docs/basics/projects) folder (or the `.hss` file’s own folder when there is no Project).
+- Includes can be nested up to 16 levels deep, with up to 256 included files and 256 MiB total.
+- Lines and styles from an included file are shown in the document, and open tabs refresh included files live when they are saved in another tab or changed on disk. Included lines stay read-only in the host file; right-clicking one in the Grid offers **Open `<file>`** to edit it at its source, and editing an included style asks whether to change it **Only in this file** or **In `<file>`**.
+- If an included file can’t be found or used, a bar warns (*`{file}` can’t be found, so its lines and styles are missing here.* or *`{file}` can’t be used, so its lines and styles are missing here. `{why}`*) with **Find file…** (updates the `include:` path relative to the `.hss` folder in one undo step) and **Remove from this file** (removes it in one undo step). The same two actions appear in the **Problems** panel.
+
+### Git merge and diff drivers
+
+Because each block has a persistent ID and edits stay local to that block, ordinary edits to different Lines or styles often merge cleanly on their own. For conflicts in the same area, HikariSub provides Git merge and diff drivers (`--git-merge-driver` and `--git-diff-driver`) that match `.hss` blocks by ID. See **Source control** for setting up and working with Git in the app.
+
+## Moving files, locked Lines, and limitations
+
+- **Locked Lines and styles.** Lines owned by an included file or a karaoke block stay locked: editing them leaves them unchanged and posts a warning (*An included file or a karaoke block holds these lines, so they stay as they are:*). Included styles can’t be removed from the host file.
+- **Refused saves.** If an edit can’t be represented in `.hss`—for example moving included Lines, changing a locked Line, removing an included style, unsupported group markers, attached fonts or graphics that can’t be kept, or script properties/sections the format can’t hold—the save stops with *Not saved: a .hss can’t hold everything in this file. The file on disk is unchanged.* and lists what would be lost.
+- **Moving to another folder.** Saving a `.hss` file into a different folder warns if any included file or relative path can no longer be reached from there (*From its new folder, the .hss file can’t reach these files, so what they hold will be missing when it’s opened again:*).
+- **Local paths.** Absolute paths that can’t be stored safely in a `.hss` file are left out when saving, with a warning (*These paths can’t be written in a .hss file, so other people won’t get them:*).
+- **Read-only files.** A `.hss` file opens read-only if it uses a newer format version, a higher `engine:` level, an unknown `requires:` feature, an unsupported text format, has parse errors, or contains Git conflict markers. Saving a read-only `.hss` file is refused (*Not saved: this file is read-only. The file on disk is unchanged.*).
+- **Templates, graphs, effects, and motion.** `[template]`, `[graph]`, `[effect]`, and `[motion]` blocks generate lines live and compile during companion `.ass` saves and exports (see [Generated lines](#generated-lines)). Lua inside `[template]` or `[graph]` blocks runs only after you allow it, and AI tools can’t write a `[template]` block yet.
