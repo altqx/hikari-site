@@ -33,7 +33,7 @@ Type in the box at the foot of the panel and press <kbd>Enter</kbd>, or **Send**
 - **Stopping.** While the agent works, <kbd>Esc</kbd> in the box, or **Stop**, stops the turn. A tool already running finishes first. The thread says *You stopped the turn.*
 - **Sending while it works.** A message you send while the agent works waits in a strip above the box, *Queued ·* and your message, and is sent when the turn ends. **Steer now** gives it to the agent at once, after its next step, and marks it *steered*. **Edit** puts it back in the box, and **Remove** drops it.
 
-Below the box, the model button names the model your next message uses, such as *Claude Code · Opus*, or says *Choose a model* when there is none yet. It opens the [model picker](#choosing-a-model). The mode button picks the thread's [mode](#modes), and its menu marks the one chosen.
+Below the box, the model button names the model your next message uses, such as *Claude Code · Opus*, or says *Choose a model* when there is none yet. It opens the [model picker](#choosing-a-model). The mode button picks the thread's [mode](#modes), and its menu marks the one chosen. In a narrow side bar, the message box hint wraps and the buttons below it wrap onto a second row so nothing is cut off.
 
 The `/` and `@` menus open above the box, and the mode menu above its button, always inside the panel.
 
@@ -44,13 +44,13 @@ The model button opens the model picker, a list of every model the thread can us
 - **Recent:** the last five models you chose in any thread, newest first, each with its provider or agent beside it. A model that is no longer offered drops out.
 - **Each [agent on this computer](#agents-on-this-computer):** Claude Code, then Codex, then each ACP agent. Each starts with **Agent default**, then the agent's own models.
 - **Each provider,** in the order of **File › Settings › AI**, under its name. A model's id shows beside its name when the two differ.
-- **Settings › AI…**, last, opens **File › Settings › AI**.
+- **Settings › AI…**, last, opens **File › Settings › AI** at **Models**.
 
 The current model is marked, in **Recent** and in its group. **File › Settings › AI › Models** uses the same picker for each role.
 
 - **Searching.** Type to find a model by its name, its id, or its provider's or agent's name. The groups stay, and **Recent** hides while you type. With nothing found, it says *No matching models*.
 - **Keys.** <kbd>Up</kbd> and <kbd>Down</kbd> move through the models, and <kbd>Enter</kbd> picks one, or the top match while you type. <kbd>Esc</kbd> closes the picker and changes nothing. The next message uses the model you picked.
-- **Models you can't use yet.** A provider whose key was refused, or that you signed out of, shows one row in place of its models: *Add a key for* and its name, or for OpenRouter, *Sign in with OpenRouter…*. Codex without HikariSub's ChatGPT sign-in shows *Sign in with ChatGPT…*. Each opens **File › Settings › AI** at that provider's or agent's row, scrolled into view and briefly highlighted.
+- **Models you can't use yet.** A provider whose key was refused, or that you signed out of, shows one row in place of its models: *Add a key for* and its name, or for OpenRouter, *Sign in with OpenRouter…*. Codex without HikariSub's ChatGPT sign-in shows *Sign in with ChatGPT…*. Sign-in rows open **File › Settings › AI** at **External agents**, and key rows open it at **Providers**, scrolled into view and briefly highlighted. When a model list fails to load, hovering its reason shows the full message.
 - **New providers.** A provider you add, sign in to or remove changes the list at once, even while the picker is open.
 
 ## What the thread shows
@@ -61,7 +61,7 @@ The current model is marked, in **Recent** and in its group. **File › Settings
 - **Each change it made,** with **Review**, which opens the Review panel. In Auto mode, a change the judge approved says *judge approved*.
 - **Its plan,** for longer work: a list it ticks off as it goes.
 - **Proposals,** in Manual mode: the subtitle edits the agent wants to make, for you to apply or decline. See [Proposals](#proposals).
-- **Questions** for you, and notices, such as *The turn failed* with **Retry the turn**.
+- **Questions** for you, and notices, such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
 - **Searches,** citations and sources, when the agent [searched the web](#searching-the-web).
 
 ## Skills
@@ -82,6 +82,8 @@ While the open thread's Project has an `AGENTS.md` with something in it, a bar a
 ## Project files
 
 In a window with a [Project](/en/docs/basics/files-and-formats#projects), the agent can read the files in the Project folder, and change and add files there. What it writes waits in the [Review panel](/en/docs/ai/review#project-files) and reaches the disk only when you press **Keep**, whether or not you trust the Project. Until then, the agent reads its own version. A file that's open in a tab isn't written this way: the agent changes its lines instead, as for any open file.
+
+A file excluded by your list or by any Project the file lies in is kept from the agent. While a Project's `project.toml` or `project.local.toml` exists but can't be read, every file in that Project is kept from AI, and the answer says why (*The settings file of this Project can’t be read, so its files are kept from AI:* and the path).
 
 A write into the Project's `.hikari` folder, which holds the Project's settings, always asks first, in every mode: see [The always-ask list](#the-always-ask-list). [What is sent](/en/docs/help/what-is-sent#ai) lists the files the agent never gets.
 
@@ -113,6 +115,8 @@ These give the agent the new text and change nothing. It then writes the text in
 
 For a [template](/en/docs/karaoke/templater), the agent previews what it makes from one line, without changing anything. Then it runs the karaoke templater on every karaoke line, or on the lines you name. This replaces what the templater made last time, and goes in as one undo step that waits in the [review](/en/docs/ai/review) for **Keep** or **Undo**. Applying asks as other changes do.
 
+In a `.hss` file, karaoke templates and node graphs are blocks of their own (`[template]` and `[graph]`) rather than Comment lines. No AI tool writes a `[template]` block yet: if an edit writes an ASS template, its code or a graph as a Comment line in a `.hss`, it stays a plain comment and makes no lines, and `document.apply` lists it in `idleTemplates`. For a graph block, the agent uses `effects.save`.
+
 ### WhisperX and the Montreal Forced Aligner
 
 If you've installed WhisperX or the Montreal Forced Aligner, so that `whisperx` or `mfa` is on your `PATH`, the agent can run it on the song to find when each word is sung. Nothing is bundled. Without the program, the agent is told it isn't installed.
@@ -133,7 +137,18 @@ Agents connected through MCP can read and preview graphs, but saving and applyin
 
 The agent can replace the video's keyframes, as **Video › Open keyframes…** does. It's a change like any other, so it asks as the thread's [mode](#modes) says. It can also list the Automation macros you loaded, but it can't run them: only plugins can. Its own [Lua scripts](#lua-scripts) ask every time, in every mode.
 
-Grid row marks, git and batches of raw video frames are for [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only. The agent looks at the video through frame images.
+Grid row marks and batches of raw video frames are for [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only. The agent looks at the video through frame images.
+
+## Git and pull requests
+
+In a trusted folder, the agent can read the repository's status, changes per line, commits, a line's history and pull requests. Files on the exclusion list of your settings or of any Project the file lies in are left out (including through renames in line history), and while a Project's `project.toml` or `project.local.toml` can't be read, all of that Project's files are kept from AI.
+
+The agent can also stage, unstage, discard, commit, create, switch or delete branches, stash or drop stashed changes, resolve conflicts, fetch, pull, push, clone repositories, create pull requests, send comments and reviews, resolve or reopen review threads, merge pull requests, and rerun failed checks:
+
+- **Most changes always ask.** Every repository change except ordinary staging and unstaging, and every Git site write, is on the [always-ask list](#the-always-ask-list), in every mode. Each card asks in plain words (such as *Delete a branch?*, *Delete stashed changes?*, *Clone a repository?*, *Resolve a conflict?*, *Send a comment?*, *Send a review?*, *Change a review thread?*, *Merge a pull request?* and *Run the failed checks again?*) and lists what is settled before you answer — such as **Repository**, **Branch**, **New branch**, **Message**, **Address**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Replaces a commit that is already on**, **Moves to the trash as it is now**, **Last commit on it**, **Stash**, **Into branch**, **As a draft, into branch**, **Title**, **Text**, **Text line** and **Thread** — and the change is refused if the commit, branch, files or target changed after you answered.
+- **Staging and unstaging** follow the thread's [mode](#modes), except when a file has staged changes and newer edits after them, or when staging marks a conflict as resolved: both always ask in every mode.
+
+Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can read repositories (without files kept from AI), but can't change a repository or open pull requests.
 
 ## Searching the web
 
@@ -249,6 +264,8 @@ On Windows, Codex and ACP agents (OpenCode, Antigravity and your own) run with l
 
 Claude Code is unchanged: it still runs in its app container, and its row has no warning.
 
+If HikariSub's user folder sits outside your user account folder on Windows (for example, a portable copy unpacked in `D:\Tools`), external agents such as Codex can't start; the Agent panel says why. A normal install works fine.
+
 On Windows, HikariSub keeps your AI keys and sign-ins in a private folder instead of Windows Credential Manager: see [Keys on Windows](/en/docs/ai/settings#keys-on-windows).
 
 ### When an agent isn't offered
@@ -316,6 +333,7 @@ Some actions ask in every mode, Full access included. Their card has a red edge 
 - **Running external programs,** such as loading or rerunning an Automation script, plugin commands, the settings for the script editor and installing updates, and running [WhisperX or the Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
 - **Installing plugins or trusting them:** the settings for plugin updates, plugin network access and trusted folders.
 - **Sending local files to the network:** every privacy setting, such as crash reports and usage data, and setting the text in your Discord status, which other people can see.
+- **Changing the Git repository or exchanging commits with a Git server:** committing, discarding, branching, deleting a branch, switching, stashing, dropping a stash, resolving a conflict, fetching, pulling, pushing, cloning, and creating, commenting on, reviewing, merging or rerunning checks on pull requests (plus staging or unstaging when it would lose an earlier staged version or mark a conflict as resolved). See [Git and pull requests](#git-and-pull-requests).
 - **Changing AI settings,** such as permissions, keys and budgets.
 
 Saving, exporting and the other commands that ask for a file name aren't on the list: you choose the file yourself.
@@ -339,23 +357,32 @@ HikariSub saves the script in `ai/scripts` in your [user folder](/en/docs/automa
 
 ### Plugins
 
-The agent can write a data-only [plugin](/en/docs/plugins/write-your-first-plugin#data-only-packages) (such as styles, tag snippets, colour themes, layouts, node-effect graphs or Lua node-effect nodes) and ask to install it. It writes the plugin's `hikari-plugin.json` and content files to `ai/plugins/<id>` in your [user folder](/en/docs/automation/user-folder), and packs them as `<id>.hikariplugin` beside them. Writing it asks as other changes do, and installs nothing. The agent can also list your installed plugins and read their manifests.
+The agent can no longer write new plugins in this version, because plugins are built to WebAssembly and HikariSub has no compiler. It can still list your installed plugins, read their manifests, and ask to install a `.hikariplugin` file you attached or gave it.
 
 Every install asks first, in every mode, Full access included, and the judge never decides it. The card, *Install this plugin?*, says *asks in every mode*, and shows what [installing from a file](/en/docs/plugins/using-plugins#from-a-file) would ask:
 
-- the plugin's tier: *Restricted: it runs in the sandbox.*, or *Full trust: it runs outside the sandbox and gets full access to your computer.*;
+- the plugin's tier: *Restricted: it runs in the sandbox.*, or *Full trust: it may show its own web panels inside HikariSub.*;
 - whether it is signed: [Unverified](/en/docs/plugins/using-plugins#trust), with the key that signed it if one did;
 - the permissions it asks for, and the commands it adds;
 - a preview of the package's files, with **Show all … files** for the rest.
 
-**Install** installs it, and **Don't install** doesn't. **Tell the agent instead…** doesn't install it, and sends your message, as on a [question](#questions). A full-trust plugin turns the card red, *Install with full access?*, and its button says **Install with full access**, which is never the default. A package signed by another key than the copy you have shows the key warning, with **Trust and install**.
+**Install** installs it, and **Don't install** doesn't. **Tell the agent instead…** doesn't install it, and sends your message, as on a [question](#questions). A full-trust plugin turns the card red, *Install with full trust?*, and its button says **Install with full trust**, which is never the default. A package signed by another key than the copy you have shows the key warning, with **Trust and install**.
 
 - **Only what you saw installs.** If the package changes after the card shows, it isn't installed.
-- **Only its own or yours.** The agent can install a plugin it wrote, or a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
+- **Only a file you give it.** The agent can install only a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
 - **As from a file.** An installed plugin turns on, and **Automation › Plugins** can turn it off or uninstall it. The thread keeps a row, such as *Installed … · restricted* with **Open in Plugins**, or *Didn't install …* with your message.
-- **Running its commands.** The agent running a plugin's command is on the [always-ask list](#the-always-ask-list).
+- **Running its commands.** Running a plugin's command directly (or a command without an AI tool entry) is on the [always-ask list](#the-always-ask-list).
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't write, install or run plugins.
+#### AI tools from plugins
+
+Running [plugins](/en/docs/plugins/using-plugins#ai-tools) can offer some of their commands as AI tools, so the agent can use them directly through a gate of their own.
+
+- **Approval and trust.** Each plugin marks a tool as reading only or as making changes. Until you turn on **Trust tool marks from …** (with the plugin's name) in the plugin's details, it is off, and every tool the plugin adds asks first, or runs by the thread's [mode](#modes), as a change does. Once trusted, its tools that only read run without asking, and while one runs the plugin's writes, network requests, file writes and setting changes are refused.
+- **Allow in this thread** covers that one plugin tool until the thread is deleted.
+- **Checks and permissions.** HikariSub checks the arguments the agent passes against the tool's schema before the gate, and checks the plugin's answer against its result schema after. Each tool runs as the plugin, with the plugin's grants, never with more.
+- **Sub-agents** may use only the reading tools of plugins whose marks you trust.
+
+Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install plugins, run plugin commands or use plugin write tools; they see only the reading tools of plugins whose marks you trust.
 
 ## Threads
 

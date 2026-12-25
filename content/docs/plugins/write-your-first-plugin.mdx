@@ -9,7 +9,7 @@ This guide makes a small plugin in four steps: a command, then a panel, then an 
 
 ## Before you start
 
-- **Runtime.** In HikariSub 0.1.0-beta.7, code plugins are WebAssembly components (`wasm32-wasip2`) running on Wasmtime 48 LTS against the `hikari:plugin@1.0.0` WIT world. LuaJIT is no longer the plugin host runtime (existing Lua plugins do not run in beta.7), and standalone program-as-plugin packages have been retired. Lua stays the language for [Automation scripts](/en/docs/automation/running-scripts) and `contributes.nodes` [node-effect nodes](/en/docs/karaoke/node-effects#nodes-from-plugins), and plugins can still bundle external programs, language servers and MCP servers via `contributes.programs`.
+- **Runtime.** Code plugins are WebAssembly components (`wasm32-wasip2`) running on Wasmtime 48 LTS against the `hikari:plugin@1.0.0` WIT world. LuaJIT is no longer the plugin host runtime (existing Lua plugins do not run), and standalone program-as-plugin packages have been retired. Lua stays the language for [Automation scripts](/en/docs/automation/running-scripts) and `contributes.nodes` [node-effect nodes](/en/docs/karaoke/node-effects#nodes-from-plugins), and plugins can still bundle external programs, language servers and MCP servers via `contributes.programs`.
 - **Software.** You need HikariSub, a Rust toolchain with the `wasm32-wasip2` target (`rustup target add wasm32-wasip2`), and a zip tool. Packages that ship only content or a language server need no WebAssembly code at all.
 - **Folders.** A code plugin is a folder with two files: `hikari-plugin.json`, the manifest, and the compiled `.wasm` component named in `"wasm"` (for example `plugin.wasm`).
 - **Packages.** To install it, you zip the folder's contents into a `.hikariplugin` file.
@@ -272,6 +272,38 @@ Handle `"unbreak"` in `run_command` (and register it in `init`):
 
 Add a `ButtonWidget` node with `id: Some("unbreak".to_owned())` to the panel's column children, and respond to panel click events in `on_event`. Every interactive widget needs a unique `id` in the tree; each panel event names the widget that sent it.
 
+### Telling karaoke and included Lines apart
+
+A plugin that checks or changes text can ask `lines.list`, `lines.get` and `lines.find` for `kind` and `includedFrom` so it leaves karaoke, generated and included Lines alone:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | Meaning |
+| --- | --- |
+| `line` | An ordinary dialogue line |
+| `comment` | A comment line |
+| `karaoke` | A karaoke line: a `.hss` karaoke block, or a line timed with `\k` tags |
+| `karaoke_part` | The kanji or the translation of a `.hss` karaoke block |
+| `generated` | Made by a karaoke template, a node graph or an effect |
+| `template` | A karaoke template, its code or a node graph, kept in a comment |
+| `group` | The name of a group of lines |
+
+`includedFrom` is the path of the `.hss` file a line comes from, relative to the open file, or `null` for the file's own lines. `kind` says what an included line is in its own file. Both fields are read-only and worked out on each call; on `.ass` files and lines a `.hss` doesn't mark, `kind` follows the same rules as ASS import. An included line and a `.hss` karaoke block can't be edited through the API.
+
 ## Step 4: AI tools
 
 The [AI agent](/en/docs/ai/agent) can run your commands as tools. Give each command it may run an entry in `contributes.aiTools`:
@@ -394,7 +426,7 @@ exit $LASTEXITCODE
 - **`wasm`** (optional). Path to a `wasm32-wasip2` WebAssembly component inside the package. Omit it for [data-only packages](#data-only-packages) or pure language-server / MCP-server packages.
 - **`description`, `homepage`.** Shown in the **Plugins** panel.
 - **`contributes.panels`.** Each panel entry takes `id`, `title`, optional `area` (`left`, `right` or `bottom`), optional `icon` (built-in role or `own:<id>`, shown on sidebar tabs, dock tabs and floating headers) and, for full-trust plugins, an optional `entry` `.html` file for a custom web view panel.
-- **`contributes.settings`.** Settings that the user changes in **File › Settings › Plugins**, and that the plugin reads with `settings::get`. Calling `settings.get` or `settings.set` via `api.call` on an app setting id that isn't offered by `settings.list` (such as retired legacy-import-only keys) returns `not_found`.
+- **`contributes.settings`.** Settings that the user changes in **File › Settings › Plugins**, and that the plugin reads with `settings::get`. Closing the Settings window keeps what the user typed in text, number, secret and list fields even while focus is still in the field. Calling `settings.get` or `settings.set` via `api.call` on an app setting id that isn't offered by `settings.list` (such as retired legacy-import-only keys) returns `not_found`.
   - **Types.** `boolean`, `integer`, `number`, `string`, `choice`, `list` and `secret`. A `string` with `"multiline": true` is a box of several lines.
   - **Choices.** Each of a `choice`'s `options` is `{value, title}`. `value` is a lowercase id, which is saved, which `settings::get` returns and which `default` names. `title` is what the drop-down shows, so a translated title never changes a saved value.
   - **Lists.** A `list` is a list of strings, with `default` and `maxItems`, 256 at most.
@@ -417,12 +449,12 @@ A plugin gets only what its manifest asks for. The user sees each request in the
 - **The active document.** Every plugin can read and edit the subtitle file that's active. `documents.all` lets it see the other tabs too.
 - **Files.** A plugin has its own data and cache folders, and the `project` place: the folder of the [Project](/en/docs/basics/files-and-formats#projects) the user works in, once the user trusts it. Until then, opening it fails with `not_found`. Call `files::call` for file operations and `project.info` to inspect the Project's `name` and whether it is `trusted`; the `project.changed` event comes when that changes, such as when the user moves to another window. A plugin can open files that the user picks or drops on its panel, and folders that it names in `permissions.files`, after the user chooses them. It gets handles, never paths. See [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
 - **Network.** HikariSub makes each request for the plugin through `net::call`, over HTTPS, and only to the hosts in `permissions.network`. See [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
-- **Git.** `"vcs.read": "<reason>"` lets the plugin read the git repository holding the user's subtitle files, read-only, through `vcs.refs` and `vcs.show`. See [Git](#git).
-- **Restricted, the default tier.** The plugin runs as a sandboxed WebAssembly component (`wasm32-wasip2`, Wasmtime 48 LTS, 64 MiB default memory cap, 10,000 table-element cap, 100 ms minimum timer interval) inside an OS-sandboxed `hikari-plugin-host` process where one is available.
+- **Git.** `"vcs.read": "<reason>"` lets the plugin read open Git repositories (their status, changes, branches, tags, commits, line history, stashes and remotes), `"vcs.write": "<reason>"` lets it change them in trusted folders, and `"hosts": "<reason>"` lets it read and write pull requests with the user's account at the Git site without seeing the token. See [Git](#git).
+- **Restricted, the default tier.** The plugin runs as a sandboxed WebAssembly component (`wasm32-wasip2`, Wasmtime 48 LTS, 2 GB memory cap, 10,000 table-element cap, 100 ms minimum timer interval) inside an OS-sandboxed `hikari-plugin-host` process where one is available. A call that runs out of memory or panics counts as a crash, ends cleanly with a one-line error, and the plugin's next command starts it again.
 - **Background.** `"background": "<reason>"` lets the plugin start with HikariSub and use `timers::after`, `timers::every` and `timers::cancel` (clamped to at least 100 ms), delivered to `HikariPlugin::on_timer`. The install question shows *Works in the background while HikariSub is open:* and the reason. Without it, timer calls answer `not_granted`.
 - **Programs.** `"programs": "<reason>"` is needed when `contributes.programs` isn't empty. See [Programs](#programs).
 - **Discord status.** `"presence": "<reason>"` lets the plugin set a short text in the user's Discord status. See [Discord status text](#discord-status-text).
-- **Full trust.** `"tier": "unrestricted"` stays WebAssembly, and grants custom web view panels (`entry` `.html` in `contributes.panels`) and wider permissions. The user must agree to give the plugin full trust. Ask for it only when the restricted tier and declarative widget panels can't do the job.
+- **Full trust.** `"tier": "unrestricted"` stays WebAssembly inside the OS sandbox where available, and grants custom web view panels (`entry` `.html` in `contributes.panels`) and wider permissions. The user must agree to give the plugin full trust. Ask for it only when the restricted tier and declarative widget panels can't do the job.
 
 A call that needs a permission the plugin doesn't have fails with the error `not_granted`. [The Hikari API](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors) lists every error code.
 
@@ -492,7 +524,23 @@ A group also ends when the command or event handler returns, when the plugin sto
 
 ## Git
 
-A plugin can't run the programs installed on the user's computer, so HikariSub runs git for it, read-only. The manifest asks with `"vcs.read": "<reason>"`, and the install question, the **Plugins** panel and the marketplace show it as *Read the branches, tags and history of the git repository holding your subtitle files:* and the reason. Every plugin that asks gets it on the same terms; AI and MCP callers never do.
+A plugin can't run the programs installed on the user's computer, so HikariSub runs git for it. Each permission is asked for in the manifest with a reason, which the install question, the **Plugins** panel and the marketplace show:
+
+| Permission | Label shown to the user | What it opens |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *Read the git repositories you have open: their files’ changes, branches, tags and history:* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, and the event `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Change the git repositories you have open: stage, commit, switch branches, stash, pull and push. HikariSub asks you before anything is lost or sent:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Read pull requests with your account at the Git site, and comment, review, create and merge once you agree each time. It never gets your token:* | Everything under `hosts.` with the user's account at the site, and the event `hosts.pull_requests_changed`. The plugin never sees the token. |
+
+Every plugin that asks gets them on the same terms. The [Hikari API reference](/en/docs/plugins/api-reference) lists each operation's parameters.
+
+- **What asks the user.** What sends or loses something shows a question each time with **Allow once** and **Don’t allow**, and what would happen as it stands then: `vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, a commit with `amend`, a `vcs.branch_delete` with `force`, staging a file in conflict, staging or unstaging that loses a staged version, and every write of `hosts.`. A "no" answers `refused` with reason `denied`. A plugin has one question open at a time; another call that needs one answers `busy` (and so does one within 5 seconds after a "no", rising up to 5 minutes after repeated "no"s). The question closes if the plugin stops.
+- **What was agreed is what happens.** If the branch, commit, remote address, conflict file or pull request changed while the question was open, the call answers `refused` with reason `changed_meanwhile`.
+- **Only in trusted folders.** Elsewhere every write answers `refused` with reason `untrusted`. No operation replaces commits on a remote.
+- **Never across the user's own change.** While the user commits, switches or changes the repository, `vcs.` writes answer `busy` with reason `locked`.
+- **Conflicts.** `vcs.merge_resolve` starts from both branches' versions; a file edited by hand meanwhile goes to the trash first.
+- **Kept files.** Files the user keeps from AI stay hidden from plugins too.
+- **Events and repository choice.** `vcs.changed` and `hosts.pull_requests_changed` carry `{repository}` (while busy, only the newest of each waits). A Git call that leaves out `repository` uses the only open repository.
 
 ```rust
 let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
@@ -509,13 +557,14 @@ if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
 - **`vcs.refs`** gives the repository holding the active file, or `document`: `{root, path, head, branches, tags, commits}`. `path` is the file's path in the repository; `head` is `{ref, commit}`, with `ref` null when detached, and null before the first commit. Branches and tags (at most 500 each) come newest first, each with its `commit`; `commits` are the newest `limit` (50 by default, at most 200) from HEAD, each `{commit, summary, author, time}`. A file that was never saved gives the Project's repository, with `path` null.
 - **`vcs.show`** gives the subtitle file itself as `ref` has it, as UTF-8 text in `{ref, commit, path, text}`. `ref` is a branch, tag, commit or revision such as `HEAD~2`; it can't start with `-` or hold `:` or spaces.
 
-HikariSub runs the git on the user's `PATH` (Git for Windows on Windows) without the system config, with no pager, hooks, fsmonitor, signature checks, filters, textconv or external diff, and with every transport off, so nothing is fetched. The user's own git config still counts, for `safe.directory`. Each git run has 10 seconds, and a file at most 16 MiB.
+For `vcs.refs` and `vcs.show`, HikariSub runs the git on the user's `PATH` (Git for Windows on Windows) without the system config, with no pager, hooks, fsmonitor, signature checks, filters, textconv or external diff, and with every transport off, so nothing is fetched. The user's own git config still counts, for `safe.directory`. Each git run has 10 seconds, and a file at most 16 MiB.
 
 The errors carry a `reason`:
 
 - `unavailable` with `no_git` (git isn't installed or on `PATH`), `timed_out` or `failed`;
 - `not_found` with `no_repository`, `no_ref`, `no_file` (the file isn't in that ref, as after a rename) or `no_path` (the file was never saved);
-- `refused` with `unsafe_repository` (git distrusts a repository another user owns; add it to `safe.directory`), `too_large` or `not_text`.
+- `refused` with `unsafe_repository` (git distrusts a repository another user owns; add it to `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile` or `untrusted`;
+- `busy` with `locked` when the user or another program is changing the repository.
 
 ## Menus, status items and shortcuts
 
@@ -585,8 +634,9 @@ A plugin can help in the [Line editor](/en/docs/basics/line-editor)'s text and t
 ```rust
     fn provide_completion(request: Value) -> Result<Option<Value>, String> {
         // request = { document, line, field, text, offset, trigger }
-        // return up to 200 items of { label, insert, detail, from, to, snippet }
-        Ok(Some(json!([])))
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
     }
 
     fn provide_hover(request: Value) -> Result<Option<Value>, String> {
@@ -596,7 +646,7 @@ A plugin can help in the [Line editor](/en/docs/basics/line-editor)'s text and t
     }
 ```
 
-- **Completion.** Each item shows its `label` and `detail`, with the plugin's name, after the built-in tag list. Choosing it replaces `from` to `to`, in UTF-16 offsets, with `insert`, or with `label` when there's no `insert`. At most 200 items count, and an item that breaks the contract, such as one with `from` but no `to`, is dropped.
+- **Completion.** Each item shows its `label` and `detail`, with the plugin's name, after the built-in tag list. Both `{"items": [...]}` and a bare array `[...]` are accepted. Choosing an item replaces `from` to `to`, in UTF-16 offsets, with `insert`, or with `label` when there's no `insert`. At most 200 items count, and an item that breaks the contract, such as one with `from` but no `to`, is dropped.
 - **Snippets.** With `snippet: true`, `insert` holds tab stops, as a [snippet](#content-packs) does: choosing the item fills in the defaults and selects the first stop, and <kbd>Tab</kbd> moves between them.
 - **Hover.** Asked when the pointer rests on the text for 500 ms. The first answer, in the order the plugins were installed, shows as a tooltip, *text · plugin*.
 - **Time.** Each answer gets 1 second. A later one is dropped, and the plugin keeps running. A newer request replaces one still waiting.
@@ -687,7 +737,7 @@ In `formats.list` and in `documents.list`'s `format`, a plugin's format is `plug
 
 A plugin can bundle or download external helper programs in `contributes.programs` (with `permissions.programs` giving the reason) — for example, a language server, an MCP server, or a command-line helper invoked from WebAssembly via `programs.run`. Each entry names a file for each platform it supports (`linux-x64`, `windows-x64` and so on), either bundled in the package (`path`) or downloaded (`download`, with `url`, `sha256` and `size`, and `archive` with `entry` for a zip or tar.gz):
 
-- **Downloads** are fetched over HTTPS when the plugin starts without them, checked against `size` (at most 1 GiB) and `sha256`, and unpacked with the package path rules and no links. Nothing is fetched while "Let plugins connect to the internet" is off; the **Plugins** panel then shows the program as not downloaded, with **Download now**. The install question lists each download's host and size.
+- **Downloads** are fetched over HTTPS when the plugin starts without them, checked against `size` (at most 1 GiB) and `sha256`, and unpacked with the package path rules and no links. Nothing is fetched while "Let plugins connect to the internet" is off; the **Plugins** panel then shows the program as not downloaded, with **Download now**. The install question lists each download's host and size. Downloaded folders are removed once neither the installed version nor the rollback copy needs them (or after a running program or another copy of HikariSub finishes with them).
 - **A missing platform.** A program with no entry for this computer is unavailable, and so is what needs it: the **Plugins** panel says *isn't available for this computer*.
 - **Per-platform packages.** A marketplace listing can ship one package per platform, with the same signed manifest. A listing with no package for the user's computer shows *Not available for this computer*.
 - **The sandbox.** Every program runs in HikariSub's OS sandbox with a profile of its own, for Full trust plugins too. It reads and runs its own folder, reads and writes the plugin's data and cache folders, and gets the files handed to it. It has the network only with `"network": true`. On Windows it runs in an AppContainer, or at low integrity with `"confinement": "lowIntegrity"`, for runtimes an AppContainer stops. Where the sandbox can't apply, the program doesn't start; it never runs unconfined.
@@ -735,18 +785,18 @@ With `permissions.presence`, `call("presence.set_text", json!({ "text": "..." })
 
 A package without `wasm` and without `programs` runs no plugin host code. It may hold only content: `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, and the looks below. It can't be `unrestricted` and has no `permissions` or `settings`. Its install question shows what it adds and who signed it, with no permission list. Any plugin can ship the looks too, beside its code.
 
-- **`contributes.themes`.** Colour themes, `{id, title, type, path}`. Each file follows the theme schema, and must pass the same contrast check as HikariSub's built-in themes. Users pick one in **File › Settings › Appearance**, after the built-in themes. Its id there is `plugin:<plugin id>/<theme id>`.
-- **`contributes.iconThemes`.** `{id, title, path}`, where `path` is a folder with one `<role>.svg` for every icon role in [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json); a missing one refuses the package. Once a turned-on plugin has one, **File › Settings › Appearance** shows an **Icons** section, whose row lists **HikariSub** and each theme with its plugin, such as *Round — Looks* for the theme Round from a plugin named Looks. The choice is kept as `appearance.iconTheme`. A role that a later HikariSub adds shows HikariSub's own icon until the theme covers it.
+- **`contributes.themes`.** Colour themes, `{id, title, type, path}`. Each file follows the theme schema, and must pass the same contrast check as HikariSub's built-in themes. Users pick one in **File › Settings › Appearance**, after the built-in themes, and in **Getting started** under **From plugins**. Its id there is `plugin:<plugin id>/<theme id>`.
+- **`contributes.iconThemes`.** `{id, title, path}`, where `path` is a folder with one `<role>.svg` for every icon role in [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json); a missing one refuses the package. Once a turned-on plugin has one, **File › Settings › Appearance** shows an **Icons** section, and **Getting started** offers it under **Icons** too; each lists **HikariSub** and each theme with its plugin, such as *Round — Looks* for the theme Round from a plugin named Looks. The choice is kept as `appearance.iconTheme`. A role that a later HikariSub adds shows HikariSub's own icon until the theme covers it.
 - **`contributes.icons`.** The plugin's own icons, `{id, path}`. Name one as `own:<id>` in a command's, panel's or status item's `icon`, and it shows there, tinted like every other interface icon. Two plugins' `own:` icons of the same id never collide.
 
-When the plugin is turned off, uninstalled or revoked, a window showing one of its colour themes falls back to the built-in theme of the same type, and `appearance.iconTheme` goes back to `hikarisub`.
+When the plugin is turned off, uninstalled or revoked, a window showing one of its colour themes falls back to the built-in theme of the same type, `appearance.iconTheme` goes back to `hikarisub`, and a notice says which went and what is used instead (*“…” from … is no longer available, so HikariSub uses … in its place.* or *The icons “…” from … are no longer available, so HikariSub uses its own.*). While the plugin updates, its themes stay.
 
 **Start from a theme you like.** **Save a copy as a theme plugin…**, beside **Install dev plugin…** at the top of the **Plugins** panel, writes the colour theme being shown as a new plugin, in a folder you choose. After the usual question it loads as a dev plugin, so you can [work on it in place](#work-on-it-in-place).
 
 - **The folder**, `<theme>-copy`, holds `hikari-plugin.json`, with the id `local.<theme>-copy`, version `1.0.0`, no `wasm` entry and one theme titled `<title> copy`, and `themes/<theme>.json`. If the folder or the id is taken, the copy is `<theme>-copy-2`, and so on.
 - **The theme file** has every key set, the worked-out colours included, so it looks the same as the theme you copied. Colours worked out from the accent choice, or from a colour you set yourself, are left out, so they keep following your choice.
 
-Each SVG has a `viewBox` of `0 0 16 16` and draws in `currentColor` only, so it follows the theme; a `<style>` element is refused. HikariSub checks these at install, and the marketplace's checks are the same. See [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+Each SVG has a `viewBox` of `0 0 16 16` and draws in `currentColor` only, so it follows the theme; a `<style>` element is refused. HikariSub checks these at install and again when it loads the theme (leaving out any icon that breaks these rules, is larger than 64 KiB, is a link, or goes past 4 MiB in one theme), and the marketplace's checks are the same. See [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
 
 ## Translations
 
