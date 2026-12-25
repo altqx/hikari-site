@@ -26,20 +26,39 @@ Until you add a provider with a chat model, or install Claude Code or Codex, the
 
 Type in the box at the foot of the panel and press <kbd>Enter</kbd>, or **Send**. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. The box grows as you type, up to six lines, and then scrolls.
 
-- **What the agent sees.** The chip above the box names the active tab, marked *active tab*. The agent reads that tab, and the tabs you attach. For a tab you haven't attached, the agent asks you to attach it.
-- **Attaching.** The paperclip below the box, **Attach a file**, opens a menu of your open tabs, with a check by the active tab and by each tab you attached. Choose a tab to attach it, or choose an attached one to take it off again. Typing `@` opens the same menu, with the first tab you can attach already chosen. An attached tab's chip has its own **×** to take it off.
-- **Many files.** Three chips show, the active tab's among them, and one more chip, such as **+2 more**, stands for the rest and opens the attach menu. In a short panel, the chips share rows.
-- **Commands.** Type `/` for the list: `/new` starts a new thread, `/mode` opens the mode menu, and `/compact` [compacts the conversation](#long-conversations).
+- **What the agent sees.** The chip above the box names the active tab, marked *active tab*. The agent reads that tab and anything you attach. For another open tab you haven't attached, the agent asks you to attach it.
+- **Attaching context (`@` mentions and files).** Click **Add context (@)** below the box, type `@`, or drag-and-drop / paste an image from the clipboard to attach context (each chip shows an approximate token estimate `~N tok`):
+  - `@lines` (**Lines**) — a line range (for example `120-180`)
+  - `@selection` (**Selection**) — the currently selected subtitle lines
+  - `@style` (**Style**) — an ASS style definition
+  - `@hss` (**HSS**) — a `.hss` node-effect block
+  - `@frame` (**Frame**) — the current or a timed video frame
+  - `@video` (**Video clip**) — a video+audio clip range (falls back to keyframes when the model lacks native video: *Keyframe fallback (model lacks native video)*)
+  - `@audio` (**Audio slice**) — an audio segment and onsets
+  - `@glossary` (**Glossary**) — the project translation glossary
+  - `@skill` (**Skill**) — activate an installed `SKILL.md`
+  - `@thread` (**Thread**) — reference a prior thread summary
+  - `@tab` (**Open tab**) — attach another open subtitle document
+- **Commands.** Type `/` for the list: `/new` starts a new thread, `/mode` opens the permission mode menu, `/workflow` switches the **Workflow mode**, `/compact` [compacts the conversation](#long-conversations), `/fork` forks the thread from the latest turn, and `/clear-queue` clears queued follow-up messages.
+- **Context budget bar.** A segmented budget bar above the composer shows token usage (`used / window (percent%)`, with a breakdown of *System & tools*, *Conversation*, *Context* and *Remaining* on hover) alongside a one-click **Compact** button.
 - **Stopping.** While the agent works, <kbd>Esc</kbd> in the box, or **Stop**, stops the turn. A tool already running finishes first. The thread says *You stopped the turn.*
-- **Sending while it works.** A message you send while the agent works waits in a strip above the box, *Queued ·* and your message, and is sent when the turn ends. **Steer now** gives it to the agent at once, after its next step, and marks it *steered*. **Edit** puts it back in the box, and **Remove** drops it.
+- **Multi-item follow-up queue and steering.** While the agent works, the box shows *Follow up (Enter queues, Ctrl+Enter steers)…*. Pressing <kbd>Enter</kbd> (or **Queue**) adds your message to the persistent **Queued (N)** list above the box, where you can reorder items (**Move up**, **Move down**), edit, remove or **Clear queue**; pressing <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or **Steer**) steers the running turn at once after its next step.
 
-Below the box, the model button names the model your next message uses, such as *Claude Code · Opus*, or says *Choose a model* when there is none yet. It opens the [model picker](#choosing-a-model). The mode button picks the thread's [mode](#modes), and its menu marks the one chosen. In a narrow side bar, the message box hint wraps and the buttons below it wrap onto a second row so nothing is cut off.
+Below the box sit the [model picker](#choosing-a-model) (with **Reasoning effort** — **Low**, **Medium**, **High** — for reasoning models), the **Workflow mode** selector (**Ask**, **Edit**, **Plan**, **Honya**, **Swarm**, decoupled from the permission mode), and the permission [mode](#modes) button. In a narrow side bar, the controls wrap cleanly so nothing is cut off.
 
-The `/` and `@` menus open above the box, and the mode menu above its button, always inside the panel.
+| Workflow mode | Focus |
+| --- | --- |
+| **Ask** | Read-only questions and inspection; makes no edits |
+| **Edit** | Direct subtitle, style, timing, and typesetting edits |
+| **Plan** | Research first and outline a plan before changing files |
+| **Honya** | Glossary-guided translation, TLC, and character bible review |
+| **Swarm** | Coordinate specialist agents across scenes and tasks |
+
+The `/` and `@` menus open above the box, and the mode menus above their buttons, always inside the panel.
 
 ## Choosing a model
 
-The model button opens the model picker, a list of every model the thread can use, which you can search. It opens above the button when there is more room above, and below it otherwise, always inside the panel. From the top:
+The model button opens the model picker, a list of every model the thread can use, which you can search. Models show capability badges (**Vision**, **Video+Audio**, **Reasoning**, **Fast**), and reasoning models offer a **Reasoning effort** selector (**Low**, **Medium**, **High**). It opens above the button when there is more room above, and below it otherwise, always inside the panel. From the top:
 
 - **Recent:** the last five models you chose in any thread, newest first, each with its provider or agent beside it. A model that is no longer offered drops out.
 - **Each [agent on this computer](#agents-on-this-computer):** Claude Code, then Codex, then each ACP agent. Each starts with **Agent default**, then the agent's own models.
@@ -55,18 +74,22 @@ The current model is marked, in **Recent** and in its group. **File › Settings
 
 ## What the thread shows
 
+The virtualized **Conversation timeline** renders turns smoothly even in long sessions:
+
 - **Your messages,** with their time and **Restore checkpoint**, which goes back to before that turn. See [Checkpoints](/en/docs/ai/review#checkpoints).
-- **The agent's answers,** as they come.
-- **Each tool the agent used,** such as reading lines. Click one to see what it asked for and what it got.
+- **The agent's answers,** streamed incrementally as rich Markdown with syntax-framed code blocks and a **Copy** (*Copied*) button.
+- **Clickable navigation pills:** timestamps such as `04:12.40` (*Seek video to …*) seek the video directly, and line references such as `L142` (*Select line …*) select that line in the Grid.
+- **Collapsible thinking disclosures:** reasoning steps fold under *Thinking…* / *Thought for …* (**Toggle thinking details**).
+- **Grouped read/inspect tool runs:** consecutive read-only inspections fold into a single summary row (*Inspecting N items…* / *Inspected N items*) that expands on click to show each tool call's arguments and result.
 - **Each change it made,** with **Review**, which opens the Review panel. In Auto mode, a change the judge approved says *judge approved*.
 - **Its plan,** for longer work: a list it ticks off as it goes.
-- **Proposals,** in Manual mode: the subtitle edits the agent wants to make, for you to apply or decline. See [Proposals](#proposals).
-- **Questions** for you, and notices, such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
+- **Pending actions dock:** questions, proposals, Lua script prompts and sub-agent approvals (*From `<worker>`*, **Open `<worker>`**) dock in a paginated **Pending actions** strip right above the composer (*1 / N*, **Previous pending action**, **Next pending action**) so you don't lose them while scrolling.
+- **Notices,** such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
 - **Searches,** citations and sources, when the agent [searched the web](#searching-the-web).
 
 ## Skills
 
-Skills are instructions for kinds of work, which the agent reads when your request matches one. Three come with HikariSub: **typesetting**, **translation** and **karaoke-templater**. You can add your own in your user folder, and a Project can bring its own in `.hikari/skills`. Skills are text only and give the agent no permission. See [Skills](/en/docs/ai/skills) for how to write one, which one wins, and **File › Settings › AI › Skills**.
+Skills are instructions for kinds of work, which the agent reads when your request matches one. Eight come with HikariSub: **bulk-code-edit**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** and **video-cut-mux-burn**. You can add your own in your user folder, and a Project can bring its own in `.hikari/skills`. Skills are text only and give the agent no permission. See [Skills](/en/docs/ai/skills) for how to write one, which one wins, SEP-2640 MCP skills, and **File › Settings › AI › Skills**.
 
 ## AGENTS.md instructions
 
@@ -141,7 +164,20 @@ The agent can inspect, audit and manage the fonts your subtitle file uses throug
 - **Audit and check coverage (`fonts.audit`, `fonts.check_coverage`):** check the active document's styles and dialogue lines for missing font families, missing glyphs (with affected Line IDs), faux bold or italic mismatches, and unused attached fonts.
 - **Collect and attach (`fonts.collect`, `fonts.attach`):** gather the font files a script needs or attach them to the document as one atomic step in the [Review panel](/en/docs/ai/review) that you can keep or undo.
 
-{/* TODO(beta.9): Document Wave 4–6 AI backend tools when landed: #2716 (hikari:// resources & SEP-2640 Skills), #2717 (sandboxed Code Mode document_script & hss.patch/hss.check), #2718 (AI video/audio inspect, cut-and-mux & dual-renderer burn_clip), #2719 (multimodal video & audio), #2720/#2721 ($swarm runtime & episode-swarm Honya skill), and #2734–#2737 (timing/keyframes/forced alignment, QC/spell/MeCab/script diff, eyedropper/bbox/perspective/tracking/node.trace_image, multi-tab/resample/export/semantic ASS VCS). */}
+## Bulk code edits and `.hss` patching
+
+- **Sandboxed `document_script`:** for programmatic bulk edits (such as transforming more than 5 lines at once), the agent can run a zero-IO JavaScript/TypeScript script in an isolated ephemeral sandbox (no `import`/`require`, no filesystem or network access; up to 256 KB script, 2,000 ms timeout, 50,000 mutations, 200,000 lines, 10,000 styles) with `doc`, `tags`, `time` and `log` helpers. It supports `dry_run` previews and applies mutations as one atomic undo step in the [Review panel](/en/docs/ai/review).
+- **Structured `.hss` checking and patching (`hss.check`, `hss.patch`):** the agent can validate `.hss` source and apply structured block-level patches (confined to the document/project folder) that land in Review.
+
+## Video, audio, clips and muxing
+
+The agent can inspect media streams, extract short audio slices, render verification clips and plan or run MKV cuts and muxes:
+
+- **Inspect and extract (`media.inspect`, `media.extract_audio`):** inspect container, video, audio, subtitle and keyframe metadata, or extract an audio slice (WAV, MP3 or Opus) into a confined scratch **ClipStore** (`hikari://clips/<id>`, managed with `clips.list`, `clips.read` and `clips.delete`).
+- **Burn verification clips (`media.burn_clip`):** render a short hardsubbed preview clip using either fast FFmpeg `libass` or exact viewport-parity piped BGRA rendering with `libass` or `VSFilterMod`.
+- **Cut and mux (`mux.plan`, `mux.cut`, `mux.run`):** plan a mux recipe, cut a clip, or run an MKV mux asynchronously over MCP Tasks.
+
+{/* TODO(beta.9): Document remaining Wave 4B/5/6 AI backend tools when landed: #2719 (multimodal video & audio), #2720/#2721 ($swarm runtime & episode-swarm Honya skill), and #2734–#2737 (timing/keyframes/forced alignment, QC/spell/MeCab/script diff, eyedropper/bbox/perspective/tracking/node.trace_image, multi-tab/resample/export/semantic ASS VCS). */}
 
 ## Keyframes and macros
 
@@ -394,23 +430,27 @@ Running [plugins](/en/docs/plugins/using-plugins#ai-tools) can offer some of the
 
 Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install plugins, run plugin commands or use plugin write tools; they see only the reading tools of plugins whose marks you trust.
 
-## Threads
+## Threads and adaptive layout [#threads]
 
-**Threads**, at the top left, lists your threads by day, with each one's files, model and cost. In a Project's window, that Project's threads come first, under *This project*. *running*, *at cap* or *Full access* marks a thread. **Search threads** finds them by title or file name, or says *No threads match* and what you typed. Click one to open it, and **+** starts a new one. <kbd>Esc</kbd> leaves the list, after clearing the search if there is one.
+The Agent panel adapts automatically to its docked or floating width across three tiers:
 
-The thread menu is the **⋯** button at the top of the thread, beside **+**. Right-click a thread in **Threads**, or select it and press <kbd>Menu</kbd>, for the same menu for that thread. It has:
+| Tier | Width | Layout |
+| --- | --- | --- |
+| **Compact** | Under 480 px | Conversation and composer, with the Thread Rail opening as an overlay drawer (**Toggle threads rail** / **Close threads**) |
+| **Split** | 480–839 px | Collapsible Thread Rail beside the conversation |
+| **Studio** | 840 px and wider | 3-pane layout: collapsible Thread Rail, conversation timeline, and toggleable **Context** inspector (**Toggle context inspector**) showing **Active document**, **Attached files** and **Thread details** (including *Branched from turn N* for forked threads) |
 
-- **Rename thread…**, which asks for the name in a box at the top of the window; an empty name says *Type a name.*, and the same name closes it without a change, and **Export as Markdown…**, which saves the conversation as a `.md` file.
-- **Compact thread** and **New thread from summary**: see [Long conversations](#long-conversations).
-- **Delete thread…**, at the end, which asks first, naming the thread, as in *Delete “Honorifics pass”?*: *Its messages are deleted. Changes it made stay in your subtitles and in the review.*
+The virtualized **Thread Rail** (**All threads** or *This project*) lets you organize and search your conversations:
+
+- **Filters and kinds:** filter by **All**, **Running**, **Needs attention**, **Pinned** or **Archived**, with badges for thread kind (**Chat**, **Honya**, **Typeset**, **Swarm**), *running*, *at cap* or *Full access*.
+- **Full-text search:** **Search threads** runs a background Unicode/CJK/Thai/Korean/Latin full-text search across titles, file names and message content (or says *No threads match* and what you typed). Press <kbd>Esc</kbd> to clear search or leave the list.
+- **Groups, pinning, archiving and forking:** right-click a thread (or open **⋯** at the top of the thread, beside **+**) to **Pin thread** / **Unpin thread**, **Archive thread** / **Unarchive thread**, **Fork thread** (branch from a turn without mutating the parent thread), assign a **Group** (**No group**, **New group…**, **Auto-group episodes**), **Rename thread…**, **Export as Markdown…**, **Compact thread**, **New thread from summary**, or **Delete thread…** (*Its messages are deleted. Changes it made stay in your subtitles and in the review.*). Sections organize threads under **Pinned**, custom or episode groups, **Tucked** and **Archived**.
 
 Right-click an answer to **Copy** it or **Select all** of it.
 
-Threads are kept in `ai/threads` in your user folder, so they are still there after a restart, with their mode, model, cost and what you allowed. Images the agent looked at aren't kept.
+Threads are kept in `ai/threads` in your user folder (upgraded cleanly in place to Thread Store v2), so they survive restarts with their mode, workflow mode, model, cost, groups, queue and what you allowed. Images the agent looked at aren't kept.
 
-In `0.1.0-beta.9`, the thread store upgrades cleanly in place to **v2**, adding persistent support for pinned, archived and unread threads, episode and project thread groups, background full-text search across Unicode, CJK, Thai, Korean and Latin text, non-destructive turn forking (starting a branch from an earlier turn without changing the parent thread), and a persistent multi-item prompt queue.
-
-{/* TODO(beta.9): Document Wave 4–6 Agent panel and Threads UI controls when landed: #2723 (adaptive dock-aware AI Panel & collapsible Thread Rail), #2724–#2727 (Rich Timeline, Rich Composer, rewind + inline frame/clip visual QA, integrated Swarm UI), #2733 (Live "Follow AI" UI spotlight), and #2738 (selection Ctrl+K quick-actions & synced workflow templates). */}
+{/* TODO(beta.9): Document remaining Wave 5–6 Agent panel UI features when landed: #2726 (rewind + inline frame/clip visual QA), #2727 (integrated Swarm UI), #2733 (Live "Follow AI" UI spotlight), and #2738 (selection Ctrl+K quick-actions & synced workflow templates). */}
 
 If the AI component stops during a turn, the thread says *The AI component stopped*. Changes the turn made stay in the review, and the turn doesn't run again by itself: **Retry the turn** sends your message again, and **Show the log** opens the Log.
 
