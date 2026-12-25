@@ -1,0 +1,204 @@
+---
+title: Procedural textures
+description: Build seeded noise, cell patterns, stripes, checkers and gradients in node effects, combine them, and trace them into ASS drawings and clips.
+---
+
+Procedural textures let a [node-effects](/en/docs/karaoke/node-effects) graph fill text, shapes or clips with seeded patterns—noise, cells, stripes, checkers, rings and gradients—without external images.
+
+Because standard subtitle renderers (`libass` and `xy-VSFilter`) do not support image fills, HikariSub turns every texture into **ASS vector drawings** (`\p`) or **`\clip` tags**, traced into discrete levels. The texture itself travels through the graph on a **Texture** port as a recipe, not a bitmap, so it is evaluated only where a node traces or samples it.
+
+{/* TODO: add release-candidate screenshots of the Textures category in Add node, a traced Texture levels graph, and the Node panel swatch and controls. */}
+
+## Built-in presets
+
+The quickest way to start is **From a preset ›** in the [mode bar](/en/docs/karaoke/node-effects#presets), under *For karaoke lines*:
+
+- **Noise fill:** *Each line’s text filled with soft noise in four shades from blue to white, one line for each shade.* Uses **Noise**, **Adjust**, and **Texture levels** with `clip` and `colour` (uses the default 4 levels between `#5AB4FF` and `#FFFFFF`).
+- **Striped text:** *Each line’s text filled with slanted stripes in two colours, one line for each.* Uses **Pattern** (**Stripes**) and **Texture levels** with two levels.
+
+Insert one, then tweak **Size**, **Colours** or **Levels** while watching the preview swatch and size readout in the **Node** panel.
+
+## Combining textures with drawings, fills and clips
+
+- **Text fills with clips:** wire **For each** › **Texture levels** › **Emit** with **Texture levels**' `clip` and `colour` outputs (through **Tag** or **Several tags**) to keep the text editable while each level clips a coloured copy of it. Note that `\blur` does not soften a vector `\clip` in `libass` or `xy-VSFilter`, and vector clips can't be animated.
+- **Shape and background fills:** wire **Texture levels**' `drawing` output into **Emit** with `\an7\pos(0,0)` and `colour`. Use **Stacked** when adding `\blur` so neighbouring levels leave no seams.
+- **Cutting into text outlines or shapes:** trace a texture with **Trace**, then pass its `drawing` into **Combine drawings** with **Text to drawing** (unite, subtract, intersect or exclude).
+- **Exact patterns:** in **Smooth** mode, **Pattern** skips marching-squares tracing and builds exact rectangles or parallelograms for **Stripes** and **Checkers**, and 64-sided polygons for **Rings** and **Radial gradient**.
+- **Driving tags directly:** use **Sample** to read a single point (for example a syllable's position) and wire `value` into scale, alpha, colour or blur.
+
+## How textures work
+
+A texture gives a number from `0` to `1` at every point in script pixels. Three kinds of nodes work with the **Texture** port (which has its own colour on the canvas; a theme without one falls back to the drawing colour):
+
+1. **Sources** make a pattern: **Noise**, **Pattern** and **Cells** (under **Textures** in **Add node**).
+2. **Modifiers** combine or remap textures: **Mix** and **Adjust** (also under **Textures**).
+3. **Consumers** turn a texture into something a line can use: **Texture levels** (under **Units**), **Trace** (under **Drawings**) and **Sample** (under **Textures**).
+
+All seeded textures (**Noise** and **Cells**) are deterministic: the same graph seed, node seed and scope give the same pattern on every run and platform, because HikariSub builds them from basic arithmetic, table lookups and a 256-entry permutation seeded from the graph.
+
+### In the Node panel
+
+- **Preview swatch:** selecting a texture node shows a greyscale swatch of its texture over the source line's region; **Texture levels** and **Trace** show their levels on it. While the graph has a problem, the last picture stays, dimmed.
+- **Size readout:** under **Levels** in **Texture levels**, a line reports how many levels it makes and how large each generated line's drawing is, such as *4 levels · 6.0 KB per line*. It hides while the graph has errors.
+- **Controls:** **Roughness** (in **Noise**) and **Low** and **High** (in **Adjust**) use sliders (a typed value may still lie outside 0 to 1), **Region** uses a dropdown list, and when **Octaves** is `1`, **Roughness** and **Detail** dim because they have no effect. The **Colours** list in **Texture levels** (and **Clip gradient**) shows a colour swatch on each row.
+
+### Coordinates and scope
+
+Every source node has:
+
+- **Offset**: moves the pattern by this many pixels before sampling. It can be wired from a **Point** port.
+- **Space**:
+  - **Screen** (default): samples at script pixels, so the pattern stays put across lines and syllables.
+  - **Unit**: samples from the unit's top left, so the pattern travels with each syllable or character.
+
+Seeded sources (**Noise** and **Cells**) also have:
+
+- **Seed**: added to the graph's seed.
+- **Scope**: **The graph’s seed** (default, so the pattern is continuous across lines), **Each line**, **Each unit**, or **Each piece**.
+
+## Texture nodes
+
+### Sources
+
+#### Noise
+
+Seeded noise from 0 to 1: improved gradient noise or value noise, summed over octaves. A **Time** wired into `time` moves it along its third axis.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Time** | `0` | Any time (ms) | Where the noise is along its third axis, in ms. |
+| **Offset** | `(0, 0)` | Point (px) | Moves the pattern before sampling. |
+| **Kind** | **Gradient noise** | **Gradient noise**, **Value noise** | Improved gradient noise, or value noise. |
+| **Size** | `120` px | At least `1` px | Pixels per feature. |
+| **Octaves** | `3` | `1` to `8` | Octaves summed; `1` is plain noise. |
+| **Roughness** | `0.5` | At least `0` | Each octave's strength against the last. |
+| **Detail** | `2` | At least `1` | Each octave's frequency against the last. |
+| **Period** | `1000` ms | At least `1` ms | The ms one unit of time moves the noise through. |
+| **Seed** | `0` | Whole number | Added to the graph's seed. |
+| **Scope** | **The graph’s seed** | **The graph’s seed**, **Each line**, **Each unit**, **Each piece** | One pattern for the whole run, per line, per unit or per piece. |
+| **Space** | **Screen** | **Screen**, **Unit** | Sample at script pixels, or from the unit's top left. |
+
+Output: **texture** (`Texture`).
+
+#### Pattern
+
+An exact pattern from 0 to 1: stripes, checkers, rings, or a linear or radial gradient. **Pattern** is unseeded.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Moves the pattern before sampling. |
+| **Shape** | **Stripes** | **Stripes**, **Checkers**, **Rings**, **Linear gradient**, **Radial gradient** | The pattern shape. |
+| **Size** | `40` px | At least `1` px | Pixels per repeat. |
+| **Angle** | `0`° | Degrees | Counter-clockwise rotation. |
+| **Ratio** | `0.5` | `0` to `1` | The share of each repeat that is `1`, for **Stripes**, **Checkers** and **Rings**. |
+| **From** | `(0, 0)` | Point | Where a linear or radial gradient is `0`, and the rings' centre. |
+| **To** | `(100, 0)` | Point | Where a linear or radial gradient is `1`. |
+| **Space** | **Screen** | **Screen**, **Unit** | Sample at script pixels, or from the unit's top left. |
+
+Output: **texture** (`Texture`).
+
+#### Cells
+
+Seeded cell noise from 0 to 1: one jittered point per cell.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Moves the pattern before sampling. |
+| **Size** | `80` px | At least `1` px | Pixels per cell. |
+| **Jitter** | `1` | `0` to `1` | How far each point may stray from its cell's centre; `0` gives a regular grid. |
+| **Output** | **Distance to the nearest point** | **Distance to the nearest point**, **Edges between cells**, **One value per cell** | Nearest-point distance, second-nearest minus nearest (cell edges), or one flat value per cell. |
+| **Seed** | `0` | Whole number | Added to the graph's seed. |
+| **Scope** | **The graph’s seed** | **The graph’s seed**, **Each line**, **Each unit**, **Each piece** | One pattern for the whole run, per line, per unit or per piece. |
+| **Space** | **Screen** | **Screen**, **Unit** | Sample at script pixels, or from the unit's top left. |
+
+Output: **texture** (`Texture`).
+
+### Modifiers
+
+#### Mix
+
+Combines two textures (`a` and `b`) point by point, clamped to 0 to 1.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Op** | **Mix** | **Mix**, **Add**, **Multiply**, **Minimum**, **Maximum** | How to combine the two textures. |
+| **Amount** | `0.5` | `0` to `1` | Shown only when **Op** is **Mix**. How much of `b`: `0` gives `a`, `1` gives `b`. |
+
+Inputs: `a` (`Texture`), `b` (`Texture`), `amount` (`Number`). Output: **texture** (`Texture`).
+
+#### Adjust
+
+Remaps a texture's values with **Low** mapped to `0` and **High** to `1`, clamped to 0 to 1, and inverted if asked.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Low** | `0` | Number | The value that becomes `0`. |
+| **High** | `1` | Number | The value that becomes `1`. |
+| **Invert** | Off | On / Off | Turn `0` into `1` and `1` into `0`. |
+
+Input: `texture` (`Texture`). Output: **texture** (`Texture`).
+
+### Sampling and tracing
+
+#### Sample
+
+Reads a texture's value at a single point, from 0 to 1, so any texture can drive numbers, scales, alphas, blurs or colours directly without tracing drawings.
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| **Point** | `(0, 0)` | Where to read the texture, in script pixels. |
+
+Inputs: `texture` (`Texture`), `point` (`Point`). Output: `value` (`Number`).
+
+#### Trace
+
+Under **Drawings** in **Add node**. Traces where a texture is at or above **Threshold** over a region into a single **Drawing**, in script pixels. Use it as input to **Combine drawings**, as **Array**'s path, or inside a `\clip` tag.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Threshold** | `0.5` | `0` to `1` | The value from which the texture is inside. |
+| **Region** | **Line box** | **Line box**, **Unit box**, **Whole frame** | What area is traced: the unit's line box, the unit's own box (both grown by **Padding**), or the whole script resolution. |
+| **Padding** | `0` px | Number (px) | Added to a line or unit box on every side, in pixels. |
+| **Cell** | `4` px | At least `1` px | The sampling grid's step, in pixels. |
+| **Tolerance** | `1` px | At least `0` px | How far a simplified outline may stray, in pixels. |
+| **Mode** | **Smooth** | **Smooth**, **Blocky** | Traced outlines, or one rectangle per run of same-level cells. |
+| **Scale** | `1` | `1` to `16` | The drawing's `\p` scale. |
+
+Inputs: `units` (`Units`), `texture` (`Texture`), `threshold` (`Number`). Output: `drawing` (`Drawing`).
+
+#### Texture levels
+
+Under **Units** in **Add node**. Gives each unit once per level of a texture, traced over a region into drawings. A level with no area gives no unit. Drawings are in script pixels, placed for `\an7\pos(0,0)`.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Levels** | `4` | `2` to `16` | How many levels. |
+| **Colours** | `#FFFFFF`, `#000000` | List of `#RRGGBB` | The levels' colours as a gradient, at least one. |
+| **Region** | **Line box** | **Line box**, **Unit box**, **Whole frame** | What area is traced. |
+| **Padding** | `0` px | Number (px) | Added to a line or unit box on every side, in pixels. |
+| **Cell** | `4` px | At least `1` px | The sampling grid's step, in pixels. |
+| **Tolerance** | `1` px | At least `0` px | How far a simplified outline may stray, in pixels. |
+| **Mode** | **Smooth** | **Smooth**, **Blocky** | Traced outlines, or one rectangle per run of same-level cells. |
+| **Layers** | **Stacked** | **Stacked**, **Banded** | **Stacked** covers where the texture is at or above each level's threshold (no seams under `\blur`). **Banded** puts each pixel in one level only. |
+| **Scale** | `1` | `1` to `16` | The drawings' `\p` scale. |
+| **Precision** | **Auto (per tag)** | **Auto (per tag)**, `0` to `6` decimals | Decimal places for generated tag numbers. |
+
+Inputs: `units` (`Units`), `texture` (`Texture`), `padding` (`Number`). Outputs: `index` (`Number`), `count` (`Number`), `progress` (`Number`), `drawing` (`Drawing`), `clip` (`Tags`), `colour` (`Colour`).
+
+## Preview, limits and export
+
+The video preview updates as you edit the graph, just like any other [node effect](/en/docs/karaoke/node-effects#preview-and-apply). In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), the graph is stored as a `[graph]` block and its generated lines update live as you edit (**applied as you edit**); in an `.ass` file, the graph writes its `fx` lines when you press **Apply**. Generated lines are reused from the run cache when a branch’s emit signature, graph seed, line layout and audio haven’t changed (there is no separate per-level trace cache).
+
+Three safety limits guard against oversized graphs:
+
+- **Samples:** more than `4 000 000` grid samples fails with *samples more than 4 000 000 points: use a larger cell or a smaller region*.
+- **Pieces:** more than `200 000` traced pieces fails with *makes more than 200 000 pieces: use a larger size or a smaller region*.
+- **Line size:** a generated line larger than `256 KB` is reported as a problem on the node that traced most of it (including **Trace**), with *makes a Line larger than 256 KB: use fewer levels, a larger cell or tolerance, blocky mode or a smaller region*.
+
+### Exporting as template lines
+
+Procedural texture graphs export through **Export as template lines** (both **karaOK templates** and **Aegisub 3.2.2 templates**). **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Trace** and **Texture levels** all have Lua export forms that run the same math and tracing steps, so exported templates match the node engine's output.
+
+One case can't export: **Texture levels** placed inside another loop (for example under **Repeat** or **Particles**), which reports *traces a texture inside another loop, which a template can't*.
+
+<PageCredits />

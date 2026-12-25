@@ -15,7 +15,7 @@ import severalTagsDark from './images/ne-several-tags-dark.webp';
 
 A node effect is a graph of nodes, wired together on a canvas, that turns karaoke lines into new lines. It does the job of [templates](/en/docs/karaoke/templater) without writing template syntax. Each node does one thing: picks the syllables, works out a time, writes a tag or outputs the lines.
 
-A graph is saved in the file as a comment line whose Effect is `graph` and the graph's name. The lines it writes have the Effect `fx` and the same name. Like the templater's lines, they fold with [Fold generated lines](/en/docs/customize/layouts#karaoke-mode-and-folding). A file can hold several graphs, and applying one never touches another graph's lines or the templater's.
+In an `.ass` file, a graph is saved as a comment line whose Effect is `graph` and the graph's name; the lines it writes have the Effect `fx` and the same name, and are replaced when you press **Apply**. In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), a graph is saved as a `[graph]` block of its own: the karaoke lines stay as they are, and the new lines update live as you edit, with no **Apply** button. In both formats, generated lines fold with [Fold generated lines](/en/docs/customize/layouts#karaoke-mode-and-folding), a file can hold several graphs, and one graph never touches another graph's lines or the templater's.
 
 ## The mode
 
@@ -54,7 +54,7 @@ The mode bar picks the graph you work on, from the graphs in the file. Its **⋯
 - **Duplicate**;
 - **Save to the library**, which in a Project asks whether it goes to **This project** or **Yours**;
 - **Export as template lines**, which turns the graph into [template lines](#exporting-as-template-lines);
-- **Delete graph**, which removes the graph and the lines it wrote. A notice names the graph and how many lines went with it, with **Undo**, which brings them back.
+- **Delete graph**, which removes the graph and the lines it wrote (in a `.hss` file, the lines it makes). A notice names the graph and how many lines went with it, with **Undo**, which brings them back.
 
 A graph name can't be empty, start or end with a space, end with a dot, or hold `karaoke`. Two graphs in a file can't have the same name.
 
@@ -63,13 +63,14 @@ Also on the bar:
 - **Style** picks the style of the karaoke lines the graph runs on, or **All styles**. A [typesetting graph](#typesetting-graphs) has no Style.
 - **Seed** sets the graph's seed, which every Random node draws from. **New seed** picks another.
 - The problems pill, such as **2 problems**, opens the list of the graph's problems. Each row names the node and the port. Picking one selects its node and brings it into view. A problem is an error or a warning, and the pill and a card's edge take the colour of the worst one:
-  - **An error** keeps **Apply** off, and the list is headed *2 problems · Apply waits until they’re fixed*. The arrow next to Apply still opens its menu.
+  - **An error** in an `.ass` file keeps **Apply** off, and the list is headed *2 problems · Apply waits until they’re fixed*. The arrow next to Apply still opens its menu.
   - **A warning**, such as *No audio to read, so the levels are 0.*, leaves the preview running and Apply on.
 - **Sources**, such as **Sources: 24 chosen lines**, says how many lines the graph runs on, and opens [Source lines](#source-lines).
-- **Apply** writes the graph's lines for the lines ticked in **Source lines**. The arrow next to it has:
+- In an `.ass` file, **Apply** writes the graph's lines for the lines ticked in **Source lines**. The arrow next to it has:
   - **Apply to every karaoke line**, ticked or not. A typesetting graph doesn't have it;
   - **Apply to the selected lines**, which regenerates only the lines selected in **Source lines**. The others keep their output;
   - **Apply to the line at the playhead**, which applies to the source line on the video at that moment.
+- In a `.hss` file, there is no **Apply** button: the mode bar shows *applied as you edit*, and the generated lines follow every edit automatically.
 
 <figure>
   <ThemedImage
@@ -105,7 +106,7 @@ Changes in the Node panel go into the same **Edit graph** undo step as changes o
 
 ### Source lines
 
-**Source lines** lists the lines the graph can run on: the karaoke lines of its style, or every line for a [typesetting graph](#typesetting-graphs). Each row has a tick, the line's number, its start time, its style and its text. **Apply** runs on the ticked lines, and the graph keeps the ticks in the file.
+**Source lines** lists the lines the graph can run on: the karaoke lines of its style, or every line for a [typesetting graph](#typesetting-graphs). Each row has a tick, the line's number, its start time, its style and its text. In an `.ass` file, **Apply** runs on the ticked lines; in a `.hss` file, the live `[graph]` block runs on them as you edit. The graph keeps the ticks in the file. In a `.hss` file, a chosen line that already has a gradient, layers, frames or motion is skipped, and the header notes it (such as *1 chosen line has an effect or motion, so the graph skips it*).
 
 - **What's ticked at first.** A karaoke graph starts with every line ticked, so untick the ones it should skip. A typesetting graph starts with the lines selected in the Grid. A typesetting graph made before these ticks starts with the lines it was applied to.
 - **Picking rows.** Click a row to preview the graph on it. <kbd>Up</kbd> and <kbd>Down</kbd> move, and <kbd>Ctrl</kbd> and <kbd>Shift</kbd> select more rows. <kbd>Space</kbd> ticks the selected rows, or unticks them when they are all ticked.
@@ -118,7 +119,7 @@ The header says how many lines there are, such as *24 karaoke lines, Default*, o
 
 A node has its inputs on the left and its outputs on the right. Drag from an output to an input to wire them.
 
-- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
+- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. **Texture** carries a procedural pattern recipe rather than pixels and has a colour of its own (themes without one fall back to the drawing colour; see [Procedural textures](/en/docs/karaoke/procedural-textures)). A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
 - **Wrong wires are refused.** While you drag, the inputs the output can't feed are dimmed. Dropping on one is refused, with the reason, such as *A Text can’t connect to a Number input.* A wire that would make a loop is refused too.
 - **An input takes one wire.** Dropping on an input that is already wired replaces its wire. Drag a wire off an input to move it, or drop it on empty space to remove it.
 - **Unwired inputs use their field.** Their port is hollow, with the value written in.
@@ -223,7 +224,7 @@ Each node has an accessible name for screen readers, such as *Choose, palette: 1
 
 ## Preview and Apply
 
-While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied*. **Source lines** turns the preview on the video on and off, and can loop the line. When you change the ticks, the preview moves to a ticked line: the Grid's line if it is ticked, or else the first. When the graph has an error, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
+While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied* in an `.ass` file, or *Preview · line 4 · applied as you edit* in a `.hss` file. **Source lines** turns the preview on the video on and off, and can loop the line. When you change the ticks, the preview moves to a ticked line: the Grid's line if it is ticked, or else the first. When the graph has an error, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
 
 When the preview has nothing to show, the badge says why: *Preview · no source line here* when no source line is chosen or none is at the video's time, *Preview · fix the problems to see it* when the graph has an error and no run has worked yet, and *Preview off until you trust this file* when it waits for [Lua trust](#lua-trust).
 
@@ -242,9 +243,11 @@ In a file without a script resolution, the badge says so, such as *Preview · no
   />
 </figure>
 
-Nothing is written to the file until you press **Apply**. Apply replaces the lines the graph wrote before, and marks each karaoke line it used as a comment with the Effect `karaoke`, as the templater does.
+In an `.ass` file, nothing is written to the file until you press **Apply**. Apply replaces the lines the graph wrote before, and marks each karaoke line it used as a comment with the Effect `karaoke`, as the templater does.
 
 Apply runs in the background. The Graph shows its progress, such as *Applying node effect · 120 of 480 karaoke lines*, with **Stop**, which applies nothing. When it's done, the mode bar says what it wrote, such as *Applied: 960 lines from 480 karaoke lines in 38 ms*. If the file changes while Apply runs, nothing is written and your edits stay: the mode bar says *The file changed while applying; nothing changed.* and offers **Apply again**.
+
+In a [`.hss` file](/en/docs/basics/hss), there is no **Apply** step: `[graph]` (along with `[template]`, `[effect]` and `[motion]`) blocks keep their generated lines live as you type. **Subtitles › Generated lines** has **Show generated lines** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Copy effect**, **Paste effect**, **Bake all**, **Reroll all**, **Update rules…** and **Run templates**. In the Grid, a label at the end of a source line's Text cell (such as *52 · graph glow*) unfolds its generated lines, with an eye to hide them in the preview; a slow-to-play source line shows a clock whose **Slow to play** menu offers quicker settings to preview and apply (**Use it**). Right-click a source line for **Edit node graph…**, **Reroll**, **Reroll…** (six moving previews to pick a new seed from), **Bake** (turns generated lines into ordinary ones), **Hide in the preview**, **Copy effect** and **Paste effect**. Right-click an individual generated line for **Change only this line…** (<kbd>F2</kbd>) or **Leave this line out**; those changes stay when its lines are made again.
 
 Each change on the canvas is part of one **Edit graph** step in the undo history. Changes made in quick succession, or one drag, are one step. **New graph**, **Rename…**, **Duplicate**, **Delete graph** and **Apply** are one step each.
 
@@ -277,6 +280,10 @@ The **Build** node, under **Output** in **Add node**, gathers the pieces a graph
 
 With no audio open, or while the audio is still opening, Audio peaks gives 0, with a warning at the node, such as *No audio to read, so the levels are 0.* A warning leaves the preview running and **Apply** on. Opening another audio file runs the graph again.
 
+## Procedural textures
+
+Nodes under **Textures** in **Add node**—together with **Texture levels** under **Units** and **Trace** under **Drawings**—let you build seeded noise, cell patterns, stripes, checkers, rings and gradients, combine them, and trace them into ASS drawings or `\clip` tags. Selecting a texture node in the **Node** panel shows a greyscale swatch over the source line's region, and **Texture levels** reports how large each generated line's drawing is. See [Procedural textures](/en/docs/karaoke/procedural-textures) for every node, field, control, limit and export rule.
+
 ## Highlights and inline-fx
 
 Two nodes under **Units** in **Add node** work like the templater's `multi` and `fx` modifiers:
@@ -308,7 +315,7 @@ Two nodes under **Drawings** in **Add node** make vector drawings, which an **Em
 
 Each graph writes the same lines as its template, byte for byte, and none of them uses Lua. Colour sweep, Glow and Echo have two **Emit** nodes, one for each layer of the template.
 
-After the presets come eight examples, one for each of the newer nodes: the [strips, copies and particles](#strips-copies-and-particles) nodes, [Audio peaks](#audio-peaks), [Highlights and Inline-fx](#highlights-and-inline-fx), and [Text to drawing and Combine drawings](#text-and-drawings):
+After the presets come ten examples, one for each of the newer nodes: the [strips, copies and particles](#strips-copies-and-particles) nodes, [Audio peaks](#audio-peaks), [Highlights and Inline-fx](#highlights-and-inline-fx), [Text to drawing and Combine drawings](#text-and-drawings), and [Procedural textures](#procedural-textures):
 
 - **Gradient strips**: each line cut into eight strips, coloured from pink to blue.
 - **Ring of copies**: eight copies of each syllable on a circle around it, each turned to its place, while it is sung.
@@ -318,8 +325,10 @@ After the presets come eight examples, one for each of the newer nodes: the [str
 - **Paint and cloud**: syllables marked `{\-paint}` fill from red to white, those marked `{\-cloud}` rise and blur, and the rest stay in place.
 - **Text outlines**: each syllable is drawn as a hollow drawing in its style's font, and its outline thickens while it is sung.
 - **Striped letters**: each syllable's letters are cut into thin horizontal stripes, which fade in as it is sung.
+- **Noise fill**: each line's text filled with soft noise in four shades from blue to white, one line for each shade (4 gradient levels from `#5AB4FF` to `#FFFFFF`).
+- **Striped text**: each line's text filled with slanted stripes in two colours, one line for each.
 
-Highlight flashes and Paint and cloud also [export as template lines](#exporting-as-template-lines). The other six use nodes no template can express.
+Highlight flashes and Paint and cloud also [export as template lines](#exporting-as-template-lines). Noise fill and Striped text export through the procedural texture runtime. The other six use nodes no template can express.
 
 Last, under *For selected lines*, come the ten [typesetting graphs](#typesetting-graphs).
 
@@ -342,7 +351,7 @@ Node effects run on ordinary lines too, of any style, with or without karaoke ta
 
 Each graph's knobs, such as Shake's `amplitude`, are value nodes: select one and change it in the **Node** panel.
 
-**Apply** writes the graph's lines for the lines ticked in **Source lines**. The new lines go right after each original, and the original becomes a comment that keeps its Effect. Applying again replaces the lines it wrote before.
+In an `.ass` file, **Apply** writes the graph's lines for the lines ticked in **Source lines**: the new lines go right after each original, and the original becomes a comment that keeps its Effect. Applying again replaces the lines it wrote before. In a `.hss` file, the graph is a live `[graph]` block that makes its lines as you type and leaves the source lines editable; lines that already have an effect or motion block are skipped.
 
 - **Placing.** A line is placed at its first `\pos`, or at the start of its first `\move`, and aligned by its first `\an`, or else by its style.
 - **No karaoke tags.** A line without them is one syllable that spans the whole line, timed from the line's own start, so what the graph writes keeps the line's timing.
@@ -375,7 +384,7 @@ The **Classic fill** preset, for example, becomes a `line` and an `lsyl` templat
 
 Highlights exports as `multi`, and Inline-fx as `fx` and its name. An Inline-fx with an empty name exports as an `fxgroup`, which a code line sets for the units with no inline-fx.
 
-Random and Particles export too, as do every Calculate operation, every kind of Tag, Several tags and rectangle clips. The template lines make the same lines the node engine makes, in HikariSub's templater and in Aegisub 3.2.2, with its own templater or karaOK's.
+Random and Particles export too, as do every Calculate operation, every kind of Tag, Several tags, rectangle clips and [procedural texture](/en/docs/karaoke/procedural-textures#exporting-as-template-lines) nodes (except **Texture levels** inside another loop). The template lines make the same lines the node engine makes, in HikariSub's templater and in Aegisub 3.2.2, with its own templater or karaOK's.
 
 Graphs with a [Build](#build) export too, per line or per unit, with the Build's scope and seed, each piece's start and end, Highlights, inline-fx, Retime and furigana. So does Move's **Pieces** mode inside a Build: a path of points, with **Relative**, **Rotation** and **Scale**, or a Lua path expression in a file you trust, timed by length or evenly within **Timed**, **T1** and **T2**. After you export a graph with a Build, the mode bar notes that text is measured with HikariSub's fonts, so in Aegisub the pieces may sit slightly differently.
 
@@ -409,7 +418,7 @@ Lua code in a file runs with your rights, so it could read, change or delete you
 
 Until you choose, the preview on the video says *Preview off until you trust this file*, and **Source lines** says *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
 
-The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. A graph without Lua never asks, and neither do [nodes from plugins](#nodes-from-plugins).
+The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. In a `.hss` file, a warning bar at the top of the document also holds Lua back until you allow it, with **Run templates**, **Run graphs** or **Run templates and graphs** (for that text), and **Trust folder…** (which trusts Lua in templates and graphs, project scripts, and Git hooks and filters in that folder; you can change it later in **Settings › General › Trusted folders**). A graph without Lua never asks, and neither do [nodes from plugins](#nodes-from-plugins).
 
 ## Nodes from plugins
 
@@ -460,6 +469,10 @@ Each syllable or character once for each highlight, as the templater's `multi` g
 #### Inline-fx [#node-units-inline_fx]
 
 Only the units whose inline-fx, `{\-name}`, kept until the next one, is `fx`, as the templater's `fx` modifier keeps them. Characters have their syllable's inline-fx, and a line unit has none.
+
+#### Texture levels [#node-units-texture_levels]
+
+Each unit once per level of a texture, traced over a region into drawings: stacked or banded, for `\an7\pos(0,0)`. See [Texture levels](/en/docs/karaoke/procedural-textures#texture-levels).
 
 #### Unit info [#node-units-info]
 
@@ -597,6 +610,38 @@ The text, or the unit's own when nothing is wired, drawn in its line's style fon
 #### Combine drawings [#node-drawings-combine]
 
 `a` and `b` combined, each filled as libass fills it: unite, subtract (`b` taken away from `a`), intersect, or exclude (what only one of them covers). Each one's `\p` scale is kept, and the result is at `\p1`.
+
+#### Trace [#node-drawings-trace]
+
+Where a texture is at or above its threshold, traced over a region into one drawing. See [Trace](/en/docs/karaoke/procedural-textures#trace).
+
+### Textures
+
+See [Procedural textures](/en/docs/karaoke/procedural-textures) for the full field tables and limits.
+
+#### Noise [#node-textures-noise]
+
+Seeded improved gradient noise or value noise from 0 to 1, summed over octaves, with optional `time` animation along its third axis.
+
+#### Pattern [#node-textures-pattern]
+
+An exact unseeded pattern from 0 to 1: **Stripes**, **Checkers**, **Rings**, **Linear gradient** or **Radial gradient**.
+
+#### Cells [#node-textures-cells]
+
+Seeded cell noise from 0 to 1: distance to the nearest point, edges between cells, or one flat value per cell.
+
+#### Mix [#node-textures-mix]
+
+Combines two textures point by point, clamped to 0 to 1: **Mix**, **Add**, **Multiply**, **Minimum** or **Maximum**.
+
+#### Adjust [#node-textures-adjust]
+
+Remaps a texture's values with **Low** mapped to 0 and **High** to 1, clamped, and inverted if asked.
+
+#### Sample [#node-textures-sample]
+
+Reads a texture's value at a single script-pixel point, from 0 to 1.
 
 ### Text
 
