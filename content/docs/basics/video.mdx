@@ -59,7 +59,7 @@ A VP9 video with transparency shows its colours, and the transparency is ignored
 
 ### Hardware video decoding
 
-During playback, HikariSub decodes video on the graphics card when supported (D3D11va on Windows; NVDEC and VA-API on Linux, skipping VA-API on NVIDIA nodes). Single-frame seeking and stepping continue to use exact FFMS2 decoding. If the graphics card cannot decode a file, playback falls back to the processor and records the reason in the Log (*The graphics card can’t decode this video, so the processor does: …*).
+During playback, HikariSub decodes video on the graphics card when supported (D3D11va on Windows; NVDEC—including MPEG-4—and VA-API on Linux, skipping VA-API on NVIDIA nodes). Single-frame seeking and stepping continue to use exact FFMS2 decoding. If a transient decoder stall occurs, HikariSub automatically retries the hardware decoder once on the next play; if the graphics card still cannot decode a file, playback falls back to the processor and records the reason in the Log (*The graphics card can’t decode this video, so the processor does: …*).
 
 So far this has only been tested on NVIDIA on Linux (Intel, AMD, and Windows testing is still ongoing). To turn hardware decoding off, untick **Decode video with the graphics card** under **File › Settings › Video › Decoding** (*Plays large videos more smoothly. Turn it off if the picture is wrong or missing. Applies when the video opens again.*).
 
@@ -308,7 +308,11 @@ In full-screen typesetting, [Edit shapes and Edit tags](/en/docs/typesetting/sha
 
 ## Subtitles on the video
 
-HikariSub draws subtitles with `libass` by default. Both Windows and Linux packages also ship `vsfiltermod_textsub` (from HikariSub's VSFilterMod fork) for scripts that rely on VSFilterMod tags; it is slower than `libass`, so use it only when you need those tags.
+HikariSub draws subtitles with `libass` by default. Overlapping unpositioned subtitle lines keep the same stacking order whether you play from the start, seek forwards or backwards, edit or reload (in both `.ass` and `.hss` files), even across long chains of overlapping lines.
+
+Both Windows and Linux packages also ship `vsfiltermod_textsub` (from HikariSub's VSFilterMod fork) for scripts that rely on VSFilterMod tags; it is slower than `libass`, so use it only when you need those tags.
+
+{/* TODO(beta.9): Update VSFilterMod note once Windows Winix verification completes for #2348 (DirectShow FreeType seam) and #2528 (speed/memory pass). */}
 
 Switch renderers under **File › Settings › Video › Subtitles on video › Subtitle display filter** (**libass** or **vsfiltermod_textsub (slow; only for VSFilterMod tags)**), or cycle installed renderers on the fly with **Video › Next subtitle renderer** (which refreshes a paused video immediately and shows *Subtitles drawn by ….*). If a chosen renderer is missing or cannot be loaded, HikariSub falls back to `libass` and logs a warning.
 
