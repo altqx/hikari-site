@@ -202,7 +202,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
     image: {
       light: pluginsLight,
       dark: pluginsDark,
-      alt: "The plugin manager's Marketplace tab listing Git line marks, Keyframe generator and Macro chains. Macro chains 1.0.1 is selected: By HikariSub, what it does, its permissions, what's new, and the Needs, Licence and Updated rows, with an Install button.",
+      alt: 'HikariSub on a Sprite Fright frame with the Plugins panel docked in the right side bar on its Marketplace view: Installed, Marketplace, Updates and Disabled views, Search plugins, All categories, official plugins (ASS tags selected, Git line marks, Glossary, Keyframe generator), and ASS tags 2.0.0 details with Install.',
     },
     guide: 'plugins/using-plugins',
     more: 'Plugins',
