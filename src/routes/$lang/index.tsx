@@ -75,7 +75,7 @@ const aegisubTiles: (Tile & { icon: LucideIcon; extra?: string })[] = [
   {
     icon: Type,
     title: 'Styles and fonts',
-    text: 'The Style manager and its catalogues, the font collector and resampling.',
+    text: 'The Style manager with local catalogues and optional Cloud styles, the font collector and resampling.',
     guide: 'basics/styles',
     more: 'Styles',
   },
@@ -154,7 +154,7 @@ const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } }
   },
   {
     title: 'Node effects',
-    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures, previewed on the video and updated live in .hss (or written as template lines in .ass).',
+    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures and image tracing, previewed on the video and updated live in .hss (or written as template lines in .ass).',
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
@@ -371,13 +371,17 @@ function Home() {
         <section className="my-14 flex flex-col gap-3 rounded-xl border px-6 py-5">
           <h2 className="text-[1.375rem] font-semibold tracking-tight">Free and open</h2>
           <p className="text-fd-muted-foreground">
-            GPL-3.0, with no account. HikariSub says what it sends, and one box,{' '}
-            <strong className="font-semibold text-fd-foreground">Turn off all AI features</strong>, switches
-            the AI off everywhere.
+            GPL-3.0, and everything works offline with no account required. Optional GitHub sign-in adds
+            encrypted settings sync, Cloud styles and GitHub cloning. HikariSub says what it sends, and one
+            box, <strong className="font-semibold text-fd-foreground">Turn off all AI features</strong>,
+            switches the AI off everywhere.
           </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <GuideLink lang={lang} guide="get-started/install" className="text-fd-primary">
               {() => 'Install'}
+            </GuideLink>
+            <GuideLink lang={lang} guide="customize/accounts" className="text-fd-primary">
+              {() => 'Accounts and sync'}
             </GuideLink>
             <GuideLink lang={lang} guide="reference/settings#updates-and-privacy" className="text-fd-primary">
               {() => 'Updates and privacy'}
