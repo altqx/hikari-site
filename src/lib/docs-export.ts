@@ -86,6 +86,7 @@ export const settingsPages = [
   'conversion',
   'subtitleProperties',
   'automation',
+  'sourceControl',
   'hotkeys',
   'ai',
   'updates',
