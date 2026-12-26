@@ -62,7 +62,7 @@ Each Streamable HTTP client gets an isolated session identified by the `Mcp-Sess
 
 ### Tool profiles and groups
 
-By default, HikariSub's MCP server uses **progressive tool disclosure** (`progressive` profile), keeping the initial tool list compact (at most 4,500 tokens): core tools (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` and `document_script`) plus `search_tools` are offered up front. When the agent calls `search_tools`, HikariSub activates matching specialized groups (`typeset`, `fonts`, `translate`, `karaoke`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `app`) and sends `notifications/tools/list_changed`.
+By default, HikariSub's MCP server uses **progressive tool disclosure** (`progressive` profile), keeping the initial tool list compact (at most 4,500 tokens): core tools (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` and `document_script`) plus `search_tools` are offered up front. When the agent calls `search_tools`, HikariSub activates matching specialized groups (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) and sends `notifications/tools/list_changed`.
 
 You can choose a profile or pre-activate up to 32 groups per connection:
 
@@ -74,8 +74,6 @@ You can choose a profile or pre-activate up to 32 groups per connection:
 | `progressive` *(default)* | Core document/line/style/info tools, `document_script` and `search_tools`; specialized groups activate on demand |
 | `code-mode` | Compact toolset for scripted workflows (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info` and `files_read`) |
 | `full` | Every available tool up front |
-
-{/* TODO(beta.9): Document remaining Wave 4B–5 MCP additions when landed: #2719 (multimodal video/audio) and #2734–#2737 (Wave 4B studio backend tools). */}
 
 ### If the token leaks
 
@@ -93,13 +91,13 @@ Nothing in HikariSub shows that an agent is connected: you see it by its edits.
 
 ### The agent's tools, resources, prompts, skills and tasks [#the-agents-tools]
 
-- **Tools with annotations and structured output:** the agent gets HikariSub's tools—including lines, styles, fonts (`fonts.list`, `fonts.audit`, `fonts.check_coverage`, `fonts.search`, `fonts.collect`, `fonts.attach`), sandboxed `document_script` bulk code edits, structured `.hss` checking/patching (`hss.check`, `hss.patch`), media/mux/clip tools (`media.inspect`, `media.extract_audio`, `media.burn_clip`, `mux.plan`, `mux.cut`, `mux.run`, `clips.list`/`read`/`delete`), and video frames—together with MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) and `outputSchema` / `structuredContent` responses. Under the default `progressive` profile, specialized groups load through `search_tools`. It also lists the reading [AI tools](/en/docs/plugins/using-plugins#ai-tools) of any plugin whose tool marks you trust, marked read-only; it never lists plugin write tools.
+- **Tools with annotations and structured output:** the agent gets HikariSub's full studio toolset (170 HA1 operations across lines, styles, fonts, sandboxed `document_script`, `hss.check`/`hss.patch`, timing/audio/keyframes/alignment, QC/spelling/grammar/MeCab/compare, visual typesetting/eyedropper/bbox/perspective/motion tracking/`node.trace_image`, project/resample/export/semantic ASS VCS, and media/mux/burn/clip tools) together with MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) and `outputSchema` / `structuredContent` responses. Under the default `progressive` profile, specialized groups load through `search_tools`. It also lists the reading [AI tools](/en/docs/plugins/using-plugins#ai-tools) of any plugin whose tool marks you trust, marked read-only; it never lists plugin write tools.
 - **Live `hikari://` resources:**
   - Workspace & active state: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
   - Open documents: `hikari://documents`, `hikari://documents/<id>`, and `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
   - Confined scratch clips: `hikari://clips/<id>`
   - Authoritative feature specs (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
-- **SEP-2640 skills (`skills/list`, `skills/get`, `skill://<name>/<path>`):** when **Let them read your skills** is enabled, MCP clients can discover and read HikariSub's eight built-in skills, your user skills and Project skills via standard SEP-2640 skill methods and `skill://` URIs (with `read_skill` fallback). Skills remain text-only and grant no permission.
+- **SEP-2640 skills (`skills/list`, `skills/get`, `skill://<name>/<path>`):** when **Let them read your skills** is enabled, MCP clients can discover and read HikariSub's nine built-in skills (including `episode-swarm`), your user skills and Project skills via standard SEP-2640 skill methods and `skill://` URIs (with `read_skill` fallback). Skills remain text-only and grant no permission.
 - **Prompts (`prompts/list`, `prompts/get`):** four guided workflows are built in: `inspect-document` (*Inspect Document*), `typeset-sign` (*Typeset Onscreen Sign*), `qc-scene` (*QC Scene*) and `translate-lines` (*Translate Lines*).
 - **Async tasks and rich content:** clients can pass `task: {}` on `tools/call` for asynchronous MCP Tasks (`io.modelcontextprotocol/tasks`), such as `media.extract_audio`, `media.burn_clip`, `mux.cut` and `mux.run`, and tool results support `audio` and `resource_link` content items alongside text and images.
 

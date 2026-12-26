@@ -39,7 +39,7 @@ Type in the box at the foot of the panel and press <kbd>Enter</kbd>, or **Send**
   - `@skill` (**Skill**) — activate an installed `SKILL.md`
   - `@thread` (**Thread**) — reference a prior thread summary
   - `@tab` (**Open tab**) — attach another open subtitle document
-- **Commands.** Type `/` for the list: `/new` starts a new thread, `/mode` opens the permission mode menu, `/workflow` switches the **Workflow mode**, `/compact` [compacts the conversation](#long-conversations), `/fork` forks the thread from the latest turn, and `/clear-queue` clears queued follow-up messages.
+- **Commands.** Type `/` for the list: `/new` starts a new thread, `/mode` opens the permission mode menu, `/workflow` switches the **Workflow mode**, `/compact` [compacts the conversation](#long-conversations), `/rewind` opens **Rewind checkpoint**, `/fork` forks the thread from the latest turn, and `/clear-queue` clears queued follow-up messages.
 - **Context budget bar.** A segmented budget bar above the composer shows token usage (`used / window (percent%)`, with a breakdown of *System & tools*, *Conversation*, *Context* and *Remaining* on hover) alongside a one-click **Compact** button.
 - **Stopping.** While the agent works, <kbd>Esc</kbd> in the box, or **Stop**, stops the turn. A tool already running finishes first. The thread says *You stopped the turn.*
 - **Multi-item follow-up queue and steering.** While the agent works, the box shows *Follow up (Enter queues, Ctrl+Enter steers)…*. Pressing <kbd>Enter</kbd> (or **Queue**) adds your message to the persistent **Queued (N)** list above the box, where you can reorder items (**Move up**, **Move down**), edit, remove or **Clear queue**; pressing <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or **Steer**) steers the running turn at once after its next step.
@@ -76,12 +76,17 @@ The current model is marked, in **Recent** and in its group. **File › Settings
 
 The virtualized **Conversation timeline** renders turns smoothly even in long sessions:
 
-- **Your messages,** with their time and **Restore checkpoint**, which goes back to before that turn. See [Checkpoints](/en/docs/ai/review#checkpoints).
+- **Your messages,** with their time and **Restore checkpoint**, which goes back to before that turn. Press <kbd>Esc</kbd> twice (or run `/rewind`) to open **Rewind checkpoint** (`Turn X of Y`, **Previous turn**, **Next turn**) with three scopes: **Subtitles and chat**, **Subtitles only**, or **Fork thread here**. See [Checkpoints](/en/docs/ai/review#checkpoints).
 - **The agent's answers,** streamed incrementally as rich Markdown with syntax-framed code blocks and a **Copy** (*Copied*) button.
 - **Clickable navigation pills:** timestamps such as `04:12.40` (*Seek video to …*) seek the video directly, and line references such as `L142` (*Select line …*) select that line in the Grid.
 - **Collapsible thinking disclosures:** reasoning steps fold under *Thinking…* / *Thought for …* (**Toggle thinking details**).
 - **Grouped read/inspect tool runs:** consecutive read-only inspections fold into a single summary row (*Inspecting N items…* / *Inspected N items*) that expands on click to show each tool call's arguments and result.
-- **Each change it made,** with **Review**, which opens the Review panel. In Auto mode, a change the judge approved says *judge approved*.
+- **Inline diffs, visual QA and batch code-edit cards:**
+  - Subtitle edits show word-level inline diffs with scoped **Keep** (*Kept*) and **Undo** (*Undone*) controls alongside **Review** (in Auto mode, judge-approved edits say *judge approved*).
+  - **Frame comparison** cards compare **Before**, **After** and an adjustable **Split** (**Narrower** / **Wider**) directly in the timeline, backed by a bounded LRU GPU cache.
+  - **Burned preview clip** cards play scratch clips (`hikari://clips/<id>`) inline with **Play** / **Pause**, **Open preview** and **Jump to start**.
+  - **Batch code edit** cards (**Script**, **HSS patch**, **Batch edit**, *Dry run*) summarize affected lines, styles and blocks with expandable **Script preview**, **Diff preview** and **Atomic undo**.
+- **Live Follow AI spotlight:** toggle **Follow AI** (*Following AI* / *Following `<worker>`*) to passively track what the agent is inspecting or editing across the Video, Grid, Audio, Node editor and Styles panels (throttled to at most 4 Hz, highlighting without stealing focus, and auto-pausing on your input with **Paused — resume following AI** and **Stop following AI**).
 - **Its plan,** for longer work: a list it ticks off as it goes.
 - **Pending actions dock:** questions, proposals, Lua script prompts and sub-agent approvals (*From `<worker>`*, **Open `<worker>`**) dock in a paginated **Pending actions** strip right above the composer (*1 / N*, **Previous pending action**, **Next pending action**) so you don't lose them while scrolling.
 - **Notices,** such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
@@ -89,7 +94,7 @@ The virtualized **Conversation timeline** renders turns smoothly even in long se
 
 ## Skills
 
-Skills are instructions for kinds of work, which the agent reads when your request matches one. Eight come with HikariSub: **bulk-code-edit**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** and **video-cut-mux-burn**. You can add your own in your user folder, and a Project can bring its own in `.hikari/skills`. Skills are text only and give the agent no permission. See [Skills](/en/docs/ai/skills) for how to write one, which one wins, SEP-2640 MCP skills, and **File › Settings › AI › Skills**.
+Skills are instructions for kinds of work, which the agent reads when your request matches one. Nine come with HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** and **video-cut-mux-burn**. You can add your own in your user folder, and a Project can bring its own in `.hikari/skills`. Skills are text only and give the agent no permission. See [Skills](/en/docs/ai/skills) for how to write one, which one wins, SEP-2640 MCP skills, and **File › Settings › AI › Skills**.
 
 ## AGENTS.md instructions
 
@@ -176,8 +181,16 @@ The agent can inspect media streams, extract short audio slices, render verifica
 - **Inspect and extract (`media.inspect`, `media.extract_audio`):** inspect container, video, audio, subtitle and keyframe metadata, or extract an audio slice (WAV, MP3 or Opus) into a confined scratch **ClipStore** (`hikari://clips/<id>`, managed with `clips.list`, `clips.read` and `clips.delete`).
 - **Burn verification clips (`media.burn_clip`):** render a short hardsubbed preview clip using either fast FFmpeg `libass` or exact viewport-parity piped BGRA rendering with `libass` or `VSFilterMod`.
 - **Cut and mux (`mux.plan`, `mux.cut`, `mux.run`):** plan a mux recipe, cut a clip, or run an MKV mux asynchronously over MCP Tasks.
+- **Multimodal video and audio delivery:** how `@video` and `@audio` clips reach the model depends on its capabilities—`gpt-6.3-astra` inspects clips via agentic `video_read` over HA1, Google Gemini (2.5 / 3.x / 4.x) receives native raw video and audio (`inlineData` under 20 MiB, or File API streaming through HikariSub's confined host relay), OpenRouter follows each model's declared `input_modalities`, and Claude or other non-video models receive a bounded timestamped PNG filmstrip plus `audio_peaks`.
 
-{/* TODO(beta.9): Document remaining Wave 4B/5/6 AI backend tools when landed: #2719 (multimodal video & audio), #2720/#2721 ($swarm runtime & episode-swarm Honya skill), and #2734–#2737 (timing/keyframes/forced alignment, QC/spell/MeCab/script diff, eyedropper/bbox/perspective/tracking/node.trace_image, multi-tab/resample/export/semantic ASS VCS). */}
+## Full-studio tools (timing, QC, visual typesetting and workspace)
+
+Across 170 HA1 operations, the agent can also automate timing, quality checking, visual typesetting and project workspace tasks:
+
+- **Timing, audio and forced alignment:** `audio.silence_segments`, extended `video.keyframes` (`includeDetails`) and `audio.peaks` (`includeDb`), `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead` and `align.run`.
+- **QC, spelling, grammar, Japanese and comparison:** deterministic `qc.audit` (CPS, CPL, max lines, flashes, overlaps, malformed tags, missing styles, out-of-frame positions and duplicates), `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab) and `document.compare`.
+- **Visual typesetting and image tracing:** `visual.sample_frame_color` (eyedropper sampling), `visual.measure_text_bbox`, `visual.solve_perspective` (4-point perspective solver), `motion.inspect`, `motion.apply_tracking` and `node.trace_image` (vector tracing for raster images).
+- **Workspace, resample, export and semantic ASS VCS:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` (multi-format, including `.hss` `lineIds`), and confined `vcs.status`, `vcs.diff`, `vcs.stage` and `vcs.commit`.
 
 ## Keyframes and macros
 
@@ -450,7 +463,16 @@ Right-click an answer to **Copy** it or **Select all** of it.
 
 Threads are kept in `ai/threads` in your user folder (upgraded cleanly in place to Thread Store v2), so they survive restarts with their mode, workflow mode, model, cost, groups, queue and what you allowed. Images the agent looked at aren't kept.
 
-{/* TODO(beta.9): Document remaining Wave 5–6 Agent panel UI features when landed: #2726 (rewind + inline frame/clip visual QA), #2727 (integrated Swarm UI), #2733 (Live "Follow AI" UI spotlight), and #2738 (selection Ctrl+K quick-actions & synced workflow templates). */}
+{/* TODO(beta.9): Document #2738 (selection Ctrl+K quick-actions & synced workflow templates) once merged. */}
+
+## Swarms and the Swarm view
+
+For multi-stage episode work, switch **Workflow mode** to **Swarm** (or invoke the bundled **`episode-swarm`** skill) to run a coordinated `$swarm` of specialist workers (`glossary-bible`, sharded `honya-translator`, `tlc-editor`, sharded `typesetter`, `karaoke-kfx`, read-only `qc-verifier`, `muxer` and `monitor`).
+
+- **Runtime coordination:** workers communicate on a monotonic `#seq` shared board, wake at zero idle cost on `@mention`, support live per-worker model switching, hold typed `SwarmScope` write leases (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) with automatic non-overlapping patch rebasing, and include a stall monitor.
+- **Swarm view switcher (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** when a swarm is active in a thread, a segmented switcher switches between **Thread**, **Overview** and **Board**:
+  - **Overview (*Swarm overview*):** shows the goal banner (task progress, active workers, token/cost budget caps, **Pause all**, **Resume all**, **Emergency stop all**), **Work groups** grouped by stage (**Translation**, **TLC**, **Typesetting**, **Timing**, **QC**, **Mux**) with per-worker controls (**Pause**, **Resume**, **Steer**, **Model**, **Inspect**, **Kill**), a toggleable **Honya bible** drawer (**All**, **Conflicts**, **Glossary**, **Characters**, with **Locked** / **Preferred** / **Forbidden** / **Keep as is** policies and one-click **Lock** on conflicts), and a **Visual QA timeline** (**Screenshot** / **Clip**, filters **All** / **Pending** / **Approved** / **Fix requested**, actions **Jump**, **Approve**, **Request fix** › **Send fix**).
+  - **Board (*Shared board*):** a virtualized `#seq` board with channel and worker filters where you can post directly or `@mention` a worker to steer it.
 
 If the AI component stops during a turn, the thread says *The AI component stopped*. Changes the turn made stay in the review, and the turn doesn't run again by itself: **Retry the turn** sends your message again, and **Show the log** opens the Log.
 
