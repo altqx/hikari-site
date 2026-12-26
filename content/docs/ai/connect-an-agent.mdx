@@ -3,7 +3,7 @@ title: Connect Claude Code or Codex
 description: Let Claude Code, Codex or another MCP agent read your open subtitle files and edit them through HikariSub, with every edit waiting for you to keep or undo it.
 ---
 
-HikariSub can serve your open files to an AI agent you run yourself, such as Claude Code or Codex, over the Model Context Protocol (MCP). The agent reads the open files and can edit them. Every edit it makes waits in the [Review panel](/en/docs/ai/review) until you keep or undo it.
+HikariSub can serve your open files to an AI agent you run yourself, such as Claude Code or Codex, over the Model Context Protocol (MCP `2026-07-28`, with backward compatibility for `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`). The agent reads the open files and can edit them. Every edit it makes waits in the [Review panel](/en/docs/ai/review) until you keep or undo it.
 
 The agent works with its own AI account. HikariSub's MCP server doesn't use a provider of its own.
 
@@ -58,6 +58,23 @@ For an agent that connects over HTTP:
 
 The JSON holds a token, which lets anything that has it edit your open files through HikariSub. Keep it private: don't share it, or put it in a file others can read. Only this computer can reach the address, and only with the token.
 
+Each Streamable HTTP client gets an isolated session identified by the `Mcp-Session-Id` header; sending `DELETE` with that header closes the session.
+
+### Tool profiles and groups
+
+By default, HikariSub's MCP server uses **progressive tool disclosure** (`progressive` profile), keeping the initial tool list compact (at most 4,500 tokens): core tools (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` and `document_script`) plus `search_tools` are offered up front. When the agent calls `search_tools`, HikariSub activates matching specialized groups (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) and sends `notifications/tools/list_changed`.
+
+You can choose a profile or pre-activate up to 32 groups per connection:
+
+- **Over `--mcp` (stdio):** pass `--mcp-profile <progressive|code-mode|full>` and `--mcp-groups <comma-separated-groups>`, or set the `HIKARI_MCP_PROFILE` and `HIKARI_MCP_GROUPS` environment variables.
+- **Over Streamable HTTP:** add `?profile=progressive|code-mode|full` and/or `?groups=fonts,typeset` to the endpoint URL.
+
+| Profile | Initial tools |
+| --- | --- |
+| `progressive` *(default)* | Core document/line/style/info tools, `document_script` and `search_tools`; specialized groups activate on demand |
+| `code-mode` | Compact toolset for scripted workflows (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info` and `files_read`) |
+| `full` | Every available tool up front |
+
 ### If the token leaks
 
 Press **Reset token**, next to **Copy setup**. It acts at once: HikariSub makes a new token, says *New token saved.*, and cuts off every connected agent. The old token stops working.
@@ -72,9 +89,17 @@ Press **Reset token**, next to **Copy setup**. It acts at once: HikariSub makes 
 
 Nothing in HikariSub shows that an agent is connected: you see it by its edits.
 
-### The agent's tools
+### The agent's tools, resources, prompts, skills and tasks [#the-agents-tools]
 
-The agent gets the same tools HikariSub's AI uses: reading and searching lines, styles and the video, such as a frame of the video with one line drawn on it. It sees every tool at once. It also lists the reading [AI tools](/en/docs/plugins/using-plugins#ai-tools) of any plugin whose tool marks you trust, marked read-only; it never lists plugin write tools.
+- **Tools with annotations and structured output:** the agent gets HikariSub's full studio toolset (170 HA1 operations across lines, styles, fonts, sandboxed `document_script`, `hss.check`/`hss.patch`, timing/audio/keyframes/alignment, QC/spelling/grammar/MeCab/compare, visual typesetting/eyedropper/bbox/perspective/motion tracking/`node.trace_image`, project/resample/export/semantic ASS VCS, and media/mux/burn/clip tools) together with MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) and `outputSchema` / `structuredContent` responses. Under the default `progressive` profile, specialized groups load through `search_tools`. It also lists the reading [AI tools](/en/docs/plugins/using-plugins#ai-tools) of any plugin whose tool marks you trust, marked read-only; it never lists plugin write tools.
+- **Live `hikari://` resources:**
+  - Workspace & active state: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
+  - Open documents: `hikari://documents`, `hikari://documents/<id>`, and `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
+  - Confined scratch clips: `hikari://clips/<id>`
+  - Authoritative feature specs (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
+- **SEP-2640 skills (`skills/list`, `skills/get`, `skill://<name>/<path>`):** when **Let them read your skills** is enabled, MCP clients can discover and read HikariSub's nine built-in skills (including `episode-swarm`), your user skills and Project skills via standard SEP-2640 skill methods and `skill://` URIs (with `read_skill` fallback). Skills remain text-only and grant no permission.
+- **Prompts (`prompts/list`, `prompts/get`):** four guided workflows are built in: `inspect-document` (*Inspect Document*), `typeset-sign` (*Typeset Onscreen Sign*), `qc-scene` (*QC Scene*) and `translate-lines` (*Translate Lines*).
+- **Async tasks and rich content:** clients can pass `task: {}` on `tools/call` for asynchronous MCP Tasks (`io.modelcontextprotocol/tasks`), such as `media.extract_audio`, `media.burn_clip`, `mux.cut` and `mux.run`, and tool results support `audio` and `resource_link` content items alongside text and images.
 
 ## If the agent can't connect
 
