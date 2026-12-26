@@ -12,7 +12,7 @@ It is **on by default**, also in a copy updated from an earlier version and afte
 
 This page is about the HikariSub app. This website uses Cloudflare Web Analytics instead, with no cookies.
 
-[Discord presence](#discord-presence), which shows what you are doing in your Discord status, is separate from usage data and off by default. Accounts and sync are not in `0.1.0-beta.8`.
+[Discord presence](#discord-presence), which shows what you are doing in your Discord status, is separate from usage data and off by default. [HikariSub accounts and sync](#hikarisub-accounts-and-sync) are optional and connect only when you sign in.
 
 ## Turning it off
 
@@ -404,3 +404,15 @@ A plugin marked **Full trust**, in the plugin manager's list or the Marketplace,
 ## Source control
 
 **Source control** and **Pull requests** connect to GitHub, GitLab, Forgejo or a Git remote only when you connect a host, sign in, or run fetch, pull or push. If you never connect a host or use a remote, HikariSub sends nothing to any Git host. Usage data has no event for Source control or your repositories, and never sends repository names, branches, commit messages or remote addresses.
+
+## HikariSub accounts and sync
+
+A [HikariSub account](/en/docs/customize/accounts) is optional. Until you sign in, HikariSub makes no requests to `https://accounts.hikarisub.org`.
+
+- **Sign-in:** signing in uses GitHub OAuth (`read:user` profile read only) over a loopback callback on `127.0.0.1` with PKCE `S256`. The server reads your GitHub ID, handle, name and avatar URL and immediately discards the GitHub OAuth token.
+- **Session storage:** access and refresh tokens are kept in a non-roaming local credential store on this computer (Windows local-machine credentials on Windows, local keyring on Linux), never in plain files or logs.
+- **Server-managed encryption:** synced snapshots (your opted-in settings, shortcuts, layouts, snippets/node library, presets, style catalogues and plugin list/non-secret settings) and Cloud styles are encrypted at rest on `accounts.hikarisub.org` using per-account `AES-256-GCM` envelope encryption with keys held by HikariSub, and decrypted in memory only while serving your authenticated request. **This is not end-to-end encrypted.**
+- **What never syncs:** API keys, sign-in tokens, plugin secrets, Git host accounts, trusted folders and scripts, AI settings and threads, local file paths, device choices, recent files and open sessions never leave this computer through sync. Cloud styles store font names only and never upload font files.
+- **GitHub cloning:** connecting private repositories under **File › Settings › Account › GitHub cloning** installs the read-only **HikariSub Repository Reader** GitHub App (`Contents: read`, `Metadata: read`). Its short-lived token is passed only to Git over HTTPS for `https://github.com`, never to plugins or AI tools.
+- **No linkage to usage data or crash reports:** requests to `accounts.hikarisub.org` never carry `privacy.usageDataId`, machine IDs or crash IDs, and usage data and crash reports never carry your account ID or GitHub handle. Crash-report scrubbing strips account and GitHub token prefixes (`hka_`, `hkr_`, `ghu_`, `ghr_`) before sending.
+- **Export and deletion:** **Download my data…** and **Delete my account…** in **File › Settings › Account** export all stored account data as JSON or permanently delete your account, synced snapshots and Cloud styles from the server while leaving local files untouched.
