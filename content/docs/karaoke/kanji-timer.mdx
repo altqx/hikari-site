@@ -1,20 +1,20 @@
 ---
 title: Kanji timer
-description: Copy the karaoke timing of romaji lines onto their kanji lines, one group of syllables at a time, for the whole song at once.
+description: Copy karaoke timing from timed romaji lines onto kanji lines across a whole song.
 ---
 
 import kanjiTimerLight from './images/kanji-timer-light.webp';
 import kanjiTimerDark from './images/kanji-timer-dark.webp';
 
-When a song has a romaji line timed with `\k` tags and a kanji line for the same words, the Kanji timer copies the timing across. You tell it which romaji syllables each kanji sings; it adds their times and writes one karaoke tag per group into the kanji line.
+When a song has timed romaji lines (`\k` tags) and matching kanji lines, the Kanji timer copies the timing across. You pair romaji syllables with each kanji stretch, and HikariSub sums their durations into one karaoke tag per group.
 
-The romaji and the kanji lines need a style each, such as *Song romaji* and *Song kanji*. The timer works through every pair of the song in one window, and nothing reaches the subtitles until you press **Apply**.
+The romaji and kanji lines need separate styles (such as *Song romaji* and *Song kanji*). You work through every pair in one window, and nothing touches the subtitles until you press **Apply**.
 
 ## Opening the window
 
-Open it with **Subtitles › Kanji timer**, which has no key of its own; you can give it one in **File › Settings › Shortcuts**.
+Open **Subtitles › Kanji timer** (no default shortcut; assign one in **File › Settings › Shortcuts**).
 
-The first time, HikariSub guesses the styles. The **Romaji** style is the one with the most `\k` lines. The **Kanji** style is the first other style whose name contains *kanji* or *jp*, else the next style that has lines. Change either if the guess is wrong. Changing a style starts the grouping over, and drops pairs you have done but not applied.
+On first open, HikariSub guesses both styles: **Romaji** picks the style with the most `\k` lines, and **Kanji** picks the first other style whose name contains *kanji* or *jp* (otherwise the next populated style). Changing either style resets grouping and discards unapplied pairs.
 
 <figure>
   <ThemedImage
@@ -28,62 +28,58 @@ The first time, HikariSub guesses the styles. The **Romaji** style is the one wi
   <figcaption>Four groups of the third pair are linked, and 聞, the fifth of eight, is the current group. Multi-highlight (#) and Furigana are off.</figcaption>
 </figure>
 
-The window has three parts:
-
-- **The top row:** the two styles, **Suggest groupings**, **Multi-highlight (#)** and **Furigana**.
-- **The pair list** on the left: every romaji line with the kanji line it pairs with, and where each pair stands.
-- **The current pair** on the right: the romaji line's times, the syllables over the kanji, and the **Result**, the kanji line as it would be written, with its total time.
+The top row holds the two style selectors plus **Suggest groupings**, **Multi-highlight (#)** and **Furigana**. The left column lists every line pair and its status. The right pane shows the current pair's romaji timing, syllables above kanji, and the **Result** preview with total duration.
 
 ## How lines pair
 
-Lines pair by time: each romaji line goes with the kanji line it overlaps most. A line that overlaps nothing is listed alone. If the kanji lines are not timed yet, so that nothing overlaps, the lines pair in the order they come in the file.
+Lines pair by time overlap: each romaji line matches the kanji line it overlaps most, and unmatched lines list alone. If kanji lines are untimed and nothing overlaps, lines pair by file order.
 
-Lines with no text are left out, and so are templater `fx` lines.
+Empty lines and templater `fx` lines are ignored.
 
 | Status | Meaning |
 | --- | --- |
-| Suggested | A clean suggestion is ready to accept |
-| Check | The suggestion has a problem to look at: a group with no kanji, or kanji left over |
-| To do | Suggest groupings is off, and the pair is not done |
-| Done | Accepted in the window, not written yet |
+| Suggested | Ready-to-accept suggestion |
+| Check | Suggestion needs review (a group with no kanji, or leftover kanji) |
+| To do | Suggest groupings is off and the pair is unfinished |
+| Done | Accepted in the window, waiting for Apply |
 | Applied | Written to the subtitles |
-| Changed | Its lines were edited after the pair was done; group it again |
-| No kanji line, No romaji line | The line has no partner |
+| Changed | Source lines changed after the pair was done; regroup it |
+| No kanji line, No romaji line | Line has no partner |
 
-The pair you are working on shows which group you are on instead, such as *5 of 8 groups*. Click a pair to open it. Only pairs that have both lines can be opened.
+The active pair shows your progress instead (such as *5 of 8 groups*). Click any pair that has both lines to open it.
 
 ## Grouping a line
 
-A group is one or more romaji syllables and the kanji they sing. With **Suggest groupings** on, as it is by default, HikariSub proposes groups for the whole line. The current group is highlighted and the rest of the suggestion is drawn dashed. With it off, each group starts as one syllable and one character.
+Each group links one or more romaji syllables to the kanji they sing. With **Suggest groupings** on (default), HikariSub proposes groups for the whole line, highlighting the current group and outlining the remaining suggestions with dashes. With it off, each group starts as one syllable and one character.
 
-Adjust the current group, then link it, and the next group becomes current:
+Adjust the current group and link it to advance to the next:
 
 | Key | Does |
 | --- | --- |
-| <kbd>↑</kbd> <kbd>↓</kbd> | The group takes one more syllable, or gives one back |
-| <kbd>→</kbd> <kbd>←</kbd> | The group takes one more kanji, or gives one back |
-| <kbd>Enter</kbd> | Links the group. Once every syllable is linked, accepts the line |
-| <kbd>Backspace</kbd> | Unlinks the last linked group |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Accepts the line with the rest of the suggestion |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undoes the last change in the window |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Add or remove one syllable from the current group |
+| <kbd>→</kbd> <kbd>←</kbd> | Add or remove one kanji from the current group |
+| <kbd>Enter</kbd> | Link the group, or accept the line once all syllables are linked |
+| <kbd>Backspace</kbd> | Unlink the last linked group |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Accept the line using the remaining suggestion |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo the last change in the window |
 
-You can also click: a click on a leftover syllable or kanji ends the current group there, and a click on a linked group reopens it, unlinking it and the groups after it. **Link**, **Unlink** and **Accept line** do the same as their keys.
+You can also click: clicking an unlinked syllable or kanji ends the current group there, and clicking a linked group reopens it (unlinking it and everything after it). **Link**, **Unlink** and **Accept line** match their keyboard shortcuts.
 
-The line under the strip names the current group, with the reading of the romaji in hiragana, such as *聞 ← ki (き) · 22 cs*.
+Under the strip, HikariSub shows the active group and its hiragana reading (such as *聞 ← ki (き) · 22 cs*).
 
-When a syllable has no kanji left, you can link it on its own as a *blank* group. Its time is written just before the next group's tag. Accept line takes the rest of the suggestion only when it has no blank group; link a blank group yourself. Kanji left after the last group join that group.
+When a syllable has no remaining kanji, link it alone as a *blank* group; its duration writes just before the next group's tag. **Accept line** accepts the rest of a suggestion only when it contains no blank groups, so link blank groups manually. Leftover kanji after the last group join that final group.
 
-**Skip romaji line** and **Skip kanji line** take that line out of the pair, for a line that has no counterpart in the other style. The line you keep then pairs again without it. **Previous** goes back to the previous pair, as you left it.
+**Skip romaji line** and **Skip kanji line** exclude an unmatched line from pairing so the kept line can re-pair. **Previous** returns to the prior pair as you left it.
 
-**Apply** saves the skips with the subtitles, so a skipped line is still skipped when you open the window again, also after reopening the file or a trip through Aegisub 3.4 or later. A skipped line's row has **Pair again**, which puts the line back into pairing; the next **Apply** saves that too.
+**Apply** saves skips with the subtitles so they survive reopening the file or round-tripping through Aegisub 3.4+. Skipped rows show **Pair again** to restore them on the next **Apply**.
 
 ### Spaces
 
-A space is never a character or a syllable to time. This covers every kind of space: a plain space, a full-width space, a no-break space, a tab, `\h`, and the line breaks `\N` and `\n`.
+Spaces never count as characters or syllables. This covers regular spaces, full-width spaces, no-break spaces, tabs, `\h`, `\N` and `\n`.
 
-- **In the kanji line,** a space separates the kanji on either side of it, but no group takes it as a kanji. <kbd>→</kbd> steps over it to the next kanji.
-- **In the romaji line,** a syllable that is only a space goes into a suggested group: the group before it, or the first group when the line starts with one. Its time goes into that group's tag. With **Suggest groupings** off, add it to a group yourself.
-- **The written line keeps its spaces** where they were, even at the start or end of the line, or two in a row.
+- In the kanji line, spaces separate neighbouring kanji without being consumed by a group; <kbd>→</kbd> skips straight over them.
+- In the romaji line, a space-only syllable joins the preceding suggested group (or the first group if leading) and adds its duration there. With **Suggest groupings** off, include it in a group yourself.
+- Written lines preserve every space in place, including leading, trailing and consecutive spaces.
 
 ```
 Romaji  {\k20}ki{\k20}mi{\k30}no
@@ -93,17 +89,17 @@ Result  {\k40}君 {\k30}の
 
 ## Accepting and applying
 
-Accepting a line marks its pair Done and moves to the next pair that is not done. **Accept all suggestions** marks Done every pair whose status is Suggested, so check the pairs marked Check by hand.
+Accepting a line marks the pair Done and moves to the next unfinished pair. **Accept all suggestions** marks every *Suggested* pair Done while leaving *Check* pairs for manual review.
 
-**Apply** writes every Done pair's kanji line into the subtitles, as one step named *Kanji timing* that **Edit › Undo** takes back. The window stays open. Only the kanji lines' text changes; their times stay as they are.
+**Apply** writes every Done pair's kanji text into the subtitles as one *Kanji timing* undo step and leaves the window open. Line start and end times stay untouched.
 
-If you close the window with pairs done but not applied, HikariSub asks whether to apply them: **Apply**, **Discard** or **Cancel**. Closing the subtitles asks too, even when they are otherwise saved: **Save** applies the kanji timing, then saves.
+Closing the window with unapplied Done pairs asks whether to **Apply**, **Discard** or **Cancel**. Closing the subtitles prompts as well even if the document has no other unsaved changes (**Save** applies first, then saves).
 
-The window keeps working while you edit: if one of a done pair's lines changes, the pair shows Changed. With several tabs open, each file keeps its own pairs and groupings.
+You can keep editing subtitles while the window is open: editing either line of a Done pair marks it *Changed*. With multiple tabs open, each document tracks its own pairs and groupings.
 
 ## What it writes
 
-Each group gets one karaoke tag before its first kanji. The tag's time is the sum of the group's syllables, and its letters are those of the group's first syllable, so `\kf` stays `\kf`. The kanji line's old karaoke tags are removed; its other tags stay.
+Each group gets one karaoke tag before its first kanji, summing its syllables' durations and preserving the first syllable's tag type (`\kf` stays `\kf`). Existing karaoke tags on the kanji line are replaced; other override tags stay intact.
 
 ```
 Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
@@ -113,9 +109,9 @@ Result  {\k40}君{\k30}の{\k45}声{\k35}が{\k22}聞{\k18}こ{\k20}え{\k60}る
 
 ## Multi-highlight (#)
 
-A folded group lights up once, however many syllables it has. Templates that use the templater's `multi` modifier can highlight each sung syllable instead, if the line marks the further syllables with `#`. Turn on **Multi-highlight (#)** to write them that way.
+A merged group normally highlights all at once regardless of how many syllables it combines. Templates using the `multi` modifier can highlight each sung syllable separately when subsequent syllables are written as `#`. Turn on **Multi-highlight (#)** to emit that form.
 
-With it on, a group of several syllables keeps the first syllable's time on its kanji. Each further syllable is written after the kanji as a `#` syllable, `{\k7}#`, with its own time and its own letters. The line's total time is the same.
+With it on, the kanji keeps the first syllable's duration and each following syllable in the group writes after it as `{\k7}#` with its own duration and tag type. Total line duration stays the same.
 
 ```
 Romaji      {\k20}ge{\kf10}ki{\k30}no
@@ -124,15 +120,15 @@ Off         {\k30}撃{\k30}の
 On          {\k20}撃{\kf10}#{\k30}の
 ```
 
-A group of one syllable and a blank group are written as before. Kanji left over at the end stay before the `#` syllables: `{\k20}撃！{\k10}#`.
+Single-syllable and blank groups write as usual. Trailing leftover kanji sit before the `#` syllables (`{\k20}撃！{\k10}#`).
 
-The option is off by default, and HikariSub remembers it. It applies when the lines are written, so you can turn it on or off just before **Apply**; the Result line follows.
+Off by default and remembered between runs, this toggle takes effect at write time, so you can flip it right before clicking **Apply** and watch **Result** update.
 
-A kanji line that already has `#` syllables reads back as its groups: the `#` signs do not show in the pair list, and when its tags cover every romaji syllable, the pair opens with those groups already linked. A full-width `＃` counts too.
+Kanji lines that already contain `#` (or full-width `＃`) syllables load back as groups: `#` markers hide in the pair list, and if existing tags cover every romaji syllable, the pair opens already linked.
 
 ### Joining a # syllable
 
-In the Audio panel's karaoke mode, the `#` syllables show as `#`. A middle-click, or Shift+click, on the boundary between two syllables joins them. A joined syllable stays a `#` syllable only when both halves were `#`. Otherwise the `#` is dropped, and the joined syllable keeps the other half's text and both times:
+In the Audio panel's Karaoke mode, `#` syllables display as `#`. Middle-clicking or Shift+clicking a boundary joins the adjacent syllables. The result stays `#` only when both halves are `#`; otherwise `#` drops and the merged syllable keeps the other text and combined duration:
 
 | Join | Gives |
 | --- | --- |
@@ -140,12 +136,12 @@ In the Audio panel's karaoke mode, the `#` syllables show as `#`. A middle-click
 | `#` + `腐` | `腐` |
 | `#` + `#` | `#` |
 
-A `#` among other text, such as `#b`, is not a `#` syllable and is joined as text.
+A `#` embedded in other text (such as `#b`) is ordinary text and joins normally.
 
 ## Furigana
 
-With **Furigana** on, the timer also writes each group's reading after its kanji, such as `{\k40}君|きみ`. It suggests the readings from the romaji and a dictionary, and you can change each one in the **Reading** field. See [Furigana](/en/docs/karaoke/furigana#in-the-kanji-timer).
+With **Furigana** enabled, the timer also writes each group's reading after its kanji (such as `{\k40}君|きみ`), suggested from romaji and UniDic and editable in the **Reading** field. See [Furigana](/en/docs/karaoke/furigana#in-the-kanji-timer).
 
 ## Undo
 
-In the window, each change to the groups is one step: growing or shrinking a group, linking, unlinking, accepting, skipping and pairing again, and setting a reading or using the suggestion. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it and takes you back to its pair. Opening another pair is not a step. **Apply** clears the window's history, because the changes are then in the subtitles' own history.
+Every edit inside the window (resizing a group, linking, unlinking, accepting, skipping, re-pairing, editing a reading or restoring a suggestion) is one undo step. <kbd>Ctrl</kbd>+<kbd>Z</kbd> steps back and returns to that pair. Switching pairs is not an undo step. **Apply** clears the window's undo history once changes move into the subtitle document's history.

@@ -1,172 +1,168 @@
 ---
 title: Templater
-description: Turn karaoke lines into effects with template and code lines, run from the Automation menu, and see what each template costs.
+description: Generate karaoke effects from template and code lines with the built-in Karaoke Templater, karaOK support and ln.kara.
 ---
 
 import renderCostLight from './images/render-cost-light.webp';
 import renderCostDark from './images/render-cost-dark.webp';
 
-The karaoke templater makes effects from karaoke lines. You write **templates**: comment lines whose Effect starts with `template`, holding override tags, variables such as `$start` and Lua expressions. When you apply them, the templater makes new lines from every karaoke line, one per syllable or one per line, with the tags filled in for each.
+The karaoke templater builds effects from karaoke lines using **templates**: comment lines whose Effect starts with `template`, holding override tags, variables such as `$start`, and Lua expressions. Applying them expands every karaoke line into new per-syllable or per-line effect lines.
 
-The templater is built into HikariSub. It is Karaoke Templater 2.1.7, the version in Aegisub 3.2.2, run natively rather than as a Lua script: Lua runs only your templates' code lines and `!expressions!`. Its output is the same as Aegisub 3.2.2's, byte for byte, apart from [`char` templates](#characters), the order of [named line templates](#named-line-templates) and a mark on each line saying which karaoke line it came from ([below](#applying-to-selected-lines)). Existing templates work unchanged. It also runs templates written for [karaOK](#karaok-templates), as karaOK does. Kara Effector's `ke4` library ships too; templates reach it as `_G.ke4`.
+HikariSub builds in Karaoke Templater 2.1.7 (from Aegisub 3.2.2) natively, invoking Lua only for your `code` lines and `!expressions!`. Output matches Aegisub 3.2.2 byte for byte apart from [`char` templates](#characters), [named line template ordering](#named-line-templates), and per-line source marks ([below](#applying-to-selected-lines)), so existing templates run unchanged. It also supports [karaOK](#karaok-templates) templates and bundles Kara Effector's `ke4` library as `_G.ke4`.
 
-To write templates with a live preview, use the [Template editor](/en/docs/karaoke/template-editor); to start from a ready-made effect, insert one of the [presets](/en/docs/karaoke/presets). In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), templates are stored as `[template]` blocks and make their generated lines live as you type—with **Karaoke templates…** to browse effects on your own line, **Show generated lines** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Copy effect** / **Paste effect**, **Reroll…** (six moving previews), **Bake**, and a Lua trust bar at the top of the document. In an `.ass` file, templates stay comment lines and run only when you apply them as described below. This page covers the template language and running the templater.
+Use the [Template editor](/en/docs/karaoke/template-editor) for live previews or insert built-in [presets](/en/docs/karaoke/presets). In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), templates live in `[template]` blocks and update generated lines live as you type, with **Karaoke templates…** to browse effects on your own line, **Show generated lines** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Copy effect** / **Paste effect**, **Reroll…** (six moving previews), **Bake**, and a Lua trust bar at the top of the document. In `.ass` files, templates stay comment lines and run when you apply them.
 
 ## Running it
 
-The templater adds two macros to the **Automation** menu:
+The templater adds two macros to **Automation**:
 
-- **Apply karaoke template** applies the templates to every karaoke line.
-- **Apply karaoke template to selected lines** applies them to the selected karaoke lines only: see [below](#applying-to-selected-lines).
+- **Apply karaoke template** runs across every karaoke line.
+- **Apply karaoke template to selected lines** regenerates only the selected karaoke lines (see [Applying to selected lines](#applying-to-selected-lines)).
 
-The Template editor's **Apply** runs the same two. In the [Automation panel](/en/docs/automation/automation-panel#script-rows), the templater shows as **Karaoke Templater**, marked **Built-in**. A script of your own whose macros have the same names, such as a copy of `kara-templater.lua` in your autoload folder, isn't loaded. Its card says *Not loaded: its macros … are the built-in Karaoke Templater's, which runs them instead.* **Automation › Run the last macro again** and **Repeat last run** run the templater again. The macros have no keys at first: <kbd>Shift</kbd>+click one in the menu to give it one.
+The Template editor's **Apply** triggers the same two macros. In the [Automation panel](/en/docs/automation/automation-panel#script-rows), it appears as **Karaoke Templater** (**Built-in**). Any autoload script registering those same macro names (such as a copy of `kara-templater.lua`) is skipped with *Not loaded: its macros … are the built-in Karaoke Templater's, which runs them instead.* **Automation › Run the last macro again** and **Repeat last run** re-run the templater. Neither macro has a default shortcut; <kbd>Shift</kbd>+click in the menu to assign one.
 
-The file needs at least one template line; code lines alone don't count. Without one, the run stops with *Its validation did not let it run; nothing was changed.*
+A file needs at least one `template` line (`code` lines alone are not enough); otherwise the run stops with *Its validation did not let it run; nothing was changed.*
 
-If the file has no script resolution, the templater needs one to measure the text, so HikariSub asks for it first in the **Script resolution** window. It suggests 384 × 288, the size players use for such a file, or the video's size when the file has no dialogue lines yet. **Set** writes it into the file with the generated lines, in the same undo step; **Cancel** stops the run, and nothing is written. To take it from the video without asking, turn on **Set a missing script resolution from the video without asking** in **File › Settings › Video**.
+If the file has no script resolution, HikariSub prompts for one in **Script resolution** before measuring text, suggesting 384 × 288 (standard player fallback) or the video's resolution when no dialogue lines exist yet. **Set** writes the resolution alongside the generated lines in the same undo step; **Cancel** aborts without changes. Enable **Set a missing script resolution from the video without asking** under **File › Settings › Video** to skip the prompt.
 
-Each run is one undo step, *Automation: apply karaoke template*, so **Edit › Undo** takes all the generated lines back at once.
+Each run creates one undo step, *Automation: apply karaoke template*.
 
 ## Which lines are which
 
-| Kind | Is |
+| Kind | Definition |
 | --- | --- |
-| Template line | A comment whose Effect starts with the word `template` |
-| Code line | A comment whose Effect starts with the word `code` |
-| Karaoke line | A line that isn't a comment and has no Effect, or any line whose Effect contains `karaoke` or `Karaoke` |
-| Generated line | A line, not a comment, whose Effect is exactly `fx` |
+| Template line | Comment whose Effect starts with `template` |
+| Code line | Comment whose Effect starts with `code` |
+| Karaoke line | Non-comment line with an empty Effect, or any line whose Effect contains `karaoke` or `Karaoke` |
+| Generated line | Non-comment line whose Effect is exactly `fx` |
 
-A template applies to the karaoke lines with its own style, or to every style with `all`. A karaoke line with no `\k` tags is all syllable 0, described below.
+A template targets karaoke lines sharing its style, or every style with `all`. A karaoke line without `\k` tags counts as syllable 0.
 
-A whole run:
+A full run:
 
-1. Deletes every generated line. A comment with the Effect `fx` stays.
-2. Applies the templates, and adds the new lines at the end of the file with the Effect `fx`. Each has the template's layer, and the karaoke line's style and times, unless the template changes them.
-3. Turns each karaoke line it used into a comment with the Effect `karaoke`. A comment with `karaoke` is still a karaoke line, so you can run it again.
+1. Deletes every generated line (leaving comments with Effect `fx` intact).
+2. Runs the templates and appends generated lines at the end of the file with Effect `fx`, the template's layer, and the karaoke line's style and timing unless modified.
+3. Comments out each processed karaoke line with Effect `karaoke` (keeping it eligible for future runs).
 
-To keep the new lines out of the way, the Grid can [fold them away](/en/docs/basics/grid#folding-generated-lines).
+You can [fold generated lines](/en/docs/basics/grid#folding-generated-lines) in the Grid to keep them out of the way.
 
-A run also adds a furigana style for every style that has none: *Default* gets *Default-furigana*, at half the font size, outline and shadow, placed before the first style.
+Each run also ensures a furigana style exists for every style (for example *Default-furigana* at half font size, outline and shadow, inserted before the first style).
 
 ## The Effect
 
-The Effect of a template line is `template` followed by a class and modifiers, in any order, such as `template syl noblank`.
+A template's Effect is `template` followed by a class and modifiers in any order, such as `template syl noblank`.
 
 | Word | Template runs |
 | --- | --- |
-| `syl` | Once per syllable. This is the default when no class is given |
-| `line` | Once per karaoke line. The template's text goes before each syllable, and the pieces make one line. With no text, the line's own text is used |
-| `pre-line` | Once per karaoke line, at the start of a line template's line, before the syllables |
+| `syl` | Once per syllable (default when omitted) |
+| `line` | Once per karaoke line; text prepends each syllable into one output line (uses original text if empty) |
+| `pre-line` | Once per karaoke line at the start of a `line` template, before syllables |
 | `char` | Once per character, each with its own position |
 | `furi` | Once per furigana part |
 
 | Modifier | Does |
 | --- | --- |
-| `all` | Applies to every style, not only the template's |
-| `noblank` | Skips blank syllables: no length, or only spaces |
-| `keeptags` | Keeps the syllable's own override tags in the text |
-| `notext` | Leaves out the syllable's text: tags, or a drawing, only |
-| `loop N` or `repeat N` | Runs N times; `j` counts from 1 to N |
-| `multi` | Runs once for each highlight of a `#` syllable |
-| `fx name` | Runs only for syllables marked `{\-name}` |
-| `fxgroup name` | Runs only while `fxgroup.name` isn't `false` |
+| `all` | Matches every style rather than only the template's style |
+| `noblank` | Skips syllables with zero duration or spaces only |
+| `keeptags` | Preserves the syllable's original override tags |
+| `notext` | Omits syllable text (tags or drawings only) |
+| `loop N` or `repeat N` | Runs N times, with `j` from 1 to N |
+| `multi` | Runs once per highlight of a `#` syllable |
+| `fx name` | Matches only syllables tagged `{\-name}` |
+| `fxgroup name` | Runs only while `fxgroup.name` is not `false` |
 
 ### Named line templates
 
-`template line name` and `template pre-line name` on several lines join into one template, in file order. The name can't be one of the words above.
+Multiple `template line name` and `template pre-line name` lines combine into one template in file order (`name` cannot be any keyword above).
 
-Line templates without a name run first, in file order. Then the named ones run, in the order their names first appear in the file. Aegisub 3.2.2 ran named line templates in an order that could change from one run to the next.
+Unnamed line templates execute first in file order, followed by named line templates in the order each name first appears. (Aegisub 3.2.2 executed named line templates in nondeterministic order.)
 
-A code line's Effect is `code` followed by when it runs:
+A code line's Effect is `code` plus when it runs (`all`, `noblank` and `loop N` also work on code lines):
 
 | Word | Runs |
 | --- | --- |
-| `once` | Once, before the first karaoke line. This is the default |
-| `line` | Once per karaoke line of its style, among the line templates |
-| `syl` | Once per syllable, among the syllable templates |
+| `once` | Once before the first karaoke line (default) |
+| `line` | Once per matching karaoke line among line templates |
+| `syl` | Once per syllable among syllable templates |
 | `furi` | Once per furigana part |
 
-`all`, `noblank` and `loop N` work on code lines too.
-
-A run goes like this: the `once` code first. Then, for each karaoke line in file order, its line code and unnamed line templates in file order, then its [named line templates](#named-line-templates), then each syllable through every syllable template, then each furigana part.
+Execution order: `once` code first; then for each karaoke line in file order, its line code and unnamed line templates, then [named line templates](#named-line-templates), then each syllable through all syllable templates, then each furigana part.
 
 ### Characters
 
-`char` splits a syllable into characters the way they are drawn: each Thai character cluster is one character, so vowel and tone marks stay on their letters. `กิน` gives `กิ` and `น`, and `น้ำ` stays one character. A letter with a combining accent, and an emoji or a sequence of joined emoji, are one character too. Thai support is by Jibrill.
+`char` splits by rendered grapheme cluster rather than raw code points, keeping Thai vowels and tone marks attached (`กิน` gives `กิ` and `น`; `น้ำ` stays one character) as well as combining accents and joined emoji sequences. Thai support is by Jibrill.
 
-Aegisub's templater gives each code point its own line, which cuts the marks off. A script that needs that split can set `graphemes = false` in a `code once` line:
+To match Aegisub's code-point splitting instead, put `graphemes = false` in a `code once` line:
 
 ```
 code once      graphemes = false
 ```
 
-Text without marks or joined emoji splits as it always did.
+Text without combining marks or joined emoji splits identically either way.
 
 ## karaOK templates
 
-The templater also runs karaOK, an extended Karaoke Templater, whose templates add more classes and variables. A file uses karaOK when its `[Script Info]` has the line `Karaoke Templater: karaOK`. `Karaoke Templater: Aegisub 3.2.2` keeps it on Aegisub 3.2.2's templater. The [Template editor](/en/docs/karaoke/template-editor#the-template-language)'s **Template language** writes it for you, and so does exporting a node effect as [karaOK templates](/en/docs/karaoke/node-effects#exporting-as-template-lines).
+HikariSub also runs karaOK, an extended Karaoke Templater adding extra classes and variables. A file selects karaOK when `[Script Info]` includes `Karaoke Templater: karaOK` (`Karaoke Templater: Aegisub 3.2.2` locks it to 3.2.2). Both [Template language](/en/docs/karaoke/template-editor#the-template-language) in the Template editor and exporting a node effect as [karaOK templates](/en/docs/karaoke/node-effects#exporting-as-template-lines) write this header.
 
-Without the line, a file uses karaOK when a template or code line uses something only karaOK has:
+Without that header, a file switches to karaOK automatically if any template or code line uses a karaOK-only feature:
 
-- `lsyl`, `lword`, `lchar`, `word` or `furichar` in a template's Effect;
+- `lsyl`, `lword`, `lchar`, `word` or `furichar` in a template Effect;
 - `code word`, `code char` or `code furichar`;
 - `k_retime(`;
-- the variables `$ci`, `$slen`, `$llen` or `$len`;
+- `$ci`, `$slen`, `$llen` or `$len`;
 - `tenv.word`, `tenv.char`, `tenv.syll` or `tenv.basechar`.
 
-`template char` and the `style` modifier on their own don't choose karaOK. A file with none of these runs as it did before.
+`template char` and `style` alone do not trigger karaOK.
 
-A new file, from **File › New**, starts in karaOK mode instead, and node effects treat it as karaOK too. The first template that goes in from the Template editor, a new line or a preset, writes `Karaoke Templater: karaOK` in the same undo step. Saving the file on its own writes nothing, and a file you open with no templates and no `Karaoke Templater` line runs as before.
+New documents created with **File › New** start in karaOK mode (including for node effects), writing `Karaoke Templater: karaOK` in the same undo step as the first template inserted through the Template editor. Saving without templates writes nothing, and existing files without templates or the header stay in 3.2.2 mode.
 
-karaOK adds:
+karaOK additions:
 
 | Word | Template runs |
 | --- | --- |
-| `lsyl` | Once per karaoke line, as `line` does: its text goes before each syllable |
-| `lword` | Once per karaoke line, with its text before each word |
-| `lchar` | Once per karaoke line, with its text before each character |
+| `lsyl` | Once per karaoke line, prepending text to each syllable (like `line` in 3.2.2) |
+| `lword` | Once per karaoke line, prepending text to each word |
+| `lchar` | Once per karaoke line, prepending text to each character |
 | `word` | Once per word |
 | `furichar` | Once per furigana character |
 
 | Modifier | Does |
 | --- | --- |
-| `style X` | Applies to the karaoke lines whose style name contains X |
+| `style X` | Matches karaoke lines whose style name contains X |
 
-In a file set to Aegisub 3.2.2, karaOK's additions work too, where 3.2.2 itself reported them as unknown or failed: the `style` modifier, the `lsyl`, `lword`, `lchar`, `word` and `furichar` templates, `code word`, `code char` and `code furichar`, `k_retime`, and Lua's `table`, `pairs`, `ipairs`, `tonumber`, `tostring` and `type`. Only `$ci`, `$slen`, `$llen` and `$len` stay karaOK's: in a 3.2.2 file they stay as text, and the run reports *Unknown variable name*, as 3.2.2 did.
+Even in Aegisub 3.2.2 mode, these karaOK additions still work where 3.2.2 would have failed: `style`, `lsyl`, `lword`, `lchar`, `word`, `furichar`, `code word`, `code char`, `code furichar`, `k_retime`, and Lua's `table`, `pairs`, `ipairs`, `tonumber`, `tostring` and `type`. Only `$ci`, `$slen`, `$llen` and `$len` remain karaOK-only (in 3.2.2 mode they stay literal text and log *Unknown variable name*).
 
-`code word`, `code char` and `code furichar` run once per word, character or furigana character. `$ci` is where the current syllable or character starts in the line, counted in characters; `$slen` is the syllable's length and `$llen` the line's. `$len` is the length of the syllable, or of the line in a line template. `k_retime` retimes the line as `retime` does, and moves the syllable's times the other way, so it is still sung at the same moment.
+`code word`, `code char` and `code furichar` run per word, character or furigana character. `$ci` is the current syllable or character's starting character index in the line; `$slen` and `$llen` give syllable and line character lengths; `$len` gives syllable length (or line length in a line template). `k_retime` retimes the line like `retime` while counter-shifting syllable timings so the syllable still triggers at the same moment.
 
-As in karaOK, positions are rounded to 0.1 px rather than to whole pixels, and a loop writes no line once `j` is past `maxloop`.
-
-`furigana_styles = false` in a `code once` line keeps the run from adding *-furigana* styles to the file.
+Positions round to 0.1 px instead of whole pixels, loops stop emitting once `j` exceeds `maxloop`, and `furigana_styles = false` in `code once` stops automatic `*-furigana` style creation.
 
 ### Where it differs from karaOK
 
-The built-in gives the same lines as karaOK, byte for byte, apart from fixes to karaOK's own bugs:
+Output matches karaOK byte for byte except for bug fixes:
 
-- **Words in any script.** karaOK found words by byte and characters by character, so on a line with any text outside ASCII, characters went to the wrong words. Words now count characters.
-- **`template syl char` is a `char` template.** karaOK ran it once per syllable and again once per character. Other pairs of classes on one template keep the first, and the run reports *Unable to combine … class templates with the … class this template has*.
-- **Named line templates keep their class.** `template lsyl X` followed by `template line X` lost its per-syllable part in karaOK and wrote no text. A later line of the template with another class, such as `lword` after `lsyl`, reports the same problem and adds nothing.
-- **`k_retime` moves one loop's syllable.** In karaOK, every later loop and every later template on that syllable saw the times already moved.
-- **`style X` is plain text.** karaOK read X as a Lua pattern, so `.`, `-` or `(` in it matched more styles than written.
-- **Each furigana character takes its own syllable's tags.** With `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ`, a `furichar` template with `keeptags` gives `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん` and `{\b1}じ`. karaOK gave the first character of each furigana part the line's first tags, whichever syllable it belonged to, and the others none.
-- **Furigana characters sit above their kanji.** In a `furichar` template, `$top`, `$middle`, `$bottom` and `$y` come from the line's top, as they do in a `furi` template, so each reading character sits above its kanji. karaOK gave them the line's own positions, so each reading landed on its kanji.
-- **No `textbuffer` or `w` globals.** karaOK left them set while it built lines and words.
-- **Characters as they are drawn.** `char`, `lchar`, `$ci`, `$slen`, `$llen` and `$len` count characters as [`char` templates](#characters) split them, so Thai vowel and tone marks stay on their letters. `graphemes = false` in a `code once` line counts code points again, as karaOK did. Thai support is by Jibrill.
+- **Words in any script:** word scanning counts characters rather than bytes, preventing misassigned characters on non-ASCII text.
+- **`template syl char` acts as `char`:** karaOK ran it both per syllable and per character. Other conflicting class pairs keep the first and report *Unable to combine … class templates with the … class this template has*.
+- **Named line templates keep their class:** `template lsyl X` followed by `template line X` keeps its per-syllable portion instead of dropping text; mismatched later classes (such as `lword` after `lsyl`) report the same error and are ignored.
+- **`k_retime` stays scoped to its loop:** later loops and templates on the same syllable no longer see already-shifted times.
+- **`style X` matches plain text:** `.`, `-` and `(` are literal rather than Lua patterns.
+- **Per-syllable tags on `furichar`:** with `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ`, a `furichar` template with `keeptags` outputs `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん` and `{\b1}じ` instead of copying only the line's first tags onto the first character.
+- **`furichar` sits above kanji:** `$top`, `$middle`, `$bottom` and `$y` derive from the line's top (matching `furi`) rather than landing on top of the kanji.
+- **No leaked `textbuffer` or `w` globals.**
+- **Grapheme-aware characters:** `char`, `lchar`, `$ci`, `$slen`, `$llen` and `$len` respect grapheme clusters (including Thai marks, by Jibrill); set `graphemes = false` in `code once` for raw code-point counting.
 
-karaOK itself is a separate script with two macros of its own. The built-in keeps **Apply karaoke template** and **Apply karaoke template to selected lines** for both versions.
+Both versions share the built-in **Apply karaoke template** and **Apply karaoke template to selected lines** macros rather than adding separate karaOK macros.
 
 ## The ln.kara library
 
-HikariSub comes with `ln.kara`, karaOK's template library, by logarithm with petzku. Load it from a `code once` line:
+HikariSub bundles `ln.kara` (by logarithm with petzku). Load it in a `code once` line:
 
 ```
 ln = _G.require "ln.kara"; ln.init(tenv)
 ```
 
-It works in both template languages, karaOK and Aegisub 3.2.2, apart from `ln.tag.kanjipos`, which needs karaOK. `require "ln.kara"` loads HikariSub's copy, even if you have put upstream's in your [user folder](/en/docs/automation/user-folder)'s `automation/include`. Upstream states no licence; HikariSub's changes to it are under the MIT licence.
+It works in both karaOK and Aegisub 3.2.2 modes, except `ln.tag.kanjipos` which requires karaOK. `require "ln.kara"` always loads HikariSub's copy even if an upstream copy sits in your [user folder](/en/docs/automation/user-folder)'s `automation/include`. Upstream states no licence; HikariSub's modifications are MIT-licenced.
 
-`ln.init(tenv)` adds these shorthands, and clears the library's random values and lead-in cache:
+`ln.init(tenv)` registers these shorthands and clears the library's random state and lead-in cache:
 
 | Shorthand | Same as |
 | --- | --- |
@@ -174,87 +170,87 @@ It works in both template languages, karaOK and Aegisub 3.2.2, apart from `ln.ta
 | `gc(n)`, `ga(n)` | `ln.line.c(n)`, `ln.line.a(n)` |
 | `rgb`, `hsl`, `hsy` | `ln.color.byRGB`, `ln.color.byHSL`, `ln.color.lumaHSL` |
 | `rnd`, `rset`, `clamp`, `fl` | `ln.math.random`, `ln.randomize`, `ln.math.clamp`, `math.floor` |
-| `set(name, value)` | Sets a template variable, and gives nothing |
+| `set(name, value)` | Sets a template variable and returns nothing |
 
-So a `syl` template can write `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
+Example in a `syl` template: `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
 
 ### ln.kara reference
 
 | Function | Gives |
 | --- | --- |
-| `ln.syltime(p)` | The unit's start plus `p` of its length, from the line's start, in ms. `p` is 0 if left out |
-| `ln.syldur(p)` | `p` of the unit's length, in ms. `p` is 1 if left out |
-| `ln.randomize(name, min, max, override)` | Sets the template variable `name` to a random whole number from `min` to `max`, unless it is set already and `override` is false. Gives nothing |
-| `ln.line.tag(tags, defaults)` | The first of each tag named in `tags` in the karaoke line, joined. `tags` is a name or a list of names, without `\`; `defaults` is a string for one tag, such as `ln.line.tag("bord", "\\bord3")`, or a table by name or by place |
-| `ln.line.tags(tags, defaults, as_list)` | Every one of each named tag, joined, or as a list when `as_list` is true |
-| `ln.line.c(n)`, `ln.line.a(n)` | The karaoke line's `\Nc` or `\Na`, or else its style's colour or alpha N |
-| `ln.line.style_c(n)`, `ln.line.style_a(n)` | The style's colour or alpha N |
-| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | The lead-in and lead-out in ms: the line's `\fad`, or the length of an empty first and last syllable, at least the minimums given |
-| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | How many characters the karaoke line's text has without tags, with tags, and as written |
-| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | As the `ln.line` ones, on the current unit's text |
-| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` at the unit's anchor point, or the line's outside a unit, moved by `dx` and `dy`. `an` and `anchor` are the style's alignment if left out. With `once`, only the first call in each line it makes writes it. A table with `alignment`, `anchorpoint`, `offset_x`, `offset_y` and `line_kara_mode` works too |
-| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` from offsets of the anchor point, with `t0` and `t1` when both are given. Offsets left out are 0, so `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` starts at the anchor. A table with `x0` or `x_start`, `y0`, `x1`, `y1`, `t0` or `time_start`, `t1`, `alignment`, `anchorpoint` and `lsyl_mode` works too |
-| `ln.tag.kanjipos(dx, dy, once)` | Kanji set upright for vertical text: `\fn@font\frz-90\an5\pos(x,y)`. karaOK only |
-| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` with whole-millisecond times. `ln.tag.t(tags)`, `ln.tag.t(accel, tags)` and `ln.tag.t(t0, t1, tags)` work too |
-| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | A `\t` or `\move` read into a table |
-| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | `s`'s `\t`, with each part changed by `"+N"`, `"-N"` or `"=N"`, and its tags by `"+tags"`, `"-tags"` or `"=tags"` |
-| `ln.wave.new(form, wavelength, amplitude, phase)` | A wave: `sine`, `square`, `triangle`, `sawtooth` or `noise`. `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant` and `getValue(t)` build and read it. `noise` reseeds Lua's random numbers |
-| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | `\t` steps every `framestep` frames, at 23.976 fps, that follow the wave on `tags` |
-| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | `&HBBGGRR&` from values of 0 to 255. `lumaHSL` keeps the Rec. 709 luma. `ln.color.rgb.get` and `add`, and `ln.color.hsl.get` and `add`, read a colour and add to it |
-| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | As named |
-| `ln.math.sgn(n)` | -1 for a negative `n`, else 1 |
-| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | `n` rounded, a half to the even side |
-| `ln.math.random()`, `random(max)`, `random(min, max)` | A random number to 4 decimals: from 0 to 1, to `max`, or from `min` to `max` |
-| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | The value `t` of the way between two numbers, `&H…&` colours or alphas. `xerp` raises `t` to `accel` first |
-| `ln.shapes.shift(drawing, x, y)` | The drawing, moved |
-| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | Drawings for `\p1`. A negative `segments` turns a circle the other way |
-| `ln.shapes.star`, `heart`, `twinkle1` to `twinkle3`, `snowflake`, `stolengleam` | Ready-made drawings |
-| `ln.debug.prog(p)` | Sets the progress bar to `p`, from 0 to 1. Gives nothing |
+| `ln.syltime(p)` | Unit start plus `p` of its duration from line start in ms (`p` defaults to 0) |
+| `ln.syldur(p)` | `p` of unit duration in ms (`p` defaults to 1) |
+| `ln.randomize(name, min, max, override)` | Sets template variable `name` to a random integer in `[min, max]` unless already set with `override` false; returns nothing |
+| `ln.line.tag(tags, defaults)` | First occurrence of each named tag in the karaoke line (name or list without `\`); `defaults` accepts a string (such as `ln.line.tag("bord", "\\bord3")`) or a table by name/index |
+| `ln.line.tags(tags, defaults, as_list)` | All occurrences of each named tag joined, or as a list when `as_list` is true |
+| `ln.line.c(n)`, `ln.line.a(n)` | Karaoke line's `\Nc` or `\Na`, falling back to its style's colour or alpha N |
+| `ln.line.style_c(n)`, `ln.line.style_a(n)` | Style's colour or alpha N |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | Lead-in and lead-out in ms from `\fad` or empty first/last syllables, clamped to the given minimums |
+| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | Character counts of the karaoke line without tags, with tags, and raw |
+| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | Same as `ln.line.*` on the current unit |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` at the unit's (or line's) anchor offset by `dx, dy` (`an` and `anchor` default to style alignment; `once` writes only on the first call per output line; also accepts a table with `alignment`, `anchorpoint`, `offset_x`, `offset_y`, `line_kara_mode`) |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` from anchor offsets, with `t0`/`t1` when both given (omitted offsets default to 0, so `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` starts at the anchor; also accepts a table with `x0`/`x_start`, `y0`, `x1`, `y1`, `t0`/`time_start`, `t1`, `alignment`, `anchorpoint`, `lsyl_mode`) |
+| `ln.tag.kanjipos(dx, dy, once)` | Upright kanji for vertical text (`\fn@font\frz-90\an5\pos(x,y)`); karaOK only |
+| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` with integer ms times; also accepts `(tags)`, `(accel, tags)` and `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | Parses a `\t` or `\move` tag into a table |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | Modifies `\t` components with `"+N"`, `"-N"`, `"=N"` and tags with `"+tags"`, `"-tags"`, `"=tags"` |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | Creates a wave (`sine`, `square`, `triangle`, `sawtooth` or `noise`) with `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant` and `getValue(t)` (`noise` reseeds Lua RNG) |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | Generates `\t` steps every `framestep` frames at 23.976 fps following `wave` |
+| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | Formats `&HBBGGRR&` from `0`–`255` (`lumaHSL` preserves Rec. 709 luma); `ln.color.rgb.get`/`add` and `ln.color.hsl.get`/`add` read and offset colours |
+| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | Math helpers as named |
+| `ln.math.sgn(n)` | `-1` for negative `n`, else `1` |
+| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | Rounds `n` (half to even) |
+| `ln.math.random()`, `random(max)`, `random(min, max)` | Random number to 4 decimals in `[0, 1]`, `[0, max]`, or `[min, max]` |
+| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | Interpolates numbers, `&H…&` colours or alphas (`xerp` raises `t` to `accel` first) |
+| `ln.shapes.shift(drawing, x, y)` | Translates a drawing |
+| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | `\p1` shape drawings (negative `segments` reverses circle winding) |
+| `ln.shapes.star`, `heart`, `twinkle1` to `twinkle3`, `snowflake`, `stolengleam` | Preset drawings |
+| `ln.debug.prog(p)` | Sets progress bar to `p` (`0`–`1`); returns nothing |
 
-The [Template editor](/en/docs/karaoke/template-editor#editing-a-template) offers `ln.` and its functions as you type.
+The [Template editor](/en/docs/karaoke/template-editor#editing-a-template) autocompletes `ln.` modules and functions as you type.
 
 ### What HikariSub's copy fixes
 
-HikariSub's `ln.kara` fixes eight bugs in upstream's:
+HikariSub's bundled `ln.kara` fixes eight upstream bugs:
 
-- **`gc`, `ga`, `ln.line.tags` and `ln.syl.tags` read the line's own tags.** Upstream always gave the defaults, or the style's colour.
-- **A string default works,** as in `ln.line.tag("bord", "\\bord3")`. Upstream stopped with an error.
-- **The table forms of `ln.tag.pos` and `ln.tag.kanjipos` work.** Upstream stopped with an error.
-- **`ln.tag.move` with its start offsets left out starts at the anchor.** Upstream stopped with an error.
-- **`ln.syldur()` and `sd()` with nothing in the brackets give the whole length,** as karaOK's own guide says. Upstream gave 0.
-- **`ln.shapes.shift` and `ln.shapes.circle` write whole coordinates without decimals.** Upstream wrote two decimals for most of them.
-- **`ln.math.lerp` and `xerp` between a string and a number are an error,** *lerp between mismatched variable types*. Upstream read a string of digits as a number.
-- **`ln.tag.kanjipos` in an Aegisub 3.2.2 file is a problem,** *ln.tag.kanjipos works only in karaOK mode*, on its template line. Upstream stopped with an error.
+- `gc`, `ga`, `ln.line.tags` and `ln.syl.tags` read the line's actual tags instead of always falling back to defaults or style colour.
+- String defaults in `ln.line.tag("bord", "\\bord3")` work instead of erroring.
+- Table-argument forms of `ln.tag.pos` and `ln.tag.kanjipos` work instead of erroring.
+- `ln.tag.move` with omitted start offsets starts at the anchor instead of erroring.
+- `ln.syldur()` and `sd()` with no argument return full syllable duration instead of 0.
+- `ln.shapes.shift` and `ln.shapes.circle` emit integer coordinates instead of two-decimal floats.
+- `ln.math.lerp` and `xerp` reject mixed string/number arguments with *lerp between mismatched variable types* instead of coercing numeric strings.
+- `ln.tag.kanjipos` in Aegisub 3.2.2 mode reports *ln.tag.kanjipos works only in karaOK mode* on its template line rather than crashing the run.
 
 ## Karaoke lines
 
-The templater reads the syllables from `\k`, `\kf`, `\ko` and `\K` tags. **Syllable 0** is the text before the first tag, usually empty and of no length. A `syl` template makes a line for it too, unless it has `noblank`.
+Syllables parse from `\k`, `\kf`, `\ko` and `\K` tags. **Syllable 0** is any text before the first tag (usually empty with zero duration); `syl` templates emit it unless marked `noblank`.
 
-- **`#` syllables.** A syllable whose text is `#` or `＃` is another highlight of the syllable before it. The two count as one syllable with both times, and a `multi` template runs for each highlight. The [Kanji timer](/en/docs/karaoke/kanji-timer#multi-highlight-) writes this form.
-- **Furigana.** `漢字|かんじ` in a syllable gives the syllable the furigana かんじ, set in the furigana style by `furi` templates. The bar can be `|` or `｜`. After the bar, `!` starts a new furigana group, and `<` one that may spill over the left edge. `#|ら` carries furigana on over a `#` syllable. See [Furigana](/en/docs/karaoke/furigana).
-- **Inline effects.** `{\-name}` in a syllable's tags marks it, and every later syllable of the line, with *name*, until the next `\-`. `fx name` templates run on those syllables only.
+- **`#` syllables:** a syllable whose text is `#` or `＃` adds another highlight to the preceding syllable (combining their durations on the base syllable, while `multi` templates iterate over each highlight). Written by the [Kanji timer](/en/docs/karaoke/kanji-timer#multi-highlight-).
+- **Furigana:** `漢字|かんじ` attaches the reading かんじ for `furi` templates (`|` or `｜`). After the bar, `!` starts a new furigana group, `<` allows left overflow, and `#|ら` continues furigana across a `#` highlight (see [Furigana](/en/docs/karaoke/furigana)).
+- **Inline effects:** `{\-name}` tags that syllable and every following syllable until the next `\-`; `fx name` templates match only those syllables.
 
 ## Variables
 
-`$name` is replaced with a value of the line or syllable. Names are letters and underscores, in any case. Variables are replaced before expressions run, so `!$start+200!` works; a text variable inside an expression needs quotes: `!"$style"!`.
+`$name` (letters and underscores, case-insensitive) expands before Lua expressions evaluate, so `!$start+200!` works and string variables need quotes (`!"$style"!`).
 
 | Variables | Value |
 | --- | --- |
-| `$lstart` `$lend` `$ldur` `$lmid` | The line's start, end, duration and middle, in ms |
-| `$sstart` `$send` `$sdur` `$smid` | The syllable's start, end, duration and middle, in ms from the line's start |
-| `$skdur` | The syllable's duration in centiseconds |
-| `$start` `$end` `$dur` `$kdur` `$mid` | The syllable's values in a syllable; the line's otherwise |
-| `$si` `$syln` `$li` | The syllable's number (0 for the text before the first tag), the line's number of syllables, and the line's index in the file |
-| `$lleft` `$lcenter` `$lright` `$lwidth` | The line's horizontal box, in pixels |
-| `$ltop` `$lmiddle` `$lbottom` `$lheight` | The line's vertical box |
-| `$lx` `$ly` | The line's position for `\pos`, by its alignment |
-| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | The syllable's box, on the screen |
-| `$sx` `$sy` | The syllable's position for `\pos` |
-| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | The syllable's values in a syllable; the line's otherwise |
-| `$layer` `$style` `$actor` | The karaoke line's layer, style and actor |
-| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | The line's margins, or the style's where the line's are 0 |
+| `$lstart` `$lend` `$ldur` `$lmid` | Line start, end, duration and midpoint in ms |
+| `$sstart` `$send` `$sdur` `$smid` | Syllable start, end, duration and midpoint in ms from line start |
+| `$skdur` | Syllable duration in centiseconds |
+| `$start` `$end` `$dur` `$kdur` `$mid` | Syllable values inside a syllable, line values otherwise |
+| `$si` `$syln` `$li` | Syllable index (0 before first tag), syllable count, and line index in file |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | Line horizontal bounds in pixels |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | Line vertical bounds |
+| `$lx` `$ly` | Line `\pos` coordinates for its alignment |
+| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | Syllable screen bounds |
+| `$sx` `$sy` | Syllable `\pos` coordinates |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | Syllable values inside a syllable, line values otherwise |
+| `$layer` `$style` `$actor` | Karaoke line's layer, style and actor |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | Line margins, falling back to style margins when 0 |
 
-In a `template line`, `$start`, `$end`, `$kdur` and the other short names are the line's values only in the `pre-line` text. The line template's own text runs once per syllable, so there they are each syllable's. That is how this template grows each syllable in turn:
+In a `template line`, short variables (`$start`, `$end`, `$kdur`, etc.) refer to the line only inside `pre-line` text and to each syllable inside the `line` text itself:
 
 ```
 template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
@@ -262,44 +258,44 @@ karaoke         {\k32}ha{\k28}ru …
 fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
 ```
 
-An unknown variable is a problem, and `$name` stays in the text.
+Unknown variables log a problem and leave `$name` in the output.
 
 ## Expressions and code
 
-`!…!` holds a Lua expression, and its value goes in its place: `{\pos(!$x+10!,$y)}`. An expression can't contain `!`. If it gives `nil` or `false`, the `!…!` stays as it was, which is why the functions below return an empty text.
+`!…!` evaluates a Lua expression and inserts its result (`{\pos(!$x+10!,$y)}`). Expressions cannot contain `!`. Returning `nil` or `false` leaves `!…!` literal, which is why helper functions below return an empty string.
 
-A code line is Lua run in the same place as the expressions, so a function or value it defines can be used by the templates after it:
+Code lines run in the same environment so functions and variables defined there are visible to later templates:
 
 ```
 code once      function setlayer(n) line.layer = n; return "" end
 template syl   !setlayer(2)!{\an5\pos($x,$y)}
 ```
 
-Templates and code can use:
+Available globals:
 
-| Name | Is |
+| Name | Meaning |
 | --- | --- |
-| `line` | The line being made. In code, the karaoke line |
-| `orgline` | The karaoke line |
-| `syl` | The syllable: the furigana part in `furi`, the character in `char`, the highlight in `multi` |
-| `basesyl` | The syllable a furigana part belongs to |
-| `meta` | The script's properties, with `res_x` and `res_y` |
-| `j`, `maxj` | The loop's count and its number of runs |
-| `fxgroup` | The switches for `fxgroup` templates, for example `fxgroup.funky = line.actor == "funky"` in a `code line` |
-| `string`, `math`, `_G` | Lua's libraries, and every global |
+| `line` | Output line being built (or the karaoke line inside `code`) |
+| `orgline` | Source karaoke line |
+| `syl` | Current syllable (or furigana part in `furi`, character in `char`, highlight in `multi`) |
+| `basesyl` | Parent syllable of a furigana part |
+| `meta` | Script properties (`res_x`, `res_y`, etc.) |
+| `j`, `maxj` | Current loop iteration and loop total |
+| `fxgroup` | Flags controlling `fxgroup` templates (such as `fxgroup.funky = line.actor == "funky"` in `code line`) |
+| `string`, `math`, `_G` | Standard Lua libraries and globals |
 
 | Function | Does |
 | --- | --- |
-| `retime(mode, a, b)` | Sets the new line's start and end: see below |
-| `relayer(n)` | Sets the new line's layer |
-| `restyle(name)` | Sets the new line's style |
-| `maxloop(n)` | Changes the number of loops while running |
-| `loopctl(j, maxj)` | Sets the loop's count and number of runs |
-| `remember(name, value)` | Keeps a value, and returns it. `remember_line`, `remember_syl` and `remember_basesyl` keep it for the current line, syllable or base syllable only |
-| `remember_if(name, value, condition)` | Keeps the value only when the condition holds |
-| `recall(name, default)` or `recall.name` | Gives a kept value, or the default |
+| `retime(mode, a, b)` | Sets output line start and end times |
+| `relayer(n)` | Sets output line layer |
+| `restyle(name)` | Sets output line style |
+| `maxloop(n)` | Changes loop total mid-run |
+| `loopctl(j, maxj)` | Sets current loop counter and total |
+| `remember(name, value)` | Stores and returns `value` (`remember_line`, `remember_syl` and `remember_basesyl` scope it to the current line, syllable or base syllable) |
+| `remember_if(name, value, condition)` | Stores `value` only when `condition` is truthy |
+| `recall(name, default)` or `recall.name` | Retrieves a stored value or `default` |
 
-`retime` counts in milliseconds; *a* is added to the start and *b* to the end:
+`retime` offsets `a` (start) and `b` (end) are in milliseconds (unknown modes leave line timing unchanged):
 
 | Mode | Start | End |
 | --- | --- | --- |
@@ -311,14 +307,12 @@ Templates and code can use:
 | `postline` | Line end + a | Line end + b |
 | `start2syl` | Line start + a | Syllable start + b |
 | `syl2end` | Syllable end + a | Line end + b |
-| `sylpct` | Syllable start + a% of the syllable | Syllable start + b% of the syllable |
+| `sylpct` | Syllable start + a% of syllable | Syllable start + b% of syllable |
 | `set` or `abs` | a | b |
-
-An unknown mode leaves the line's own times.
 
 ## Problems
 
-A template with a problem doesn't stop the run. The problem is logged, the run carries on, and a failed `!expression!` is left in the generated line. Each message names the template or code line by its number in the Grid, as it stands after the run:
+Errors do not abort a run: the templater logs the error, continues, and leaves any failed `!expression!` in the output. Messages report the post-run Grid line number:
 
 ```
 Unknown variable name: nosuchvar
@@ -326,29 +320,29 @@ In karaoke template: {\pos($x,$nosuchvar)}
 Template Line: 5
 ```
 
-After a run with problems, the template and code lines that had them are selected, the first one active. The run's card stays in the corner of the window, titled *Apply karaoke template named problems*, with its log open. The messages are also in **View › Log**.
+After a run with errors, affected template and code lines are selected (first one active), the run card stays open in the corner titled *Apply karaoke template named problems*, and full details appear in **View › Log**.
 
-Typical problems are an expression with a Lua error, an unknown variable, an unknown modifier such as `template syl wobble`, a `loop` count that isn't a number, `fx` with no name, and two classes in one Effect, such as `template line syl`.
+Common errors include Lua runtime errors, unknown variables, invalid modifiers (`template syl wobble`), non-numeric `loop` counts, `fx` without a name, and conflicting classes (`template line syl`).
 
-The messages show at the default **Lua trace level**, 3, in **File › Settings › Automation**. A lower level hides some of them.
+Messages appear at the default **Lua trace level** of 3 in **File › Settings › Automation**; lower levels suppress some messages.
 
 ## Applying to selected lines
 
-**Apply karaoke template to selected lines** makes the generated lines of the selected karaoke lines again and leaves the others' as they are. You can also select generated lines; their karaoke lines are used.
+**Apply karaoke template to selected lines** regenerates output only for the selected karaoke lines (selecting generated lines targets their source karaoke lines).
 
-It runs the templates over every karaoke line up to the last selected one, so that counters and remembered values are what a whole run gives them, but keeps only the selected lines' output. Their old generated lines are replaced where the first of them stood. A line that had none gets its new lines at the end. Problems in the other lines aren't reported.
+It evaluates all karaoke lines up through the last selected one so counters and `remember` state match a full run, then replaces only the selected lines' previous generated output in place (lines with no prior output append at the end). Errors on unselected lines are suppressed.
 
-Each run marks every generated line with the karaoke line it came from, in the run's own undo step. The marks are saved with the file, in its `[Aegisub Extradata]` section, and Aegisub 3.4 and later keep them. So in a reopened file, selected lines can still be applied on their own, exactly. There is no setting to leave the marks out.
+Every run tags generated lines with their source karaoke line inside `[Aegisub Extradata]` (preserved by Aegisub 3.4+, with no toggle to disable), allowing exact partial regeneration after reopening a file.
 
-A file saved without marks, by an older HikariSub or by another editor, has none. HikariSub then matches the `fx` lines against what the templates give the other karaoke lines now. If they don't match, because the templates or the lines changed, or the templates use random values, nothing changes and HikariSub asks you to apply the template to the whole file once. That run marks every line.
+In files lacking those marks (saved by older HikariSub or another editor), HikariSub matches existing `fx` lines against what templates produce for unselected lines. If templates, lines or randomness prevent a match, nothing changes and HikariSub prompts you to run a full apply once to mark every line.
 
 ## How long it took
 
-After a run, the status bar shows a summary for 10 seconds:
+After each run, the status bar shows a summary for 10 seconds:
 
 *Karaoke template: 30 lines generated from 2 karaoke line(s) in 1.50 s. 1 template problem: see the log.*
 
-The Log has the same summary, then the time spent measuring the karaoke lines, then each template and code line, slowest first:
+**View › Log** records the same summary followed by measurement time and per-template timings, slowest first (selected-line runs report only their work):
 
 ```
 Measuring the karaoke lines: 250 ms
@@ -356,11 +350,9 @@ Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
 Code line 1 (code once, Default): 0.4 ms
 ```
 
-A run on selected lines counts only their work.
-
 ## Render cost
 
-Effects can make playback slow. **Video › Render cost** shows, at the top left of the picture, how long the frame's subtitles took to draw. With the libass renderer it also shows how many lines and bitmaps were drawn and how big they were, and how many of the lines use blur or a vector clip. The command needs a video open. It is also in the video's right-click menu, and it has no key at first.
+Heavy effects can drop frames during playback. **Video › Render cost** (also in the video's right-click menu, requires open video, no default shortcut) overlays frame render time at top left. With libass, it also counts drawn lines, bitmaps, total megapixels, and lines using blur or vector clips.
 
 <figure>
   <ThemedImage
@@ -374,17 +366,17 @@ Effects can make playback slow. **Video › Render cost** shows, at the top left
   <figcaption>Subtitles: Jibrill.</figcaption>
 </figure>
 
-When nothing is drawn, it says *No subtitles on this frame*. Counting the lines and bitmaps takes a little time of its own, which isn't included in the time shown.
+Empty frames show *No subtitles on this frame*. Counting overhead is excluded from the reported render time.
 
-In a [`.hss` file](/en/docs/basics/hss), a source line whose generated lines are too slow to play also shows a clock icon at the end of its Text cell. Open its **Slow to play** menu to see how many ms a frame takes against the frame budget, preview quicker settings, and apply one with **Use it** (or pick **Don’t warn about this line**).
+In [`.hss` files](/en/docs/basics/hss), source lines whose generated output exceeds the frame budget show a clock icon at the end of their Text cell. Click it to open **Slow to play**, inspect ms vs frame budget, preview lighter settings, and apply one with **Use it** (or suppress with **Don’t warn about this line**).
 
 ## Not in HikariSub
 
-The templater's *Karaoke template* export filter is the **Apply karaoke template** step in [Before export](/en/docs/basics/export#before-export): it applies the templates to a copy of the file as it's exported. Apply them to the file itself with the macros or the Template editor.
+The *Karaoke template* export filter lives as the **Apply karaoke template** step in [Before export](/en/docs/basics/export#before-export), applying templates only to the exported copy. To modify the open document, run the macros or use the Template editor.
 
-A few things work differently from Aegisub 3.2.2's templater:
+Differences from Aegisub 3.2.2's templater:
 
-- **No `f` or `err` globals.** Working out an `!expression!` no longer sets them, so a template or code line can't read the last expression's function or error.
-- **No level 5 trace lines.** Lines such as *Applying template to one syllable with text: …* aren't written, even at **Lua trace level** 5. Problems are still logged.
-- **Text that can't be measured counts as 0 wide.** The run logs *could not measure text in the Style …* as a problem and goes on, where 3.2.2 stopped with a Lua error.
-- **The layout uses the styles as they are when the run starts.** A code line that changes `line.styleref` or the `styles` table, or replaces `aegisub.text_extents`, no longer moves later lines' syllables. `char` templates still measure each character with `aegisub.text_extents`.
+- **No `f` or `err` globals:** evaluating `!expression!` no longer exposes the last expression's compiled function or error globally.
+- **No level-5 trace spam:** per-syllable trace lines (*Applying template to one syllable with text: …*) are omitted even at **Lua trace level** 5 (problems still log).
+- **Unmeasurable text has width 0:** logs *could not measure text in the Style …* and continues instead of stopping with a Lua error.
+- **Styles snapshot at run start:** mutating `line.styleref`, `styles`, or `aegisub.text_extents` inside a `code` line no longer shifts later syllable measurements (`char` templates still measure characters via `aegisub.text_extents`).
