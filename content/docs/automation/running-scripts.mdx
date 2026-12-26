@@ -1,6 +1,6 @@
 ---
 title: Running scripts
-description: Load automation scripts, run their macros from the Automation menu, answer their dialogs and follow each run to its end.
+description: Load Lua and MoonScript automation scripts, run macros from the Automation menu, and manage script dialogs and presets.
 ---
 
 import cardLight from './images/automation-card-light.webp';
@@ -12,37 +12,37 @@ import automationMenuDark from './images/automation-menu-dark.webp';
 import repeatMenuLight from './images/repeat-menu-light.webp';
 import repeatMenuDark from './images/repeat-menu-dark.webp';
 
-Automation scripts are Lua or MoonScript files that add **macros**: commands that change the subtitles, such as adding a gradient or retiming karaoke. HikariSub runs the Automation 4 scripts written for Aegisub, and comes with a set of its own. This page is about using scripts; to write one, see [Writing scripts](/en/docs/automation/writing-scripts).
+Automation scripts are Lua or MoonScript files that register **macros** to edit subtitles, such as adding gradients or retiming karaoke. HikariSub runs Aegisub Automation 4 scripts alongside its own bundled scripts. To author scripts, see [Writing scripts](/en/docs/automation/writing-scripts).
 
-You can run macros from the **Automation** menu or from the [Automation panel](/en/docs/automation/automation-panel), which also shows each script's state and the log of every run.
+Run macros from the **Automation** menu or the [Automation panel](/en/docs/automation/automation-panel), which also displays each script's state and run logs.
 
 ## Scripts written for Aegisub
 
-Scripts see Aegisub 3.5.1's Lua API, with the additions of arch1t3cht's Aegisub fork, so scripts written for Aegisub run unchanged, those that use [DependencyControl](/en/docs/automation/dependencycontrol) included:
+Scripts run against Aegisub 3.5.1's Lua API with arch1t3cht's fork additions, so existing Aegisub scripts (including those using [DependencyControl](/en/docs/automation/dependencycontrol)) run unchanged:
 
-- A video frame gives its pixels' colours with `getPixel`, and all its pixel data at once for scripts that use FFI.
-- `frame_from_ms` and `ms_from_frame` round as Aegisub does, so frame-based scripts land on the same frames.
-- Each line's extradata is there for scripts, and what they change in it is saved.
-- ILL's scripts, such as ILL.SplitText and ILL.ChangeAlign, load on Linux and Windows, and so do the scripts built on ILL: phos.RemoveTags and the other phos.AssfPlus users, aka.99PercentTags and autoclip. HikariSub ships the native Clipper2 library ILL needs. Install ILL itself as before, with [DependencyControl](/en/docs/automation/dependencycontrol#installing-a-script) or by hand.
+- Video frames expose pixel colours through `getPixel` and raw pixel buffers for FFI scripts.
+- `frame_from_ms` and `ms_from_frame` match Aegisub's rounding so frame-based scripts hit the same frames.
+- Per-line extradata is readable, writable and saved with the file.
+- ILL's scripts (such as ILL.SplitText and ILL.ChangeAlign) and scripts built on ILL (phos.RemoveTags, other phos.AssfPlus users, aka.99PercentTags, autoclip) load on Linux and Windows. HikariSub bundles the native Clipper2 library ILL requires; install ILL itself via [DependencyControl](/en/docs/automation/dependencycontrol#installing-a-script) or by hand.
 
-The few differences that remain are in [Coming from Aegisub](/en/docs/automation/writing-scripts#coming-from-aegisub).
+Remaining differences are listed under [Coming from Aegisub](/en/docs/automation/writing-scripts#coming-from-aegisub).
 
 ## The Automation menu
 
 | Item | Does |
 | --- | --- |
 | **Load script…** | Loads a `.lua` or `.moon` file for the current subtitle file |
-| **Refresh autoload scripts** | Reloads the autoload scripts, and loads any new ones |
+| **Refresh autoload scripts** | Reloads autoload scripts and loads new ones |
 | **Run the last loaded script** | Runs the first macro of the last script added to this subtitle file |
-| **Run the last macro again** | Runs the last macro again, with its dialogs |
-| **Repeat last run** | Runs the last macro again with the same answers, without its dialogs when they are unchanged. The macro's name shows beside it |
-| **Cancel macro** | Shown only while a macro runs |
+| **Run the last macro again** | Runs the last macro again with its dialogs |
+| **Repeat last run** | Runs the last macro again with the same answers, skipping unchanged dialogs; names the macro beside it |
+| **Cancel macro** | Appears only while a macro is running |
 | **Show panel** | Opens the Automation panel |
-| **Plugins** | Opens the plugin manager: see [Using plugins](/en/docs/plugins/using-plugins) |
+| **Plugins** | Opens the plugin manager; see [Using plugins](/en/docs/plugins/using-plugins) |
 
-Below these come the commands of each running plugin, in a submenu named after it, then the macros of every loaded script, in the order they were loaded. A `/` in a macro's name makes submenus: *Typesetting/Move* shows as **Typesetting › Move**, and macros whose names start the same share a submenu. The Automation panel, shortcuts and **Settings › Shortcuts** keep the full name. The macros are greyed out while a macro runs. <kbd>Shift</kbd>+click a macro to give it a shortcut instead of running it.
+Below these sit each running plugin's submenu, followed by every loaded script's macros in load order. A `/` in a macro name builds submenus: *Typesetting/Move* appears as **Typesetting › Move**, and matching prefixes share a submenu. The Automation panel, shortcuts and **Settings › Shortcuts** keep the full name. Macros are greyed out while another macro runs. <kbd>Shift</kbd>+click a macro to assign a shortcut instead of running it.
 
-When the menu opens, it also asks each script whether its macros can run on the selected lines, as Aegisub does: see [Macros that can't run here](#macros-that-cant-run-here).
+Opening the menu also runs each script's validation check on your selection (see [Macros that can't run here](#macros-that-cant-run-here)), loads scripts named by the current file after [asking you](#scripts-a-subtitle-file-names), and reloads any loaded script whose file changed on disk.
 
 <figure>
   <ThemedImage
@@ -56,18 +56,14 @@ When the menu opens, it also asks each script whether its macros can run on the 
   <figcaption>A <code>/</code> in a macro's name makes a submenu.</figcaption>
 </figure>
 
-None of the items has a key at first. **Load script…**, **Refresh autoload scripts**, **Run the last loaded script**, **Run the last macro again** and **Repeat last run** can have one: see [Shortcuts](/en/docs/customize/hotkeys).
-
-Opening the menu also loads the scripts the current file names, after [asking you](#scripts-a-subtitle-file-names), and reloads any loaded script whose file changed on disk.
+None of these items have default shortcuts. You can bind **Load script…**, **Refresh autoload scripts**, **Run the last loaded script**, **Run the last macro again** and **Repeat last run** in [Shortcuts](/en/docs/customize/hotkeys).
 
 ## Loading scripts
 
-There are two kinds of script:
+Scripts load in two ways:
 
-- **Autoload** scripts load when HikariSub starts and are there for every file. HikariSub comes with some, among them Aegisub-Motion, the [DependencyControl](/en/docs/automation/dependencycontrol) Toolbox and gradient, edgeblur and strip-tags macros. To turn one off, untick its box in the [Automation panel](/en/docs/automation/automation-panel#script-rows). To add your own, see [Where scripts live](/en/docs/automation/writing-scripts#where-scripts-live). A trusted Project can bring its own too: see [Project scripts](/en/docs/basics/files-and-formats#project-scripts).
-- **Subtitle scripts** belong to a subtitle file. Load one with **Automation › Load script…**, the same button in the Automation panel, or by dropping `.lua` or `.moon` files on the window.
-
-Loading a subtitle script also writes its path into the file's `Automation Scripts` header, so it loads with the file next time. That change is an undo step, *Changing the subtitle header*.
+- **Autoload** scripts load at startup and are available for every file. HikariSub bundles Aegisub-Motion, the [DependencyControl](/en/docs/automation/dependencycontrol) Toolbox, and gradient, edgeblur and strip-tags macros. Untick a script in the [Automation panel](/en/docs/automation/automation-panel#script-rows) to disable it; see [Where scripts live](/en/docs/automation/writing-scripts#where-scripts-live) to add your own. A trusted Project can supply scripts too; see [Project scripts](/en/docs/basics/files-and-formats#project-scripts).
+- **Subtitle scripts** attach to a specific file. Load one via **Automation › Load script…**, the Automation panel button, or by dropping `.lua` or `.moon` files onto the window. Loading a subtitle script writes its path to the file's `Automation Scripts` header as one undo step (*Changing the subtitle header*), so it loads with the file next time.
 
 <Callout type="warn">
   Loading a script runs its code. Scripts are not sandboxed: they can read and write files and run programs with your permissions. Load only scripts you trust.
@@ -75,63 +71,54 @@ Loading a subtitle script also writes its path into the file's `Automation Scrip
 
 ### Scripts a subtitle file names
 
-When you open a file that names scripts not yet loaded, the Automation panel says so and offers **Load**. Nothing loads until you press it, open the Automation menu, choose **Run the last loaded script** or use **Load script…**.
+When you open a file that names unloaded scripts, the Automation panel notes them and offers **Load**. Nothing runs until you press **Load**, open the Automation menu, choose **Run the last loaded script**, or use **Load script…**.
 
-From 0.1.0-beta.3, HikariSub then asks first, once for each file in a session: "This subtitle file wants to run 2 scripts on your computer." The question lists each script's full path, up to eight, and **Details** has the rest. You can choose:
+From 0.1.0-beta.3, HikariSub prompts once per file per session: "This subtitle file wants to run 2 scripts on your computer." Up to eight full paths are listed, with any remainder in **Details**:
 
-- **Load:** load them for this file until you quit HikariSub.
-- **Don't load**, the default, or <kbd>Esc</kbd>: leave them unloaded. HikariSub doesn't ask again for this file until you restart it, but the panel's **Load** asks again.
-- **Always load this script** (or **Always load these scripts** when there are several): load them, and remember those scripts so HikariSub loads them without asking from then on.
+- **Load** loads them for this file until you quit HikariSub.
+- **Don't load** (default, or <kbd>Esc</kbd>) skips them for the rest of the session, though pressing **Load** in the panel asks again.
+- **Always load this script** (or **Always load these scripts**) loads them and remembers them for future sessions.
 
-Trusted folders are listed in **File › Settings › General › Trusted folders**, where **Remove** stops trusting one. A trusted folder covers the folders inside it too, and a subtitle file in a [Project](/en/docs/basics/files-and-formats#a-file-in-a-project-folder) inside one opens that Project without asking. On Windows, a trusted folder on a network share matches a script's path whether it uses backslashes (`\`) or forward slashes (`/`). Scripts in HikariSub's own script folders and in your `autoload` folder never ask. A script you pick yourself with **Load script…** loads without asking.
+Manage trusted folders in **File › Settings › General › Trusted folders** (**Remove** revokes trust). Trusting a folder covers its subfolders and lets subtitle files inside a [Project](/en/docs/basics/files-and-formats#a-file-in-a-project-folder) open that Project without prompting. On Windows, a trusted network share matches both `\` and `/` separators. Scripts in HikariSub's built-in folders, your `autoload` folder, and scripts picked through **Load script…** never prompt.
 
 <Callout type="warn" title="Update from beta.1 or beta.2">
   0.1.0-beta.1 and 0.1.0-beta.2 load the scripts a subtitle file names without asking. That's a security issue: opening a file from someone else could run their code. Update to 0.1.0-beta.3 or later. See the advisory, [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
 </Callout>
 
-If a script fails to load, its row in the Automation panel reads **Failed to load**, with the error.
+If a script fails to load, its Automation panel row displays **Failed to load** along with the error.
 
-Scripts that add export filters (through `aegisub.register_filter`) appear as steps in **File › Export as… › Before export**. See [Before export](/en/docs/basics/export#before-export).
+Scripts that register export filters (`aegisub.register_filter`) appear as steps in **File › Export as… › Before export**; see [Before export](/en/docs/basics/export#before-export).
 
 ## Reloading scripts
 
-A script is reloaded:
+A script reloads when you click **Reload** in the Automation panel, re-pick a subtitle script with **Load script…** (without touching the file header), choose **Automation › Refresh autoload scripts**, or open the Automation menu / choose **Run the last loaded script** after its file changed on disk.
 
-- when you press **Reload** on its row in the Automation panel;
-- when you load a subtitle script again with **Load script…**, which leaves the file's header as it is;
-- by **Automation › Refresh autoload scripts**, for the autoload scripts;
-- by itself, when its file changed on disk and you open the Automation menu or choose **Run the last loaded script**.
-
-Each script runs in a process of its own. A reload starts a new one, so the script's top level runs again and anything it kept from earlier runs is lost. A script can't be reloaded while one of its macros runs.
-
-If a script's process ends, by a crash for example, only that script stops. Its row reads **Stopped** until you reload it.
+Each script runs in its own process. Reloading starts a fresh process, re-running top-level code and clearing state kept from earlier runs. You can't reload a script while one of its macros is running. If a script's process crashes, only that script stops, showing **Stopped** until reloaded.
 
 ## Running a macro
 
-Choose the macro in the Automation menu, run it from the Automation panel, or press its shortcut. Only one macro runs at a time.
+Run a macro from the Automation menu, the Automation panel, or its shortcut. Only one macro runs at a time.
 
-Before it starts, the line you are editing in the Line editor is committed. If it can't be, or no file is open, the macro doesn't start and a notice says why.
-
-While the macro runs, its subtitle file is read-only. Your other open files can still be edited.
+Before starting, HikariSub commits any in-progress edit in the Line editor. If it can't commit or no file is open, the macro doesn't start and a notice explains why. While the macro runs, its file is read-only; other open files remain editable.
 
 ### Macros that can't run here
 
-A script can check that a macro may run on the lines you selected. Opening the Automation menu runs the checks, and the menu shows their answers:
+A script can validate whether a macro applies to your selection. Opening the Automation menu runs these checks:
 
-- A macro that can't run on the selection is greyed out, with the reason under its name: the script's own message, or *Can't run on this selection*. When the check itself fails, it says *Its validation function stopped with an error*.
-- While the checks run, the macros stay clickable, with *Checking…* under them.
-- A macro that can run may give a line of help. It shows in the status bar while the pointer is over the macro.
-- A macro that reports itself as on, such as a toggle, has a check mark. Choosing it runs it, as for any other macro.
+- An unavailable macro is greyed out with its reason underneath (either the script's message or *Can't run on this selection*; a crashing validator shows *Its validation function stopped with an error*).
+- While checks are still running, macros stay clickable with *Checking…* underneath.
+- An available macro may show help text in the status bar on hover.
+- A macro reporting itself active (such as a toggle) displays a check mark and still runs normally when clicked.
 
-Each check gets half a second; a macro whose check takes longer stays available. The answers are kept until the selection or the file changes, so opening the menu again checks nothing new. The [command palette](/en/docs/basics/command-palette) shows the same answers for macros.
+Each check has a 500 ms limit; slower checks leave the macro enabled. Results are cached until the selection or document changes, and the [command palette](/en/docs/basics/command-palette) reuses them.
 
-The check runs again when you run the macro, from the menu, the Automation panel or a key. If it says no then, the run ends with "Its validation did not let it run; nothing was changed."
+Validation runs again when you invoke the macro from any entry point. If it rejects the run then, the run ends with "Its validation did not let it run; nothing was changed."
 
-A macro can run on a subtitle file of up to about 64 MB. On a larger file the macro doesn't run, and nothing changes. A message box titled *Automation* says "*…* can't run on this document: it needs … MB, and a macro can use at most 64 MB.", with "Run the macro on a smaller file, for example a copy with only the lines it needs." A macro whose changes come to more than 64 MB fails, and the log says why.
+A macro can process subtitle files up to about 64 MB. Larger files are refused without changes, showing an *Automation* dialog: "*…* can't run on this document: it needs … MB, and a macro can use at most 64 MB." with "Run the macro on a smaller file, for example a copy with only the lines it needs." A macro whose edits exceed 64 MB fails and logs why.
 
-When the macro ends, its changes go into the file as **one undo step**, named *Automation: * and the macro's name. A script that marks undo points of its own, as some Aegisub scripts do, gives one step for each point, named *Automation: * and the point's description, and the changes after the last point make one more step, named after the macro. A macro that fails or is cancelled changes nothing. Nor does one whose file was changed, reloaded or closed while it ran: the card says "nothing was changed".
+Completed edits commit as **one undo step** named *Automation: * plus the macro's name. Scripts that set explicit undo points produce one step per point (*Automation: * plus the point description), plus one final step for edits after the last point. Cancelled or failed macros change nothing, and neither does a macro whose file was edited, reloaded or closed mid-run (the card reports "nothing was changed").
 
-Some scripts need the file's script resolution. If the file has none, HikariSub asks for it in the **Script resolution** window. It suggests 384 × 288, the size players use for such a file, or the video's size when the file has no dialogue lines yet. **Set** writes the size with the macro's changes, in the same undo step, and a macro that fails or is cancelled sets nothing. **File › Settings › Video › Set a missing script resolution from the video without asking** takes the video's size instead.
+If a script needs the file's script resolution and none is set, HikariSub opens the **Script resolution** window, suggesting 384 × 288 (standard player fallback) or the video's size when the file has no dialogue lines yet. **Set** writes the resolution in the same undo step as the macro's changes; cancelling or failing leaves it unset. Enable **File › Settings › Video › Set a missing script resolution from the video without asking** to use the video's dimensions automatically.
 
 ### The progress card
 
@@ -147,26 +134,20 @@ Some scripts need the file's script resolution. If the file has none, HikariSub 
   <figcaption>A macro running, its log open.</figcaption>
 </figure>
 
-When a macro starts, a slim notice with its name and a bar appears in the corner where notices show. After about a second, or as soon as the script writes to its log, it grows into a card with:
+When a macro starts, a slim bar appears in the notification corner. After about a second, or as soon as the script logs anything, it expands into a card displaying the macro's name, current task and progress, the read-only file notice, a collapsible **Log**, **Open in panel** (jumping to **Runs** in the Automation panel) and **Cancel**.
 
-- the macro's name, its task and how far it has got;
-- which file is read-only until the macro ends;
-- the log, which **Log** folds and unfolds;
-- **Open in panel**, which shows the run in the Automation panel's **Runs**;
-- **Cancel**.
+**Cancel** asks the script to stop. If a tight loop hasn't checked for cancellation after three seconds, the card warns "The script has not stopped yet. Force stop ends its helper; nothing is changed." and offers **Force stop**. HikariSub never kills a script unasked; reload the script afterwards to use it again.
 
-**Cancel** asks the script to stop. Most stop at once, but a script that is busy in a long loop may not notice. If it hasn't stopped after three seconds, the card says "The script has not stopped yet. Force stop ends its helper; nothing is changed." and offers **Force stop**. Nothing is ever stopped without you asking; reload the script afterwards to use it again.
+When the run finishes, the card title notes the result (just the name on clean apply, or *cancelled*, *failed* or *named problems*). Cards with a log, problems or an error stay open until you close them; a silent successful run closes on its own.
 
-When the macro ends, the card's title says how: just the name when the changes were applied, or *cancelled*, *failed* or *named problems*. The card stays until you close it when it has something to read: a log, problems, or an error. A run that applied its changes and logged nothing leaves no card.
-
-The card never takes the keyboard by itself. <kbd>F6</kbd> reaches it, and <kbd>Esc</kbd> leaves it.
+The card never steals keyboard focus. Press <kbd>F6</kbd> to reach it and <kbd>Esc</kbd> to leave it.
 
 ### Running a macro again
 
-- **Run the last macro again** runs the last macro again on the lines selected now, as if you had chosen it from the menu. Its dialogs show as usual.
-- **Repeat last run** runs it again with the same answers. Each dialog that is the same as last time is answered for you, without showing. A dialog that changed is shown, filled with your last answers, with a note saying why. Questions, which have only buttons, are asked again.
+- **Run the last macro again** reruns the last macro on your current selection with its dialogs.
+- **Repeat last run** reruns it using your previous answers, skipping any dialog whose controls haven't changed. Changed dialogs open prefilled with a note explaining why; button-only questions always ask again.
 
-Repeat last run remembers the last run that ended without a dialog cancelled, until you quit. In the Automation menu, the macro's name shows beside **Repeat last run**. In the Automation panel, the button's tooltip names the macro and the button you pressed, such as *Repeat last run: Gradient, as Apply with the same answers*. If the script was unloaded, the macro can't be repeated.
+**Repeat last run** remembers the last run that completed without a cancelled dialog until you quit, showing the macro's name beside it in the Automation menu and its macro and button name in the panel tooltip (such as *Repeat last run: Gradient, as Apply with the same answers*). Unloading the script clears repeatability.
 
 <figure>
   <ThemedImage
@@ -180,11 +161,11 @@ Repeat last run remembers the last run that ended without a dialog cancelled, un
   <figcaption>Repeat last run names the macro it repeats.</figcaption>
 </figure>
 
-**Run the last loaded script** runs the first macro of the last script added to this file, reloading it first if its file changed. If the file names no scripts, it says "This subtitle file does not have any scripts added". If the script failed to load, a notice says "*name* did not load. Its error is in Details.", with the error in **Details**, and the script opens in your editor. If it loaded but has no macros, as a library has none, a notice says "*name* has no macros to run". Asked for by its key while another macro runs, it waits for that one to end.
+**Run the last loaded script** runs the first macro of the last script added to this file, reloading it first if it changed on disk. If none are attached, it reports "This subtitle file does not have any scripts added". If loading fails, a notice says "*name* did not load. Its error is in Details." and opens the script in your editor; if it has no macros (such as a library), it reports "*name* has no macros to run". Triggered by shortcut while another macro runs, it waits for the current run to finish.
 
 ## A script's dialog
 
-Many macros ask for settings first in a dialog of their own. Its title is the macro's name, and its controls are the script's.
+Many macros prompt for options in a dialog titled with the macro's name:
 
 <figure>
   <ThemedImage
@@ -198,54 +179,52 @@ Many macros ask for settings first in a dialog of their own. Its title is the ma
   <figcaption>The ⋯ menu of a script's dialog, with three presets.</figcaption>
 </figure>
 
-- You can resize the dialog. HikariSub remembers its size and place for each script and dialog. A dialog too tall for the screen scrolls, and its buttons stay in view.
-- The strip above the buttons shows the hint of the control under the pointer, or of the focused one. For a number it also gives the range, such as "10 to 500".
-- A number field takes any typing. A value out of range is brought into the range when you leave the field, and the strip says so first: "5000 becomes 500 when you leave the field." The arrows, the mouse wheel, <kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> step it.
-- A colour has a swatch, which opens the colour picker, and a field that takes `#RRGGBB`, `RRGGBB` or `&HBBGGRR&`.
-- A list of more than 10 items filters as you type.
+- Dialogs are resizable, and HikariSub remembers size and position per script and dialog. Tall dialogs scroll while keeping their action buttons visible.
+- The strip above the buttons shows the hovered or focused control's hint, plus any numeric range such as "10 to 500".
+- Numeric fields accept free typing, clamp out-of-range values on blur (previewing first, e.g. "5000 becomes 500 when you leave the field."), and step via arrows, mouse wheel, <kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>Page Up</kbd> and <kbd>Page Down</kbd>.
+- Colour fields pair a colour-picker swatch with text input accepting `#RRGGBB`, `RRGGBB` or `&HBBGGRR&`.
+- Lists with more than 10 items filter as you type.
 
-The keys are the same on every platform:
+Keyboard navigation is consistent across platforms:
 
 | Key | Does |
 | --- | --- |
-| <kbd>Tab</kbd> | Moves through the controls row by row, then the buttons |
-| <kbd>Enter</kbd> | Presses the focused button, else the script's default one. In a multi-line text box, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> |
-| <kbd>Space</kbd> | Ticks a check box or presses a button |
-| <kbd>Alt</kbd>+letter | Presses the button, ticks the box or goes to the field whose label has that letter underlined. The letters show while <kbd>Alt</kbd> is held |
+| <kbd>Tab</kbd> | Moves row by row through controls, then buttons |
+| <kbd>Enter</kbd> | Presses the focused button or the script's default button (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> inside multi-line boxes) |
+| <kbd>Space</kbd> | Toggles a checkbox or presses a button |
+| <kbd>Alt</kbd>+letter | Activates the control whose label underlines that letter (underlines appear while holding <kbd>Alt</kbd>) |
 | <kbd>Esc</kbd> | Closes the dialog without pressing a button |
 
-Closing the window is the same as <kbd>Esc</kbd>. <kbd>F1</kbd>, or the **?** in the title bar, opens this page.
+Closing the window acts like <kbd>Esc</kbd>. Press <kbd>F1</kbd> or click **?** in the title bar to open this page.
 
 ### Answers and presets
 
-The **⋯** button at the bottom left, **Answers and presets**, has:
+The bottom-left **⋯** (**Answers and presets**) menu offers:
 
-- **Last used**, which fills in the answers you gave last time.
-- **Presets**, the answers you saved for this dialog. **Save as preset…** saves the ones shown under a name; a name in use asks to **Replace** it. **Delete preset ›**, the last row, asks first.
-- **Reset to the script's values**.
+- **Last used** fills in the answers from your previous run.
+- **Presets** loads saved answers for this dialog, with **Save as preset…** (asking to **Replace** if a name exists) and **Delete preset ›** (confirming first) at the bottom.
+- **Reset to the script's values** restores defaults.
 
-These only change what the dialog shows; nothing runs until you press one of its buttons.
+These only update the form fields; nothing runs until you press one of the dialog's buttons. Open [Project](/en/docs/basics/project-tiers#presets) folders can keep their own dialog presets too.
 
-While a folder is open as a Project, it can have presets of its own for each dialog. See [Project tiers](/en/docs/basics/project-tiers#presets).
+Any control modified from the script's default shows a thin coloured bar beside it: hover to inspect the default, click to restore it.
 
-A control whose value differs from the script's has a thin coloured bar beside it. Hover it to see the script's value, and click it to put that value back.
-
-Dialogs open with the script's values. Turn on **File › Settings › Automation › Fill in my last answers** to open them with your last answers instead; a value the script works out itself, from the selection say, still wins. **Clear last answers…** on the same page forgets the answers of every dialog, and turns Repeat last run off until a macro runs again. Presets are kept.
+Dialogs open with the script's defaults unless you enable **File › Settings › Automation › Fill in my last answers** (values the script computes itself, such as from the selection, still win). **Clear last answers…** on the same page forgets saved answers and disables **Repeat last run** until a macro runs again, while keeping presets intact.
 
 ## Shortcuts for macros
 
-Any macro can have a key. Set it in the Automation panel: press **Add shortcut** on the macro's row, or <kbd>Shift</kbd>+click the macro in the Automation menu, then press the keys. Macro keys work everywhere in the program. See [Shortcuts](/en/docs/automation/automation-panel#shortcuts) in the Automation panel guide, and [Macro keys](/en/docs/customize/hotkeys#macro-keys).
+Bind a shortcut to any macro by clicking **Add shortcut** on its Automation panel row or <kbd>Shift</kbd>+clicking it in the Automation menu. Macro shortcuts work everywhere in HikariSub; see [Shortcuts](/en/docs/automation/automation-panel#shortcuts) and [Macro keys](/en/docs/customize/hotkeys#macro-keys).
 
-**File › Settings › Shortcuts** lists them under the **Automation shortcuts** filter. **Import legacy shortcuts…** on that page brings in the macro keys of HikariSub 0.0.x.
+**File › Settings › Shortcuts** lists them under **Automation shortcuts**, and **Import legacy shortcuts…** imports macro shortcuts from HikariSub 0.0.x.
 
 ## Settings
 
-**File › Settings › Automation** has:
+**File › Settings › Automation** provides:
 
 | Setting | Does |
 | --- | --- |
-| **Fill in my last answers** | Script dialogs open with your last answers. Off at first |
-| **Clear last answers…** | Forgets the answers given in every script dialog |
-| **Lua trace level** | The highest level of `aegisub.debug.out` and `aegisub.log` message kept, from 0 to 5; 3, hints, at first. A change reloads the loaded scripts, except one whose macro is running |
+| **Fill in my last answers** | Opens script dialogs with your previous answers (off by default) |
+| **Clear last answers…** | Clears remembered answers across all script dialogs |
+| **Lua trace level** | Maximum `aegisub.debug.out` / `aegisub.log` level recorded, from 0 to 5 (default 3, hints). Changing it reloads all idle scripts |
 
-The [Settings reference](/en/docs/reference/settings#automation) lists them all.
+See the [Settings reference](/en/docs/reference/settings#automation) for the full list.
