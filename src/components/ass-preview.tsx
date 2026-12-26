@@ -287,7 +287,7 @@ export function AssPreview({
 
       <figcaption className="border-t px-3 py-1.5 text-xs text-fd-muted-foreground">
         Frame: <i>Sprite Fright</i> ({frames[frame].at}), © Blender Foundation, studio.blender.org, CC BY 4.0
-        {state === 'still' && ' · a still: live previews need WebAssembly and are off with reduced motion'}
+        {state === 'still' && ' · static preview (needs WebAssembly and motion enabled)'}
       </figcaption>
     </figure>
   );
