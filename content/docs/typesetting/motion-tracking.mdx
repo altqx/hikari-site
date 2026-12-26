@@ -1,124 +1,124 @@
 ---
 title: Motion tracking
-description: Make a sign follow the video with After Effects motion data from Mocha or Blender, revert it, copy tracking back out of lines, and extend a track past its last frame.
+description: Track signs with After Effects motion data from Mocha or Blender, revert or copy tracks, extend tracking, and sample colours or fades from the video.
 ---
 
-**Video › Tracking** makes signs follow the video. It does natively what the Aegisub-Motion script does, together with the Derive Track, Derive Perspective Track, Extrapolate Move and Extrapolate Tracking scripts:
+**Video › Tracking** makes signs follow the video, building in the workflows of Aegisub-Motion, Derive Track, Derive Perspective Track, Extrapolate Move and Extrapolate Tracking:
 
 | Command | Does |
 | --- | --- |
-| **Apply motion data…** | Moves the selected lines with After Effects motion data, one line a frame |
+| **Apply motion data…** | Moves the selected lines with After Effects motion data, one line per frame |
 | **Apply Power-Pin data…** | Fits the selected lines to a tracked plane with Power-Pin data. See [Perspective tracking](/en/docs/typesetting/perspective#perspective-tracking) |
-| **Revert motion data** | Puts tracked lines back as the line they were made from |
-| **Copy motion data from lines** | Copies frame-by-frame lines' motion as motion data |
-| **Copy Power-Pin data from lines** | Copies lines' perspective planes as Power-Pin data |
-| **Extend tracked lines…** | Carries tracked lines on for more frames, before or after |
-| **Extrapolate \move to the line** | Runs a timed `\move` at the same speed over the whole line |
+| **Revert motion data** | Restores tracked lines back to their original line |
+| **Copy motion data from lines** | Copies frame-by-frame motion out of lines as After Effects keyframe data |
+| **Copy Power-Pin data from lines** | Copies perspective planes out of lines as Power-Pin data |
+| **Extend tracked lines…** | Extends tracked lines for extra frames before or after the track |
+| **Extrapolate \move to the line** | Extends a timed `\move` at the same velocity across the whole line |
 
-Tracking data is per frame, so every command but **Revert motion data** and **Extrapolate \move to the line** needs an open video, and is greyed out without one. None has a shortcut at first: give them one in **File › Settings › Shortcuts**.
+Every command except **Revert motion data** and **Extrapolate \move to the line** needs an open video, because tracking data is per frame. None has a default shortcut; assign them in **File › Settings › Shortcuts**.
 
-Each command that changes lines is one undo step, and the lines it makes or puts back are selected afterwards.
+Each command that modifies lines creates one undo step and selects the resulting lines afterwards.
 
 ## Applying motion data
 
-1. Track the sign in Mocha or Blender, and copy the result as After Effects keyframe data, the data Aegisub-Motion reads.
-2. Typeset the sign on one frame, and select its lines, timed over the frames the data covers.
-3. Choose **Video › Tracking › Apply motion data…**.
-4. Put the data in **Motion data**: paste it into the box, press **Paste**, or **Open file…** to load a `.txt` file. If the clipboard already holds motion data, the box is filled in when the window opens.
-5. In **Relative to frame**, choose the frame the lines were typeset on. It counts from 1, the first frame of the selection, and the video frame number shows beside it. It starts at the video's current frame, when that frame is in the selection.
-6. Choose what follows the data, and press **Apply**.
+1. Track the sign in Mocha or Blender and copy the result as After Effects keyframe data (the same format Aegisub-Motion reads).
+2. Typeset the sign on one frame and select its lines, timed over the frames the data covers.
+3. Open **Video › Tracking › Apply motion data…**.
+4. Load the data into **Motion data** by pasting, clicking **Paste**, or clicking **Open file…** for a `.txt` file. If the clipboard already holds motion data, HikariSub fills the box automatically.
+5. Set **Relative to frame** to the frame you typeset on. Counting starts at 1 (the first frame of the selection) with the video frame number shown beside it; it defaults to the video's current frame when that frame falls inside the selection.
+6. Choose which properties follow the track, then click **Apply**.
 
-In an `.ass` file, each selected line becomes one line a frame, each moved, scaled and turned as the data says on that frame. In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), the data is saved as a live `[motion]` block so the source line stays editable and the tracked lines follow your edits; right-click the source line for **Edit motion…**, **Copy effect**, **Paste effect**, **Remove motion** or **Bake**. The whole change is one undo step, *Apply motion data*.
+In an `.ass` file, each selected line splits into one line per frame with that frame's position, scale and rotation. In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), the data is stored as a live `[motion]` block so the source line stays editable and tracked lines update as you edit; right-click the source line for **Edit motion…**, **Copy effect**, **Paste effect**, **Remove motion** or **Bake**. The whole change is one undo step, *Apply motion data*.
 
-The data is After Effects 6.0 keyframe data with **Position**, **Scale** and **Rotation**. Under the box, the window says how many frames it has, at what frame rate and size it was tracked, and which of the selection's frames it covers, or what is wrong. **Apply** is greyed out until the data covers the selected lines' frames.
+The input is After Effects 6.0 keyframe data containing **Position**, **Scale** and **Rotation**. Below the box, the window reports the frame count, tracking frame rate and resolution, which selection frames are covered, or any error. **Apply** stays disabled until the data covers the selection.
 
-The window keeps its options for next time.
+Your chosen options persist for the next run.
 
 ### What follows the data
 
-| Option | What it does | At first |
+| Option | What it does | Default |
 | --- | --- | --- |
-| **Position**, with **x** and **y** | Moves the lines with the tracked position, on both axes or one | On, both |
-| **Absolute** | Puts the lines at the tracked position itself, rather than moving them by how far it moved from the relative frame | Off |
-| **Scale** | Scales the lines with the data. **Outline**, **Shadow** and **Blur** scale with them; the blur by the **%** beside it | On, all three, 100% |
-| **Rotation** | Turns the lines with the data | Off |
-| **Origin** | Moves each line's `\org` with the data too | Off |
-| **Rect clips**, **Vector clips** | Moves the lines' clips with the data | On, both |
-| **Rect to vector** | Turns rectangular clips into vector clips as they are tracked | Off |
-| **Clips only** | Moves only the clips, and leaves the text where it is | Off |
-| **Track clips with other data** | Adds a **Clip data** box, for clips that follow another track. That data needs the same number of frames, and moves the clips from the same relative frame | Off |
-| **Bake transforms and fades** | Works each line's `\t` and fades into its values on each frame. Off, they are kept, shifted to each frame's time | On |
-| **One line with \move and \t** | Makes one line with `\move` and `\t` instead of one line a frame. It works with karaoke | Off |
-| **Extrapolate past the data** | See below | Off |
+| **Position**, with **x** and **y** | Moves lines with tracked position on both axes or one | On, both |
+| **Absolute** | Places lines at the tracked coordinates instead of offsetting from the relative frame | Off |
+| **Scale** | Scales lines with the track; **Outline**, **Shadow** and **Blur** scale along with them (blur by the **%** beside it) | On, all three, 100% |
+| **Rotation** | Rotates lines with the track | Off |
+| **Origin** | Moves each line's `\org` along with the track | Off |
+| **Rect clips**, **Vector clips** | Moves clips with the track | On, both |
+| **Rect to vector** | Converts rectangular clips to vector clips while tracking | Off |
+| **Clips only** | Moves clips without moving the text | Off |
+| **Track clips with other data** | Adds a **Clip data** box for tracking clips separately (must have the same frame count and relative frame) | Off |
+| **Bake transforms and fades** | Evaluates `\t` and fades into per-frame values; when off, keeps them shifted to each frame's timing | On |
+| **One line with \move and \t** | Writes a single line using `\move` and `\t` instead of frame-by-frame lines (works with karaoke) | Off |
+| **Extrapolate past the data** | Extends shorter tracking data to fill the selection (details below) | Off |
 
 ### Data shorter than the lines
 
-When the data has fewer frames than the selected lines cover, **Extrapolate past the data** carries it on to fill the rest. In **Data starts at frame**, choose where the data begins among the lines' frames: the frames before it and after its end are extrapolated. The window says how many frames come before and after, and warns when a value fits poorly, such as *Position fits poorly at the end; check frames 1210–1214.*
+When tracking data has fewer frames than the selection, tick **Extrapolate past the data** to extend it across the remaining frames. Set **Data starts at frame** to place the data within the selection; frames before and after it are extrapolated. The window shows how many frames are extrapolated on each side and warns if a curve fits poorly, such as *Position fits poorly at the end; check frames 1210–1214.*
 
-Without it, data shorter or longer than the lines can't be applied, and the window says how many frames each has.
+With extrapolation off, data shorter or longer than the selection cannot be applied, and the window reports both frame counts.
 
 ## Reverting
 
-**Video › Tracking › Revert motion data** puts each tracked line in the selection back as the line it was made from, over all the frames it was split into, as one undo step. It also reverts lines made by the Aegisub-Motion script, and the Aegisub-Motion script can revert HikariSub's.
+**Video › Tracking › Revert motion data** restores each selected tracked line to the original line across all its tracked frames in one undo step. It also reverts lines created by the Aegisub-Motion script, and Aegisub-Motion can revert HikariSub's tracked lines.
 
 ## Copying tracking out of lines
 
-These two commands copy data to the clipboard, and a notice says how many frames they copied.
+Both copy commands place data on the clipboard and show a notice with the copied frame count.
 
-- **Copy motion data from lines** reads the selected frame-by-frame lines of one sign, each following on from the one before with the same text and layer. It copies their `\pos` (or `\move`), `\fscx`, `\fscy` and `\frz` as After Effects keyframe data, at the video's frame rate. Applying that data to the first line again gives back the same lines.
-- **Copy Power-Pin data from lines** copies the selected lines' perspective planes as Power-Pin data, for [Perspective tracking](/en/docs/typesetting/perspective#perspective-tracking). A line without a saved plane gives its text's quad. Lines that overlap, and lines with `\move`, can't be copied: copy one sign at a time.
+- **Copy motion data from lines** reads selected frame-by-frame lines of a single sign (consecutive frames with the same text and layer) and copies their `\pos` (or `\move`), `\fscx`, `\fscy` and `\frz` as After Effects keyframe data at the video's frame rate. Reapplying that data to the first line reproduces the same lines.
+- **Copy Power-Pin data from lines** copies the selected lines' perspective planes as Power-Pin data for [Perspective tracking](/en/docs/typesetting/perspective#perspective-tracking). Lines without a saved plane export their text quad instead. Overlapping lines and lines with `\move` cannot be copied; copy one sign at a time.
 
 ## Extending tracked lines
 
-**Video › Tracking › Extend tracked lines…** carries a track on past its ends, for a sign that the tracker lost early or late.
+**Video › Tracking › Extend tracked lines…** continues a track past either end when a tracker lost the sign early or late.
 
-1. Select two or more frame-by-frame lines of one sign, each holding still on its frame with a `\pos`.
-2. Choose **Extend tracked lines…**.
-3. In **Add**, choose how many frames, 4 at first, and whether they go **before the first line** or **after the last line**.
-4. **Move the origin (\org)**, on at first, moves each new line's `\org` with it.
-5. Press **Extend**.
+1. Select two or more frame-by-frame lines of one sign, each stationary on its frame with `\pos`.
+2. Open **Extend tracked lines…**.
+3. In **Add**, set how many frames to add (4 by default) and choose **before the first line** or **after the last line**.
+4. Leave **Move the origin (\org)** ticked (default) to move each new line's `\org` with the curve.
+5. Click **Extend**.
 
-HikariSub fits the lines' position, scale and rotation, and the line at that end grows by the frames you chose, tracked with the fit. The window says how well the fit matches, such as *Fits position, scale and rotation over the 12 selected lines (degree 2, error 0.41 px).* (or *…over the 12 frames of the motion data…* in a `.hss` file), and warns when it fits poorly. The change is one undo step, *Extend tracked lines*.
+HikariSub fits a curve to the lines' position, scale and rotation and appends or prepends tracked frames using that fit. The window reports fit quality, such as *Fits position, scale and rotation over the 12 selected lines (degree 2, error 0.41 px).* (or *…over the 12 frames of the motion data…* in a `.hss` file), and warns on poor fits. The whole extension is one undo step, *Extend tracked lines*.
 
 ## Extrapolating \move
 
-**Video › Tracking › Extrapolate \move to the line** takes each selected line's `\move` with start and end times, and makes it run over the whole line at the same speed. A notice says how many lines changed.
+**Video › Tracking › Extrapolate \move to the line** extends each selected line's timed `\move` so it travels at the same speed over the full line duration, then reports how many lines changed.
 
 ## Tracking a colour
 
-**Video › Track colour…** follows the colour of one point on the video across the frames of the selected lines, and writes it as tags, so a sign can take on a colour that changes in the picture. It needs an open video, and has no key at first: <kbd>Shift</kbd>+click it in the menu, or give it one in **File › Settings › Shortcuts**.
+**Video › Track colour…** samples the colour of a single video pixel across the selected lines' frames and writes the matching tags, so a sign follows lighting or colour shifts in the shot. It requires an open video and has no default shortcut (<kbd>Shift</kbd>+click the menu item or set one in **File › Settings › Shortcuts**).
 
-It pauses the video and opens a window on the frame you are on. Frames are read without subtitles. Click the frame to pick the point, or type its **X** and **Y**; the arrow keys move it. **Follow tracking data** moves the point with After Effects tracking data from the clipboard, one row for each frame of the active line, by how far the data moves from the frame you are on.
+The command pauses playback and opens on the current frame (sampled without subtitles). Click the frame to pick a point, type **X** and **Y**, or nudge it with the arrow keys. **Follow tracking data** shifts that point across frames using After Effects tracking data from the clipboard (one row per frame of the active line, relative to the current frame).
 
-- **Colour** writes `\c`, `\2c`, `\3c` or `\4c`, the ones you tick. `\c` is ticked at first.
-- **Alpha** writes `\alpha`, or the `\1a` to `\4a` you tick, by how close the point is to the **Sign colour** or the **Background colour**: the sign colour gives `&H00&`, the background colour `&HFF&`, and a grey halfway between black and white `&H7F&`. They start as black and white, and **Use the point's colour** takes the point's colour on this frame.
-- **Skip repeated colours**, on at first, writes nothing for a frame whose value is the same as the frame before.
+- **Colour** writes any ticked channels among `\c`, `\2c`, `\3c` and `\4c` (`\c` is ticked by default).
+- **Alpha** writes `\alpha` or ticked `\1a`–`\4a` tags based on how close the sampled pixel sits between **Sign colour** (`&H00&`) and **Background colour** (`&HFF&`), with mid-grey between black and white giving `&H7F&`. They start as black and white; **Use the point's colour** copies the current frame's sampled colour.
+- **Skip repeated colours** (on by default) omits tags on frames whose value matches the previous frame.
 
-Each selected line gets the values of its own frames: the first frame's as plain tags, then a `\t` for each later frame, such as `\alpha&H00&\t(40,40,\alpha&H7F&)`. A frame where the point can't be read writes nothing. The tags go in the line's first tag block, in place of the ones they replace. The window shows the colour on each frame and the result, and the video shows it before you press **Apply**. **Apply** is one undo step, *Track colour*.
+Each selected line receives its own frame values: plain tags for its first frame, then `\t` tags for subsequent frames (for example `\alpha&H00&\t(40,40,\alpha&H7F&)`). Frames where the point cannot be read write nothing. New tags go into the line's first override block, replacing any matching tags there. The window previews the sampled colours and resulting tags, and the video updates live before you click **Apply** (one undo step, *Track colour*).
 
 ## Finding a fade
 
-**Video › Find fade…** gives the active line a `\fad` from where its sign fades in and out on the video. It needs an open video, and has no key at first, like **Track colour…**.
+**Video › Find fade…** calculates a `\fad` tag for the active line by detecting where its sign fades in and out on the video. Like **Track colour…**, it needs an open video and has no default shortcut.
 
-Move the video to a frame of the line where the sign is fully shown first. Find fade pauses the video and opens a window on that frame, read without subtitles. Pick a point on the sign, as for [Track colour](#tracking-a-colour). If the line has a one-point clip, such as `\clip(m 385 93)`, that is the point, and the clip comes out when the fade is written. **Follow tracking data** works as it does there.
+First seek to a frame of the line where the sign is fully visible. Find fade pauses playback and samples that frame without subtitles. Pick a point on the sign just as in [Track colour](#tracking-a-colour). If the line already contains a single-point clip (such as `\clip(m 385 93)`), Find fade uses that point automatically and removes the clip when applying the fade. **Follow tracking data** works the same way as in Track colour.
 
-- **Fade in** ends on the first frame of the line, up to this one, whose colour at the point is within **Tolerance** of this frame's.
-- **Fade out** starts on the first frame after this one whose colour is further away. Every frame is checked, so a flicker can end it.
-- **Tolerance**, 5 at first, is how far apart two colours may be in RGB and still count as the same.
-- A frame where the point can't be read counts as neither, and a fade shorter than half a frame is 0.
+- **Fade in** ends on the first frame of the line (up to the current frame) whose sampled colour is within **Tolerance** of the current frame's colour.
+- **Fade out** starts on the first frame after the current frame whose colour moves outside **Tolerance**. Every frame is checked, so a brief flicker can trigger it early.
+- **Tolerance** (5 by default) is the maximum RGB distance still treated as the same colour.
+- Frames where the point cannot be read count as neither, and any fade shorter than half a frame becomes 0.
 
-The window draws each frame's distance from the colour, with where the fade in ends and the fade out starts. If no frame up to this one has the point's colour, or the point keeps its colour to the end of the line, the window says so. Untick **Fade in** or **Fade out** to find only one: the end you untick keeps the line's own value, or 0. The `\fad` replaces the line's own or goes in its first tag block, so `{\pos(1,2)}x` becomes `{\fad(220,300)\pos(1,2)}x`. The video shows it before you press **Apply**, which is one undo step, *Find fade*.
+The window graphs each frame's colour distance alongside the detected fade-in end and fade-out start, and warns if no earlier frame matches or if the colour stays unchanged to the end of the line. Untick **Fade in** or **Fade out** to detect only one side; the unticked side keeps its existing value (or 0). The resulting `\fad` replaces an existing `\fad` or inserts into the first override block (`{\pos(1,2)}x` becomes `{\fad(220,300)\pos(1,2)}x`). The video previews the fade before you click **Apply** (one undo step, *Find fade*).
 
 ## Coming from Aegisub-Motion
 
-The Aegisub-Motion script, version 1.1.2, and the other tracking scripts still come with HikariSub, unchanged. **Apply motion data…** gives the same lines as Aegisub-Motion, with these differences:
+Aegisub-Motion 1.1.2 and the other tracking scripts still ship unchanged with HikariSub. **Apply motion data…** produces the same lines as Aegisub-Motion, with these differences:
 
-- **Relative to frame** goes from 1 to the number of frames. There are no 0, negative or absolute frames.
-- Shake rotoshape data isn't read.
-- A file path typed into the box isn't read: use **Open file…**.
-- A `\move` is held at its end points outside its times before tracking, as the renderer shows it, so the sign doesn't overshoot.
-- With **Bake transforms and fades** on, the style's `\1a`, `\3a` and `\4a` are added only to lines with a fade to bake.
-- Apply and Revert select the lines they made or put back.
-- **One line with \move and \t** works with karaoke.
-- The two copy commands use the video's frame rate, not 23.976.
-- Each frame's line starts and ends at the frame's time cut to the centisecond, as every ASS time is. Aegisub-Motion rounds to the nearest centisecond, so some of its lines start and end 10 ms later, and the `\k`, `\t`, `\fade` and `\move` values that follow from those times differ with them.
+- **Relative to frame** counts from 1 to the frame count; 0, negative and absolute frame numbers are not used.
+- Shake rotoshape data is not supported.
+- File paths typed into the box are not read; use **Open file…**.
+- A `\move` holds at its start and end positions outside its time range before tracking (matching the renderer), preventing overshoot.
+- With **Bake transforms and fades** on, the style's `\1a`, `\3a` and `\4a` are added only to lines that actually have a fade to bake.
+- Apply and Revert select the lines they produce or restore.
+- **One line with \move and \t** supports karaoke lines.
+- Both copy commands use the video's frame rate instead of hardcoding 23.976.
+- Per-frame line times truncate to the centisecond, matching standard ASS timing. Aegisub-Motion rounds to the nearest centisecond, so some of its lines shift by 10 ms along with any `\k`, `\t`, `\fade` or `\move` times derived from them.

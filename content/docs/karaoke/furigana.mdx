@@ -1,6 +1,6 @@
 ---
 title: Furigana
-description: Write the reading of each kanji into a karaoke line, let the Kanji timer suggest it from the romaji and a dictionary, and set it over the kanji with furi templates.
+description: Add kanji readings to karaoke lines, let the Kanji timer suggest them from romaji and UniDic, and render them with furi templates.
 ---
 
 import furiganaLight from './images/furigana-kanji-timer-light.webp';
@@ -8,28 +8,28 @@ import furiganaDark from './images/furigana-kanji-timer-dark.webp';
 import videoFuriganaLight from './images/furigana-video-light.webp';
 import videoFuriganaDark from './images/furigana-video-dark.webp';
 
-Furigana are small kana set over kanji to show how they are read. In a karaoke file, a syllable carries its reading after a bar: `{\k40}君|きみ`. The [templater](/en/docs/karaoke/templater) leaves the bar and the reading out of the syllable's text, and its `furi` templates set each reading over its kanji, in a smaller furigana style.
+Furigana are small kana set above kanji to show how they are read. In a karaoke line, a syllable carries its reading after a vertical bar: `{\k40}君|きみ`. The [templater](/en/docs/karaoke/templater) strips the bar and reading from the base syllable text, while `furi` templates place each reading over its kanji in a smaller furigana style.
 
-You can type the readings yourself, or let the [Kanji timer](/en/docs/karaoke/kanji-timer) write them. It suggests each reading from the romaji that sings it, and from a Japanese dictionary that comes with HikariSub.
+You can type readings by hand or let the [Kanji timer](/en/docs/karaoke/kanji-timer) write them using the romaji syllables and HikariSub's bundled Japanese dictionary.
 
 ## In a karaoke line
 
-The text before the bar is the syllable's **base**, and the text after it is its reading. A syllable without a bar has no furigana.
+Text before `|` is the syllable's **base**; text after it is the reading. Syllables without a bar carry no furigana.
 
 | Written | Means |
 | --- | --- |
 | `君\|きみ` | 君, read きみ |
-| `#\|み` | A further highlight of the syllable before, with its own part of the reading |
-| `声\|!こえ` | `!` after the bar: the reading starts a group of its own |
-| `声\|<こえ` | `<` after the bar: the same, and a long reading may spill over the left edge |
+| `#\|み` | Extra highlight of the preceding syllable, with its own portion of the reading |
+| `声\|!こえ` | `!` after the bar starts a new furigana group |
+| `声\|<こえ` | `<` starts a new group and lets a wide reading overhang the left edge |
 
-The full-width `｜`, `＃`, `！` and `＜` work the same.
+Full-width `｜`, `＃`, `！` and `＜` work the same way.
 
 ```
 {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
 ```
 
-Syllables with furigana that follow each other form one group. Their readings are set side by side, centred over their bases together. A syllable without furigana ends the group, and so does a `!` or `<`. A reading wider than its bases spills to the right; after `<`, it stays centred and spills both ways.
+Consecutive syllables with furigana form one group, placing their readings side by side and centred over their combined bases. A syllable without furigana, or a `!` or `<` prefix, breaks the group. A reading wider than its base overflows to the right; after `<`, it stays centred and overflows both sides.
 
 <figure>
   <ThemedImage
@@ -45,22 +45,22 @@ Syllables with furigana that follow each other form one group. Their readings ar
 
 ## Furigana templates
 
-The templater reads the readings out of each karaoke line. In `syl`, `line` and `char` templates, a syllable's text is its base only.
+The templater separates readings out of each karaoke line, so in `syl`, `line` and `char` templates a syllable's text contains only its base.
 
-A `furi` template runs once for each furigana part, and a `code furi` line too. There, `syl` is the furigana part, its text the reading, and `basesyl` the syllable it belongs to. Each part has the times of its syllable, or of its `#` highlight. Its position variables, such as `$x` and `$y`, place it just above the line. A [karaOK](/en/docs/karaoke/templater#karaok-templates) `furichar` template runs once for each character of a reading, and its position variables place that character above its kanji in the same way. Their new lines get the line's furigana style: a run adds one for every style that has none, such as *Default-furigana*, at half the size.
+`furi` templates and `code furi` lines run once per furigana part. Inside them, `syl` is the furigana part (its text is the reading) and `basesyl` is its parent syllable. Each part inherits the timing of its syllable or `#` highlight, and position variables such as `$x` and `$y` place it above the base line. A [karaOK](/en/docs/karaoke/templater#karaok-templates) `furichar` template runs once per character of each reading with the same above-line positioning. Generated furigana lines use a matching furigana style (the templater adds one for any style that lacks one, such as *Default-furigana*, at half size).
 
-These two templates show the line and its furigana:
+These two templates render a line and its furigana:
 
 ```
 template syl    {\pos($x,$y)}
 template furi   {\pos($x,$y)}
 ```
 
-The [Template editor](/en/docs/karaoke/template-editor#adding-a-template)'s **New** menu adds a furi template with **Template for each furigana syllable**, and a furi code line with **Code for each furigana syllable**.
+In the [Template editor](/en/docs/karaoke/template-editor#adding-a-template), **New** offers **Template for each furigana syllable** and **Code for each furigana syllable**.
 
 ## In the Kanji timer
 
-Turn on **Furigana** in the top row of the Kanji timer. It is off by default, and HikariSub remembers it. With it on, the timer writes each kanji group's reading after its kanji, as it writes the karaoke tags.
+Enable **Furigana** in the top bar of the Kanji timer (off by default, remembered between runs). When enabled, the timer appends each kanji group's reading alongside its karaoke tags.
 
 <figure>
   <ThemedImage
@@ -74,30 +74,30 @@ Turn on **Furigana** in the top row of the Kanji timer. It is off by default, an
   <figcaption>聞, sung *ki*, is the current group. Its reading, き, is in the Reading field.</figcaption>
 </figure>
 
-Each group's reading shows over its kanji. A suggested reading is grey; one you typed is in the text colour. Only kanji get a reading: a group's kana are left out of it, and a group of kana only has none. A reading comes from, in order:
+Each group displays its reading above its kanji: grey for suggestions, normal text colour for readings you typed. Only kanji receive readings; kana in a group are omitted and pure-kana groups have none. Readings resolve in this order:
 
-1. The reading you typed.
-2. The kana the romaji sings: the group's syllables read as kana, *ki mi* as きみ.
-3. The dictionary's reading, when the romaji isn't kana. 愛 sung *love* reads あい.
+1. A reading you typed.
+2. Kana derived from the group's romaji syllables (*ki mi* gives きみ).
+3. The dictionary reading when the romaji is not kana (愛 sung as *love* gives あい).
 
-A small dot on a group marks a reading sung otherwise than the dictionary reads the word. Songs often do that: 永遠 sung *towa* reads とわ, where the dictionary has えいえん. The timer keeps the sung reading.
+A small dot marks groups whose sung reading differs from the dictionary (common in lyrics, such as 永遠 sung as *towa* / とわ instead of えいえん). The timer keeps the sung reading.
 
 ### The Reading field
 
-With Furigana on, the line under the groups has a **Reading** field for the current group, when it has kanji. Beside it, *Dictionary: えいえん* gives the dictionary's reading when the sung one differs, and *Not sung in kana* says that the reading comes from the dictionary.
+With **Furigana** enabled, a **Reading** field appears under the groups whenever the current group contains kanji. Beside it, *Dictionary: えいえん* notes a differing dictionary reading, and *Not sung in kana* notes that the suggestion came from the dictionary.
 
-- **To change the reading,** type it in the field. Press <kbd>Enter</kbd>, or leave the field, to set it; <kbd>Enter</kbd> also takes you back to the groups. Each reading set is one step that <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.
-- **For no furigana** on the group, empty the field.
-- **For a group with several runs of kanji,** such as 心の声, type one reading per run with spaces between them: `こころ こえ`. Any kind of space separates the readings, including a full-width space, a no-break space and a tab, and extra spaces are ignored. With another number of readings, the whole reading goes on the first run.
-- **Use the suggestion**, the button beside the field, drops what you typed for the current group and goes back to the suggestion. It is greyed out while the group has no typed reading.
+- **Change a reading:** type in the field and press <kbd>Enter</kbd> or leave the field (<kbd>Enter</kbd> also returns focus to the groups). Each edit is one <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo step.
+- **Remove furigana:** clear the field.
+- **Multiple kanji runs in one group** (such as 心の声): separate readings with spaces (`こころ こえ`). Any space character works (including full-width spaces, no-break spaces and tabs), and extra spaces are ignored. If the count does not match the number of runs, the entire string goes on the first run.
+- **Use the suggestion:** discards your typed reading for the current group and restores the suggestion (disabled when no reading was typed).
 
-A reading you typed is never replaced by a suggestion. It stays when you regroup, turn Suggest groupings off and on, or press **Accept all suggestions**.
+Typed readings are never overwritten by suggestions, even when you regroup, toggle Suggest groupings, or click **Accept all suggestions**.
 
-The Reading field, **Use the suggestion** and **Accept all suggestions** have no keys.
+The Reading field, **Use the suggestion** and **Accept all suggestions** have no default shortcuts.
 
 ### What it writes
 
-The Result line shows the kanji line with its readings, and **Apply** writes it:
+The Result row previews the output written by **Apply**:
 
 ```
 Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
@@ -105,29 +105,29 @@ Kanji   君の声が聞こえる
 Result  {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
 ```
 
-- A group of kanji and kana is written as one group per stretch when its syllables line up with them, so only the kanji carry a reading: `{\k22}聞|き{\k18}こ`. Otherwise the whole group carries the reading, its kana too: `{\k40}聞こ|きこ`.
-- With [Multi-highlight (#)](/en/docs/karaoke/kanji-timer#multi-highlight-) on, each syllable of a group takes its own kana when the reading is the sung one: `{\k18}君|き{\k22}#|み`. Otherwise the whole reading goes on the first syllable, and the `#` syllables have none.
-- The timer writes no `!` or `<`.
+- When a mixed kanji-and-kana group lines up with its syllables, each stretch writes separately so only kanji carry readings (`{\k22}聞|き{\k18}こ`). Otherwise the whole group carries the reading (`{\k40}聞こ|きこ`).
+- With [Multi-highlight (#)](/en/docs/karaoke/kanji-timer#multi-highlight-) enabled, each syllable gets its own kana when the reading matches the sung romaji (`{\k18}君|き{\k22}#|み`). Otherwise the full reading goes on the first syllable and `#` syllables have none.
+- The timer never writes `!` or `<`.
 
-A kanji line with karaoke tags and furigana opens with them as typed readings. With Furigana off, the timer writes only typed readings, so turning it off doesn't take readings out of a line. To take one out, turn Furigana on and empty its Reading field.
+Opening a kanji line that already has karaoke tags and furigana loads those readings as typed readings. Turning **Furigana** off still preserves typed readings, so it never strips existing readings from a line; to remove one, turn **Furigana** on and clear its Reading field.
 
 ## The reading dictionary
 
-The dictionary suggestions come from MeCab, a Japanese word analyser, with the UniDic 2.1.2 dictionary. Both come with HikariSub in every package; there is nothing to install. The dictionary is the `Dictionary/unidic-lite` folder beside the program, about 250 MB. It isn't copied into your [user folder](/en/docs/automation/user-folder#bundled-scripts-and-dictionaries), and no setting points to another one.
+Dictionary suggestions use MeCab with UniDic 2.1.2, bundled in every HikariSub package at `Dictionary/unidic-lite` beside the program (about 250 MB). It is not copied into your [user folder](/en/docs/automation/user-folder#bundled-scripts-and-dictionaries), and there is no setting to point elsewhere.
 
-HikariSub opens the dictionary the first time Furigana is on in the Kanji timer. It reads a word as it is written in kana, not as it is pronounced: 永遠 is えいえん, not えーえん.
+HikariSub loads the dictionary the first time **Furigana** is turned on in the Kanji timer. Readings use kana spelling rather than phonetic lengthening (永遠 gives えいえん, not えーえん).
 
-If the dictionary can't be opened, the Kanji timer says *No reading dictionary: readings come from the romaji only.* Readings still come from the romaji, but a group whose romaji isn't kana gets none, and no dot marks a poetic reading. HikariSub tries to open it only once each time it starts: to get it back, reinstall HikariSub and start it again.
+If the dictionary fails to load, the Kanji timer shows *No reading dictionary: readings come from the romaji only.* Romaji readings still work, but non-kana romaji receives no fallback reading and poetic-reading dots do not appear. HikariSub tries to open the dictionary once per launch; reinstall and restart HikariSub to restore it.
 
 ## Settings
 
-Furigana has no rows in **File › Settings**. The Kanji timer's **Furigana** option is the only one, and HikariSub remembers it with **Suggest groupings** and **Multi-highlight (#)**.
+Furigana has no entries in **File › Settings**. Only the Kanji timer's **Furigana** toggle exists, saved alongside **Suggest groupings** and **Multi-highlight (#)**.
 
 ## What goes wrong
 
-- **No readings over the kanji.** The file needs a `furi` template. `syl` and `line` templates write the bases only.
-- **The bar and reading show in the generated lines.** A `keeptags` template writes each syllable's text as it is, its `|` and reading included.
-- **A reading takes in the next syllable.** In the Audio panel's Karaoke mode, the bar and the reading are letters like the others. Joining `君|きみ` and `の` gives `君|きみの`, read きみの, and splitting inside a reading moves its end to the base of a new syllable. Time the syllables first, then add the readings in the Kanji timer. See [Split and join](/en/docs/karaoke/split-and-join#joining).
-- **A `|` is grouped as kanji.** In a kanji line without karaoke tags, the timer reads a `|` and its reading as plain characters. Leave the readings out of untimed kanji lines, and add them in the timer.
-- **A `!` or `<` is gone.** The timer drops them from a line's own readings when it writes the line. Add them again after **Apply**.
-- **A suggestion is wrong.** Song readings are often not the dictionary's, and the romaji can be wrong too. Check each group, mainly the ones with a dot, and type the reading where it differs.
+- **No readings appear over the kanji.** Add a `furi` template; `syl` and `line` templates output base text only.
+- **The bar and reading appear in the text.** A `keeptags` template writes syllable text verbatim, including `|` and its reading.
+- **A reading swallows the next syllable.** The Audio panel's Karaoke mode treats `|` and readings as ordinary characters: joining `君|きみ` and `の` produces `君|きみの`, and splitting inside a reading moves the tail into a new base syllable. Time syllables first, then add readings in the Kanji timer (see [Split and join](/en/docs/karaoke/split-and-join#joining)).
+- **`|` is grouped as kanji.** On a kanji line without karaoke tags, the timer treats `|` and its reading as plain characters. Keep untimed kanji lines free of readings and add them in the timer.
+- **`!` or `<` vanished.** The timer strips them when rewriting a line; re-add them after **Apply**.
+- **A suggested reading is wrong.** Lyrics often diverge from dictionary readings, and romaji may contain typos. Review groups marked with a dot and type the correct reading where needed.

@@ -1,14 +1,14 @@
 ---
 title: Split and join
-description: Time a karaoke line on the audio waveform by splitting it into syllables, dragging their boundaries and joining them, with its karaoke tags written as you go.
+description: Split karaoke lines into syllables on the audio waveform, drag boundaries, join syllables, and write karaoke tags automatically.
 ---
 
 import karaokeLight from './images/karaoke-mode-light.webp';
 import karaokeDark from './images/karaoke-mode-dark.webp';
 
-In the Audio panel's **Karaoke** mode, the active line shows on the waveform as syllables. Drag the boundaries between them, click a letter to split a syllable, and middle-click a boundary to join two. Each change writes the line's karaoke tags, `\k`, `\kf`, `\ko` or `\K`, so you never type a duration by hand.
+In the Audio panel's **Karaoke** mode, the active line appears on the waveform as syllables. Drag boundaries between them, click a letter to split a syllable, or middle-click a boundary to join two. Every edit updates the line's `\k`, `\kf`, `\ko` or `\K` tags so you do not have to type durations by hand.
 
-The syllables always belong to the active line, the one in the Line editor. In Translation mode they come from the line's translation when it has one, and the tags are written there too.
+Syllables always belong to the active line in the Line editor. In Translation mode, Karaoke mode reads from and writes to the line's translation when present.
 
 <figure>
   <ThemedImage
@@ -24,150 +24,148 @@ The syllables always belong to the active line, the one in the Line editor. In T
 
 ## Turning Karaoke mode on
 
-The Audio panel's button row has a switch with two halves: **Line** (*Line timing*) and **Karaoke** (*Enable / disable karaoke creation*). Click **Karaoke** to turn the mode on, and **Line** to go back. The row shows only while audio is open. There is no key for the switch, and HikariSub remembers the mode for next time.
+While audio is open, the Audio panel's button bar includes a two-part switch: **Line** (*Line timing*) and **Karaoke** (*Enable / disable karaoke creation*). Click **Karaoke** to enable the mode and **Line** to switch back. It has no default shortcut, and HikariSub remembers your last choice.
 
-Choosing the [Karaoke layout](/en/docs/customize/layouts#karaoke-mode-and-folding) turns the mode on too, and choosing another layout afterwards turns it off again if the Karaoke layout turned it on. The switch works in any layout. In the Karaoke layout, the Line editor also [applies what you type on its own](/en/docs/customize/layouts#typing-applies-itself), so the bar follows your edits as you type.
+Selecting the [Karaoke layout](/en/docs/customize/layouts#karaoke-mode-and-folding) enables Karaoke mode automatically, and switching away turns it back off if the layout turned it on. The switch works in any layout. In the Karaoke layout, the Line editor also [applies edits as you type](/en/docs/customize/layouts#typing-applies-itself), keeping the syllable bar in sync.
 
-Turning the mode on splits the active line at once, gives the Audio panel the keyboard and zooms in on the waveform. Going back to Line mode restores the zoom you had.
+Entering Karaoke mode splits the active line, moves keyboard focus to the Audio panel, and zooms in on the waveform. Returning to Line mode restores your prior zoom.
 
-In Karaoke mode two buttons join the row after the switch: **Auto split** and **Tap**. Tap is explained in [Tap to time](/en/docs/karaoke/tap-to-time). When the panel is narrow, some buttons fold into the **More audio options** menu, the **⋯** button: first the three toggles at the end of the row, then Auto split's arrow, and on a very narrow panel the switch, Auto split and Tap too. At the panel's usual width, Auto split's arrow is already folded, and its two commands are the first items of the ⋯ menu.
+Two extra buttons appear after the switch in Karaoke mode: **Auto split** and **Tap** (see [Tap to time](/en/docs/karaoke/tap-to-time)). On narrow panels, controls fold into **More audio options** (**⋯**): first the three trailing toggles, then Auto split's dropdown arrow (already folded at typical panel widths, placing its two commands at the top of **⋯**), and on very narrow panels the mode switch, Auto split and Tap too.
 
 ## How a line is split
 
-When you open a line in Karaoke mode, HikariSub splits it like this:
+When a line opens in Karaoke mode, HikariSub splits it in this order:
 
-1. A line with karaoke tags is read from its tags, with their times.
-2. Otherwise, with **Auto split** on, it is split by its language, as below.
-3. Otherwise it is split at spaces and at each `\N`, `\h` and `\n`.
+1. Lines that already have karaoke tags load from those tags and their durations.
+2. Otherwise, with **Auto split** on, HikariSub splits by language rules.
+3. Otherwise, HikariSub splits at spaces and at `\N`, `\h` and `\n`.
 
-A line with nowhere to split is one syllable.
+A line with no split points becomes a single syllable.
 
-Splitting doesn't change the line. Its text stays as it is until you change a syllable: drag a boundary, split, join, press <kbd>K</kbd> or <kbd>Shift</kbd>+<kbd>K</kbd>, or move the line's start. Pressing <kbd>Enter</kbd> to commit applies the times but writes no tags, so a line fresh from Auto split stays plain text until its first syllable edit.
+Initial splitting leaves the line text unchanged until you edit a syllable (dragging a boundary, splitting, joining, pressing <kbd>K</kbd> or <kbd>Shift</kbd>+<kbd>K</kbd>, or moving the line's start). Pressing <kbd>Enter</kbd> commits line timing without writing tags, keeping an unedited Auto split line as plain text.
 
 ### Auto split
 
-**Auto split** is on by default. Its button turns it on and off, and the line is split again the other way at once. It only applies to a line without karaoke tags; a line that has them is always read from them. To split such a line anew, remove its tags.
+**Auto split** starts enabled. Toggling it re-splits untimed lines immediately. Lines that already contain karaoke tags always load from their tags; strip the tags first to re-split from scratch.
 
 | Text | Splits as | Rule |
 | --- | --- | --- |
-| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | By mora. Long vowels may be written with a macron or circumflex |
-| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | A syllabic n is its own mora, but at a word's end it joins the syllable before it |
-| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | By mora. A small kana joins the kana before it; the long vowel mark is its own mora. Half-width kana too |
+| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | By mora; macrons and circumflexes mark long vowels |
+| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | Syllabic `n` is its own mora, except at word end where it joins the preceding syllable |
+| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | By mora; small kana join the preceding kana, and the long vowel mark is its own mora (half-width kana too) |
 | Kanji and Hangul: `東京`, `사랑해` | `東\|京`, `사\|랑\|해` | One character each |
-| Thai: `กินน้ำ` | `กิ\|น\|น้ำ` | One character cluster each: vowel and tone marks stay with their letter. These are clusters, not Thai syllables |
-| English: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | By hyphenation, with at least two letters on each side of a break. Short words stay whole |
-| Mixed: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | A new script starts a syllable. In a romaji line, a word that isn't romaji splits as English |
+| Thai: `กินน้ำ` | `กิ\|น\|น้ำ` | One character cluster each, keeping vowel and tone marks on their base letter (clusters, not linguistic syllables) |
+| English: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | English hyphenation with at least two letters per side; short words stay intact |
+| Mixed: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | Script changes start a new syllable; non-romaji words inside romaji split as English |
 
-A line counts as English when its Latin words that aren't romaji outweigh those that are; a tie counts as romaji. A word with an accent other than a macron or circumflex, such as *café*, isn't romaji. The language is a guess: a line with as many romaji-looking English words, such as *take* or *home*, as other English words splits as romaji. Hyphenation is English only.
+A line is classified as English when non-romaji Latin words outnumber romaji words (ties default to romaji). Words with accents other than macrons or circumflexes (such as *café*) count as non-romaji. Because language detection is heuristic, a line with equal counts of romaji-like English words (*take*, *home*) and other English words splits as romaji. Hyphenation supports English only.
 
-Spaces, punctuation, `\N`, `\h` and `\n` stay with the syllable before them, so `sakura, sakura` splits as `sa|ku|ra, |sa|ku|ra`. An opening quote after a space goes with the word after it, and digits and symbols start the syllable after them: `2kara` splits as `2ka|ra`. Override blocks go with the syllable that follows them.
+Spaces, punctuation, `\N`, `\h` and `\n` attach to the preceding syllable (`sakura, sakura` splits as `sa|ku|ra, |sa|ku|ra`). Opening quotes after a space join the following word, digits and symbols start the following syllable (`2kara` splits as `2ka|ra`), and override blocks attach to the syllable after them.
 
-A line of more than 4096 visible characters is split at spaces, as with Auto split off.
+Lines exceeding 4096 visible characters fall back to space splitting, as when Auto split is off.
 
-Two options in **File › Settings**, on the **Audio** page under **Karaoke**, change how Auto split treats Japanese:
+Two settings under **File › Settings › Audio › Karaoke** adjust Japanese Auto split (both off by default, taking effect on the next split such as switching lines or toggling Auto split):
 
 | Option | Off | On |
 | --- | --- | --- |
-| **Merge every "n" with the previous syllable** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa`, and the same for ん |
-| **Give a double consonant its own syllable (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u`, and the same for っ |
+| **Merge every "n" with the previous syllable** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa` (same for ん) |
+| **Give a double consonant its own syllable (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u` (same for っ) |
 
-Both are off by default. They apply the next time a line is split, for example when you go to another line or turn Auto split off and on.
-
-**Split Thai into character clusters**, in the same place, is on by default. Clear it to keep each Thai word one syllable, split only at spaces. It applies the same way, the next time a line is split.
+**Split Thai into character clusters** in the same section is on by default; clear it to split Thai only at spaces on the next split.
 
 ### Time for new syllables
 
-New syllables share the line's duration by their letters: spaces and punctuation don't count, and a syllable with no letters counts as one. Each boundary is rounded down to 10 ms, and the last syllable ends at the line's end. For example, `sakura saku` over one second splits as *sa ku ra sa ku*, ending at 200, 400, 600, 800 and 1000 ms.
+Freshly split syllables divide the line's duration in proportion to letter count (ignoring spaces and punctuation; letterless syllables count as 1). Each boundary truncates down to 10 ms, and the last syllable ends at the line's end. For example, `sakura saku` over 1.00 s splits into *sa ku ra sa ku* ending at 200, 400, 600, 800 and 1000 ms.
 
 ## On the waveform
 
-A row of boxes over the waveform holds the syllables, one box each, as wide as the syllable's time. The current syllable's box is highlighted and framed. While the audio plays, the syllables already sung dim. Below the row you grab boundaries: each boundary is a vertical line, and the current syllable has a frame around it.
+Boxes above the waveform display each syllable at its timed width, highlighting and framing the active syllable and dimming syllables already passed during playback. Vertical boundary lines sit beneath the boxes, with the active syllable framed.
 
-| Where | Do | What happens |
+| Where | Action | Result |
 | --- | --- | --- |
-| A syllable's box | Click | Makes it the current syllable |
-| The current syllable's letters | Point | A line marks where it would split, before the letter under the pointer, and the status bar says *Click to split here* |
-| The current syllable's letters | Click | Splits the syllable before that letter, as one undo step. The two parts share its time by their letters, and the first part becomes current. The view stays where it is |
-| Below the letters, on a boundary | Drag | Moves the boundary. It stays between its neighbours and is rounded down to 10 ms. Dragging the last boundary moves the line's end with it |
-| Below the letters, on a boundary | Drag with the right button | Moves the boundary, and every later syllable but the last moves with it |
-| Below the letters, on a boundary | Middle-click, or <kbd>Shift</kbd>+click | Joins the two syllables around it. A middle-click also takes the video to that time |
-| Below the letters, on a syllable | Click | Makes it the current syllable |
-| Below the letters, on a syllable | Right-click | Plays it and makes it current |
+| Syllable box | Click | Makes it the current syllable |
+| Current syllable's letters | Hover | Marks the split position before the hovered letter; status bar shows *Click to split here* |
+| Current syllable's letters | Click | Splits before that letter (one undo step), dividing time by letter count and selecting the first half without moving the view |
+| Boundary below letters | Drag | Moves the boundary between its neighbours, truncated to 10 ms; dragging the final boundary also moves the line end |
+| Boundary below letters | Right-drag | Shifts the boundary and every later syllable except the last together |
+| Boundary below letters | Middle-click or <kbd>Shift</kbd>+click | Joins the two adjacent syllables (middle-click also seeks video to that time) |
+| Syllable below letters | Click | Makes it the current syllable |
+| Syllable below letters | Right-click | Selects and plays it |
 | Anywhere | Middle double-click | Plays the current syllable |
 
-A boundary is grabbed within 6 pixels. Clicking just after the current syllable's last letter splits off an empty syllable after it, and just before its first letter an empty one before it. A syllable with no letters left can't be split.
+Boundaries grab within 6 pixels. Clicking just before the first letter or just after the last letter of the current syllable splits off an empty syllable; a syllable with no letters cannot be split.
 
-With **Move the syllable line after a click** on, in **File › Settings › Audio** under **Karaoke**, a click on the current syllable or a neighbour moves the current syllable's nearer boundary to the click. It is off by default.
+With **Move the syllable line after a click** enabled under **File › Settings › Audio › Karaoke** (off by default), clicking inside the current syllable or a neighbour moves the current syllable's nearer boundary to the click.
 
-Syllable boundaries don't snap to keyframes or to other lines; those snaps apply to the line's start and end only. With **Snap to vocal onsets** on, a dragged boundary lands on the nearest place where a sung syllable starts: see [Onset snap](/en/docs/karaoke/onset-snap).
+Syllable boundaries do not snap to keyframes or other lines (only line start and end handles do). To snap dragged boundaries to vocal starts, enable **Snap to vocal onsets** (see [Onset snap](/en/docs/karaoke/onset-snap)).
 
 ### Moving the line's start
 
-Drag the line's start, its left edge, and the syllables stay where they are in the audio:
+Dragging the line's left edge keeps existing syllables anchored to the audio:
 
-- An earlier start adds an empty **lead syllable**, `{\k20}`, before the first one, or lengthens the one already there.
-- A later start cuts the syllables it passes to no length, and drops a lead syllable it empties.
+- Moving the start earlier inserts an empty **lead syllable** (`{\k20}`) before the first syllable, or extends an existing lead syllable.
+- Moving the start later trims passed syllables to zero length and drops any emptied lead syllable.
 
-Drag the start with the right button to move every syllable but the last with it instead. <kbd>C</kbd>, **Add lead-in**, also puts the time it adds into a lead syllable: `{\k20}{\k40}sakura{\k120}hana`.
+Right-drag the start edge to shift all syllables except the last along with it instead. <kbd>C</kbd> (**Add lead-in**) also puts added time into a lead syllable (`{\k20}{\k40}sakura{\k120}hana`).
 
-Moving the start in Line mode keeps the syllables in place the same way, when one line with karaoke tags is selected.
+Moving the start of a single karaoke line in Line mode preserves syllable alignment the same way.
 
 ## Joining
 
-A join gives a syllable the next one's text and end. The joined syllable keeps the first one's kind of tag, and the empty braces left between the two texts are removed:
+Joining merges a syllable with the next, keeping the first syllable's tag type and removing empty braces left between them:
 
 ```
 Before   {\kf20}ka{\ko30}ra{\K50}o
 After    {\kf50}kara{\K50}o        (ka and ra joined)
 ```
 
-The last syllable can't be joined to anything after it.
+The final syllable cannot be joined forward.
 
-Karaoke mode doesn't treat [furigana](/en/docs/karaoke/furigana) apart: a syllable's `|` and reading are letters like the others. Joining `君|きみ` and `の` gives `君|きみの`, which the templater reads as 君 with the reading きみの.
+Karaoke mode does not parse [furigana](/en/docs/karaoke/furigana) specially: `|` and reading characters behave like normal letters, so joining `君|きみ` and `の` produces `君|きみの` (read きみの).
 
-A `#` syllable, the extra highlight that the [Kanji timer](/en/docs/karaoke/kanji-timer#multi-highlight-) writes, stays a `#` syllable only when both halves were `#`. Otherwise the `#` is dropped: `撃` + `#` gives `撃`, `#` + `腐` gives `腐`, and `#` + `#` gives `#`. A `#` among other text, such as `#b`, is joined as text. In Karaoke mode a `#` syllable is labelled `#`.
+A `#` highlight syllable from the [Kanji timer](/en/docs/karaoke/kanji-timer#multi-highlight-) (labelled `#` in Karaoke mode) stays `#` only when both joined halves are `#`. Otherwise `#` drops: `撃` + `#` becomes `撃`, `#` + `腐` becomes `腐`, and `#` + `#` stays `#`. A `#` inside other text (such as `#b`) joins as plain text.
 
 ## Keys
 
-These keys work while the Audio panel has the keyboard. In Karaoke mode the play and move keys work by syllable:
+When the Audio panel has keyboard focus in Karaoke mode, playback and navigation keys step by syllable:
 
 | Key | In Karaoke mode |
 | --- | --- |
-| <kbd>K</kbd> | **Split syllable at the cursor**: see below |
-| <kbd>Shift</kbd>+<kbd>K</kbd> | **Switch long syllables between \k and \kf**: see below |
-| <kbd>↓</kbd> | Plays the current syllable |
-| <kbd>↑</kbd> | Plays the whole line |
-| <kbd>→</kbd> | Goes to the next syllable and plays it. After the last, goes to the next line's first |
-| <kbd>←</kbd> | Goes to the previous syllable and plays it. Before the first, goes to the previous line's last. With **Don't play after changing the line** on, it changes the line instead |
-| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Play 500 ms before or after, the first or the last 500 ms, of the current syllable |
-| <kbd>C</kbd> | Add lead-in, as a lead syllable |
-| <kbd>B</kbd> | Brings the current syllable into view |
-| <kbd>Enter</kbd> or <kbd>G</kbd> | Applies the changes |
+| <kbd>K</kbd> | **Split syllable at the cursor** |
+| <kbd>Shift</kbd>+<kbd>K</kbd> | **Switch long syllables between \k and \kf** |
+| <kbd>↓</kbd> | Play the current syllable |
+| <kbd>↑</kbd> | Play the whole line |
+| <kbd>→</kbd> | Advance to and play the next syllable (or next line's first after the last) |
+| <kbd>←</kbd> | Go back to and play the previous syllable (or previous line's last; with **Don't play after changing the line** on, switches lines without playing) |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Play 500 ms before, after, first 500 ms, or last 500 ms of the current syllable |
+| <kbd>C</kbd> | Add lead-in as a lead syllable |
+| <kbd>B</kbd> | Scroll the current syllable into view |
+| <kbd>Enter</kbd> or <kbd>G</kbd> | Apply changes |
 
-**Split syllable at the cursor** splits the syllable under the pointer before the letter you point at. Otherwise it splits the syllable under the waveform's cursor, the pointer's line or the playing position, at that time. Otherwise it splits the current syllable in the middle. The view stays where it is.
+**Split syllable at the cursor** splits the syllable under the pointer before the hovered letter, or splits the syllable under the waveform cursor (pointer line or playhead) at that timestamp, or falls back to splitting the current syllable at its midpoint without scrolling.
 
-**Switch long syllables between \k and \kf** turns every `\k` syllable at least as long as **Long syllables for \kf** into `\kf`, so that it fills as it is sung. When none of the long ones is `\k` any more, it turns them back into `\k`. `\ko` and `\K` syllables are never changed. The length is set in **File › Settings › Audio** under **Karaoke**, 100 cs by default.
+**Switch long syllables between \k and \kf** converts every `\k` syllable at least as long as **Long syllables for \kf** (default 100 cs, in **File › Settings › Audio › Karaoke**) to `\kf`; if no long `\k` syllables remain, it converts them back to `\k`. `\ko` and `\K` tags are untouched.
 
-Both commands are also in the menu of Auto split's arrow, **Syllable commands**, or in the ⋯ menu when the arrow is folded. They do nothing while you are tapping. The Karaoke switch and Auto split have no keys. To change the keys, see [Shortcuts](/en/docs/reference/hotkeys#audio).
+Both commands also sit in Auto split's arrow menu (**Syllable commands**, or inside **⋯** when folded) and pause while tapping. The Karaoke switch and Auto split have no default shortcuts; see [Shortcuts](/en/docs/reference/hotkeys#audio) to rebind audio keys.
 
 ## What is written
 
-The line's text comes back as it was, apart from the times you change. Each tag stays where it was, with its number written as it was, until that syllable's time changes. Other tags in the same blocks stay too:
+Unchanged syllables keep their original tag formatting and surrounding tags intact until their duration changes:
 
 ```
 Before   {\k020}ka{\k12.5}ra{\k30}o
 After    {\k020}ka{\k22}ra{\k20}o      (ra made 10 cs longer)
 ```
 
-- New syllables get `\k` tags.
-- Times are in whole centiseconds, each counted from the end of the syllable before.
-- `\kt` isn't a syllable; it stays where it is in the text.
-- A letter is what you see as one character: a split never separates an accent from its letter, a Hangul syllable from its parts, or an emoji or flag.
+- Newly split syllables receive `\k` tags.
+- Durations are whole centiseconds measured from the previous syllable's end.
+- `\kt` is not treated as a syllable and remains in place.
+- Splitting operates on grapheme clusters, never separating combining accents, Hangul jamo, emoji or flag sequences.
 
-When several lines are selected, a change made with the mouse writes the active line's karaoke text into every selected line. <kbd>K</kbd> and <kbd>Shift</kbd>+<kbd>K</kbd> change the active line only. Add lead-in, and moving the start of several lines in Line mode, leave their karaoke tags alone.
+When multiple lines are selected, mouse edits write the active line's karaoke text across all selected lines. <kbd>K</kbd> and <kbd>Shift</kbd>+<kbd>K</kbd> modify only the active line. Add lead-in and multi-line start moves in Line mode leave karaoke tags untouched.
 
 ## Undo
 
-With **Apply changes automatically** on, as it is by default in the **Apply changes** button's menu, every split, join, boundary drag and <kbd>K</kbd> or <kbd>Shift</kbd>+<kbd>K</kbd> is applied at once, as one step named *Changing time on audio spectrum*. **Edit › Undo**, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, takes it back.
+With **Apply changes automatically** enabled (default in the **Apply changes** menu), every split, join, boundary drag, <kbd>K</kbd> and <kbd>Shift</kbd>+<kbd>K</kbd> commits immediately as one *Changing time on audio spectrum* undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
 
-With it off, the new text waits in the Line editor with the times, and nothing changes in the subtitles until you apply them, with <kbd>Enter</kbd> in the Audio panel or from the Line editor.
+With it disabled, edits stage in the Line editor until you apply them via <kbd>Enter</kbd> in the Audio panel or Line editor.
