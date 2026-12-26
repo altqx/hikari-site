@@ -1,7 +1,7 @@
 import { appName, siteUrl } from './shared';
 
 export const siteDescription =
-  'A subtitle editor and player for everything from quick fixes to full typesetting. ASS, SRT and other formats, with frame-accurate video, for Windows and Linux.';
+  'Subtitle editor for Windows and Linux. Edits ASS, SRT and .hss with frame-accurate video, visual typesetting tools, karaoke and automation.';
 
 // public/og-image.jpg: the top of the homepage hero (dark), Sprite Fright with the Commons en track, and its credit
 // drawn in: "Sprite Fright, © Blender Foundation · Subtitles: Wikimedia Commons TimedText contributors, CC BY-SA 4.0"

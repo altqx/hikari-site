@@ -49,12 +49,12 @@ export const statusLabel: Record<ParityStatus, string> = {
 };
 
 export const statusMeaning: Record<ParityStatus, string> = {
-  same: 'HikariSub does what Aegisub does, perhaps in another place.',
-  better: 'The same, plus something you can check, named in the row.',
-  different: 'We chose to do it another way. The row links to why.',
-  'not-yet': 'Missing, or only partly there. The row says what is missing.',
-  'not-planned': "Missing, and we don't plan to add it. The row says what to use instead.",
-  unverified: "We haven't checked it yet.",
+  same: 'Works as in Aegisub, sometimes in a different menu or panel.',
+  better: 'Matches Aegisub and adds what is listed in the row.',
+  different: 'Handled differently on purpose. The row links to the reason.',
+  'not-yet': 'Missing or incomplete. The row lists what is left.',
+  'not-planned': 'Not planned. The row lists what to use instead.',
+  unverified: 'Not checked yet.',
 };
 
 /** Heading ids as Fumadocs makes them from the area names. */
