@@ -1,11 +1,11 @@
 ---
-title: Procedural textures
-description: Build seeded noise, cell patterns, stripes, checkers and gradients in node effects, combine them, and trace them into ASS drawings and clips.
+title: Procedural textures and image tracing
+description: Build seeded noise, cell patterns, stripes, checkers and gradients—or load a raster image file—in node effects, combine them, and trace them into ASS drawings and clips.
 ---
 
-Procedural textures let a [node-effects](/en/docs/karaoke/node-effects) graph fill text, shapes or clips with seeded patterns—noise, cells, stripes, checkers, rings and gradients—without external images.
+Procedural textures let a [node-effects](/en/docs/karaoke/node-effects) graph fill text, shapes or clips with seeded patterns—noise, cells, stripes, checkers, rings and gradients—or trace a raster image file beside your script into vector drawings.
 
-Because standard subtitle renderers (`libass` and `xy-VSFilter`) do not support image fills, HikariSub turns every texture into **ASS vector drawings** (`\p`) or **`\clip` tags**, traced into discrete levels. The texture itself travels through the graph on a **Texture** port as a recipe, not a bitmap, so it is evaluated only where a node traces or samples it.
+Because standard subtitle renderers (`libass` and `xy-VSFilter`) do not support image fills, HikariSub turns every texture (including an **Image** node) into **ASS vector drawings** (`\p`) or **`\clip` tags**, traced into discrete levels. The texture itself travels through the graph on a **Texture** port as a recipe, not a bitmap, so it is evaluated only where a node traces or samples it.
 
 ## Built-in presets
 
@@ -28,7 +28,7 @@ Insert one, then tweak **Size**, **Colours** or **Levels** while watching the pr
 
 A texture gives a number from `0` to `1` at every point in script pixels. Three kinds of nodes work with the **Texture** port (which has its own colour on the canvas; a theme without one falls back to the drawing colour):
 
-1. **Sources** make a pattern: **Noise**, **Pattern** and **Cells** (under **Textures** in **Add node**).
+1. **Sources** make or load a pattern: **Noise**, **Pattern**, **Cells** and **Image** (under **Textures** in **Add node**).
 2. **Modifiers** combine or remap textures: **Mix** and **Adjust** (also under **Textures**).
 3. **Consumers** turn a texture into something a line can use: **Texture levels** (under **Units**), **Trace** (under **Drawings**) and **Sample** (under **Textures**).
 
@@ -110,6 +110,26 @@ Seeded cell noise from 0 to 1: one jittered point per cell.
 | **Space** | **Screen** | **Screen**, **Unit** | Sample at script pixels, or from the unit's top left. |
 
 Output: **texture** (`Texture`).
+
+#### Image
+
+Loads a raster image file (PNG, JPEG, WebP, GIF or BMP) beside the script and samples it from 0 to 1 so **Texture levels**, **Trace**, **Sample**, **Mix** and **Adjust** can turn it into portable ASS vector drawings under the same 256 KB per-Line limit.
+
+| Field | Default | Range / Choices | What it does |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Moves the image before sampling. |
+| **File** | Empty | Relative path | Relative path to an image file beside the script (in a `.hss` file, HikariSub also stores the file's SHA-256). |
+| **Scale** | `100` % | Percentage | Image size as a percentage of its pixels. |
+| **Channel** | **Luminance** | **Luminance**, **Alpha**, **Red**, **Green**, **Blue** | Which channel of the image to sample. |
+| **Repeat** | **Once** | **Once**, **Tile** | Place the image once or tile it in both directions. |
+| **Space** | **Screen** | **Screen**, **Unit** | Sample at script pixels, or from the unit's top left. |
+
+Output: **texture** (`Texture`).
+
+- **Where the image lives:** paths must be relative and stay inside the Project folder (or the document's folder outside a Project). Absolute paths, paths outside the folder, files over **64 MB**, and images past **8192 px** per side or **16 million pixels** (`16,777,216`) are refused.
+- **Live cache:** the cache keys on the image file's SHA-256 on disk, so editing the image file refreshes the traced preview automatically.
+- **Source control and MKV mux:** image files are treated as binary in Source control (images over 50 MB trigger the large-file prompt) and are not attached by MKV muxing.
+- **Export:** **Image** cannot export to template lines (*Cannot export to template lines: the templater can’t read image files.*).
 
 ### Modifiers
 
@@ -197,6 +217,9 @@ Three safety limits guard against oversized graphs:
 
 Procedural texture graphs export through **Export as template lines** (both **karaOK templates** and **Aegisub 3.2.2 templates**). **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Trace** and **Texture levels** all have Lua export forms that run the same math and tracing steps, so exported templates match the node engine's output.
 
-One case can't export: **Texture levels** placed inside another loop (for example under **Repeat** or **Particles**), which reports *traces a texture inside another loop, which a template can't*.
+Two cases can't export:
+
+- **Texture levels** placed inside another loop (for example under **Repeat** or **Particles**), which reports *traces a texture inside another loop, which a template can't*.
+- **Image** (`textures.image`), which reports *Cannot export to template lines: the templater can’t read image files.*
 
 <PageCredits />
