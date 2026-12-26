@@ -1,26 +1,24 @@
 ---
 title: What is sent
-description: The anonymous usage data HikariSub sends, every event and property in it, what is never sent, how to turn it off, and what goes to AI providers, the plugin marketplace and plugins.
+description: Every event and property HikariSub sends, what never leaves your computer, and how to turn sending off.
 ---
 
 import updatesLight from './images/settings-updates-light.webp';
 import updatesDark from './images/settings-updates-dark.webp';
 
-HikariSub sends **anonymous usage data**: which features are used, errors and crashes, and how fast things open. It shows what people use, what goes wrong and what is slow, so work can go where it helps. It never sends your files, their names or what is in them.
+HikariSub sends **anonymous usage data** (feature usage, errors and crashes, and how fast things open) so development focuses on what people use, what breaks and what feels slow. It never sends your files, file names or subtitle text.
 
-It is **on by default**, also in a copy updated from an earlier version and after importing legacy settings, which never had this option. This page lists every event and every property HikariSub can send, and how to turn it off.
+Sending is **on by default**, including after updating from an earlier version or importing legacy settings. This covers the HikariSub app; the website uses cookie-free Cloudflare Web Analytics.
 
-This page is about the HikariSub app. This website uses Cloudflare Web Analytics instead, with no cookies.
-
-[Discord presence](#discord-presence), which shows what you are doing in your Discord status, is separate from usage data and off by default. [HikariSub accounts and sync](#hikarisub-accounts-and-sync) are optional and connect only when you sign in.
+[Discord presence](#discord-presence) and [HikariSub accounts and sync](#hikarisub-accounts-and-sync) are separate and off until you turn them on or sign in.
 
 ## Turning it off
 
-Any of these turns it off:
+Any of these turns usage data off:
 
-- **File › Settings › Updates and privacy › Privacy › Send anonymous usage data**. The change applies at once.
-- **Send anonymous usage data** on the Updates and privacy step of the [Getting started window](/en/docs/get-started/getting-started-window#updates-and-privacy). It is saved when you press **Finish**.
-- The `DO_NOT_TRACK` environment variable, set to anything but `0`, turns it off for each run that has it. On Linux, start HikariSub with `DO_NOT_TRACK=1 hikarisub`, or export it in your shell profile. On Windows, add a user environment variable named `DO_NOT_TRACK` with the value `1`. The switch in Settings still shows your setting.
+- **File › Settings › Updates and privacy › Privacy › Send anonymous usage data** (applies at once).
+- **Send anonymous usage data** on the Updates and privacy step of the [Getting started window](/en/docs/get-started/getting-started-window#updates-and-privacy) (saved when you click **Finish**).
+- The `DO_NOT_TRACK` environment variable set to anything other than `0`, which disables sending for that run. On Linux, run `DO_NOT_TRACK=1 hikarisub` or export it in your shell profile; on Windows, add a user environment variable named `DO_NOT_TRACK` with value `1`. The toggle in Settings continues to show your saved preference.
 
 <figure>
   <ThemedImage
@@ -34,68 +32,66 @@ Any of these turns it off:
   <figcaption>File › Settings › Updates and privacy, on a copy that doesn't install updates itself.</figcaption>
 </figure>
 
-Both switches are the same setting, and both have a **What is sent** link that opens the full list in your browser.
+Both toggles control the same setting, and both include a **What is sent** link to this page.
 
-Only release packages send. Every release package (setup, portable zip, AppImage, Flatpak, deb, rpm and tar.gz) carries the key that lets HikariSub send, so they all send while the switch is on. Builds from source don't carry it, and neither do forks' builds or test builds: they queue nothing and send nothing, though the switch still shows.
+Only release builds send usage data. Every official package (setup, portable zip, AppImage, Flatpak, deb, rpm and tar.gz) embeds the project key and sends while the toggle is on. Source builds, forks and test builds omit the key, so they queue and send nothing even though the toggle remains visible.
 
-**Reset page…** on the Updates and privacy page, and **Reset all…**, turn it back on, since on is the default.
+**Reset page…** on **Updates and privacy** and **Reset all…** turn usage data back on, because on is the default.
 
 ### What turning it off does
 
-It takes effect at once:
+Turning it off takes effect at once:
 
-- Nothing more is queued or sent. A send that is under way is stopped.
-- The events waiting to be sent are deleted, from memory and from the cache folder.
+- No further events are queued or sent, and any in-flight upload is cancelled.
+- Queued events are deleted from memory and the cache folder.
 - The [anonymous ID](#the-anonymous-id) is deleted.
 
-Events that were already sent are not deleted. [Crash and freeze reports](#crash-and-freeze-reports) are not affected: they go only when you send them, or when **Always send crash reports** is on.
+Previously sent events aren't deleted. [Crash and freeze reports](#crash-and-freeze-reports) aren't affected: they are sent only when you click **Send report** or turn on **Always send crash reports**.
 
-The first send is 60 seconds after HikariSub starts. If you turn it off before then, for example on Getting started's Updates and privacy step at the first start, nothing has been sent.
+The first upload waits 60 seconds after startup. Turning sending off before then (for example, during the first-run Getting started window) means nothing has been sent.
 
-With `DO_NOT_TRACK` set, the events waiting from earlier runs are deleted when HikariSub starts. The anonymous ID is kept.
+With `DO_NOT_TRACK` set, events queued from prior runs are deleted on startup, while the anonymous ID is kept.
 
-If you turn it on again, HikariSub starts a new ID. The session length and the frame counts in `app_closed` then count from that moment.
+Turning sending back on generates a fresh anonymous ID. Session length and frame counts in `app_closed` start counting from that point.
 
 ## Where it goes
 
-Events go to PostHog Cloud EU through HikariSub's own proxy, at `https://i.hikarisub.org`. The proxy runs on Cloudflare and only forwards the events to PostHog. It keeps no logs, and it doesn't pass your IP address on, so PostHog sees the proxy's address instead of yours. There is no fallback: if the proxy can't be reached, nothing goes to PostHog's own address, and the events wait for the next send.
+Events go to PostHog Cloud EU via HikariSub's own Cloudflare proxy at `https://i.hikarisub.org`. The proxy forwards requests without logging and strips client IP headers, so PostHog sees the proxy's address instead of yours. There is no fallback: if the proxy is unreachable, nothing goes to PostHog's endpoint and events wait for the next attempt.
 
-0.1.0-beta.3 and earlier send straight to `https://eu.i.posthog.com`. PostHog then receives your IP address with each send, as any server does, and the HikariSub project there discards it.
+`0.1.0-beta.3` and earlier sent straight to `https://eu.i.posthog.com`, where PostHog received the client IP as usual and the HikariSub project discarded it.
 
-- Every event asks PostHog to make no location lookup from the IP address (`$geoip_disable`) and no person profile (`$process_person_profile`).
-- Each send also carries HikariSub's project key, which is the same in every copy, and the user agent `HikariSub/` followed by the version.
+- Every event disables IP geolocation (`$geoip_disable`) and person profiles (`$process_person_profile`).
+- Each request carries HikariSub's shared project key and the user agent `HikariSub/<version>`.
 
 ## The anonymous ID
 
-Events go under a random ID (a UUID), made the first time HikariSub queues an event. It is not made from anything about you or your computer, and is not tied to anything else.
+Events use a random UUID generated the first time HikariSub queues an event. It isn't derived from your hardware or identity and isn't linked to any other system.
 
-It is kept in `state.json` in your [user folder](/en/docs/automation/user-folder#settings-files), as `usageDataId` under `privacy`.
+It is stored in `state.json` inside your [user folder](/en/docs/automation/user-folder#settings-files) as `privacy.usageDataId`. Turn **Send anonymous usage data** off and back on (or run **Reset all…**) to rotate it.
 
-To get a new one, turn **Send anonymous usage data** off, then on again. **Reset all…** also clears it.
-
-Each run of HikariSub also has a session ID, a new random UUID for every start. It is not kept in your settings.
+Each launch also generates a temporary random session ID that is never saved to settings.
 
 ## When it is sent
 
-- Events wait in memory and in `analytics-queue.json` in the cache folder: `%LOCALAPPDATA%\HikariSub\cache` on Windows, `~/.cache/hikarisub` on Linux. Portable copies use it too.
-- The queue holds at most 1000 events, or 1 MB of them. Past that, the oldest are dropped.
-- HikariSub sends up to 100 events at a time: 60 seconds after it starts, then every 5 minutes.
-- At quit, after the window has closed, it sends once more and waits at most 2 seconds for it.
-- HikariSub never waits for a send, and a failed send shows no message. Without a connection, the events wait for the next send, also in a later run.
-- If PostHog refuses a batch outright, those events are dropped and not tried again.
-- When HikariSub reads the queue at the next start, it checks each event against the lists below again and drops any that doesn't match.
+- Events queue in memory and in `analytics-queue.json` inside the cache folder (`%LOCALAPPDATA%\HikariSub\cache` on Windows, `~/.cache/hikarisub` on Linux, including portable copies).
+- The queue caps at 1,000 events or 1 MB, dropping the oldest past that limit.
+- HikariSub uploads up to 100 events at a time: 60 seconds after startup, then every 5 minutes.
+- On quit, after closing the window, HikariSub tries one final send with a 2-second timeout.
+- Uploads never block the UI and failed sends show no notice. Offline events stay queued for the next run.
+- If PostHog rejects a batch, those events are dropped instead of retried.
+- On startup, HikariSub re-validates queued events against the allowlists below and drops any that don't match.
 
 ## What is never sent
 
-- File names and paths, of subtitles, video, audio, scripts or anything else
-- Subtitle text, script text, or anything else you typed
+- File names and paths (subtitles, video, audio, scripts or anything else)
+- Subtitle text, script text or anything else you type
 - Style names and font names
-- The names of scripts, other than the scripts that come with HikariSub
-- The names of your saved layouts
-- Which values you chose in Getting started
-- An automation macro's shortcut
+- Script names other than scripts bundled with HikariSub
+- Names of your saved layouts
+- Specific values you chose in Getting started
+- Automation macro shortcuts
 
-Every property is an ID from a fixed list, a bucket, a yes or no, a version or a count. Before an event is queued, HikariSub checks it against the lists below, and drops any event that doesn't match them.
+Every property is restricted to a fixed allowlist ID, bucket, boolean, version or count. Before queueing any event, HikariSub checks it against the lists below and drops anything outside them.
 
 ## Every event
 
@@ -110,7 +106,7 @@ Every property is an ID from a fixed list, a bucket, a yes or no, a version or a
 | `$lib` | `hikarisub` |
 | `$lib_version` | The app version, such as `0.1.0-beta.1` |
 
-Each event also has its name and the time it happened, in UTC, to the second.
+Every event also carries its name and a UTC timestamp to the second.
 
 ### Start and quit
 
@@ -119,300 +115,283 @@ Each event also has its name and the time it happened, in UTC, to the second.
 | `app_started` | When the main window first shows | See below |
 | `app_closed` | At quit | `session_length` and the frame counts, below |
 
-`app_started` has:
+`app_started` properties:
 
 | Property | Value |
 | --- | --- |
 | `version` | The app version |
 | `channel` | `stable` or `prerelease` |
 | `$os` | `windows`, `linux` or `other` |
-| `$os_version` | The system's version, such as `11` or `24.04`; `other` if it is longer than 24 characters or has other characters than letters, digits, `.`, `_` and `-` |
+| `$os_version` | OS version, such as `11` or `24.04` (`other` if longer than 24 characters or outside letters, digits, `.`, `_` and `-`) |
 | `arch` | `x86_64`, `arm64` or `other` |
 | `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (when the AUR packages are out) or `build_tree` |
 | `qt_version` | The UI framework version (such as `0.3.0`), kept under the `qt_version` key from earlier betas |
-| `language` | The interface language: `en`, `ko_KR`, `pl`, `ta` or `th_TH` |
+| `language` | Interface language: `en`, `ko_KR`, `pl`, `ta` or `th_TH` |
 | `theme` | `light`, `dark`, `high_contrast_white` or `high_contrast_black` |
 | `theme_follows_system` | `true` or `false` |
-| `layout` | The layout the window opened in: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (one of your saved layouts, not its name) or `custom` |
+| `layout` | Opening layout: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (a saved layout, never its name) or `custom` |
 | `screens` | `1`, `2` or `3+` |
-| `scale` | The window's display scale: `1x`, `1.25x`, `1.5x`, `2x` or `3x+` |
-| `startup_time` | How long the window took to show, as a time bucket |
-| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Only with AI features on and the [AI component](#ai) installed: the version of the AI component, of its Bun runtime, and of the Anthropic, OpenAI and Google Gen AI libraries in it |
+| `scale` | Window display scale: `1x`, `1.25x`, `1.5x`, `2x` or `3x+` |
+| `startup_time` | Time until the window showed, as a bucket |
+| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Included only when AI is on and the [AI component](#ai) is installed: versions of the AI component, its Bun runtime, and its Anthropic, OpenAI and Google Gen AI libraries |
 
-`app_closed` has:
+`app_closed` properties:
 
 | Property | Value |
 | --- | --- |
-| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h` or `3h+`, since the start or since you turned sending on |
-| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | How many frames of subtitles took that long to draw in this run, while sending was on: under 8 ms, 8 to 16 ms, and so on, up to 200 ms or more |
+| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h` or `3h+`, measured from startup or when sending was turned on |
+| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | Subtitle frames drawn in each render-time bucket during this run while sending was on (under 8 ms up to 200 ms+) |
 
-The time buckets, used by `startup_time` and `open_time`, are `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s` and `60s+`.
+Time buckets used by `startup_time` and `open_time`: `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s` and `60s+`.
 
 ### Features used
 
 | Event | Sent | Properties |
 | --- | --- | --- |
 | `command_used` | When a command runs | `command`, `via` |
-| `panel_opened` | When you show a panel, from the View menu, a panel's menu or a button | `panel` |
+| `panel_opened` | When you show a panel from View, a panel menu or a button | `panel` |
 | `dialog_opened` | When a dialog or window opens | `dialog` |
-| `layout_changed` | When you choose a layout | `layout` |
-| `getting_started_finished` | When you press **Finish** in Getting started | `pages_changed` |
-| `getting_started_skipped` | When you close Getting started without finishing: **Skip setup**, <kbd>Esc</kbd> or closing the window | None |
-| `star_prompt_shown` | When the [suggestion to star HikariSub on GitHub](#star-on-github-suggestion) shows, at most twice ever | None |
-| `star_prompt_clicked` | When you press its **Star on GitHub** | None |
+| `layout_changed` | When you switch layouts | `layout` |
+| `getting_started_finished` | When you click **Finish** in Getting started | `pages_changed` |
+| `getting_started_skipped` | When you exit Getting started via **Skip setup**, <kbd>Esc</kbd> or closing the window | None |
+| `star_prompt_shown` | When the [GitHub star suggestion](#star-on-github-suggestion) appears (at most twice ever) | None |
+| `star_prompt_clicked` | When you click **Star on GitHub** | None |
 
-- `command`: the command's ID in the shortcut list, such as `GLOBAL_SAVE_SUBS` or `AUDIO_PLAY`. Only the commands in that list are sent. Automation macros are never sent.
-- `via`: `key` for a command a key ran, or `pointer` for one from a menu, a toolbar or a panel's button.
+- `command`: built-in command ID from the shortcut list (such as `GLOBAL_SAVE_SUBS` or `AUDIO_PLAY`). Automation macros are never sent.
+- `via`: `key` for keyboard shortcuts, or `pointer` for menus, toolbars and panel buttons.
 - `panel`: `video`, `audio`, `editor`, `grid`, `reference`, `timing`, `search`, `automation`, `original`, `log`, `styles`, `template` or `spellchecker`.
-- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails` or `whatsNew`. A script's dialog is `automation_script`, whichever script it is.
-- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, or `saved` for one of your saved layouts. Its name is not sent.
-- `pages_changed`: the Getting started pages whose settings **Finish** changed, from `language`, `import`, `look`, `layout`, `media`, `editing`, `ai` and `updates`. Which values you chose is not sent. If you turn sending off on the Updates and privacy step, this event is not sent either.
+- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails` or `whatsNew`. Any script dialog reports as `automation_script`.
+- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, or `saved` (never your saved layout's name).
+- `pages_changed`: which Getting started pages **Finish** modified (`language`, `import`, `look`, `layout`, `media`, `editing`, `ai`, `updates`), never the chosen values. Not sent if you turn sending off during Updates and privacy.
 
-How often:
-
-- `command_used` is sent once per command and `via` in each run.
-- `panel_opened` and `dialog_opened` are sent once per panel or dialog in each run.
-- `layout_changed` is sent each time, up to 20 times in each run.
+Frequency caps per run: `command_used` sends once per `(command, via)` pair; `panel_opened` and `dialog_opened` send once per panel or dialog; `layout_changed` sends up to 20 times.
 
 ### Errors and crashes
 
 | Event | Sent | Properties |
 | --- | --- | --- |
-| `automation_error` | When a macro fails, its script's process is lost or force-stopped, or a script doesn't load | `kind`, `script` |
-| `$exception` | At the start after HikariSub crashed or was closed while frozen, and when it comes back from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
-| `ai_component_rolled_back` | When a new AI component failed to start, or crashed twice within 10 minutes, and HikariSub went back to the one before | `ai_failed_version`, `ai_failure`, and the AI versions of the component that runs now, as in `app_started` |
+| `automation_error` | When a macro fails, its script process dies or is force-stopped, or a script fails to load | `kind`, `script` |
+| `$exception` | On the next launch after a crash or forced close during a freeze, and when recovering from a freeze | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
+| `ai_component_rolled_back` | When a new AI component fails to start or crashes twice in 10 minutes and rolls back | `ai_failed_version`, `ai_failure`, plus the active AI component versions (as in `app_started`) |
 
 - `kind`: `failed`, `lost`, `stopped` or `load_failed`.
-- `script`: the file name of a script that comes with HikariSub, such as `strip-tags.lua`, with spaces turned into `_` (`skew_gradient.lua`). It counts as one only while its contents match the copy HikariSub came with, in the program's folder or copied to your user folder. Any other script is `user script`, and its name is not sent. A macro whose check declines to run on your selection is not an error and sends nothing.
-- `$exception_list`: one entry with the crash's type, how it was caught, and where it happened. A freeze has a second entry, `APP_HANG_RENDER_THREAD`, with the stack frames of the window's render thread, the thread that draws the window, when the window has one. It's caught and its frames are written the same way:
-  - the type: on Linux the signal, `SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE` or `SIGILL`; on Windows the exception's name, such as `EXCEPTION_ACCESS_VIOLATION`, or else its code, `0x…`; `APP_HANG` for a freeze; `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
-  - how it was caught: `signal`, `seh` or, for a freeze, `watchdog`; not handled;
-  - up to 32 stack frames, each a module and an offset. The module is a file name only, and only for HikariSub's own files and the system's (in `/usr` or `/lib`, or the Windows folder). Any other module is `other`. The offset is a hex number into that module.
-  - from 0.1.0-beta.2, a frame in a named module also has `image_addr`, the address the module was loaded at, and `instruction_addr`, that address plus the offset. An `other` module has neither.
-- `$debug_images` (from 0.1.0-beta.2): for each named module, its file name (`code_file`, the same as the frame's module), where it was loaded (`image_addr`) and its debug id: the GNU build-id on Linux, or the GUID and age of its PDB on Windows. The debug id says which build the module is, so PostHog can show function names and lines from the symbols each release uploads. It names the build, not your computer.
-- `$exception_level`: `fatal`, or `error` for a freeze HikariSub came back from.
-- `crashed_version`: the version that crashed or froze.
-- `report_id`: a random UUID made for the report, the same as its [`crash_report`](#crash-and-freeze-reports)'s.
-- `freeze_seconds`: for a freeze, how many seconds the window didn't respond.
-- `freeze_phase`: for a freeze, `startup` if it happened before the main window first showed, else `running`.
-- For a freeze, what the computer was doing meanwhile, as numbers only. Each is left out where the system can't tell:
-  - `freeze_cpu_ms`: how many milliseconds of CPU time the frozen thread used while frozen;
-  - `freeze_load` (Linux): the load average over the last minute, divided by the number of CPUs;
-  - `freeze_memory_stall_ms` (Linux, where the system reports memory pressure): how many milliseconds tasks waited on memory;
-  - `freeze_memory_load` (Windows): the percent of memory in use;
-  - `freeze_diagnosis`: `busy` when HikariSub's thread ran for at least half the freeze; `starved` when it ran for less than a fifth while the computer was short of CPU or memory; else `blocked`, waiting on something. It's left out when the CPU time is;
-  - `$exception_fingerprint`: what groups like freezes together: the type, the phase and the diagnosis, and, unless it was starved, the first of HikariSub's own frames as a module and an offset, such as `APP_HANG running busy hikarisub+0x31c0a8`.
-- `freezes_skipped` and `longest_skipped_seconds`: how many freezes were left out since the last one sent, and how long the longest of them was. See [One freeze report at a time](#one-freeze-report-at-a-time).
-- `ai_failed_version`: the version of the AI component that failed.
-- `ai_failure`: `initialize` when it failed to start, or `crashed`.
+- `script`: file name of a bundled script (spaces replaced with `_`, such as `strip-tags.lua` or `skew_gradient.lua`), only if its contents still match the bundled copy. All other scripts report as `user script` without their name. A macro whose validation check declines to run is not an error and sends nothing.
+- `$exception_list`: one entry with the crash type, capture mechanism and stack frames. Freezes add a second entry (`APP_HANG_RENDER_THREAD`) with the render thread's frames when present:
+  - type: Linux signal (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), Windows exception name (`EXCEPTION_ACCESS_VIOLATION`) or hex code (`0x…`), `APP_HANG` for a freeze, or `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
+  - capture mechanism: `signal`, `seh`, or `watchdog` (unhandled);
+  - up to 32 stack frames, each a module name and hex offset. Only HikariSub files and system libraries (`/usr`, `/lib`, Windows folder) are named; anything else is `other`;
+  - from `0.1.0-beta.2`, named-module frames also include `image_addr` (module load address) and `instruction_addr` (load address plus offset). `other` frames omit both.
+- `$debug_images` (from `0.1.0-beta.2`): for each named module, its file name (`code_file`), load address (`image_addr`) and build debug ID (Linux GNU build-id or Windows PDB GUID and age) so PostHog can symbolicate release builds. Identifies the binary build, not your machine.
+- `$exception_level`: `fatal`, or `error` for a recovered freeze.
+- `crashed_version`: version that crashed or froze.
+- `report_id`: random UUID matching its [`crash_report`](#crash-and-freeze-reports).
+- `freeze_seconds`: seconds the window didn't respond.
+- `freeze_phase`: `startup` (before the main window first showed) or `running`.
+- Freeze system metrics (numbers only; omitted where the OS doesn't report them):
+  - `freeze_cpu_ms`: CPU milliseconds used by the frozen thread during the freeze;
+  - `freeze_load` (Linux): 1-minute load average divided by CPU count;
+  - `freeze_memory_stall_ms` (Linux, where PSI is available): milliseconds tasks stalled on memory;
+  - `freeze_memory_load` (Windows): percentage of memory in use;
+  - `freeze_diagnosis`: `busy` (thread ran at least half the freeze), `starved` (ran under a fifth under CPU or memory pressure) or `blocked` (waiting on something else); omitted if `freeze_cpu_ms` is unavailable;
+  - `$exception_fingerprint`: groups matching freezes by type, phase, diagnosis and (unless starved) the first HikariSub stack frame, such as `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` and `longest_skipped_seconds`: count and longest duration of freezes skipped since the last report; see [One freeze report at a time](#one-freeze-report-at-a-time).
+- `ai_failed_version` and `ai_failure`: version of the rolled-back AI component and whether it failed at `initialize` or `crashed`.
 
 ### Opening video and audio
 
 | Event | Sent | Properties |
 | --- | --- | --- |
-| `video_opened` | When opening a video ends | `open_time`, `outcome`, `kind` |
-| `audio_opened` | When opening audio ends: it is all loaded, or it failed | `open_time`, `outcome`, `kind` |
+| `video_opened` | When opening a video finishes | `open_time`, `outcome`, `kind` |
+| `audio_opened` | When opening audio finishes loading or fails | `open_time`, `outcome`, `kind` |
 
-- `open_time`: how long it took, as a time bucket.
+- `open_time`: time bucket.
 - `outcome`: `ready` or `failed`.
 - `kind`: `file` or `dummy` for video; `file`, `from_video` or `dummy` for audio.
 
-Audio that you close or replace before it finishes loading sends nothing.
+Audio closed or replaced before it finishes loading sends nothing.
 
 ## Crash and freeze reports
 
-When HikariSub crashes, or its window doesn't answer for 10 seconds, it writes a small record to the cache folder: the version, the type of crash or how long it froze, and the stack frames, as above, with the render thread's and what the computer was doing for a freeze. It does so whether usage data is on or off. The record is not a crash dump: it holds no memory, no file names and no text. At the next start, or when HikariSub comes back from a freeze, the record becomes a report and HikariSub asks you about it: see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
+When HikariSub crashes or stops responding for 10 seconds, it writes a small record to the cache folder (version, crash type or freeze duration, stack frames, plus render-thread frames and freeze metrics) whether usage data is on or off. It is not a memory dump and contains no file names or text. On the next launch, or after recovering from a freeze, HikariSub turns that record into a report and asks what you want to do; see [Crash and freeze reports](/en/docs/help/reporting-problems#crash-and-freeze-reports).
 
-A report goes once, only when you press **Send report** in its window, or by itself when you have turned on **Always send crash reports**. That is so even with usage data off.
+A report is sent once, only when you click **Send report** or have **Always send crash reports** enabled, even with usage data off:
 
-- **With usage data on**, the record alone was already queued as `$exception`, like any other event. **Send report** then sends only `crash_report`, which holds the rest: your note, the Log lines and the settings summary. `report_id` links the two. If you turned usage data off after the record was queued, the queue was deleted, so **Send report** sends the record again.
-- **With usage data off, or `DO_NOT_TRACK` set**, **Send report** sends both `$exception` and `crash_report`, under a random ID made for that one report and kept nowhere. No [anonymous ID](#the-anonymous-id) is made, and there is no session ID.
+- **With usage data on:** the bare record was already queued as `$exception`, so **Send report** sends only `crash_report` (your note, scrubbed Log lines and settings summary), linked by `report_id`. If you turned usage data off after the record was queued, **Send report** includes `$exception` again.
+- **With usage data off or `DO_NOT_TRACK` set:** **Send report** sends both `$exception` and `crash_report` under a one-time random ID that is never stored, with no [anonymous ID](#the-anonymous-id) or session ID.
 
-A report goes straight away to the same address, through the same proxy, with the same project key and user agent, and is not queued. Only release packages can send one.
+Reports upload right away to the same proxy, project key and user agent without queueing. Release builds only.
 
-`crash_report` has:
+`crash_report` properties:
 
 | Property | Value |
 | --- | --- |
-| `report_id` | The same random UUID as its `$exception`'s |
-| `kind` | `crash`, `freeze`, or `ai_component` for an [AI component HikariSub went back from](#ai-component-reports) |
-| `note` | What you typed in the report window, up to 4,000 characters. Left out when you typed nothing |
-| `log` | The Log's last 200 lines, with file names, quoted text, font names and folders replaced |
-| `settings` | The settings summary: ids and plain values from a fixed list, never a folder, font or name |
-| `windows` | The windows that were open, in the order they opened: each one's number of tabs, not counting Home, and whether it was the active one, such as `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`. Only the counts and that mark, never file names, paths, tab titles or text |
-| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, and the AI versions | As in `app_started` |
-| `ai_failed_version`, `ai_failure` | As in `ai_component_rolled_back`. Only in an `ai_component` report |
+| `report_id` | Same random UUID as its `$exception` |
+| `kind` | `crash`, `freeze`, or `ai_component` (for a [rolled-back AI component](#ai-component-reports)) |
+| `note` | Your optional note (up to 4,000 characters); omitted if empty |
+| `log` | Last 200 Log lines with file names, quoted text, font names and paths replaced |
+| `settings` | Fixed allowlist of plain setting values; never folders, fonts or names |
+| `windows` | Open windows in creation order, with non-Home tab counts and active flag (e.g. `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`), never file names, paths, titles or text |
+| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, AI versions | Same as `app_started` |
+| `ai_failed_version`, `ai_failure` | Same as `ai_component_rolled_back` (`ai_component` reports only) |
 
-[What a report holds](/en/docs/help/reporting-problems#what-a-report-holds) lists the settings in the summary and how the Log lines are changed. HikariSub still offers your last session after a crash; see [After a crash](/en/docs/help/troubleshooting#after-a-crash).
+See [What a report holds](/en/docs/help/reporting-problems#what-a-report-holds) for the full settings list and Log scrubbing rules, and [After a crash](/en/docs/help/troubleshooting#after-a-crash) for session recovery.
 
 ### One freeze report at a time
 
-In one session, the first freeze HikariSub comes back from sends its `$exception`. After that, at most one goes every 30 minutes, and it carries `freezes_skipped` and `longest_skipped_seconds` for the freezes left out in between. A freeze that is left out sends no `$exception`, even when you press **Send report** or **Always send crash reports** is on: only its `crash_report` goes. The notice still shows for every freeze, and slow starts are not limited.
+In a single session, the first recovered freeze sends `$exception`, followed by at most one every 30 minutes (carrying `freezes_skipped` and `longest_skipped_seconds` for any skipped in between). Skipped freezes send only `crash_report` if you submit them or have **Always send crash reports** on. Every freeze still shows its notice, and slow starts aren't rate-limited.
 
 ### AI component reports
 
-When a new AI component fails to start, or crashes twice within 10 minutes, HikariSub goes back to the one before. With **Always send crash reports** on, it then sends a `crash_report` of kind `ai_component` at once: the system, the settings summary, the windows, the AI versions now running, `ai_failed_version` and `ai_failure`. It has no Log lines and no note, and no window opens. **File › Settings › AI › AI components** says *A crash report was sent.* With the setting off, no report goes.
+When a new AI component fails to start or crashes twice within 10 minutes, HikariSub rolls back to the previous version. If **Always send crash reports** is on, it automatically sends a `crash_report` of kind `ai_component` (system info, settings summary, windows, active AI versions, `ai_failed_version` and `ai_failure`, with no Log lines, note or dialog), and **File › Settings › AI › AI components** notes *A crash report was sent.* With the setting off, nothing is sent.
 
 ## Discord presence
 
-HikariSub can show what you are doing in your Discord status. It is **off by default**. Turn it on in **File › Settings › Updates and privacy › Discord › Show what I am doing in Discord**. A preview beside the rows shows roughly what the people who can see your status get, buttons included.
+HikariSub can display your activity in Discord. It is **off by default**; turn it on in **File › Settings › Updates and privacy › Discord › Show what I am doing in Discord**. A preview beside the options approximates how your status and buttons will look.
 
-It talks only to the Discord app on the same computer, never to a HikariSub server. Discord shows the status to the people who can see yours. Without Discord running, nothing happens; HikariSub looks for Discord again every 20 seconds. It sends at most one update every 4 seconds.
+HikariSub talks only to the local Discord client, never to a HikariSub server. If Discord isn't running, HikariSub checks again every 20 seconds and sends at most one status update every 4 seconds.
 
 ### What it shows
 
 | Shown | Value | Row |
 | --- | --- | --- |
-| First line | "Editing subtitles", or your own **Details** line | **Text** |
-| Second line | The mode, then the file name, then the Project's name, each if its row is on, joined with " · "; or your own **State** line | **What shows**, **Text** |
-| Time | Since HikariSub started, since the current tab's file opened, or none | **Time shown** |
-| Images | The HikariSub icon, and the mode's icon | **The mode's icon** |
-| Buttons | **Get HikariSub**, which opens [hikarisub.org](https://hikarisub.org), and one link of your own | **Buttons** |
+| First line | "Editing subtitles", or your custom **Details** line | **Text** |
+| Second line | Enabled items from mode, file name and Project name joined with " · ", or your custom **State** line | **What shows**, **Text** |
+| Time | Elapsed since startup, since opening the current file, or none | **Time shown** |
+| Images | HikariSub icon and mode icon | **The mode's icon** |
+| Buttons | **Get HikariSub** ([hikarisub.org](https://hikarisub.org)) plus one optional link of your own | **Buttons** |
 
-Under **What shows**, **The mode** and **The mode's icon** start on, and **The project's name** and **The file name** start off. Only a file's name is sent, never its folder. The texts are in HikariSub's interface language.
+Under **What shows**, **The mode** and **The mode's icon** start on, while **The project's name** and **The file name** start off. Only the file's base name is sent, never its folder. Strings use HikariSub's interface language.
 
-**The mode** follows your workspace layout: Editing, Timing, Translation, Typesetting or Karaoke. A layout you saved shows the mode of the layout it came from. While one of these activities is going, it shows instead, the first in this order: Watching, Effects, Styling, Spell-checking, Reviewing, Exporting and With the AI agent. Untick an activity to keep the layout's mode; With the AI agent starts unticked. With no tab open, it shows "In HikariSub" and "Home".
+**The mode** follows your layout (Editing, Timing, Translation, Typesetting or Karaoke; saved layouts report the base layout they came from). During specific activities, the mode switches to the first active match in this order: Watching, Effects, Styling, Spell-checking, Reviewing, Exporting, With the AI agent (untick any activity to keep the layout mode; With the AI agent starts unticked). With no tab open, it shows "In HikariSub" and "Home".
 
 ### Your own text
 
-**Text › My own** gives you a **Details (first line)** and a **State (second line)**, each up to 128 characters. Each can hold these placeholders:
+**Text › My own** lets you write custom **Details (first line)** and **State (second line)** strings (up to 128 characters each) using these placeholders:
 
 | Placeholder | Fills with |
 | --- | --- |
-| `{mode}` | The mode, while **The mode** is on |
-| `{file}` | The current tab's file name, while **The file name** is on |
-| `{project}` | The Project's folder name, while **The project's name** is on |
-| `{show}` | The Project's **Show name**, or else the file's Script Info title |
-| `{episode}` | An episode number in the file name, such as `- 03`, `E03` or `S01E03`, while **The file name** is on |
-| `{title}` | The file's Script Info title |
-| `{plugin}` | The text of the plugin picked under **Text from plugin** |
+| `{mode}` | Current mode (when **The mode** is on) |
+| `{file}` | Active tab's file name (when **The file name** is on) |
+| `{project}` | Project folder name (when **The project's name** is on) |
+| `{show}` | Project **Show name**, or the file's Script Info title |
+| `{episode}` | Episode number parsed from the file name (e.g. `- 03`, `E03`, `S01E03`), when **The file name** is on |
+| `{title}` | File's Script Info title |
+| `{plugin}` | Text from the plugin chosen under **Text from plugin** |
 
-A line that comes out shorter than 2 characters isn't sent. A plugin can set a short text only if it has the permission to, which its install question shows, and it shows only where you put `{plugin}`, from the one plugin you picked.
+Lines shorter than 2 characters aren't sent. A plugin can supply status text only if granted permission at install time, and its text appears only where `{plugin}` is used for the single plugin you select.
 
 ### Idle and away
 
-After 10 minutes without a key press or the pointer moving in HikariSub (**Minutes without input**, 1 to 120), **When idle** shows "Idle", clears the status, or keeps it. **Do the same while HikariSub is in the background**, off at first, counts the time while no HikariSub window is active too.
+After 10 minutes with no input in HikariSub (**Minutes without input**, 1 to 120), **When idle** shows "Idle", clears the status or keeps it. **Do the same while HikariSub is in the background** (off by default) also counts idle time when no HikariSub window is active.
 
 ### In a Project
 
-On the [Project tab](/en/docs/basics/files-and-formats#the-project-tab), **Updates and privacy › Discord › In this project** can hide your status while a tab of this Project is current, which applies at once, or use the Project's own **Show name**, Details and State lines, which wait until you trust the folder. The rows under **What shows** stay yours: a Project can't show the file or Project name.
+On the [Project tab](/en/docs/basics/files-and-formats#the-project-tab), **Updates and privacy › Discord › In this project** can hide your status while a tab from that Project is active (takes effect at once), or apply the Project's **Show name**, Details and State lines (requires trusting the folder first). **What shows** stays under your control: a Project can't force file or Project names to show.
 
-It never sends folders or paths, subtitle text, the video or audio name, line counts or progress.
-
-Turning it off clears your status at once, and so does quitting HikariSub.
+Discord presence never sends paths, subtitle text, video or audio names, line counts or progress. Turning it off or quitting HikariSub clears your status immediately.
 
 ## Star on GitHub suggestion
 
-Once you have used HikariSub for a while, a quiet message may suggest starring it on GitHub: **Enjoying HikariSub?** "A star on GitHub helps others find it." **Star on GitHub** opens [HikariSub on GitHub](https://github.com/altqx/hikari); **Not now** closes it. It never asks for anything else: no rating, sign-in or email.
+After regular use, a brief prompt may suggest starring HikariSub on GitHub: **Enjoying HikariSub?** "A star on GitHub helps others find it." **Star on GitHub** opens [HikariSub on GitHub](https://github.com/altqx/hikari); **Not now** closes it. It never asks for ratings, sign-ins or emails.
 
-It shows at most twice ever, and never again once you press **Star on GitHub**:
+It shows at most twice ever, and never again once you click **Star on GitHub**:
 
-- only after HikariSub has been opened on at least 5 different days, with at least 3 hours in all while its window was active and a file was open, and at least 10 minutes into the current run;
-- never on the first run, or on the first run after an update;
-- never while video or audio plays, in full screen, while a dialog is open, or within 10 seconds of your last key press;
-- at least 30 days after it last showed, however you closed it.
+- only after HikariSub has been opened on at least 5 distinct days, with at least 3 active hours with a file open, and at least 10 minutes into the current run;
+- never on the first run or the first run after an update;
+- never during video/audio playback, in full screen, with a dialog open, or within 10 seconds of your last key press;
+- at least 30 days after the previous prompt, however you closed it.
 
-There is no setting to turn it off: it never shows more than twice.
-
-The counts it needs stay in `state.json` in your [user folder](/en/docs/automation/user-folder#settings-files) on this computer. Nothing about it is sent, except with usage data on: [`star_prompt_shown` and `star_prompt_clicked`](#features-used), with no properties.
+There is no toggle to disable it because it appears at most twice. Its counters stay in `state.json` inside your [user folder](/en/docs/automation/user-folder#settings-files); nothing is sent unless usage data is on, which records [`star_prompt_shown` and `star_prompt_clicked`](#features-used) with no properties.
 
 ## AI
 
-HikariSub sends nothing to an AI provider until you add one in **File › Settings › AI**. AI is off when you first install HikariSub; it stays on if an earlier HikariSub had a provider or the AI component. While **Turn off all AI features** on that page is ticked, HikariSub reads no keys, downloads nothing and starts nothing for AI. See [Turning AI on](/en/docs/ai/settings#turning-ai-on).
+HikariSub sends nothing to an AI provider until you configure one in **File › Settings › AI**. AI starts off on a fresh install (staying on only if an earlier install already had a provider or the AI component). While **Turn off all AI features** is ticked, HikariSub reads no keys, downloads nothing and starts no AI processes. See [Turning AI on](/en/docs/ai/settings#turning-ai-on).
 
-- **The AI component.** When you turn AI on, HikariSub downloads its AI component from HikariSub's releases on GitHub, if it isn't on this computer yet. If that download failed, testing or adding a provider, turning on the MCP server, or **Install** or **Retry** in **File › Settings › AI › AI components** downloads it. The provider form and the MCP section say how big it is before it starts.
-  - **Checking:** once it is there, and while AI features are on, HikariSub checks those releases for a newer version at start and once an hour. Each check fetches one small signed file, and sends only the user agent `HikariSub-AI` and a tag saying which copy of that file it already has. It sends nothing about you, your providers or your subtitles.
-  - **Updating:** a newer version downloads in the background. HikariSub switches to it when AI has been unused for two minutes, and goes back to the version before if the new one fails to start, or crashes twice within 10 minutes.
-  - **Signature:** every download is checked against HikariSub's release key, as app updates are (see [Checking a download](/en/docs/get-started/install#checking-a-download)).
-  - **Turning it off:** automatic updates are on by default. To turn them off, clear **File › Settings › AI › AI components › Update AI components automatically**. An administrator can turn them off for the whole computer: set the environment variable `HIKARI_AI_AUTO_UPDATE` to `0`, set `ai_auto_update` to `false` in `/etc/hikarisub/policy.json` on Linux, or set `AiAutoUpdate` to `0` under `HKLM\SOFTWARE\Policies\HikariSub` on Windows. Either way, HikariSub still checks, and downloads a new version only when you press **Update now**. **Turn off all AI features** stops the checks too.
-- **Testing a provider.** **Test connection**, **Add** and **Refresh models** ask the provider for its list of models, and send your key with the request. Nothing from your subtitles is sent.
-- **Signing in.** **Sign in with ChatGPT…**, for Codex under **External agents**, and **Sign in with OpenRouter…**, in the OpenRouter provider's form, talk only to `auth.openai.com` and `openrouter.ai`, over HTTPS, with no cookies and no cache. HikariSub makes these requests itself, and the AI component never sees them. The browser returns to HikariSub at `127.0.0.1`, an address on this computer that nothing outside it can reach, and HikariSub stops listening there after that one visit. While a Codex sign-in is still yours, HikariSub renews it with `auth.openai.com` when it has expired and you open **File › Settings › AI**. **Import from ~/.codex (read-only)** reads the sign-in on this computer, sends nothing and never changes `~/.codex`.
-- **Keys and sign-ins** are kept in your system's keychain on Linux. On Windows they're kept in a private folder instead of Windows Credential Manager, `ai/secrets` in your user folder, each in a file of its own encrypted for your Windows account; agents that run with low rights can't read or list it. If that folder can't be made private to you, as on a FAT32 or exFAT drive, nothing is saved. They aren't kept in any other file, apart from the Codex and Antigravity sign-ins while those agents run (see **Codex** and **ACP agents** below), and a Project's keys in its `.hikari/credentials.toml`. A key goes only to the provider it belongs to, and only over HTTPS. For a custom endpoint it may also go over plain HTTP, but only to this computer or to a Tailscale peer. **Sign out** deletes the sign-in or the key from this computer. A key made by signing in with OpenRouter stays in your OpenRouter keys until you delete it there.
-- **[Project keys](/en/docs/basics/files-and-formats#project-ai-keys).** A Project key goes only to that provider, in the request's key header, exactly like a key from your keychain. HikariSub adds it as the request leaves, so the AI component sees only a placeholder, and the model never sees a key. `.hikari/credentials.toml` is never sent, and Hikari AI never reads it. An environment variable named for a key reaches no one but the provider it is named for, and Hikari AI isn't told its value.
-- **The MCP server.** **Let agents outside HikariSub edit through MCP** is off at first. While it's on, HikariSub listens only on this computer: on a local connection only your user can open, and, with **Also listen on http://127.0.0.1**, on that address, only for requests that carry its token. HikariSub sends nothing over the network for it. The agent you connect reads your open files, and what it does with them, such as sending lines to its own AI provider, is up to that agent and its account, not HikariSub. The token and the port are kept in `ai/mcp.json` in your [user folder](/en/docs/automation/user-folder), which only you can read.
-- **Prompt caching.** **Use prompt caching**, in the same page's **Privacy** section, is on at first. It asks the provider to keep the start of a conversation for a few minutes, or up to an hour, so the turns that follow cost less. The cache is on the provider, and nothing new is stored on your computer. Turn it off, and HikariSub asks for no caching. OpenAI and Google Gemini still cache on their own, which no request can turn off.
-- **The agent.** Nothing goes to a provider until you send a message in the [Agent panel](/en/docs/ai/agent). Then each request in the turn goes to the provider of the thread's model, with your key or sign-in. It carries the thread so far: your messages, the agent's answers, HikariSub's instructions, your [AGENTS.md](/en/docs/ai/agent#agentsmd-instructions) and the Project's, and the list of its tools, and everything the agent's tools returned. What the tools can return:
-  - **Your subtitles,** from the active tab and the tabs you attach only: each one's title and its full path on your computer, its lines, styles and Script Info properties, and which lines are selected. Other open tabs aren't listed.
-  - **The video and audio** of the active tab: the video's size, frame numbers, times and keyframes, a frame as an image (with all, one or none of the lines drawn on it), and where a line's ink lies on a frame and its colours; the audio's length, sample rate and channels, and its loudness over a stretch of time.
-  - **Your settings:** the values of your settings, such as the folders you chose. Your recent files and Projects, and your privacy settings, such as your usage data ID, are kept from the agent. API keys and sign-ins aren't settings, so they never leave this way.
-  - **Commands and panels:** their names, whether each is on, and their shortcuts.
-  - **Karaoke:** a line's syllables as the templater reads them, the times where singing starts in the audio, the Karaoke check's problems, the reading dictionary's suggestions, the lines a template makes, and the file's node-effect graphs with their problems and the lines a graph would make. For [WhisperX or the Montreal Forced Aligner](/en/docs/ai/agent#whisperx-and-the-montreal-forced-aligner), each word's start and end: the audio itself stays on your computer.
-  - **Lua scripts you run:** for a [script the agent wrote](/en/docs/ai/agent#lua-scripts), its file name, how the run ended, and what the macro wrote to its log. A script you don't run sends nothing back but your answer.
-  - **Plugins:** the plugins you installed, each with its name, version, description, where it came from, whether it is signed, on, full trust or revoked, and its commands, and an installed plugin's `hikari-plugin.json` when the agent reads it. In `0.1.0-beta.8`, the AI can no longer write new plugins; it can still install a plugin file you give it. When you answer its install card, the agent is told whether it installed, with your message if you added one.
-  - **Your Project's files:** when the window has a [Project](/en/docs/basics/files-and-formats#projects), the agent can list the files in the Project folder and read them, up to 16 MiB each, without asking you, whether or not you trust the Project. It can change and add files there, but nothing reaches the disk until you press **Keep** in the [Review panel](/en/docs/ai/review#project-files), in every Project, trusted or not. Changes to the Project's `.hikari` folder always ask first. It never gets `.hikari/credentials.toml`, `.env` files, `*.key` files, the `.git` folder, `.hikari/project.local.toml`, or the paths listed in `[ai] exclude` in your settings or in the Project's `.hikari/project.toml`. A Project's list only adds to these and can't take any of them off. Video and audio files aren't sent as files: the agent sees them only as frames and loudness, as above. A link that leads outside the folder is refused. Agents connected through MCP, and threads in a window without a Project, get no files.
-- **Sub-agents.** A [sub-agent](/en/docs/ai/agent#sub-agents) is a thread of its own, so its requests go to the provider of its model, or to its agent on this computer, as any thread's do. They carry the task the agent wrote for it, and what it reads, as above. For a sub-agent's change, the judge sees your messages in the parent thread and that task, never the files it read or what its tools returned.
-- **Skills:** when an agent reads a skill, its `SKILL.md` and the files it asks for go to that agent's provider. That's this Project's `.hikari/skills`, your skills folder, or HikariSub's built-in skills. Agents outside HikariSub get skills only when **Settings › AI › MCP › Let them read your skills** is on.
-  - **The list:** every request in an Agent panel thread carries the name and description of each [skill](/en/docs/ai/skills), so the provider gets them. Threads on Claude Code, Codex or an ACP agent get the list with their instructions. A long list is cut short: past about 20,000 characters, the rest are sent by name only. An agent outside HikariSub gets the list with the tool that reads skills, while the check is on.
-  - **After a read:** a skill's files are part of the thread and go with the requests after it, like any tool's answer. With **Turn off all AI features** ticked, nothing is read or sent.
-- **Claude Code.** A thread on **Claude Code** in the Agent panel runs on your own `claude` program, signed in with your Claude account, not on a provider you added. Its tools are HikariSub's, and they return what they return in any thread, as above. Claude Code's own tools, settings and MCP servers are off, and HikariSub starts it with its non-essential traffic turned off. What Claude Code sends to Anthropic is up to it and your Claude account, not HikariSub.
-- **Codex.** A thread on **Codex** in the Agent panel runs on your own `codex` program, with HikariSub's ChatGPT sign-in for Codex, not on a provider you added. Its tools are HikariSub's, and they return what they return in any thread, as above. HikariSub starts Codex with a settings folder of its own, `ai/agents/codex/home` in your user folder, not `~/.codex`, and turns down Codex's own commands and file changes. Codex reaches HikariSub's tools over a connection on this computer only (`127.0.0.1`), with a new token each time it starts. On Windows it reaches them over a private pipe instead. On Windows, Codex runs with low rights instead of in an app container: it can read your files and other apps' saved passwords, but writes only its own folders, can't read HikariSub's keys, and changes your subtitles only through HikariSub's tools. Agents that run with low rights at the same time can reach each other's folders. While Codex runs, the sign-in is in a file in that folder that only you can read. On Windows, while it runs, other agents that run with low rights at the same time can read that file too; its folder closes to them once it ends. When the last Codex process ends, HikariSub puts the sign-in, as Codex renewed it, back in the keychain and deletes the file. Codex reports the tokens it used but not a cost, so a Codex thread says *cost not reported* in place of a cost, and doesn't count toward your cost caps. Your ChatGPT plan's limits apply instead. What Codex sends to OpenAI is up to it and your ChatGPT account, not HikariSub.
-- **ACP agents.** A thread on an [ACP agent](/en/docs/ai/agent#acp-agents), such as OpenCode or Antigravity, runs on that program, with its own sign-in or settings, not on a provider you added. Its tools are HikariSub's, and they return what they return in any thread, as above. The agent can write only to its own folders. On Linux with Landlock, it can also read only its own folders and the system's libraries, so it reaches your files only through HikariSub's tools; where the system can't provide the sandbox, it isn't offered. On Windows, an ACP agent runs with low rights instead of in an app container: it can read your files and other apps' saved passwords, but writes only its own folders, can't read HikariSub's keys, and changes your subtitles only through HikariSub's tools. Agents that run with low rights at the same time can reach each other's folders. What it sends to its provider is up to it and your account there, not HikariSub. For Antigravity, HikariSub opens Google's sign-in page in your browser and keeps the sign-in in your keychain. While Antigravity runs, the sign-in is in a file in its folder under `ai/agents` that only you can read, and HikariSub deletes the file when the last Antigravity process ends. On Windows, while it runs, other agents that run with low rights at the same time can read that file too.
-- **The Claude Agent SDK.** The first time you use a Claude Code thread, HikariSub downloads the Claude Agent SDK, which it uses to talk to `claude`, from the npm registry at `registry.npmjs.org`. The download carries no key, and nothing about you or your subtitles. HikariSub checks it against the hash it was built with, and refuses one that differs. It keeps it in `ai/vendor` in your user folder, and downloads it again only when an AI component update moves to a newer version.
-- **Agent versions.** Each time you open **File › Settings**, HikariSub looks for Claude Code and Codex on this computer. For each one it finds, it checks the latest version where that copy was installed from: `registry.npmjs.org` for npm, `formulae.brew.sh` for Homebrew, or `downloads.claude.ai` for Claude's own installer. It asks each source at most once a day and remembers the answer in `ai/agent-versions.json` in your user folder. Each request asks for one program's latest version, with the user agent `HikariSub`, and carries no key and nothing about you or your subtitles. **File › Settings › AI › External agents** shows the result. **Turn off all AI features** stops the checks; there is no separate setting.
-- **Compacting.** When an Agent panel thread is [compacted](/en/docs/ai/agent#long-conversations), on its own or by hand, or you start a **New thread from summary**, a request goes to the provider of the thread's model, with your key or sign-in. It carries the thread's older turns, or the whole thread for a new thread, with HikariSub's instructions for the summary and your own if you typed one.
-- **The judge.** In Auto mode, each change the agent wants to make goes to the provider of the **Judge** model: the change, including any text it would write, and your own messages, never the files it read or what its tools returned.
-- **Inline actions.** Nothing is sent until you choose an action from **AI actions** in the Grid's or the Line editor's menu. Then each Line you chose goes to the provider of the action's model (**Translator** for Translate, **Reviewer** for Fix spelling and grammar, otherwise **Chat**) in a request of its own, with your key. Each request carries HikariSub's instructions, the action's instruction (your own words for **Rewrite…** and your saved actions, and the language for Translate), and the Line: its text, with override tags replaced by numbered markers, its start and end times, its style and actor names, and the text of up to two Lines before and after it (**Lines of context**, which 0 turns off). Nothing else from the file is sent: not its name or path, other Lines, the styles' settings, Script Info, the video or the audio. Comment Lines, empty Lines, Lines of tags only, drawings and karaoke Lines aren't sent. Inline actions use no tools and can't search the web. **Translate** goes to the **Translator** and **Reviewer** models' providers, in chunks of lines rather than one request per Line, with no Lines of context but each Line's actor. It also sends the glossary terms and characters the chunk mentions, the style notes and examples and the synopsis from the glossary files, and in Translation mode the translations of the five Lines before the run. When File › Settings › Project › Translation names a source language, the run also sends it; otherwise the models detect the source language from the Lines.
-- **Web search.** With **Let AI search the web** on, the model can search the web, through its provider's own search or the **Search service** you chose. A search sends only the search words, or the address of a page to fetch, never a file. With it off, no thread can search: requests don't ask for the provider's search, and the search service isn't offered to the model. Each Agent panel thread follows it from its next message.
-- **MCP servers.** MCP servers you add get the tool calls the agent makes, with their arguments. What a server answers goes to your AI provider as part of the conversation. `search_tools`' description names each MCP server you added, with the first 40 characters of its name. A server's tools are sent only after `search_tools` finds them. A server's environment and token stay in your keychain. The token is only ever sent to that server's URL.
-  - **What a thread keeps:** when a turn ends, the results a search service returned are dropped from the saved thread. The thread keeps what each search looked for, the pages' addresses, the answer's citations and Google's search suggestions. Results from Anthropic's own search stay in the thread, encrypted as Anthropic sends them, because the answer's citations refer to them.
-  - **Showing them fetches nothing:** citations and Google's suggestions are drawn from what the provider sent. A link opens in your browser, and only `http` and `https` links open.
+- **The AI component:** turning AI on downloads the AI component from HikariSub's GitHub releases if not already installed (if that fails, testing/adding a provider, enabling MCP, or clicking **Install** / **Retry** in **File › Settings › AI › AI components** triggers the download; size is shown beforehand).
+  - **Checking:** while AI is on, HikariSub checks for updates at launch and once an hour, fetching one small signed file with user agent `HikariSub-AI` and its current ETag, with nothing about you, your providers or your subtitles.
+  - **Updating:** updates download in the background, switch over after 2 minutes of AI inactivity, and roll back if the new version fails to start or crashes twice in 10 minutes.
+  - **Signature:** verified against HikariSub's release key, like app updates (see [Checking a download](/en/docs/get-started/install#checking-a-download)).
+  - **Disabling auto-updates:** clear **File › Settings › AI › AI components › Update AI components automatically** (on by default). Administrators can disable them machine-wide via `HIKARI_AI_AUTO_UPDATE=0`, `ai_auto_update: false` in `/etc/hikarisub/policy.json` (Linux) or `AiAutoUpdate=0` under `HKLM\SOFTWARE\Policies\HikariSub` (Windows). HikariSub still checks and downloads only when you click **Update now**; **Turn off all AI features** stops checks too.
+- **Testing a provider:** **Test connection**, **Add** and **Refresh models** send your API key to the provider to list models, with no subtitle data.
+- **Signing in:** **Sign in with ChatGPT…** (Codex) and **Sign in with OpenRouter…** talk only to `auth.openai.com` and `openrouter.ai` over HTTPS with no cookies or cache, handled by HikariSub itself rather than the AI component. The browser returns to a one-shot local listener on `127.0.0.1` that closes immediately after the callback. HikariSub renews expired Codex sign-ins with `auth.openai.com` when you open **File › Settings › AI**. **Import from ~/.codex (read-only)** reads your local sign-in without network traffic or modifying `~/.codex`.
+- **Keys and sign-ins:** stored in the OS keychain on Linux. On Windows, they live in `ai/secrets` inside your user folder, each in a file encrypted for your Windows account that low-privilege agents can't read or list (nothing is saved if permissions can't be restricted, such as on FAT32 or exFAT). Apart from temporary runtime files for Codex/Antigravity (below) and Project keys in `.hikari/credentials.toml`, keys aren't written anywhere else. Keys go only to their provider over HTTPS (or plain HTTP to localhost or a Tailscale peer for custom endpoints). **Sign out** removes local credentials; OpenRouter keys created via sign-in remain in your OpenRouter account until revoked there.
+- **[Project keys](/en/docs/basics/files-and-formats#project-ai-keys):** injected by HikariSub into the outgoing provider request header so the AI component sees only a placeholder and the model never sees the key. `.hikari/credentials.toml` is never sent or read by Hikari AI, and environment variables named as keys reach only their provider.
+- **The MCP server:** **Let agents outside HikariSub edit through MCP** starts off. When enabled, HikariSub listens locally only (a user-only local socket, plus `http://127.0.0.1` with a bearer token if **Also listen on http://127.0.0.1** is ticked) and initiates no outbound traffic. Whatever the connected agent sends to its own provider is governed by that agent and your account with it. The token and port live in user-readable-only `ai/mcp.json` inside your [user folder](/en/docs/automation/user-folder).
+- **Prompt caching:** **Use prompt caching** (under **Privacy**, on by default) asks the provider to cache the conversation prefix for a few minutes to an hour to reduce follow-up token costs. Nothing extra is stored locally. Turning it off stops HikariSub from requesting caching, though OpenAI and Google Gemini still cache automatically on their side.
+- **The agent:** nothing goes to a provider until you send a message in the [Agent panel](/en/docs/ai/agent). Each turn sends the conversation so far, HikariSub's instructions, your [AGENTS.md](/en/docs/ai/agent#agentsmd-instructions) and the Project's, tool definitions and tool results to the thread model's provider:
+  - **Subtitles:** only the active tab and tabs you explicitly attach: title, full local path, lines, styles, Script Info and selection. Other open tabs aren't exposed.
+  - **Video and audio (active tab):** dimensions, frame numbers, timestamps, keyframes, rendered frame images (all, one or no lines), ink bounds and sampled colours; audio duration, sample rate, channels and loudness over a range.
+  - **Settings:** setting values such as configured folders, excluding recent files/Projects, privacy settings (such as `usageDataId`), API keys and sign-ins.
+  - **Commands and panels:** names, enabled state and shortcuts.
+  - **Karaoke:** templater syllable splits, audio onset times, Karaoke check issues, reading dictionary suggestions, template outputs, and node-effect graphs with problems and generated lines. With [WhisperX or Montreal Forced Aligner](/en/docs/ai/agent#whisperx-and-the-montreal-forced-aligner), only word timestamps are returned; audio stays local.
+  - **Lua scripts you run:** for an [agent-written script](/en/docs/ai/agent#lua-scripts), its file name, exit status and macro log output. Scripts you decline to run send only your rejection.
+  - **Plugins:** installed plugin metadata (name, version, description, origin, signature, enabled/full-trust/revoked state, commands) and `hikari-plugin.json` when read. From `0.1.0-beta.8`, AI can't write new plugins, only offer to install a plugin file you supply (receiving your install decision and optional message).
+  - **Project files:** when a [Project](/en/docs/basics/files-and-formats#projects) is open, the agent can list and read files inside the Project folder up to 16 MiB each without prompting, even in untrusted Projects. Writes never touch disk until you click **Keep** in the [Review panel](/en/docs/ai/review#project-files), and edits inside `.hikari` always ask first. The agent never sees `.hikari/credentials.toml`, `.env`, `*.key`, `.git`, `.hikari/project.local.toml`, or paths listed in `[ai] exclude` (a Project's list can only add exclusions, never remove them). Video/audio files aren't readable as raw files, and symlinks leaving the folder are blocked. External MCP agents and non-Project windows get no file access.
+- **Sub-agents:** each [sub-agent](/en/docs/ai/agent#sub-agents) runs as its own thread, sending its prompt and tool results to its configured model or external agent. When evaluating a sub-agent's edit, the judge sees your parent-thread messages and the sub-agent task, never the files read or raw tool output.
+- **Skills:** every Agent panel request includes the name and description of available [skills](/en/docs/ai/skills) (past ~20,000 characters, remaining skills send by name only); Claude Code, Codex and ACP agents receive the list in their instructions, and MCP agents get it only when **Settings › AI › MCP › Let them read your skills** is on. Once an agent reads a skill (from `.hikari/skills`, your user skills folder or built-in skills), its `SKILL.md` and requested files become part of the thread. With **Turn off all AI features** ticked, nothing is read or sent.
+- **Claude Code:** runs your local `claude` binary under your Claude account using only HikariSub's tools (Claude Code's own tools, settings, MCP servers and non-essential telemetry are disabled). Traffic to Anthropic is governed by `claude` and your Claude account.
+- **Codex:** runs your local `codex` binary with HikariSub's ChatGPT sign-in and an isolated home (`ai/agents/codex/home` instead of `~/.codex`), disabling Codex's own commands and file writes. Codex calls HikariSub tools over a per-run token on `127.0.0.1` (Linux) or a private pipe (Windows). On Windows, Codex runs at low integrity rather than in an AppContainer: it can read your files and other apps' saved passwords, but writes only to its own folders, can't read HikariSub's `ai/secrets`, and edits subtitles only via HikariSub tools. Concurrent low-integrity agents can access each other's folders, including Codex's temporary runtime sign-in file; when the last Codex process exits, HikariSub saves any refreshed token back to the keychain and deletes the file. Codex reports token counts without dollar cost (*cost not reported*, excluded from cost caps; your ChatGPT plan limits apply).
+- **ACP agents:** [ACP agents](/en/docs/ai/agent#acp-agents) (such as OpenCode or Antigravity) run under their own accounts using HikariSub's tools and can write only to their own folders. On Linux with Landlock, reads are also confined to their own folders and system libraries (unavailable on systems without Landlock). On Windows, they run at low integrity with the same isolation boundaries as Codex above. For Antigravity, HikariSub stores your Google sign-in in the keychain, writes it to a user-only file under `ai/agents` while running (readable by concurrent low-integrity agents on Windows), and deletes it once the last Antigravity process exits.
+- **The Claude Agent SDK:** on first Claude Code use, HikariSub downloads the Claude Agent SDK from `registry.npmjs.org` (no keys or personal data), verifies its built-in hash, stores it in `ai/vendor`, and updates it only when an AI component update bumps the version.
+- **Agent versions:** opening **File › Settings** checks locally installed Claude Code and Codex versions against their install source (`registry.npmjs.org`, `formulae.brew.sh` or `downloads.claude.ai`) at most once per day with user agent `HikariSub` (no keys or personal data), caching results in `ai/agent-versions.json` for **File › Settings › AI › External agents**. Stopped by **Turn off all AI features**.
+- **Compacting:** automatic or manual [compaction](/en/docs/ai/agent#long-conversations), or **New thread from summary**, sends the older turns (or full thread) plus summary instructions to the thread model's provider.
+- **The judge:** in Auto mode, each proposed edit and your messages go to the **Judge** model's provider, never files read or raw tool results.
+- **Inline actions:** nothing is sent until you run an action under **AI actions** in the Grid or Line editor menu. Each chosen Line goes to its model (**Translator** for Translate, **Reviewer** for Fix spelling and grammar, **Chat** otherwise) with HikariSub's instructions, the action prompt, the Line (override tags replaced by numbered markers, times, style, actor) and up to two surrounding Lines (**Lines of context**, `0` to disable). File names, paths, other Lines, styles, Script Info, video and audio aren't sent; comment, empty, tag-only, drawing and karaoke Lines are skipped; no tools or web search run. **Translate** batches lines to **Translator** and **Reviewer** without Lines of context, adding actors, referenced glossary/character entries, style notes/synopsis from glossary files, the five preceding translations (in Translation mode), and the Project source language if set under **File › Settings › Project › Translation**.
+- **Web search:** when **Let AI search the web** is on, the model sends search queries or page URLs through its provider's search or your configured **Search service** (never files). Turning it off disables both from the next message. After each turn, raw search-service results are dropped from saved threads, keeping queries, URLs, citations and Google search suggestions (Anthropic's encrypted search results remain so citations stay valid). Displaying citations makes no requests; clicking opens `http`/`https` links in your browser.
+- **MCP servers:** external MCP servers you configure receive the agent's tool calls and arguments, and their responses enter your AI provider conversation. `search_tools` exposes the first 40 characters of each server's name; individual server tools load only after `search_tools` matches them. Server tokens and environment variables stay in your keychain, and tokens go only to their configured server URL.
 
 ## Plugins
 
-Plugins add to HikariSub's own internet use in two ways: the [plugin manager's](/en/docs/plugins/using-plugins) **Marketplace** downloads the list of plugins, and an installed plugin may connect to the internet for its own work, such as a translation service.
+Plugins connect to the internet in two ways: the [plugin manager's](/en/docs/plugins/using-plugins) **Marketplace** downloads the catalogue, and installed plugins may make network requests for their own features (such as a translation API).
 
 ### The Marketplace and plugin updates
 
-The Marketplace's list comes from `https://marketplace.hikarisub.org`. HikariSub downloads the whole list, `index.json`, and its signature, `index.json.minisig`, and works out on this computer what to show and what can be updated. The request never says which plugins you have.
+All Marketplace downloads use plain HTTPS GET requests to `https://marketplace.hikarisub.org` with no query string, no cookies, no redirects and user agent `HikariSub/<version>` (the server sees your IP address as usual). HikariSub fetches the full `index.json` and its `index.json.minisig` signature, then checks listings and updates locally so the server never learns which plugins you have installed.
 
-- **When:** at start and once a day while **Check for plugin updates** is on, and whenever you press **Check for updates**, or **Try again** after a failed try. Opening the **Marketplace** downloads the list too, when there is none yet in this run or the last try failed. **Install in HikariSub** on the marketplace website downloads it again, so the plugin is checked against the newest list.
-- **What it sends:** two plain downloads, with no query and no cookies, and the user agent `HikariSub/` followed by the version. Nothing is cached, and a redirect isn't followed. The server sees your IP address, as any server does.
-- **Listings in your language:** while HikariSub isn't in English, it also downloads `index-i18n.json`, the listings' text in other languages, and its signature, `index-i18n.json.minisig`, from the same site, the same way. It does this once for each new list. It uses the file only when the marketplace signed it for that list; otherwise the listings stay in English.
-- **Search and categories** filter the downloaded list on this computer. What you type is never sent.
-- **Install**, **Update to** a new version and **Move to the marketplace** download that one plugin's package from the same site, the same way, only when you press them.
-- **Icons and screenshots:** while the plugin manager shows the **Marketplace** view, HikariSub downloads the icons and screenshots of the plugins listed there, from the same site, the same way. It never requests an image from any other site, and the **Installed** view requests none. Each image is checked against the Marketplace's image rules, and kept in memory only, never saved to disk.
-- **Automatic updates:** after a check finds a newer version of a marketplace plugin, HikariSub downloads that plugin's package from the same site, the same way, while **Install updates automatically** is ticked for it. The download names only the plugin and version it fetches, as any download of that file would.
-- **Turning it off:** clear **Check for plugin updates**, under **Plugin updates** in the plugin manager or in **File › Settings › Updates and privacy › Plugins**. It is **on by default**. HikariSub then downloads the list only when you press **Check for updates**, or when you open the Marketplace and it has no list yet.
+- **When `index.json` is fetched:** at launch and once a day while **Check for plugin updates** is on (enabled by default), when you click **Check for updates** or **Try again**, when opening **Marketplace** without a cached list in this run, and whenever an **Install in HikariSub** link opens HikariSub.
+- **Translated listings:** when the UI isn't in English, HikariSub fetches `index-i18n.json` and `index-i18n.json.minisig` once per new index, using them only if signed for that index.
+- **Search and categories:** run locally on the downloaded index; search queries are never sent.
+- **Installs and updates:** clicking **Install**, **Update to** or **Move to the marketplace**, or letting **Install updates automatically** update a marketplace plugin, downloads only that plugin's package.
+- **Icons and screenshots:** fetched on demand only while viewing **Marketplace** (never from other hosts, never in **Installed**), validated and kept in memory only.
+- **Turning off checks:** clear **Check for plugin updates** in the plugin manager (**Plugin updates**) or **File › Settings › Updates and privacy › Plugins**. Marketplace links (like a plugin's repository) open in your browser only when clicked.
 
-Nothing else is fetched: links such as a plugin's repository open in your browser only when you click them.
-
-Usage data has no event for the Marketplace either.
+Usage data records no Marketplace events.
 
 ### Plugins connecting to the internet
 
-**File › Settings › Updates and privacy › Privacy › Let plugins connect to the internet** is **on by default**. Turn it off, and HikariSub refuses every request a plugin makes through it. It doesn't affect the Marketplace.
+**File › Settings › Updates and privacy › Privacy › Let plugins connect to the internet** is **on by default**. Turning it off blocks all plugin network requests without affecting the Marketplace.
 
-Unless it has [full trust](#full-trust-plugins), a plugin can't connect on its own: it asks HikariSub, which makes the request for it. On Linux and Windows, an operating-system sandbox holds it to this: the plugin has no network of its own, and reaches only its own package. Where the sandbox can't apply, for example on a Linux kernel without Landlock or seccomp, HikariSub still makes every request for it, and the plugin's details say *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.*
+Standard plugins (without [full trust](#full-trust-plugins)) have no direct network access; HikariSub proxies their requests while an OS sandbox isolates the plugin on Linux and Windows. On systems without Landlock or seccomp, HikariSub still enforces the same proxy rules and notes in plugin details: *HikariSub keeps it to these permissions, but it isn't sandboxed on this system.*
 
-- **Where:** only the hosts the plugin lists, which the install question and the plugin manager show. A redirect to any other host is refused.
-- **How:** only over HTTPS, to the standard port, 443.
-- **What it sends:** only what the plugin puts in the request. HikariSub adds its name and version as the user agent, such as `HikariSub/0.1.0`, and never sends cookies.
-- **What it keeps:** nothing. Answers aren't cached, and a request is dropped after 30 seconds or when the plugin stops.
+- **Where:** only hosts declared by the plugin (shown during install and in the plugin manager); cross-host redirects are blocked.
+- **How:** HTTPS on port 443 only.
+- **What it sends:** only the plugin's payload, with user agent `HikariSub/<version>` and no cookies.
+- **What it keeps:** nothing; responses aren't cached and requests time out after 30 seconds or when the plugin stops.
 
-Usage data has no event for plugins. It never records that a plugin connected, where, or what it sent. A plugin's own commands aren't in the list of commands it reports. Opening the plugin manager counts as one command, **Plugins**, like any other.
+Usage data records no plugin network activity or plugin commands (opening the plugin manager counts as the built-in **Plugins** command).
 
 ### Programs that plugins download
 
-A plugin can name programs that HikariSub downloads for it. HikariSub fetches each one from the address in the plugin's signed package, only over HTTPS and without cookies, when the plugin starts and the program isn't there yet. It checks the size and SHA-256 before using the file. The install question shows each download's host and size. Nothing is downloaded while **Let plugins connect to the internet** is off.
+When a plugin starts and declares an external program not yet on disk, HikariSub downloads it over HTTPS (no cookies) from the URL in the signed package and verifies its size and SHA-256 (host and size appear in the install prompt). Nothing downloads while **Let plugins connect to the internet** is off.
 
-A program whose install question says *Connects to the internet* connects on its own from its sandbox, to any host. While **Let plugins connect to the internet** is off, it starts without the network. On Windows, a program whose install question says *Can read your files* doesn't start at all until you turn it back on.
+A declared program whose install prompt says *Connects to the internet* connects to any host on its own from its sandbox, and starts without network access while **Let plugins connect to the internet** is off. On Windows, a program marked *Can read your files* won't start at all while that toggle is off.
 
 ### Full trust plugins
 
-A plugin marked **Full trust**, in the plugin manager's list or the Marketplace, isn't limited this way. Its install question says it gets full access to your computer, and its button reads **Install with full access**. It runs outside the sandbox, with the same access as HikariSub itself, so it can connect to the internet without asking HikariSub, whatever **Let plugins connect to the internet** says. Install one only from someone you trust.
+Plugins marked **Full trust** prompt with **Install with full access** and run outside the sandbox with HikariSub's own privileges, so they can access the internet even when **Let plugins connect to the internet** is off. Install them only from authors you trust.
 
 ## Source control
 
-**Source control** and **Pull requests** connect to GitHub, GitLab, Forgejo or a Git remote only when you connect a host, sign in, or run fetch, pull or push. If you never connect a host or use a remote, HikariSub sends nothing to any Git host. Usage data has no event for Source control or your repositories, and never sends repository names, branches, commit messages or remote addresses.
+**Source control** and **Pull requests** connect to GitHub, GitLab, Forgejo or a Git remote only when you connect a host, sign in, or run fetch, pull or push. Otherwise HikariSub contacts no Git host. Usage data has no Source control events and never sends repository names, branches, commit messages or remote URLs.
 
 ## HikariSub accounts and sync
 
-A [HikariSub account](/en/docs/customize/accounts) is optional. Until you sign in, HikariSub makes no requests to `https://accounts.hikarisub.org`.
+A [HikariSub account](/en/docs/customize/accounts) is optional; HikariSub makes no requests to `https://accounts.hikarisub.org` until you sign in.
 
-- **Sign-in:** signing in uses GitHub OAuth (`read:user` profile read only) over a loopback callback on `127.0.0.1` with PKCE `S256`. The server reads your GitHub ID, handle, name and avatar URL and immediately discards the GitHub OAuth token.
-- **Session storage:** access and refresh tokens are kept in a non-roaming local credential store on this computer (Windows local-machine credentials on Windows, local keyring on Linux), never in plain files or logs.
-- **Server-managed encryption:** synced snapshots (your opted-in settings, shortcuts, layouts, snippets/node library, presets, style catalogues and plugin list/non-secret settings) and Cloud styles are encrypted at rest on `accounts.hikarisub.org` using per-account `AES-256-GCM` envelope encryption with keys held by HikariSub, and decrypted in memory only while serving your authenticated request. **This is not end-to-end encrypted.**
-- **What never syncs:** API keys, sign-in tokens, plugin secrets, Git host accounts, trusted folders and scripts, AI settings and threads, local file paths, device choices, recent files and open sessions never leave this computer through sync. Cloud styles store font names only and never upload font files.
-- **GitHub cloning:** connecting private repositories under **File › Settings › Account › GitHub cloning** installs the read-only **HikariSub Repository Reader** GitHub App (`Contents: read`, `Metadata: read`). Its short-lived token is passed only to Git over HTTPS for `https://github.com`, never to plugins or AI tools.
+- **Sign-in:** uses GitHub OAuth (`read:user` only) over a `127.0.0.1` loopback callback with PKCE `S256`. The server reads your GitHub ID, handle, name and avatar URL and discards the GitHub OAuth token immediately.
+- **Session storage:** access and refresh tokens stay in a non-roaming local credential store (Windows local-machine credentials or Linux local keyring), never in plain files or logs.
+- **Server-managed encryption:** synced snapshots (your opted-in settings, shortcuts, layouts, snippets/node library, presets, style catalogues and plugin list/non-secret settings) and Cloud styles are encrypted at rest on `accounts.hikarisub.org` with per-account `AES-256-GCM` envelope encryption using keys held by HikariSub, and decrypted in memory only while serving your authenticated request. **This is not end-to-end encrypted.**
+- **What never syncs:** API keys, sign-in tokens, plugin secrets, Git host accounts, trusted folders and scripts, AI settings and threads, local file paths, device choices, recent files and open sessions never leave your computer through sync. Cloud styles store font names only and never upload font files.
+- **GitHub cloning:** connecting private repositories under **File › Settings › Account › GitHub cloning** installs the read-only **HikariSub Repository Reader** GitHub App (`Contents: read`, `Metadata: read`). Its short-lived token passes only to Git over HTTPS for `https://github.com`, never to plugins or AI tools.
 - **No linkage to usage data or crash reports:** requests to `accounts.hikarisub.org` never carry `privacy.usageDataId`, machine IDs or crash IDs, and usage data and crash reports never carry your account ID or GitHub handle. Crash-report scrubbing strips account and GitHub token prefixes (`hka_`, `hkr_`, `ghu_`, `ghr_`) before sending.
 - **Export and deletion:** **Download my data…** and **Delete my account…** in **File › Settings › Account** export all stored account data as JSON or permanently delete your account, synced snapshots and Cloud styles from the server while leaving local files untouched.
