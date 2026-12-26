@@ -1,6 +1,6 @@
 ---
 title: Video
-description: Open a video, play and step through it, follow your lines on it, load timecodes, and watch the result full screen.
+description: Open a video, step through frames, time lines against the picture, load timecodes and watch or typeset full screen.
 ---
 
 import fullscreenLight from './images/fullscreen-light.webp';
@@ -59,7 +59,7 @@ A VP9 video with transparency shows its colours, and the transparency is ignored
 
 ### Hardware video decoding
 
-During playback, HikariSub decodes video on the graphics card when supported (D3D11va on Windows; NVDEC—including MPEG-4—and VA-API on Linux, skipping VA-API on NVIDIA nodes). Single-frame seeking and stepping continue to use exact FFMS2 decoding. If a transient decoder stall occurs, HikariSub automatically retries the hardware decoder once on the next play; if the graphics card still cannot decode a file, playback falls back to the processor and records the reason in the Log (*The graphics card can’t decode this video, so the processor does: …*).
+During playback, HikariSub decodes video on the graphics card when supported (D3D11va on Windows; NVDEC, including MPEG-4, and VA-API on Linux, skipping VA-API on NVIDIA nodes). Single-frame seeking and stepping still use exact FFMS2 decoding. If a decoder stalls briefly, HikariSub retries the hardware decoder once on the next play; if the graphics card still can't decode the file, playback falls back to the processor and logs the reason (*The graphics card can’t decode this video, so the processor does: …*).
 
 So far this has only been tested on NVIDIA on Linux (Intel, AMD, and Windows testing is still ongoing). To turn hardware decoding off, untick **Decode video with the graphics card** under **File › Settings › Video › Decoding** (*Plays large videos more smoothly. Turn it off if the picture is wrong or missing. Applies when the video opens again.*).
 
@@ -275,12 +275,12 @@ A seek that takes longer than a moment dims the last frame and shows *Seeking…
 **View › Full screen typesetting**, the button at the right of the Video panel's header, or **Typeset** on the strip opens full screen with the [visual tools](/en/docs/typesetting/visual-tools) beside the picture. The command has no key at first; give it one in **File › Settings › Shortcuts**. The picture is always letterboxed, and nothing lies over it:
 
 - **The top bar:** **Simple** and **Typesetting**, to switch modes in place, the file's name, the zoom, and **Leave full screen**.
-- **The rail**, on the left: the tools by name. <kbd>Up</kbd> and <kbd>Down</kbd> move between them, and <kbd>Enter</kbd> or <kbd>Space</kbd> chooses one.
+- **The tool strip**, on the left: the tools by name. <kbd>Up</kbd> and <kbd>Down</kbd> move between them, and <kbd>Enter</kbd> or <kbd>Space</kbd> chooses one.
 - **The inspector**, on the right: the tool's name, a line on what dragging does, its fields one under another, **On the frame** with the name of each handle it draws, and **Apply to**: **This line** or **Picked lines (N)**, as **Pick selected lines** does in the window.
 - **The line box**, under the picture: the active line, which you can edit.
 - **The status row**, along the bottom: **Previous frame**, **Play**, **Next frame**, the time, which you can click to jump, the frame, *Line 46 of 412* and the video's size.
 
-<kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> move the keyboard between the top bar, the rail, the picture, the inspector, the line box and the status row. <kbd>Esc</kbd> in one of them takes the keyboard back to the picture, and <kbd>Esc</kbd> on the picture leaves full screen.
+<kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> move the keyboard between the top bar, the tool strip, the picture, the inspector, the line box and the status row. <kbd>Esc</kbd> in one of them takes the keyboard back to the picture, and <kbd>Esc</kbd> on the picture leaves full screen.
 
 ### The line box
 
@@ -310,7 +310,7 @@ In full-screen typesetting, [Edit shapes and Edit tags](/en/docs/typesetting/sha
 
 HikariSub draws subtitles with `libass` by default. Overlapping unpositioned subtitle lines keep the same stacking order whether you play from the start, seek forwards or backwards, edit or reload (in both `.ass` and `.hss` files), even across long chains of overlapping lines.
 
-Both Windows and Linux packages also ship `vsfiltermod_textsub` (from [HikariSub's VSFilterMod fork `v1.4.0-hikari.3`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.3)) for scripts that rely on VSFilterMod tags; it is slower than `libass`, so use it only when you need those tags. In `0.1.0-beta.9`, `v1.4.0-hikari.3` ships a zero-MFC Windows DirectShow filter verified on Windows 11 x64 with MPC-HC 2.8.7 and MPC-BE 1.9.3 (including `NV12`/`P010`/`P016` output conversion fixes), a FreeType speed/memory pass, and a `glibc 2.34` Linux ABI floor.
+Both Windows and Linux packages also ship `vsfiltermod_textsub` (from [HikariSub's VSFilterMod fork `v1.4.0-hikari.3`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.3), requiring `glibc 2.34` on Linux) for scripts that rely on VSFilterMod tags. It is slower than `libass`, so use it only when you need those tags.
 
 Switch renderers under **File › Settings › Video › Subtitles on video › Subtitle display filter** (**libass** or **vsfiltermod_textsub (slow; only for VSFilterMod tags)**), or cycle installed renderers on the fly with **Video › Next subtitle renderer** (which refreshes a paused video immediately and shows *Subtitles drawn by ….*). If a chosen renderer is missing or cannot be loaded, HikariSub falls back to `libass` and logs a warning.
 
@@ -321,7 +321,7 @@ Switch renderers under **File › Settings › Video › Subtitles on video › 
 
 The layout is the same either way. The setting also applies to full screen and to the previews in the Style manager, the font picker and the [Template editor](/en/docs/karaoke/template-editor).
 
-When you open an `.mkv` video—or open a subtitle track from an MKV without its video—HikariSub also loads the fonts attached to it for the subtitle preview, matching how media players render the file. See [Fonts inside an MKV](/en/docs/basics/muxing-and-chapters#fonts-inside-an-mkv).
+When you open an `.mkv` video (or open a subtitle track from an MKV without its video), HikariSub loads the fonts attached to it for the subtitle preview, matching how media players render the file. See [Fonts inside an MKV](/en/docs/basics/muxing-and-chapters#fonts-inside-an-mkv).
 
 ## Saving a frame
 
