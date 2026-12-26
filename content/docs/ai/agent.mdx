@@ -1,191 +1,187 @@
 ---
 title: The Agent panel
-description: Ask HikariSub's AI agent to work on your subtitles in threads, choose how much it may do without asking, and cap what it costs.
+description: Work with HikariSub's AI agent in threads, set approval modes and cost caps, and coordinate multi-agent swarms.
 ---
 
-The **Agent** panel is where you work with HikariSub's AI agent. You ask in a thread, a conversation of its own, and the agent reads your subtitles and changes them. Every change it makes to your subtitles waits in the [Review panel](/en/docs/ai/review) until you keep or undo it.
+The **Agent** panel is where you work with HikariSub's AI agent in separate conversation threads. The agent reads and edits your subtitles, and every edit waits in the [Review panel](/en/docs/ai/review) until you keep or undo it.
 
-HikariSub has no AI server of its own. The agent runs on a provider you add, with your API key, a ChatGPT or OpenRouter sign-in, or a model on this computer. A thread can also run on an agent you have installed, [Claude Code or Codex](#agents-on-this-computer).
+HikariSub has no AI server of its own. The agent runs on a provider you configure (with your API key, a ChatGPT or OpenRouter sign-in, or a local model), or on an agent installed on this computer such as [Claude Code or Codex](#agents-on-this-computer).
 
 ## Opening the panel
 
-Open it from **View › Panels › Agent**. It starts in the [AI side bar](/en/docs/customize/layouts#side-bars), on the left, with the Review panel. <kbd>F1</kbd> in the panel opens this page.
+Open the panel via **View › Panels › Agent**; it starts in the left [AI side bar](/en/docs/customize/layouts#side-bars) alongside Review. Press <kbd>F1</kbd> inside the panel to open this page.
 
-Two commands have no key at first; give them one in **File › Settings › Shortcuts**:
+Two commands have no default shortcut; bind them in **File › Settings › Shortcuts**:
 
 | Command | Does |
 | --- | --- |
 | **Agent panel** | Shows the panel |
-| **New agent thread** | Shows the panel with a new thread, as its **+** does |
+| **New agent thread** | Opens the panel with a new thread, like **+** |
 
-AI is off when you first install HikariSub. While it is off, the panel shows only *AI is off* and **Turn on AI**, and both commands are gone. **Edit › Turn on AI…** shows the panel. **Turn on AI** turns AI on at once. If the AI component isn't on this computer yet, it downloads, with its progress in a strip at the top of the panel, and **Retry** there if the download fails. See [Turning AI on](/en/docs/ai/settings#turning-ai-on).
+AI starts off on a fresh install. While off, the panel shows only *AI is off* and **Turn on AI**, and both commands stay hidden; **Edit › Turn on AI…** opens the panel. Pressing **Turn on AI** enables AI right away and downloads the AI component if missing, showing progress (and **Retry** on failure) in a strip at the top: see [Turning AI on](/en/docs/ai/settings#turning-ai-on).
 
-Until you add a provider with a chat model, or install Claude Code or Codex, the panel says *Add a provider to use the agent*, with **Open Settings › AI**. Nothing is sent until then. The agent uses the **Chat** model in **File › Settings › AI › Models**. With no Chat model, a new thread runs on an [agent on this computer](#agents-on-this-computer) instead: Claude Code if you have it, otherwise Codex.
+Until you add a provider with a chat model, or install Claude Code or Codex, the panel prompts *Add a provider to use the agent* with **Open Settings › AI**, and sends nothing. Threads use the **Chat** model from **File › Settings › AI › Models**, falling back to an [agent on this computer](#agents-on-this-computer) (Claude Code first, then Codex) when no Chat model is set.
 
 ## Asking
 
-Type in the box at the foot of the panel and press <kbd>Enter</kbd>, or **Send**. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. The box grows as you type, up to six lines, and then scrolls.
+Type in the box at the bottom of the panel and press <kbd>Enter</kbd> or **Send** (<kbd>Shift</kbd>+<kbd>Enter</kbd> inserts a newline). The box grows up to six lines before scrolling.
 
-- **What the agent sees.** The chip above the box names the active tab, marked *active tab*. The agent reads that tab and anything you attach. For another open tab you haven't attached, the agent asks you to attach it.
-- **Attaching context (`@` mentions and files).** Click **Add context (@)** below the box, type `@`, or drag-and-drop / paste an image from the clipboard to attach context (each chip shows an approximate token estimate `~N tok`):
-  - `@lines` (**Lines**) — a line range (for example `120-180`)
-  - `@selection` (**Selection**) — the currently selected subtitle lines
-  - `@style` (**Style**) — an ASS style definition
-  - `@hss` (**HSS**) — a `.hss` node-effect block
-  - `@frame` (**Frame**) — the current or a timed video frame
-  - `@video` (**Video clip**) — a video+audio clip range (falls back to keyframes when the model lacks native video: *Keyframe fallback (model lacks native video)*)
-  - `@audio` (**Audio slice**) — an audio segment and onsets
-  - `@glossary` (**Glossary**) — the project translation glossary
-  - `@skill` (**Skill**) — activate an installed `SKILL.md`
-  - `@thread` (**Thread**) — reference a prior thread summary
-  - `@tab` (**Open tab**) — attach another open subtitle document
-- **Commands.** Type `/` for the list: `/new` starts a new thread, `/mode` opens the permission mode menu, `/workflow` switches the **Workflow mode**, `/run <slug>` launches a saved [Studio workflow](#studio-workflows), `/workflows` opens **Manage workflows**, `/compact` [compacts the conversation](#long-conversations), `/rewind` opens **Rewind checkpoint**, `/fork` forks the thread from the latest turn, and `/clear-queue` clears queued follow-up messages.
-- **Context budget bar.** A segmented budget bar above the composer shows token usage (`used / window (percent%)`, with a breakdown of *System & tools*, *Conversation*, *Context* and *Remaining* on hover) alongside a one-click **Compact** button.
-- **Stopping.** While the agent works, <kbd>Esc</kbd> in the box, or **Stop**, stops the turn. A tool already running finishes first. The thread says *You stopped the turn.*
-- **Multi-item follow-up queue and steering.** While the agent works, the box shows *Follow up (Enter queues, Ctrl+Enter steers)…*. Pressing <kbd>Enter</kbd> (or **Queue**) adds your message to the persistent **Queued (N)** list above the box, where you can reorder items (**Move up**, **Move down**), edit, remove or **Clear queue**; pressing <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or **Steer**) steers the running turn at once after its next step.
+- **Active document and context (`@` mentions):** the chip above the box shows the active tab (*active tab*). The agent reads that tab plus anything you attach, and asks you to attach any other open tab it needs. Click **Add context (@)**, type `@`, or drag-and-drop / paste an image from the clipboard to attach context (each chip displays an approximate token count `~N tok`):
+  - `@lines` (**Lines**): a line range (such as `120-180`)
+  - `@selection` (**Selection**): currently selected subtitle lines
+  - `@style` (**Style**): an ASS style definition
+  - `@hss` (**HSS**): a `.hss` node-effect block
+  - `@frame` (**Frame**): the current or a timed video frame
+  - `@video` (**Video clip**): a video and audio clip range (falls back to keyframes when the model lacks native video: *Keyframe fallback (model lacks native video)*)
+  - `@audio` (**Audio slice**): an audio segment and onsets
+  - `@glossary` (**Glossary**): the project translation glossary
+  - `@skill` (**Skill**): activate an installed `SKILL.md`
+  - `@thread` (**Thread**): reference a prior thread summary
+  - `@tab` (**Open tab**): attach another open subtitle document
+- **Slash commands:** type `/` for `/new` (new thread), `/mode` (permission mode menu), `/workflow` (switch **Workflow mode**), `/run <slug>` (launch a saved [Studio workflow](#studio-workflows)), `/workflows` (open **Manage workflows**), `/compact` ([compact the conversation](#long-conversations)), `/rewind` (open **Rewind checkpoint**), `/fork` (fork from the latest turn), and `/clear-queue` (clear queued follow-up messages).
+- **Context budget bar:** a segmented bar above the composer displays token usage (`used / window (percent%)`, breaking down *System & tools*, *Conversation*, *Context* and *Remaining* on hover) beside a **Compact** button.
+- **Stopping:** press <kbd>Esc</kbd> in the box or **Stop** to halt a running turn after its current tool call finishes (*You stopped the turn.*).
+- **Follow-up queue and steering:** while the agent runs, the input reads *Follow up (Enter queues, Ctrl+Enter steers)…*. Pressing <kbd>Enter</kbd> (or **Queue**) adds to the persistent **Queued (N)** list above the box, where you can reorder (**Move up**, **Move down**), edit, remove or **Clear queue**; pressing <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or **Steer**) redirects the active turn after its next step.
 
-Below the box sit the [model picker](#choosing-a-model) (with **Reasoning effort** — **Low**, **Medium**, **High** — for reasoning models), the **Workflow mode** selector (**Ask**, **Edit**, **Plan**, **Honya**, **Swarm**, decoupled from the permission mode), and the permission [mode](#modes) button. In a narrow side bar, the controls wrap cleanly so nothing is cut off.
+Below the box sit the [model picker](#choosing-a-model) (with **Reasoning effort** set to **Low**, **Medium** or **High** for reasoning models), the **Workflow mode** selector (**Ask**, **Edit**, **Plan**, **Honya**, **Swarm**, independent of permission mode), and the permission [mode](#modes) button. In a narrow side bar, these controls wrap so nothing clips.
 
 | Workflow mode | Focus |
 | --- | --- |
 | **Ask** | Read-only questions and inspection; makes no edits |
-| **Edit** | Direct subtitle, style, timing, and typesetting edits |
+| **Edit** | Direct subtitle, style, timing and typesetting edits |
 | **Plan** | Research first and outline a plan before changing files |
-| **Honya** | Glossary-guided translation, TLC, and character bible review |
+| **Honya** | Glossary-guided translation, TLC and character bible review |
 | **Swarm** | Coordinate specialist agents across scenes and tasks |
 
-The `/` and `@` menus open above the box, and the mode menus above their buttons, always inside the panel.
+The `/`, `@` and mode menus open above their controls, staying inside the panel.
 
 ## Choosing a model
 
-The model button opens the model picker, a list of every model the thread can use, which you can search. Models show capability badges (**Vision**, **Video+Audio**, **Reasoning**, **Fast**), and reasoning models offer a **Reasoning effort** selector (**Low**, **Medium**, **High**). It opens above the button when there is more room above, and below it otherwise, always inside the panel. From the top:
+Click the model button to open the searchable model picker. Models display capability badges (**Vision**, **Video+Audio**, **Reasoning**, **Fast**), and reasoning models add a **Reasoning effort** selector (**Low**, **Medium**, **High**). From top to bottom, the picker lists:
 
-- **Recent:** the last five models you chose in any thread, newest first, each with its provider or agent beside it. A model that is no longer offered drops out.
-- **Each [agent on this computer](#agents-on-this-computer):** Claude Code, then Codex, then each ACP agent. Each starts with **Agent default**, then the agent's own models.
-- **Each provider,** in the order of **File › Settings › AI**, under its name. A model's id shows beside its name when the two differ.
-- **Settings › AI…**, last, opens **File › Settings › AI** at **Models**.
+- **Recent:** the last five models you picked in any thread (newest first), with provider or agent names; removed models drop out.
+- **Each [agent on this computer](#agents-on-this-computer):** Claude Code, Codex, then ACP agents, starting with **Agent default** followed by that agent's models.
+- **Each provider** in the order of **File › Settings › AI** (showing the model id beside its name when they differ).
+- **Settings › AI…** at the bottom, opening **File › Settings › AI › Models**.
 
-The current model is marked, in **Recent** and in its group. **File › Settings › AI › Models** uses the same picker for each role.
+The active model is marked in **Recent** and in its group. **File › Settings › AI › Models** uses the same picker for each role.
 
-- **Searching.** Type to find a model by its name, its id, or its provider's or agent's name. The groups stay, and **Recent** hides while you type. With nothing found, it says *No matching models*.
-- **Keys.** <kbd>Up</kbd> and <kbd>Down</kbd> move through the models, and <kbd>Enter</kbd> picks one, or the top match while you type. <kbd>Esc</kbd> closes the picker and changes nothing. The next message uses the model you picked.
-- **Models you can't use yet.** A provider whose key was refused, or that you signed out of, shows one row in place of its models: *Add a key for* and its name, or for OpenRouter, *Sign in with OpenRouter…*. Codex without HikariSub's ChatGPT sign-in shows *Sign in with ChatGPT…*. Sign-in rows open **File › Settings › AI** at **External agents**, and key rows open it at **Providers**, scrolled into view and briefly highlighted. When a model list fails to load, hovering its reason shows the full message.
-- **New providers.** A provider you add, sign in to or remove changes the list at once, even while the picker is open.
+Type to filter by model name, model id, provider or agent (**Recent** hides while searching; unmatched searches show *No matching models*). Use <kbd>Up</kbd> and <kbd>Down</kbd> to navigate, <kbd>Enter</kbd> to pick the highlighted item (or top match while typing), and <kbd>Esc</kbd> to cancel. Your choice applies starting with the next message.
+
+Providers with a rejected key or signed-out status show a single action row instead of models (*Add a key for* `<name>`, *Sign in with OpenRouter…*, or *Sign in with ChatGPT…* for Codex). Clicking sign-in rows jumps to **External agents** and key rows jump to **Providers** in **File › Settings › AI**. Hover a failed model list to read the full error. Adding, signing in to or removing a provider updates the list right away, even while the picker is open.
 
 ## What the thread shows
 
-The virtualized **Conversation timeline** renders turns smoothly even in long sessions:
+The **Conversation timeline** displays each turn:
 
-- **Your messages,** with their time and **Restore checkpoint**, which goes back to before that turn. Press <kbd>Esc</kbd> twice (or run `/rewind`) to open **Rewind checkpoint** (`Turn X of Y`, **Previous turn**, **Next turn**) with three scopes: **Subtitles and chat**, **Subtitles only**, or **Fork thread here**. See [Checkpoints](/en/docs/ai/review#checkpoints).
-- **The agent's answers,** streamed incrementally as rich Markdown with syntax-framed code blocks and a **Copy** (*Copied*) button.
-- **Clickable navigation pills:** timestamps such as `04:12.40` (*Seek video to …*) seek the video directly, and line references such as `L142` (*Select line …*) select that line in the Grid.
-- **Collapsible thinking disclosures:** reasoning steps fold under *Thinking…* / *Thought for …* (**Toggle thinking details**).
-- **Grouped read/inspect tool runs:** consecutive read-only inspections fold into a single summary row (*Inspecting N items…* / *Inspected N items*) that expands on click to show each tool call's arguments and result.
+- **Your messages** with timestamps and **Restore checkpoint**. Press <kbd>Esc</kbd> twice or run `/rewind` to open **Rewind checkpoint** (`Turn X of Y`, **Previous turn**, **Next turn**) with three scopes: **Subtitles and chat**, **Subtitles only**, or **Fork thread here**: see [Checkpoints](/en/docs/ai/review#checkpoints).
+- **Agent replies** streamed as Markdown with syntax-highlighted code blocks and a **Copy** (*Copied*) button.
+- **Navigation pills:** clicking timestamps such as `04:12.40` (*Seek video to …*) seeks the video to that time, and line pills such as `L142` (*Select line …*) select that line in the Grid.
+- **Thinking disclosures:** reasoning collapses under *Thinking…* / *Thought for …* (**Toggle thinking details**).
+- **Grouped read/inspect runs:** consecutive read-only tool calls fold into one row (*Inspecting N items…* / *Inspected N items*) that expands to show each call's arguments and result.
 - **Inline diffs, visual QA and batch code-edit cards:**
-  - Subtitle edits show word-level inline diffs with scoped **Keep** (*Kept*) and **Undo** (*Undone*) controls alongside **Review** (in Auto mode, judge-approved edits say *judge approved*).
-  - **Frame comparison** cards compare **Before**, **After** and an adjustable **Split** (**Narrower** / **Wider**) directly in the timeline, backed by a bounded LRU GPU cache.
+  - Subtitle edits show word-level diffs with scoped **Keep** (*Kept*) and **Undo** (*Undone*) buttons beside **Review** (judge-approved Auto edits show *judge approved*).
+  - **Frame comparison** cards compare **Before**, **After** and an adjustable **Split** (**Narrower** / **Wider**) inline in the timeline.
   - **Burned preview clip** cards play scratch clips (`hikari://clips/<id>`) inline with **Play** / **Pause**, **Open preview** and **Jump to start**.
   - **Batch code edit** cards (**Script**, **HSS patch**, **Batch edit**, *Dry run*) summarize affected lines, styles and blocks with expandable **Script preview**, **Diff preview** and **Atomic undo**.
-- **Live Follow AI spotlight:** toggle **Follow AI** (*Following AI* / *Following `<worker>`*) to passively track what the agent is inspecting or editing across the Video, Grid, Audio, Node editor and Styles panels (throttled to at most 4 Hz, highlighting without stealing focus, and auto-pausing on your input with **Paused — resume following AI** and **Stop following AI**).
-- **Its plan,** for longer work: a list it ticks off as it goes.
-- **Pending actions dock:** questions, proposals, Lua script prompts and sub-agent approvals (*From `<worker>`*, **Open `<worker>`**) dock in a paginated **Pending actions** strip right above the composer (*1 / N*, **Previous pending action**, **Next pending action**) so you don't lose them while scrolling.
-- **Notices,** such as *Turn failed* with the agent's or component's reason and **Retry the turn**.
-- **Searches,** citations and sources, when the agent [searched the web](#searching-the-web).
+- **Follow AI** (*Following AI* / *Following `<worker>`*): tracks what the agent is inspecting or editing across the Video, Grid, Audio, Node editor and Styles panels (updating at up to 4 Hz without stealing focus, and auto-pausing when you interact, with **Paused — resume following AI** and **Stop following AI**).
+- **Task plans** ticked off as multi-step work progresses.
+- **Pending actions dock:** questions, proposals, Lua script prompts and sub-agent approvals (*From `<worker>`*, **Open `<worker>`**) pin to a paginated **Pending actions** strip above the composer (*1 / N*, **Previous pending action**, **Next pending action**) so scrolling never hides them.
+- **Notices** such as *Turn failed* with the error reason and **Retry the turn**.
+- **Web searches**, citations and sources when the agent [searched the web](#searching-the-web).
 
 ## Skills
 
-Skills are instructions for kinds of work, which the agent reads when your request matches one. Nine come with HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** and **video-cut-mux-burn**. You can add your own in your user folder, and a Project can bring its own in `.hikari/skills`. Skills are text only and give the agent no permission. See [Skills](/en/docs/ai/skills) for how to write one, which one wins, SEP-2640 MCP skills, and **File › Settings › AI › Skills**.
+Skills are text instructions the agent loads when your request matches one. Nine come with HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** and **video-cut-mux-burn**. You can add personal skills in your user folder and Project skills in `.hikari/skills`. Skills grant no permissions: see [Skills](/en/docs/ai/skills) for writing skills, precedence, SEP-2640 MCP skills and **File › Settings › AI › Skills**.
 
 ## AGENTS.md instructions
 
-The agent follows instructions you write in an `AGENTS.md` file:
+The agent follows instructions written in `AGENTS.md`:
 
-- **Yours,** `AGENTS.md` in your [user folder](/en/docs/automation/user-folder#whats-in-it), for every thread.
-- **A Project's,** `AGENTS.md` at the root of the [Project](/en/docs/basics/files-and-formats#projects)'s folder, for the threads started in its window. A thread keeps that Project, even when you open it in another window.
+- `AGENTS.md` in your [user folder](/en/docs/automation/user-folder#whats-in-it) applies to every thread.
+- `AGENTS.md` at the root of an open [Project](/en/docs/basics/files-and-formats#projects) applies to threads started in that window (kept even if you open the thread in another window).
 
-A thread gets HikariSub's own instructions first, then yours, then the Project's. Each file is read up to 32 KiB, and an empty or missing one is left out. A Project's `AGENTS.md` is read whether or not you trust its folder: it is text, and gives the agent no permission. Threads on Claude Code, Codex and [ACP agents](#acp-agents) get the same instructions, and their own instruction files never load. Claude Code and Codex get them again, as they are then, when a thread resumes. An ACP agent gets them before its first message and again in a new session; when it reloads its session, it already has them.
+Instructions load in order: HikariSub's own, yours, then the Project's. Each file is read up to 32 KiB, and empty or missing files are skipped. A Project's `AGENTS.md` loads regardless of folder trust because it is plain text and grants no permissions. Claude Code, Codex and [ACP agents](#acp-agents) receive these same instructions instead of their own instruction files; Claude Code and Codex reload them on resume, and ACP agents receive them before the first message and on new sessions.
 
-While the open thread's Project has an `AGENTS.md` with something in it, a bar above the thread says *This project's AGENTS.md instructions are on*. **Open** opens the file in your editor.
+When the current thread's Project has a non-empty `AGENTS.md`, a banner above the thread notes *This project's AGENTS.md instructions are on* with an **Open** button.
 
 ## Project files
 
-In a window with a [Project](/en/docs/basics/files-and-formats#projects), the agent can read the files in the Project folder, and change and add files there. What it writes waits in the [Review panel](/en/docs/ai/review#project-files) and reaches the disk only when you press **Keep**, whether or not you trust the Project. Until then, the agent reads its own version. A file that's open in a tab isn't written this way: the agent changes its lines instead, as for any open file.
+In a window with a [Project](/en/docs/basics/files-and-formats#projects), the agent can read, modify and create files inside the Project folder. Writes wait in the [Review panel](/en/docs/ai/review#project-files) and reach disk only when you press **Keep**, regardless of folder trust; until then, the agent reads its pending version. Files open in a tab are edited through subtitle operations instead.
 
-A file excluded by your list or by any Project the file lies in is kept from the agent. While a Project's `project.toml` or `project.local.toml` exists but can't be read, every file in that Project is kept from AI, and the answer says why (*The settings file of this Project can’t be read, so its files are kept from AI:* and the path).
+Files excluded in your settings or any enclosing Project are hidden from the agent. If a Project's `project.toml` or `project.local.toml` exists but can't be read, all files in that Project stay hidden from AI, and the reply reports *The settings file of this Project can’t be read, so its files are kept from AI:* with the path.
 
-A write into the Project's `.hikari` folder, which holds the Project's settings, always asks first, in every mode: see [The always-ask list](#the-always-ask-list). [What is sent](/en/docs/help/what-is-sent#ai) lists the files the agent never gets.
+Any write inside `.hikari` asks first in every mode: see [The always-ask list](#the-always-ask-list). [What is sent](/en/docs/help/what-is-sent#ai) lists files never sent to AI.
 
 ## Typesetting signs
 
-Ask the agent to typeset a sign, and it follows the built-in **typesetting** skill. It looks at the sign's frame without subtitles, takes the sign's colours, and reads where its corners are. It doesn't work out the placement tags itself: HikariSub's own [visual tools](/en/docs/typesetting/visual-tools) write them.
+When asked to typeset a sign, the agent follows the built-in **typesetting** skill. It inspects the clean video frame without subtitles, samples the sign's colours, finds its corners, and delegates placement tags to HikariSub's [visual tools](/en/docs/typesetting/visual-tools):
 
-- **Perspective** puts a line on the sign's four corners, with `\pos`, `\org`, the rotations, `\fax` and the scales.
-- The clip and drawing tools write a rectangle or vector clip, or put a shape.
-- The **Position shifter** moves positions, `\move` points, clips and `\org` together, for a sign that moved.
-- **Hydra** sets, adds to, multiplies or runs a gradient of one tag across lines, from its own list of tags.
+- **Perspective** fits a line to the sign's four corners using `\pos`, `\org`, rotations, `\fax` and scale.
+- Clip and drawing tools generate rectangle clips, vector clips or shapes.
+- **Position shifter** moves positions, `\move` points, clips and `\org` together for moving signs.
+- **Hydra** sets, adds, multiplies or interpolates one tag across lines.
 
-The agent writes the other tags, such as the font, colours and borders.
+The agent writes styling tags such as font, colours and borders itself.
 
-Before anything changes, each line is drawn alone on its frame, and where its ink lands is compared with where the sign is. A line passes when every edge is within 4 video pixels. The agent places up to 100 lines at a time, and only when every one passes: if one misses, none of them is applied, and the agent is told which. Lines that pass go in as one undo step, and wait in the [review](/en/docs/ai/review) for **Keep** or **Undo**.
+Before applying anything, HikariSub runs a render check on each line alone against the frame and compares its ink bounds with the target sign. A line passes when every edge is within 4 video pixels. The agent places up to 100 lines at once, applying them only if every line passes (otherwise none apply, and the agent sees which missed). Passing lines enter as one undo step and wait in [Review](/en/docs/ai/review).
 
-Placing the lines asks as other changes do in the thread's [mode](#modes). In Manual mode it is a [question](#questions), not a proposal, and in Auto the judge decides. Typesetting needs an open video.
+Placing lines follows the thread's [mode](#modes): in Manual mode it prompts as a [question](#questions) rather than a proposal, and in Auto mode the judge reviews it. Typesetting requires an open video.
 
 ## Timing karaoke
 
-Ask the agent to time karaoke or apply a karaoke template, and it follows the built-in **karaoke-templater** skill. It uses HikariSub's own karaoke code:
+When asked to time karaoke or apply a template, the agent follows the built-in **karaoke-templater** skill using HikariSub's own karaoke routines:
 
-- **Splitting:** it [splits](/en/docs/karaoke/split-and-join) lines into syllables with your language rules, as the Audio panel's karaoke mode does.
-- **Timing:** it sets each syllable's length, and [snaps](/en/docs/karaoke/onset-snap) the boundaries inside a line to the nearest point where singing starts, within 100 ms, keeping each syllable at least 10 ms long.
-- **The [Kanji timer](/en/docs/karaoke/kanji-timer):** it copies a timed romaji line's syllables onto its kanji line.
-- **Checking:** it reads the [reading dictionary](/en/docs/karaoke/furigana#the-reading-dictionary)'s suggestions and runs the [Karaoke check](/en/docs/karaoke/karaoke-check).
+- **Splitting:** [splits](/en/docs/karaoke/split-and-join) lines into syllables with your language rules, matching the Audio panel's karaoke mode.
+- **Timing:** sets syllable durations and [snaps](/en/docs/karaoke/onset-snap) internal boundaries to the nearest vocal onset within 100 ms, keeping each syllable at least 10 ms long.
+- **[Kanji timer](/en/docs/karaoke/kanji-timer):** copies timed romaji syllables onto matching kanji lines.
+- **Checking:** queries the [reading dictionary](/en/docs/karaoke/furigana#the-reading-dictionary) and runs [Karaoke check](/en/docs/karaoke/karaoke-check).
 
-These give the agent the new text and change nothing. It then writes the text into the lines, which asks as other changes do in the thread's [mode](#modes).
+Those operations return text to the agent without editing the file; writing the text into lines then asks according to the thread's [mode](#modes).
 
-For a [template](/en/docs/karaoke/templater), the agent previews what it makes from one line, without changing anything. Then it runs the karaoke templater on every karaoke line, or on the lines you name. This replaces what the templater made last time, and goes in as one undo step that waits in the [review](/en/docs/ai/review) for **Keep** or **Undo**. Applying asks as other changes do.
+For a [template](/en/docs/karaoke/templater), the agent previews output from one line without editing the file, then runs the karaoke templater across all karaoke lines or the ones you name. This replaces prior templater output in one undo step waiting in [Review](/en/docs/ai/review), following the thread's mode.
 
-In a `.hss` file, karaoke templates and node graphs are blocks of their own (`[template]` and `[graph]`) rather than Comment lines. No AI tool writes a `[template]` block yet: if an edit writes an ASS template, its code or a graph as a Comment line in a `.hss`, it stays a plain comment and makes no lines, and `document.apply` lists it in `idleTemplates`. For a graph block, the agent uses `effects.save`.
+In `.hss` files, karaoke templates and node graphs are separate `[template]` and `[graph]` blocks rather than Comment lines. No AI tool writes `[template]` blocks yet: writing an ASS template or graph as a Comment line inside a `.hss` leaves it as an idle comment, reported by `document.apply` in `idleTemplates`. For graph blocks, the agent uses `effects.save`.
 
 ### WhisperX and the Montreal Forced Aligner
 
-If you've installed WhisperX or the Montreal Forced Aligner, so that `whisperx` or `mfa` is on your `PATH`, the agent can run it on the song to find when each word is sung. Nothing is bundled. Without the program, the agent is told it isn't installed.
+If `whisperx` or `mfa` is installed on your `PATH`, the agent can run it to align sung words. Neither program is bundled; if missing, the agent is told it isn't installed.
 
-Every run asks you, in every mode, Full access included, like the [always-ask list](#the-always-ask-list). HikariSub writes the audio under the lines, and their words, to a folder of its own in your temporary folder, runs the program there, reads each word's start and end, and deletes the folder. The audio is never sent anywhere, and the agent gets only the times. Nothing is applied: the agent writes the times into the lines as any other change.
+Every run asks in every mode, including Full access, like the [always-ask list](#the-always-ask-list). HikariSub writes the line audio and words to a temporary folder, runs the aligner locally, reads word timestamps, and deletes the temporary folder. Audio is never uploaded, the agent receives only timestamps, and writing those times into lines follows normal editing rules.
 
 ## Building node effects
 
-Ask for a karaoke effect, and the agent can build it as a [node effect](/en/docs/karaoke/node-effects). It reads the file's graphs and the nodes it can use, builds a graph or changes one step by step, and previews the lines it would write, without changing anything. Then it saves the graph as a graph line, or applies it, writing its lines as the mode bar's **Apply** does. Each is one undo step.
+The agent can inspect existing graphs and available nodes, build or edit a [node effect](/en/docs/karaoke/node-effects) step by step, and preview its generated lines without modifying the file. It then saves the graph or applies it (matching the mode bar's **Apply**), each as one undo step governed by the thread's mode (asked in Manual, checked by the judge in Auto, applied in Full access).
 
-Saving and applying ask as other changes do: in Manual mode it asks you, in Auto the judge checks it, and in Full access it goes ahead.
+Graphs containing a Lua node never run through the agent; both preview and Apply write nothing. Open them in [node effects](/en/docs/karaoke/node-effects#lua-nodes) to run them with normal Lua trust prompts.
 
-A graph with a Lua node, whether the agent built it or you did, never runs through the agent: its preview and its Apply write nothing. Open it in [node effects](/en/docs/karaoke/node-effects#lua-nodes) to run it, where a Lua node asks for the file's trust as always.
-
-Agents connected through MCP can read and preview graphs, but saving and applying are refused.
+Agents connected over MCP can read and preview graphs, but cannot save or apply them.
 
 ## Fonts
 
-The agent can inspect, audit and manage the fonts your subtitle file uses through six built-in font tools (and the `hikari://fonts/active` resource):
+The agent inspects, audits and manages document fonts through six built-in font tools (plus `hikari://fonts/active`):
 
-- **List and search faces (`fonts.list`, `fonts.search`):** inspect available system, project-folder and document-attached font faces, including style traits, script support and variable-font axes (SFNT `fvar`).
-- **Audit and check coverage (`fonts.audit`, `fonts.check_coverage`):** check the active document's styles and dialogue lines for missing font families, missing glyphs (with affected Line IDs), faux bold or italic mismatches, and unused attached fonts.
-- **Collect and attach (`fonts.collect`, `fonts.attach`):** gather the font files a script needs or attach them to the document as one atomic step in the [Review panel](/en/docs/ai/review) that you can keep or undo.
+- `fonts.list`, `fonts.search`: list and search system, project-folder and attached font faces, including style traits, script support and variable-font axes (SFNT `fvar`).
+- `fonts.audit`, `fonts.check_coverage`: check styles and lines for missing font families, missing glyphs (with affected line IDs), faux bold or italic mismatches, and unused attached fonts.
+- `fonts.collect`, `fonts.attach`: collect required font files or attach them to the document as one atomic step in the [Review panel](/en/docs/ai/review).
 
 ## Bulk code edits and `.hss` patching
 
-- **Sandboxed `document_script`:** for programmatic bulk edits (such as transforming more than 5 lines at once), the agent can run a zero-IO JavaScript/TypeScript script in an isolated ephemeral sandbox (no `import`/`require`, no filesystem or network access; up to 256 KB script, 2,000 ms timeout, 50,000 mutations, 200,000 lines, 10,000 styles) with `doc`, `tags`, `time` and `log` helpers. It supports `dry_run` previews and applies mutations as one atomic undo step in the [Review panel](/en/docs/ai/review).
-- **Structured `.hss` checking and patching (`hss.check`, `hss.patch`):** the agent can validate `.hss` source and apply structured block-level patches (confined to the document/project folder) that land in Review.
+- **Sandboxed `document_script`:** for bulk edits (such as transforming more than 5 lines at once), the agent can run a JavaScript or TypeScript script in an isolated sandbox with no filesystem or network access (no `import` or `require`; up to 256 KB script, 2,000 ms timeout, 50,000 mutations, 200,000 lines, 10,000 styles) using `doc`, `tags`, `time` and `log` helpers. It supports `dry_run` previews and applies changes as one atomic undo step in [Review](/en/docs/ai/review).
+- **`.hss` checking and patching (`hss.check`, `hss.patch`):** validates `.hss` source and applies block-level patches (confined to the document or project folder) into Review.
 
 ## Video, audio, clips and muxing
 
-The agent can inspect media streams, extract short audio slices, render verification clips and plan or run MKV cuts and muxes:
+The agent can inspect media, extract short audio slices, render preview clips, and plan or run MKV cuts and muxes:
 
-- **Inspect and extract (`media.inspect`, `media.extract_audio`):** inspect container, video, audio, subtitle and keyframe metadata, or extract an audio slice (WAV, MP3 or Opus) into a confined scratch **ClipStore** (`hikari://clips/<id>`, managed with `clips.list`, `clips.read` and `clips.delete`).
-- **Burn verification clips (`media.burn_clip`):** render a short hardsubbed preview clip using either fast FFmpeg `libass` or exact viewport-parity piped BGRA rendering with `libass` or `VSFilterMod`.
+- **Inspect and extract (`media.inspect`, `media.extract_audio`):** read container, video, audio, subtitle and keyframe metadata, or extract WAV, MP3 or Opus slices into a confined scratch **ClipStore** (`hikari://clips/<id>`, managed via `clips.list`, `clips.read` and `clips.delete`).
+- **Burn verification clips (`media.burn_clip`):** render short hardsubbed clips using fast FFmpeg `libass` or viewport-matching piped BGRA rendering with `libass` or `VSFilterMod`.
 - **Cut and mux (`mux.plan`, `mux.cut`, `mux.run`):** plan a mux recipe, cut a clip, or run an MKV mux asynchronously over MCP Tasks.
-- **Multimodal video and audio delivery:** how `@video` and `@audio` clips reach the model depends on its capabilities—`gpt-6.3-astra` inspects clips via agentic `video_read` over HA1, Google Gemini (2.5 / 3.x / 4.x) receives native raw video and audio (`inlineData` under 20 MiB, or File API streaming through HikariSub's confined host relay), OpenRouter follows each model's declared `input_modalities`, and Claude or other non-video models receive a bounded timestamped PNG filmstrip plus `audio_peaks`.
+- **Multimodal video and audio delivery:** `@video` and `@audio` delivery adapts to the model: `gpt-6.3-astra` inspects clips via `video_read` over HA1; Google Gemini (2.5 / 3.x / 4.x) receives raw video and audio (`inlineData` under 20 MiB, or File API streaming through HikariSub's confined host relay); OpenRouter follows each model's declared `input_modalities`; and Claude or other non-video models receive a bounded timestamped PNG filmstrip plus `audio_peaks`.
 
 ## Full-studio tools (timing, QC, visual typesetting and workspace)
 
-Across 170 HA1 operations, the agent can also automate timing, quality checking, visual typesetting and project workspace tasks:
+Across 170 HA1 operations, the agent also handles timing, QC, visual typesetting and workspace tasks:
 
 - **Timing, audio and forced alignment:** `audio.silence_segments`, extended `video.keyframes` (`includeDetails`) and `audio.peaks` (`includeDb`), `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead` and `align.run`.
 - **QC, spelling, grammar, Japanese and comparison:** deterministic `qc.audit` (CPS, CPL, max lines, flashes, overlaps, malformed tags, missing styles, out-of-frame positions and duplicates), `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab) and `document.compare`.
@@ -194,291 +190,285 @@ Across 170 HA1 operations, the agent can also automate timing, quality checking,
 
 ## Keyframes and macros
 
-The agent can replace the video's keyframes, as **Video › Open keyframes…** does. It's a change like any other, so it asks as the thread's [mode](#modes) says. It can also list the Automation macros you loaded, but it can't run them: only plugins can. Its own [Lua scripts](#lua-scripts) ask every time, in every mode.
+The agent can replace video keyframes like **Video › Open keyframes…**, asking according to the thread's [mode](#modes). It can list loaded Automation macros, but cannot run them (only plugins can). Its own [Lua scripts](#lua-scripts) prompt every time, in every mode.
 
-Grid row marks and batches of raw video frames are for [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only. The agent looks at the video through frame images.
+Grid row marks and raw video frame batches are available to [plugins](/en/docs/plugins/write-your-first-plugin#grid-row-marks) only; the agent inspects video via frame images.
 
 ## Git and pull requests
 
-In a trusted folder, the agent can read the repository's status, changes per line, commits, a line's history and pull requests. Files on the exclusion list of your settings or of any Project the file lies in are left out (including through renames in line history), and while a Project's `project.toml` or `project.local.toml` can't be read, all of that Project's files are kept from AI.
+In a trusted folder, the agent can read repository status, line diffs, commits, line history and pull requests. Files excluded by your settings or any enclosing Project are omitted (including across renames in line history), and an unreadable `project.toml` or `project.local.toml` hides all files in that Project from AI.
 
-The agent can also stage, unstage, discard, commit, create, switch or delete branches, stash or drop stashed changes, resolve conflicts, fetch, pull, push, clone repositories, create pull requests, send comments and reviews, resolve or reopen review threads, merge pull requests, and rerun failed checks:
+The agent can also stage, unstage, discard, commit, manage branches and stashes, resolve conflicts, fetch, pull, push, clone repositories, open pull requests, post comments and reviews, resolve or reopen review threads, merge pull requests, and rerun failed checks:
 
-- **Most changes always ask.** Every repository change except ordinary staging and unstaging, and every Git site write, is on the [always-ask list](#the-always-ask-list), in every mode. Each card asks in plain words (such as *Delete a branch?*, *Delete stashed changes?*, *Clone a repository?*, *Resolve a conflict?*, *Send a comment?*, *Send a review?*, *Change a review thread?*, *Merge a pull request?* and *Run the failed checks again?*) and lists what is settled before you answer — such as **Repository**, **Branch**, **New branch**, **Message**, **Address**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Replaces a commit that is already on**, **Moves to the trash as it is now**, **Last commit on it**, **Stash**, **Into branch**, **As a draft, into branch**, **Title**, **Text**, **Text line** and **Thread** — and the change is refused if the commit, branch, files or target changed after you answered.
-- **Staging and unstaging** follow the thread's [mode](#modes), except when a file has staged changes and newer edits after them, or when staging marks a conflict as resolved: both always ask in every mode.
+- **Most writes always ask:** every repository mutation other than plain staging and unstaging, plus every Git host write, is on the [always-ask list](#the-always-ask-list) in every mode. Each card asks in plain words (such as *Delete a branch?*, *Delete stashed changes?*, *Clone a repository?*, *Resolve a conflict?*, *Send a comment?*, *Send a review?*, *Change a review thread?*, *Merge a pull request?* and *Run the failed checks again?*) and lists the exact targets before you approve (**Repository**, **Branch**, **New branch**, **Message**, **Address**, **Files**, **Loses the staged version of**, **Marks the conflict as resolved in**, **Replaces a commit that is already on**, **Moves to the trash as it is now**, **Last commit on it**, **Stash**, **Into branch**, **As a draft, into branch**, **Title**, **Text**, **Text line** and **Thread**). If the commit, branch, files or target change after you answer, the action is refused.
+- **Staging and unstaging** follow the thread's [mode](#modes), except when a file has staged changes with newer edits on top, or when staging marks a conflict resolved: both always ask in every mode.
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can read repositories (without files kept from AI), but can't change a repository or open pull requests.
+Agents [connected over MCP](/en/docs/ai/connect-an-agent) can read repositories (excluding files kept from AI), but cannot mutate repositories or open pull requests.
 
 ## Searching the web
 
-Every thread follows **File › Settings › AI › Web search › Let AI search the web**. With it on, the agent can search the web; turn it on or off, and each thread follows from its next message.
+Threads follow **File › Settings › AI › Web search › Let AI search the web** starting from the next message whenever you toggle it.
 
-- **Search rows.** Each search shows in the thread as *Searched the web*, *Searched with Google* or *Searched with* and the service, such as *Searched with Brave Search*, followed by what it searched for. A page the agent read shows as *Read* and the site. Expand a row to see the full addresses.
-- **Citations.** Numbered chips follow the text they back up. Hover one for a card with the page's title, its site and, when the provider sends one, the quoted passage, with **Open in browser**. The card opens at the chip, and stays open while you move the pointer onto it.
-- **Sources.** Under an answer that cites pages, **Sources** lists them, each title a link with its site. After five, the rest fold behind **Show 2 more**.
-- **Google's suggestions.** Under a Gemini answer that searched, Google's search suggestions show as Google draws them. Click one to search for it in your browser.
-- **A search service that stops.** When the search service's plan is used up, the thread says so, such as *Brave Search has no searches left*. When it refuses the key, it says *Brave Search refused HikariSub's key*. Under either, it gives the service's answer, such as *The search service answered 429. The answer goes on without searching the web.* **Open Settings › AI** opens the settings.
+- **Search rows:** searches appear as *Searched the web*, *Searched with Google* or *Searched with* `<service>` (such as *Searched with Brave Search*) plus the query; fetched pages appear as *Read* and the site. Expand a row to see full URLs.
+- **Citations:** numbered chips follow cited claims. Hover a chip for the page title, site, quoted passage (when provided) and **Open in browser**.
+- **Sources:** listed below replies with citations; more than five fold under **Show 2 more**.
+- **Google's suggestions:** Gemini replies that searched include Google's search suggestion chips, opening in your browser on click.
+- **Service errors:** exhausted quotas or rejected keys report the error inline (such as *Brave Search has no searches left* or *Brave Search refused HikariSub's key*, followed by *The search service answered 429. The answer goes on without searching the web.*) with **Open Settings › AI**.
 
-Only `http` and `https` links open, always in your browser. What a search sends, and what the thread keeps, is in [What is sent](/en/docs/help/what-is-sent#ai).
+Only `http` and `https` links open, always in your browser. See [What is sent](/en/docs/help/what-is-sent#ai) for what searches send and store.
 
 ## MCP servers
 
-The agent can also use tools from MCP servers you add, in **File › Settings › AI**, under **MCP servers** in the **MCP** section. It's the other way round from [connecting an agent](/en/docs/ai/connect-an-agent), where an agent outside HikariSub uses HikariSub's tools. Only threads on a provider get these tools: threads on Claude Code, Codex or an ACP agent don't, and neither do agents connected over MCP.
+Add external MCP servers in **File › Settings › AI › MCP › MCP servers** to give HikariSub's agent extra tools. This is the reverse of [connecting an agent](/en/docs/ai/connect-an-agent), where an external agent calls HikariSub. Only provider threads use these servers; Claude Code, Codex, ACP agents and external MCP clients do not.
 
-Until you add one, the row says *No MCP servers yet. Add one to give the agent its tools.* **Add server…** opens a form:
+When empty, the list shows *No MCP servers yet. Add one to give the agent its tools.* Press **Add server…** to configure:
 
-- **Name**.
-- **Runs as**: *A command on this computer* or *A URL (streamable HTTP)*.
-- For a command, **Command**, split into words as a shell would, and **Environment**, one `NAME=value` per line.
-- For a URL, **URL**, `http` or `https`, and an optional **Bearer token**. A token goes over plain `http` only to this computer or to a Tailscale peer.
-- **Trust what this server says about its tools**, off at first. See [What asks](#what-asks).
+- **Name**
+- **Runs as:** *A command on this computer* or *A URL (streamable HTTP)*
+- For commands: **Command** (shell-split words) and **Environment** (one `NAME=value` per line)
+- For URLs: **URL** (`http` or `https`) and optional **Bearer token** (sent over plain `http` only to localhost or a Tailscale peer)
+- **Trust what this server says about its tools** (off by default: see [What asks](#what-asks))
 
-The environment and the token go to your system's keychain, never to the settings file, and aren't shown again. When you edit a server, leave them empty to keep them. **Delete** removes the server and its secrets. Changes apply at once.
+Environment variables and tokens go into your system keychain, never into `settings.toml`, and aren't displayed again. Leave them blank when editing to keep stored values; **Delete** removes the server and its secrets. Changes apply right away.
 
-A server you add that runs as a command runs as you, outside the AI component's sandbox, with your own environment and its variables, in your home folder. It stops when the AI component does.
+Command-based servers run as your OS user outside the AI sandbox, in your home directory with your environment, and stop when the AI component stops.
 
-Nothing starts until a thread needs it. Each server's row shows its command or URL and its state: *Starts when the agent needs it*, *Starting…*, *Connected · 3 tools*, or *Failed:* and why. A thread waits up to 5 seconds for the servers when it starts. A slower server adds its tools once it's ready, and one that failed is tried again the next time a thread starts.
+Servers start lazily when a thread needs them. Each row shows its command or URL and status (*Starts when the agent needs it*, *Starting…*, *Connected · 3 tools*, or *Failed:* with the reason). Threads wait up to 5 seconds on startup; slower servers attach once ready, and failed servers retry on the next thread.
 
-A thread doesn't get every server's tools up front. The agent sees each server you added by name, the first 40 characters of it, and looks for the tools it needs with its `search_tools` tool. A server's tools join the thread only once that search finds them.
+Threads don't load every server's tools up front: the agent sees each server's name (first 40 characters) and discovers tools on demand via `search_tools`.
 
 ### MCP servers from plugins
 
-A [plugin](/en/docs/plugins/using-plugins) can bring MCP servers of its own. While the plugin is on, each shows in the **MCP servers** list under its title, with the plugin's name in brackets and *From a plugin, in its sandbox*. It has a switch in place of **Edit** and **Delete**:
+Enabled [plugins](/en/docs/plugins/using-plugins) can bundle MCP servers. They appear in **MCP servers** labelled with the plugin name in brackets and *From a plugin, in its sandbox*, using an on/off switch instead of **Edit** and **Delete**:
 
-- **Off until you turn it on.** Nothing of it starts until you turn its switch on. Its state, its trust check box and its tools then show as for your own servers.
-- **In the plugin's sandbox.** It runs inside the sandbox the plugin's programs get, with only its own environment, never as you. It starts only when that sandbox applies in full. When it can't start, for example because its program isn't downloaded yet, its row says *Failed:* and why.
-- **With its plugin.** Turning the plugin off takes its servers out of every thread. Uninstalling it also forgets whether you turned them on.
+- Each starts off until you toggle it on, then displays its state, trust checkbox and tools like user-added servers.
+- Plugin MCP servers run inside the plugin's program sandbox with only the plugin's environment, never as your OS user, and refuse to start if the full sandbox cannot apply (or if the program isn't downloaded yet, showing *Failed:* and why).
+- Disabling the plugin removes its servers from threads; uninstalling forgets their on/off state.
 
 ### What asks
 
-What a tool may do without asking depends on its server's hints, which say whether it only reads and whether it may destroy anything. The hints count only when you trust the server, with the check box in its row or form. Without trust, every one of its tools asks in every mode.
+Tool approval depends on the server's read-only and destructive hints, which HikariSub honours only when you tick **Trust what this server says about its tools**. Untrusted servers ask before every tool call in every mode.
 
 | Tool | What happens |
 | --- | --- |
-| Only reads | Runs, and never asks |
-| May destroy something, or its server doesn't say | Asks in every mode, Full access included, with **Allow once** and **Deny** only |
-| Changes things but destroys nothing | Asks as any change does, by the thread's [mode](#modes). **Allow in this thread** covers that one tool |
-| The same, with **Run … without asking** ticked in its server's row | Runs |
+| Only reads | Runs without asking |
+| May destroy something, or server doesn't declare hints | Asks in every mode, Full access included, with **Allow once** and **Deny** only |
+| Changes things without destroying anything | Follows the thread's [mode](#modes); **Allow in this thread** covers that tool |
+| Same, with **Run … without asking** ticked in its server's row | Runs without asking |
 
-Once a server has run, its row lists its tools: a **Run … without asking** box, with the tool's name, for the ones that change things but destroy nothing, and *only reads, never asks* or *asks every time* for the others. A card for a tool names the server and the tool, and one that asks in every mode says *Its MCP server doesn't promise that it only reads or changes nothing it can't undo.* After the turn has stopped, only the tools that only read still run.
+Once a server connects, its row lists its tools with **Run … without asking** checkboxes for non-destructive writes, and *only reads, never asks* or *asks every time* for the rest. Tool approval cards name the server and tool; tools that always ask note *Its MCP server doesn't promise that it only reads or changes nothing it can't undo.* After you stop a turn, only read-only tools continue.
 
-What MCP servers get is in [What is sent](/en/docs/help/what-is-sent#ai).
+See [What is sent](/en/docs/help/what-is-sent#ai) for what external MCP servers receive.
 
 ## Agents on this computer
 
-A thread can run on an AI agent you have installed instead of on a provider: Claude Code, or on Linux, Codex and [ACP agents](#acp-agents). When `claude` is on your `PATH`, the [model picker](#choosing-a-model) lists **Claude Code** first. When `codex` is, it lists **Codex** after it, and the ACP agents follow. You don't need a provider for any of them.
+Instead of an API provider, threads can run on an agent installed on your computer: Claude Code, or (on Linux and supported sandboxes) Codex and [ACP agents](#acp-agents). When `claude` is on your `PATH`, the [model picker](#choosing-a-model) lists **Claude Code** first, followed by **Codex** (when `codex` is on `PATH`) and any ACP agents. No API provider is needed.
 
-Each agent has its own group in the model picker. **Agent default** leaves the choice to the agent; below it are the agent's own models. The list loads from the agent the first time you open the picker after HikariSub starts, with *Loading models…* meanwhile, and HikariSub remembers it for the next session. If it can't load, the group keeps the last list and says *Couldn't load models*, with why, such as *It took longer than 30 seconds.*, and **Try again** loads it again. You can switch to another of the agent's models partway through a thread, and the conversation carries on.
+Each agent has a group in the model picker starting with **Agent default**, followed by its own models. HikariSub fetches the model list the first time you open the picker (*Loading models…*) and caches it across sessions. On failure, it keeps the cached list and shows *Couldn't load models* with the reason (such as *It took longer than 30 seconds.*) and **Try again**. You can switch models inside the same agent mid-thread.
 
-Each of them gets your [AGENTS.md](#agentsmd-instructions) and the Project's, and again when it resumes. Their own file tools stay off, so every file they read or change goes through HikariSub's tools.
+External agents receive your [AGENTS.md](#agentsmd-instructions) and Project instructions (including on resume). Their built-in file tools stay disabled so every file read or edit goes through HikariSub.
 
-If you installed Claude Code or Codex with mise or asdf, the `claude` or `codex` on your `PATH` is the version manager's shim. HikariSub looks past it to the real program: one further down your `PATH`, or else the one mise or asdf says it runs. If it can't find one, the agent counts as not installed, and its row in **File › Settings › AI › External agents** says why and names the shim, as in *Found a mise shim that mise couldn't resolve:* and its path.
+If `claude` or `codex` on your `PATH` is a mise or asdf shim, HikariSub resolves past it to the real binary further along `PATH` or reported by mise/asdf. If resolution fails, the agent counts as not installed and **File › Settings › AI › External agents** reports why (such as *Found a mise shim that mise couldn't resolve:* and the shim path).
 
 ### Claude Code
 
-A thread on Claude Code runs on your own `claude`, with its sign-in and its default model:
+Claude Code threads run on your local `claude` binary using its existing sign-in and default model:
 
-- **Only HikariSub's tools.** It works through the same tools as any thread. Claude Code's own tools, such as running commands, editing files or starting its own sub-agents, are off, and your Claude Code settings and MCP servers aren't loaded.
-- **The review as usual.** Its edits wait in the [Review panel](/en/docs/ai/review) until you keep or undo them.
-- **Costs.** The cost Claude Code reports for each turn counts toward the thread's and the day's [cost caps](#cost-caps).
-- **When it fails.** If a turn fails, its error ends with what `claude` printed, after *Claude said:*.
+- Claude Code's own tools (shell commands, file edits, sub-agents), settings and MCP servers stay disabled; it uses only HikariSub's tools.
+- Edits wait in the [Review panel](/en/docs/ai/review) as usual.
+- Reported turn costs count toward thread and daily [cost caps](#cost-caps).
+- Failed turns append `claude`'s output after *Claude said:*.
 
-The first time you use Claude Code, HikariSub downloads the Claude Agent SDK, which it uses to talk to `claude`. See [What is sent](/en/docs/help/what-is-sent#ai).
+On first use, HikariSub downloads the Claude Agent SDK to communicate with `claude`: see [What is sent](/en/docs/help/what-is-sent#ai).
 
 ### Codex
 
-A thread on Codex runs on your own `codex`, signed in with HikariSub's own ChatGPT sign-in: **Sign in with ChatGPT…** in **File › Settings › AI › External agents**. HikariSub keeps it apart from the sign-in in `~/.codex`, so neither signs the other out. Without it, Codex doesn't start. On Windows it runs with low rights: see [On Windows](#on-windows). It's offered only where the system's sandbox can keep it to its own folders: see [When an agent isn't offered](#when-an-agent-isnt-offered).
+Codex threads run on your local `codex` binary using HikariSub's own ChatGPT sign-in (**Sign in with ChatGPT…** in **File › Settings › AI › External agents**), kept separate from `~/.codex` so neither signs the other out. Codex won't start without it. On Windows it runs with low rights ([On Windows](#on-windows)), and it is offered only where OS sandboxing can confine its writes ([When an agent isn't offered](#when-an-agent-isnt-offered)):
 
-- **Only HikariSub's tools.** It works through the same tools as any thread. HikariSub turns down Codex's own commands, file changes and requests for permission, turns off its own sub-agents, and Codex doesn't use your `~/.codex` settings.
-- **The review as usual.** Its edits wait in the [Review panel](/en/docs/ai/review) until you keep or undo them.
-- **Costs.** Codex reports the tokens it used but not a cost, so a Codex thread says *cost not reported* in place of a cost, and doesn't count toward your [cost caps](#cost-caps). Your ChatGPT plan's limits apply instead.
+- Codex uses only HikariSub's tools; its own commands, file writes, permission prompts, sub-agents and `~/.codex` settings are disabled.
+- Edits wait in [Review](/en/docs/ai/review).
+- Codex reports tokens but not dollar cost, so threads display *cost not reported* and skip [cost caps](#cost-caps); your ChatGPT plan limits apply instead.
 
 ### ACP agents
 
-A thread can also run on an agent that speaks the Agent Client Protocol (ACP). **File › Settings › AI › External agents** lists them:
+Threads can run on any agent speaking the Agent Client Protocol (ACP), managed in **File › Settings › AI › External agents**:
 
-- **OpenCode,** when `opencode` is on your `PATH`. HikariSub runs `opencode acp`.
-- **Antigravity,** when `agy` is on your `PATH`, version 1.5.0 or later. HikariSub runs `agy acp`. With an older one, its row says it's older than the oldest HikariSub supports, and gives the command to update it, `agy update`.
-- **Your own,** with **Add agent**: any agent that speaks ACP over stdio. Give it a **Name**, a **Command** and its **Arguments**, and **Save**. Each row says where its command was found, with **Edit** and **Delete**.
+- **OpenCode:** detected when `opencode` is on `PATH` (runs `opencode acp`).
+- **Antigravity:** detected when `agy` 1.5.0 or newer is on `PATH` (runs `agy acp`; older versions show the update command `agy update`).
+- **Custom ACP agents:** press **Add agent** for any stdio ACP agent, giving a **Name**, **Command** and **Arguments**. Each row shows the resolved command path with **Edit** and **Delete**.
 
-They work like Claude Code and Codex:
+ACP agents work like Claude Code and Codex: they receive only HikariSub's tools (no files or terminal), and edits land in [Review](/en/docs/ai/review). Each has network access but can write only to its own folder (OpenCode's `opencode` folders in home; `ai/agents` in your user folder for Antigravity and custom agents). On Linux with Landlock, reads are restricted to their own folders and system libraries so they can reach your files only through HikariSub's tools. On Windows they can read your files ([On Windows](#on-windows)); where sandboxing is unavailable, they aren't offered ([When an agent isn't offered](#when-an-agent-isnt-offered)).
 
-- **Only HikariSub's tools.** The agent gets HikariSub's tools and nothing else from HikariSub: no files and no terminal. Every file it reads or changes goes through HikariSub's tools.
-- **A folder of its own.** Each agent has the network, but it can write only to its own folders. OpenCode writes to its own `opencode` folders in your home folder, and Antigravity and your own agents to a folder of their own under `ai/agents` in your user folder, which is their home folder too. On Linux with Landlock, it can also read only its own folders and the system's libraries: never a Project or other files of yours, so it reaches your files only through HikariSub's tools. On Windows it can read your files: see [On Windows](#on-windows). Where the system can't provide the sandbox, the agent isn't offered: see [When an agent isn't offered](#when-an-agent-isnt-offered).
-- **The review as usual.** Its edits wait in the [Review panel](/en/docs/ai/review) until you keep or undo them.
-
-With neither Claude Code nor Codex installed and no provider, a new thread uses the first ACP agent found.
+If neither Claude Code, Codex nor a provider is configured, a new thread starts on the first available ACP agent.
 
 #### Signing in to Antigravity
 
-Antigravity needs a Google sign-in of its own. Press **Sign in with Google…** on its row: Google's sign-in page opens in your browser. Sign in there, paste the code the page shows into **Code from Google's page**, and press **Continue**. The row says *Checking the code…*, then *Signed in with Google*. **Sign out** removes the sign-in.
+Antigravity requires a Google sign-in. Press **Sign in with Google…** on its row, complete sign-in in your browser, paste the code into **Code from Google's page**, and press **Continue** (*Checking the code…*, then *Signed in with Google*). **Sign out** clears the sign-in.
 
-HikariSub keeps that sign-in in your keychain and never reads `~/.gemini`, so it doesn't touch the sign-in Antigravity uses outside HikariSub.
+HikariSub stores this sign-in in your keychain and never reads `~/.gemini`, leaving any external Antigravity sign-in untouched.
 
-To let Claude Code you start yourself edit your files instead, see [Connect Claude Code or Codex](/en/docs/ai/connect-an-agent).
+To connect a standalone Claude Code or Codex session to HikariSub instead, see [Connect Claude Code or Codex](/en/docs/ai/connect-an-agent).
 
 ### On Windows
 
-On Windows, Codex and ACP agents (OpenCode, Antigravity and your own) run with low rights instead of in an app container. They can read your files and other apps' saved passwords, but write only their own folders, can't read HikariSub's keys, and change your subtitles only through HikariSub's tools. Agents that run with low rights at the same time can reach each other's folders. In **File › Settings › AI › External agents**, each of their rows says so: *On Windows this agent runs with low rights. It can read your files and other apps' saved passwords, but not HikariSub's keys.*
+On Windows, Codex and ACP agents (OpenCode, Antigravity and custom agents) run with low rights instead of inside an app container. They can read your files and other apps' saved passwords, but can write only to their own folders, cannot read HikariSub's keys, and edit subtitles only through HikariSub's tools. Concurrent low-rights agents can access each other's folders. **File › Settings › AI › External agents** warns on their rows: *On Windows this agent runs with low rights. It can read your files and other apps' saved passwords, but not HikariSub's keys.*
 
-Claude Code is unchanged: it still runs in its app container, and its row has no warning.
+Claude Code still runs inside an app container and carries no warning.
 
-If HikariSub's user folder sits outside your user account folder on Windows (for example, a portable copy unpacked in `D:\Tools`), external agents such as Codex can't start; the Agent panel says why. A normal install works fine.
+If your user folder sits outside your Windows user profile (such as a portable copy in `D:\Tools`), external agents like Codex cannot start, and the Agent panel explains why. Standard installs work normally.
 
-On Windows, HikariSub keeps your AI keys and sign-ins in a private folder instead of Windows Credential Manager: see [Keys on Windows](/en/docs/ai/settings#keys-on-windows).
+On Windows, HikariSub stores AI keys and sign-ins in a private folder instead of Windows Credential Manager: see [Keys on Windows](/en/docs/ai/settings#keys-on-windows).
 
 ### When an agent isn't offered
 
-Codex and ACP agents need the system's sandbox to keep them to their own folders. Where it can't, for example on a Linux kernel without Landlock, they aren't offered. The model picker doesn't list them, a new thread doesn't fall back to one, and their rows in **File › Settings › AI › External agents** say *Not offered: this system can't keep it to its own folders.* Where HikariSub can't open a private tools channel for them, they aren't offered either, and their rows say *Not offered: HikariSub can't open a private tools channel for it on this system.* Claude Code is still offered, because all its own tools are off.
+Codex and ACP agents require OS sandboxing to confine their folders. On systems without it (such as a Linux kernel without Landlock), they are hidden from the model picker and **External agents** shows *Not offered: this system can't keep it to its own folders.* If HikariSub cannot open a private tools channel, rows show *Not offered: HikariSub can't open a private tools channel for it on this system.* Claude Code stays available because all of its own tools are off.
 
-A thread already set to one of them doesn't start it. Its turn ends in a card, *This agent can't start here*, that says why, with **Open Settings › AI**.
+Existing threads pinned to an unavailable agent fail with *This agent can't start here* and **Open Settings › AI**.
 
-One of your own ACP agents whose command lies inside an open Project isn't offered either, because it could read the Project's folder. Its row says *Not offered: its command is inside an open project, which it could read.*
+Custom ACP agents whose command resides inside an open Project are also blocked (*Not offered: its command is inside an open project, which it could read.*).
 
 ## Modes
 
-Each thread has a mode, which decides what the agent may change without asking. Reading never asks, and neither does selecting lines or opening, closing and focusing panels.
+Each thread's permission mode controls what the agent can change without asking. Reading, selecting lines and opening, closing or focusing panels never ask.
 
 | Mode | What asks you |
 | --- | --- |
-| **Manual** | You approve each [subtitle edit](#proposals) before it's made, and every other change. Reading never asks. |
-| **Auto** | The judge model approves each change, or asks you, with its reason |
+| **Manual** | You approve every [subtitle edit](#proposals) before it applies, and every other change. Reading never asks |
+| **Auto** | The judge model approves each change, or asks you with its reason |
 | **Full access** | Nothing, except the [always-ask list](#the-always-ask-list), [Lua scripts](#lua-scripts) and [installing plugins](#plugins) |
 
-New threads start in **Auto**. Change a thread's mode with the mode button, or `/mode`. **File › Settings › AI › Agent › Mode for new threads** sets the mode new threads start in; **Default for new threads**, at the foot of the mode menu, opens it.
+New threads start in **Auto**. Switch modes with the mode button or `/mode`. **File › Settings › AI › Agent › Mode for new threads** (also reachable via **Default for new threads** at the bottom of the mode menu) sets the default.
 
-**Full access** shows in red, and the thread's title gets a *Full access* badge. The first time you choose it, HikariSub asks *Turn on Full access?*, and lists what still asks. **Don't warn me again** stops the question.
+**Full access** appears in red and adds a *Full access* badge to the thread title. The first time you select it, HikariSub shows *Turn on Full access?* listing what still prompts, with **Don't warn me again**.
 
 ### The judge
 
-In Auto mode, a model checks each change before it is made: the **Judge** model in **File › Settings › AI › Models**. It sees the change the agent wants to make, including any text it would write, and your own messages, never the files it read or what its tools returned, so nothing the agent read can talk it into approving. If it doesn't approve, or can't answer, you are asked, with *Why:* and its reason. What the judge costs counts toward the thread's cost.
+In Auto mode, the **Judge** model from **File › Settings › AI › Models** inspects each proposed change before it runs. It sees only the requested change (including text to write) and your messages, never file contents or tool outputs the agent read, so untrusted content cannot talk it into approving. If the judge declines or fails to respond, HikariSub asks you and shows its reason after *Why:*. Judge costs count toward the thread's cost.
 
 ### Questions
 
-When the agent needs your yes, the thread shows a card that says in plain words what it wants to do: *Change the subtitles?*, *Use a plugin?*, *Use* and an MCP tool, or *Allow this action?*. A change to one line says what the line becomes, such as *Change line 1 to “Shorter.”*, and a change to several lines lists them. A setting is named as in **File › Settings**, such as *Turn off “Check spelling”*. A setting with no name there shows *Change a setting*, with its id and new value in small type under it, such as `audio.autoScroll → false`. **Details** shows what the agent asked for, word for word.
+When approval is required, a card states the action in plain words (*Change the subtitles?*, *Use a plugin?*, *Use* `<MCP tool>`, or *Allow this action?*). Single-line edits preview the new text (*Change line 1 to “Shorter.”*); multi-line edits list them. Settings appear by their **File › Settings** label (*Turn off “Check spelling”*), or as *Change a setting* with id and value (`audio.autoScroll → false`). **Details** displays the exact request.
 
-A card from the judge gives the judge's reason, after *Why:*.
+Judge-escalated cards include the judge's reason after *Why:*.
 
-- **Allow once**, or **Allow** on a card from the judge, lets this one action through.
-- **Allow in this thread** lets the same action through for the rest of the thread without asking. For a command, it covers that one command.
-- **Deny** refuses it, and the agent is told not to try again.
-- **Tell the agent instead…** puts the keyboard in a box, *What should it do instead?* <kbd>Enter</kbd>, or **Deny** beside the box, refuses with your message, and <kbd>Esc</kbd> goes back to the buttons. Cards from the [always-ask list](#the-always-ask-list) don't have it.
+- **Allow once** (or **Allow** on judge cards) permits this single action.
+- **Allow in this thread** permits the same action (or command) for the rest of the thread.
+- **Deny** refuses it and instructs the agent not to retry.
+- **Tell the agent instead…** opens *What should it do instead?* (<kbd>Enter</kbd> or **Deny** sends your reply; <kbd>Esc</kbd> returns to the buttons). Not offered on [always-ask](#the-always-ask-list) cards.
 
-A card says what you chose, or *No longer needed* when the turn stopped first.
+Cards record your choice, or show *No longer needed* if the turn stopped first.
 
 ### Proposals
 
-In Manual mode, the agent's subtitle edits come to you as a proposal in the thread. Nothing in your subtitles changes until you press **Apply**. This goes for Claude Code and Codex threads too: a proposal can wait up to a day, and the agent keeps waiting for your answer.
+In Manual mode, subtitle edits arrive as a proposal card (*Proposed:* `<name>`). Nothing enters your file until you press **Apply**. This applies to Claude Code and Codex threads too; proposals wait up to a day while the agent pauses for your response.
 
-A proposal card, *Proposed:* and the change's name, has one row for each edit: the line's old text struck through and its new text, or *Inserted*, *Deleted* or *Moved*. The first five rows show, and **Show all** shows the rest. Clicking a row selects its line and applies nothing.
+Each row shows the old text struck through beside the new text, or *Inserted*, *Deleted* or *Moved*. Five rows display initially, with **Show all** for the rest. Clicking a row selects its line without applying anything.
 
-- **Apply** makes the whole change, as one undoable step in the [Review panel](/en/docs/ai/review), where you can still keep or undo it.
-- **Decline** writes nothing, and the agent is told not to propose it again unless you ask. **Tell the agent instead…** declines with your message, as on a [question](#questions).
+- **Apply** commits the entire proposal as one undo step in [Review](/en/docs/ai/review), where you can still keep or undo it.
+- **Decline** writes nothing and tells the agent not to propose it again unless asked. **Tell the agent instead…** declines with guidance, as on a [question](#questions).
 
-A proposal is applied or declined as a whole, never one line at a time, and it has no **Allow in this thread**.
+Proposals apply or decline as a unit and have no **Allow in this thread**.
 
-If your subtitles change while a proposal waits, it goes *out of date*: *The subtitles changed after the agent read them.* **Apply** is off. **Ask again** makes the agent read the subtitles again and propose again, or **Decline** drops it.
+If your subtitles change while a proposal waits, it turns *out of date* (*The subtitles changed after the agent read them.*) and disables **Apply**; press **Ask again** to re-read and re-propose, or **Decline**.
 
-A new proposal puts the focus on **Apply** only when you are in the Agent panel but not typing in its box, so <kbd>Enter</kbd> in the box never applies one. Stopping the turn, a [cost cap](#cost-caps) or deleting the thread drops a waiting proposal, and nothing is written.
+New proposals focus **Apply** only when focus is inside the Agent panel outside the text box, so pressing <kbd>Enter</kbd> while typing never accepts one by accident. Stopping the turn, hitting a [cost cap](#cost-caps) or deleting the thread discards pending proposals.
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent), plugins and the other AI features don't make proposals: their edits go straight into the review.
+Agents [connected over MCP](/en/docs/ai/connect-an-agent), plugins and inline AI actions skip proposals and write straight into Review.
 
 ### The always-ask list
 
-Some actions ask in every mode, Full access included. Their card has a red edge and says *asks in every mode*, and offers only **Allow once** and **Deny**:
+These actions prompt in every mode, including Full access. Their red-edged cards say *asks in every mode* and offer only **Allow once** and **Deny**:
 
-- **Deleting or overwriting files** outside your subtitles' folders, the open Project's folder and your [user folder](/en/docs/automation/user-folder), such as the command that deletes temporary files.
-- **Changing the Project's `.hikari` folder,** which holds the Project's settings. The change still waits for **Keep** in the [Review panel](/en/docs/ai/review#project-files).
-- **Running external programs,** such as loading or rerunning an Automation script, plugin commands, the settings for the script editor and installing updates, and running [WhisperX or the Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
-- **Installing plugins or trusting them:** the settings for plugin updates, plugin network access and trusted folders.
-- **Sending local files to the network:** every privacy setting, such as crash reports and usage data, and setting the text in your Discord status, which other people can see.
-- **Changing the Git repository or exchanging commits with a Git server:** committing, discarding, branching, deleting a branch, switching, stashing, dropping a stash, resolving a conflict, fetching, pulling, pushing, cloning, and creating, commenting on, reviewing, merging or rerunning checks on pull requests (plus staging or unstaging when it would lose an earlier staged version or mark a conflict as resolved). See [Git and pull requests](#git-and-pull-requests).
-- **Changing AI settings,** such as permissions, keys and budgets.
+- Deleting or overwriting files outside your subtitle folders, open Project folder and [user folder](/en/docs/automation/user-folder) (such as clearing temporary files).
+- Editing the Project's `.hikari` folder (writes still wait for **Keep** in [Review](/en/docs/ai/review#project-files)).
+- Running external programs: loading or rerunning Automation scripts, plugin commands, script editor settings, update installation, and [WhisperX or the Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
+- Installing or trusting plugins, and changing plugin updates, plugin network access or trusted folders.
+- Changing privacy settings (crash reports, usage data) or Discord status text.
+- Mutating a Git repository or exchanging commits with a remote: committing, discarding, branching, deleting branches, switching, stashing, dropping stashes, resolving conflicts, fetching, pulling, pushing, cloning, and creating, commenting on, reviewing, merging or rerunning checks on pull requests (plus staging or unstaging when it would overwrite staged edits or mark a conflict resolved): see [Git and pull requests](#git-and-pull-requests).
+- Changing AI settings such as permissions, keys and budgets.
 
-Saving, exporting and the other commands that ask for a file name aren't on the list: you choose the file yourself.
+Commands that open a file picker (saving, exporting, etc.) are excluded because you pick the file yourself.
 
-The agent can't set your Discord status at all: only a [plugin you allow](/en/docs/plugins/using-plugins#discord-status) can.
+The agent cannot set your Discord status at all; only an [allowed plugin](/en/docs/plugins/using-plugins#discord-status) can.
 
 ### Lua scripts
 
-The agent can write an [Automation](/en/docs/automation/running-scripts) script in Lua and run it as a macro. Every run asks first, in every mode, Full access included. The card has a red edge, asks *Run this Lua script?* and says *asks in every mode*. It shows:
+The agent can write an [Automation](/en/docs/automation/running-scripts) script in Lua and run it as a macro. Every run asks in every mode (including Full access) on a red-edged card (*Run this Lua script?*, *asks in every mode*) showing:
 
-- the script's name, the macro it runs if the agent named one, and the tab it runs on;
-- the script, with line numbers. The first 12 lines show, and **Show all … lines** shows the rest;
-- each [DependencyControl](/en/docs/automation/dependencycontrol) module the script needs, with its version when it is installed. A missing one is marked: *… isn't installed, so the script will stop when it loads.*
+- the script name, target macro (if specified) and target tab;
+- numbered script source (first 12 lines, with **Show all … lines** for the rest);
+- required [DependencyControl](/en/docs/automation/dependencycontrol) modules and installed versions (missing modules warn *… isn't installed, so the script will stop when it loads.*).
 
-**Run** runs it, and **Don't run** doesn't. **Tell the agent instead…** doesn't run it, and sends your message, as on a [question](#questions). There is no **Allow in this thread**, and running the same script again asks again.
+Choose **Run**, **Don't run**, or **Tell the agent instead…** (no **Allow in this thread**; running the same script again prompts again).
 
-An approved script runs like any macro, on the active tab's selection: it runs the macro the agent named, or the script's first one. It is one undo step, named *Automation:* and the macro's name, and **Force stop** on the card ends it while it runs. Another macro running, or no open file, stops it before it starts.
+Approved scripts run on the active tab's selection as one undo step (*Automation:* `<macro>`), with **Force stop** available while running. Scripts won't start if another macro is running or no file is open.
 
-HikariSub saves the script in `ai/scripts` in your [user folder](/en/docs/automation/user-folder), under the name the agent gave it, and replaces an earlier one of that name. **Open**, on the card, opens the file. The script is never added to `autoload`, so it doesn't load at start.
-
+HikariSub saves the script under `ai/scripts` in your [user folder](/en/docs/automation/user-folder) (overwriting any previous file of that name) with an **Open** button on the card. Scripts are never placed in `autoload`.
 
 ### Plugins
 
-The agent can no longer write new plugins in this version, because plugins are built to WebAssembly and HikariSub has no compiler. It can still list your installed plugins, read their manifests, and ask to install a `.hikariplugin` file you attached or gave it.
+The agent cannot write new plugins in this version because plugins compile to WebAssembly and HikariSub bundles no compiler. It can list installed plugins, inspect manifests, and offer to install a `.hikariplugin` file you gave it.
 
-Every install asks first, in every mode, Full access included, and the judge never decides it. The card, *Install this plugin?*, says *asks in every mode*, and shows what [installing from a file](/en/docs/plugins/using-plugins#from-a-file) would ask:
+Every install prompts in every mode (including Full access; the judge never decides). The card (*Install this plugin?*, *asks in every mode*) shows the same details as [installing from a file](/en/docs/plugins/using-plugins#from-a-file):
 
-- the plugin's tier: *Restricted: it runs in the sandbox.*, or *Full trust: it may show its own web panels inside HikariSub.*;
-- whether it is signed: [Unverified](/en/docs/plugins/using-plugins#trust), with the key that signed it if one did;
-- the permissions it asks for, and the commands it adds;
-- a preview of the package's files, with **Show all … files** for the rest.
+- tier (*Restricted: it runs in the sandbox.* or *Full trust: it may show its own web panels inside HikariSub.*);
+- signature status ([Unverified](/en/docs/plugins/using-plugins#trust) and signing key if present);
+- requested permissions and added commands;
+- package file preview with **Show all … files**.
 
-**Install** installs it, and **Don't install** doesn't. **Tell the agent instead…** doesn't install it, and sends your message, as on a [question](#questions). A full-trust plugin turns the card red, *Install with full trust?*, and its button says **Install with full trust**, which is never the default. A package signed by another key than the copy you have shows the key warning, with **Trust and install**.
+Choose **Install**, **Don't install**, or **Tell the agent instead…**. Full-trust packages turn the card red (*Install with full trust?*) with a non-default **Install with full trust** button. A key mismatch against an existing install shows a warning with **Trust and install**.
 
-- **Only what you saw installs.** If the package changes after the card shows, it isn't installed.
-- **Only a file you give it.** The agent can install only a `.hikariplugin` you attached or gave it, never one from the marketplace, and never a package over 1 MiB.
-- **As from a file.** An installed plugin turns on, and **Automation › Plugins** can turn it off or uninstall it. The thread keeps a row, such as *Installed … · restricted* with **Open in Plugins**, or *Didn't install …* with your message.
-- **Running its commands.** Running a plugin's command directly (or a command without an AI tool entry) is on the [always-ask list](#the-always-ask-list).
+If the package changes after the card appears, installation aborts. The agent can install only a `.hikariplugin` you supplied (never from the marketplace, and never larger than 1 MiB). Installed plugins enable right away and can be disabled or removed under **Automation › Plugins**; the thread logs *Installed … · restricted* with **Open in Plugins**, or *Didn't install …* with your message. Running a plugin command outside an AI tool entry is on the [always-ask list](#the-always-ask-list).
 
 #### AI tools from plugins
 
-Running [plugins](/en/docs/plugins/using-plugins#ai-tools) can offer some of their commands as AI tools, so the agent can use them directly through a gate of their own.
+Enabled [plugins](/en/docs/plugins/using-plugins#ai-tools) can expose commands as AI tools for the agent through a separate approval gate:
 
-- **Approval and trust.** Each plugin marks a tool as reading only or as making changes. Until you turn on **Trust tool marks from …** (with the plugin's name) in the plugin's details, it is off, and every tool the plugin adds asks first, or runs by the thread's [mode](#modes), as a change does. Once trusted, its tools that only read run without asking, and while one runs the plugin's writes, network requests, file writes and setting changes are refused.
-- **Allow in this thread** covers that one plugin tool until the thread is deleted.
-- **Checks and permissions.** HikariSub checks the arguments the agent passes against the tool's schema before the gate, and checks the plugin's answer against its result schema after. Each tool runs as the plugin, with the plugin's grants, never with more.
-- **Sub-agents** may use only the reading tools of plugins whose marks you trust.
+- Each plugin declares whether a tool is read-only or writes data. Until you enable **Trust tool marks from …** in the plugin's details, every plugin tool asks or follows the thread's [mode](#modes) like a write. Once trusted, read-only tools run without asking while HikariSub blocks writes, network requests, file writes and setting edits during execution.
+- **Allow in this thread** lasts until the thread is deleted.
+- HikariSub validates arguments against the tool's input schema before prompting and validates responses against its result schema after. Tools run with only the plugin's own permissions.
+- Sub-agents may call only read-only tools from plugins whose marks you trust.
 
-Agents you [connect over MCP](/en/docs/ai/connect-an-agent) can't install plugins, run plugin commands or use plugin write tools; they see only the reading tools of plugins whose marks you trust.
+Agents [connected over MCP](/en/docs/ai/connect-an-agent) cannot install plugins, run plugin commands or call plugin write tools; they see only read-only tools from trusted plugins.
 
 ## Threads and adaptive layout [#threads]
 
-The Agent panel adapts automatically to its docked or floating width across three tiers:
+The Agent panel adapts to its width across three layout tiers:
 
 | Tier | Width | Layout |
 | --- | --- | --- |
-| **Compact** | Under 480 px | Conversation and composer, with the Thread Rail opening as an overlay drawer (**Toggle threads rail** / **Close threads**) |
+| **Compact** | Under 480 px | Conversation and composer, with the Thread Rail as an overlay drawer (**Toggle threads rail** / **Close threads**) |
 | **Split** | 480–839 px | Collapsible Thread Rail beside the conversation |
-| **Studio** | 840 px and wider | 3-pane layout: collapsible Thread Rail, conversation timeline, and toggleable **Context** inspector (**Toggle context inspector**) showing **Active document**, **Attached files** and **Thread details** (including *Branched from turn N* for forked threads) |
+| **Studio** | 840 px and wider | 3-pane layout: collapsible Thread Rail, conversation timeline, and toggleable **Context** inspector (**Toggle context inspector**) showing **Active document**, **Attached files** and **Thread details** (including *Branched from turn N* for forks) |
 
-The virtualized **Thread Rail** (**All threads** or *This project*) lets you organize and search your conversations:
+The **Thread Rail** (**All threads** or *This project*) organizes and searches your conversations:
 
 - **Filters and kinds:** filter by **All**, **Running**, **Needs attention**, **Pinned** or **Archived**, with badges for thread kind (**Chat**, **Honya**, **Typeset**, **Swarm**), *running*, *at cap* or *Full access*.
-- **Full-text search:** **Search threads** runs a background Unicode/CJK/Thai/Korean/Latin full-text search across titles, file names and message content (or says *No threads match* and what you typed). Press <kbd>Esc</kbd> to clear search or leave the list.
-- **Groups, pinning, archiving and forking:** right-click a thread (or open **⋯** at the top of the thread, beside **+**) to **Pin thread** / **Unpin thread**, **Archive thread** / **Unarchive thread**, **Fork thread** (branch from a turn without mutating the parent thread), assign a **Group** (**No group**, **New group…**, **Auto-group episodes**), **Rename thread…**, **Export as Markdown…**, **Compact thread**, **New thread from summary**, or **Delete thread…** (*Its messages are deleted. Changes it made stay in your subtitles and in the review.*). Sections organize threads under **Pinned**, custom or episode groups, **Tucked** and **Archived**.
+- **Full-text search:** **Search threads** searches titles, file names and message content across Unicode, CJK, Thai, Korean and Latin scripts (*No threads match* when empty). Press <kbd>Esc</kbd> to clear search or leave the list.
+- **Thread actions:** right-click a thread (or open **⋯** beside **+**) to **Pin thread** / **Unpin thread**, **Archive thread** / **Unarchive thread**, **Fork thread** (branch from a turn without altering the parent), assign a **Group** (**No group**, **New group…**, **Auto-group episodes**), **Rename thread…**, **Export as Markdown…**, **Compact thread**, **New thread from summary**, or **Delete thread…** (*Its messages are deleted. Changes it made stay in your subtitles and in the review.*). Threads group under **Pinned**, custom or episode groups, **Tucked** and **Archived**.
 
-Right-click an answer to **Copy** it or **Select all** of it.
+Right-click any reply to **Copy** or **Select all**.
 
-Threads are kept in `ai/threads` in your user folder (upgraded cleanly in place to Thread Store v2), so they survive restarts with their mode, workflow mode, model, cost, groups, queue and what you allowed. Images the agent looked at aren't kept.
+Threads save in `ai/threads` inside your user folder (stored in Thread Store v2 format), preserving mode, workflow mode, model, cost, groups, queue and thread allowances across restarts. Images the agent viewed are not saved.
 
 ## Quick AI actions
 
-Press <kbd>Ctrl</kbd>+<kbd>K</kbd> in the Grid or Line editor—or choose **Ask AI about selection…** from the Grid's right-click menu—to open the floating **Quick AI actions** popover without leaving your place. It shows your selection count (*N lines selected*) and *Playhead `<timecode>`*, automatically attaching the selected line IDs (`@selection`) and active video playhead timestamp.
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> in the Grid or Line editor, or choose **Ask AI about selection…** from the Grid's right-click menu, to open the floating **Quick AI actions** popover in place. It displays your selection count (*N lines selected*) and *Playhead `<timecode>`*, attaching `@selection` and the active video playhead automatically.
 
-- **Keys:** <kbd>Up</kbd> and <kbd>Down</kbd> choose an action, <kbd>Enter</kbd> sends it to **Active thread**, <kbd>Shift</kbd>+<kbd>Enter</kbd> (or toggling the target button) starts a **New side thread**, and <kbd>Esc</kbd> closes the popover.
-- **Six presets:**
-  - **Translate selection** — *Translate selected lines while keeping ASS tags and timing*
-  - **Polish with Honya** — *Polish dialogue using the project glossary and voice rules*
-  - **Fix timing and CPS** — *Fix overlaps, keyframe snaps, and high reading speed*
-  - **Typeset sign at playhead** — *Inspect the frame at the playhead and typeset the visible sign*
-  - **Inspect and explain tags** — *Explain override tags and style effects without editing lines*
-  - **Custom instruction…** — *Send your own instruction with this selection attached*
+Use <kbd>Up</kbd> and <kbd>Down</kbd> to pick an action, <kbd>Enter</kbd> to send to **Active thread**, <kbd>Shift</kbd>+<kbd>Enter</kbd> (or the target toggle) to open a **New side thread**, and <kbd>Esc</kbd> to close.
+
+Six presets are built in:
+
+- **Translate selection**: *Translate selected lines while keeping ASS tags and timing*
+- **Polish with Honya**: *Polish dialogue using the project glossary and voice rules*
+- **Fix timing and CPS**: *Fix overlaps, keyframe snaps, and high reading speed*
+- **Typeset sign at playhead**: *Inspect the frame at the playhead and typeset the visible sign*
+- **Inspect and explain tags**: *Explain override tags and style effects without editing lines*
+- **Custom instruction…**: *Send your own instruction with this selection attached*
 
 ## Studio workflows
 
-The Agent panel's empty state shows **Studio workflows**, one-click repeatable workflow templates you can also launch with `/run <slug>` or manage with `/workflows` (**Manage workflows**).
+When a thread is empty, the Agent panel lists **Studio workflows**, repeatable templates you can also run with `/run <slug>` or edit with `/workflows` (**Manage workflows**).
 
 Five templates come built in:
 
@@ -490,61 +480,62 @@ Five templates come built in:
 | **Audit and fix missing fonts** | `audit-fix-missing-fonts` | Checks style and override fonts against installed and attached fonts |
 | **Cut and burn 15 s preview clip** | `cut-burn-15s-preview-clip` | Renders a 15-second hardsubbed preview clip around the active playhead |
 
-- **Custom templates and scopes:** open **Manage workflows** (or **New workflow**) to **Run**, **Edit**, **Duplicate** or **Delete** templates across three scopes: **Built-in**, **Synced user** (`presets/ai-workflows/<slug>.json` in your user folder), and **Project** (`.hikari/workflows/<slug>.json`). Each template sets **Name**, **Description**, **Storage scope**, **Workflow mode**, **Preferred model (optional)**, **Skill references (comma-separated)**, **Swarm preset (optional)** and **Prompt template**.
-- **Account sync:** **Synced user** templates sync across computers under **Karaoke and template presets** (`ai-workflows`, up to 128 templates / 64 KB total) when [Accounts and sync](/en/docs/customize/accounts) is on, validated against a strict allowlist schema with secrets, tokens and local paths scrubbed before upload.
+Open **Manage workflows** (or **New workflow**) to **Run**, **Edit**, **Duplicate** or **Delete** templates across three scopes: **Built-in**, **Synced user** (`presets/ai-workflows/<slug>.json` in your user folder), and **Project** (`.hikari/workflows/<slug>.json`). Each template defines **Name**, **Description**, **Storage scope**, **Workflow mode**, **Preferred model (optional)**, **Skill references (comma-separated)**, **Swarm preset (optional)** and **Prompt template**.
+
+**Synced user** templates sync across computers under **Karaoke and template presets** (`ai-workflows`, up to 128 templates / 64 KB total) when [Accounts and sync](/en/docs/customize/accounts) is on, validated against a strict allowlist schema with secrets, tokens and local paths stripped before upload.
 
 ## Swarms and the Swarm view
 
 For multi-stage episode work, switch **Workflow mode** to **Swarm** (or invoke the bundled **`episode-swarm`** skill) to run a coordinated `$swarm` of specialist workers (`glossary-bible`, sharded `honya-translator`, `tlc-editor`, sharded `typesetter`, `karaoke-kfx`, read-only `qc-verifier`, `muxer` and `monitor`).
 
-- **Runtime coordination:** workers communicate on a monotonic `#seq` shared board, wake at zero idle cost on `@mention`, support live per-worker model switching, hold typed `SwarmScope` write leases (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) with automatic non-overlapping patch rebasing, and include a stall monitor.
-- **Swarm view switcher (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** when a swarm is active in a thread, a segmented switcher switches between **Thread**, **Overview** and **Board**:
-  - **Overview (*Swarm overview*):** shows the goal banner (task progress, active workers, token/cost budget caps, **Pause all**, **Resume all**, **Emergency stop all**), **Work groups** grouped by stage (**Translation**, **TLC**, **Typesetting**, **Timing**, **QC**, **Mux**) with per-worker controls (**Pause**, **Resume**, **Steer**, **Model**, **Inspect**, **Kill**), a toggleable **Honya bible** drawer (**All**, **Conflicts**, **Glossary**, **Characters**, with **Locked** / **Preferred** / **Forbidden** / **Keep as is** policies and one-click **Lock** on conflicts), and a **Visual QA timeline** (**Screenshot** / **Clip**, filters **All** / **Pending** / **Approved** / **Fix requested**, actions **Jump**, **Approve**, **Request fix** › **Send fix**).
-  - **Board (*Shared board*):** a virtualized `#seq` board with channel and worker filters where you can post directly or `@mention` a worker to steer it.
+- **Coordination:** workers communicate on a `#seq` shared board, stay asleep at zero idle cost until woken by an `@mention`, support live per-worker model switching, hold typed `SwarmScope` write leases (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) with automatic non-overlapping patch rebasing, and include a stall monitor.
+- **Swarm view switcher (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** while a swarm runs in a thread, switch between **Thread**, **Overview** and **Board**:
+  - **Overview (*Swarm overview*):** shows the goal banner (task progress, active workers, token/cost budget caps, **Pause all**, **Resume all**, **Emergency stop all**), **Work groups** by stage (**Translation**, **TLC**, **Typesetting**, **Timing**, **QC**, **Mux**) with per-worker actions (**Pause**, **Resume**, **Steer**, **Model**, **Inspect**, **Kill**), a toggleable **Honya bible** drawer (**All**, **Conflicts**, **Glossary**, **Characters**, with **Locked** / **Preferred** / **Forbidden** / **Keep as is** policies and one-click **Lock** on conflicts), and a **Visual QA timeline** (**Screenshot** / **Clip**, filters **All** / **Pending** / **Approved** / **Fix requested**, actions **Jump**, **Approve**, **Request fix** › **Send fix**).
+  - **Board (*Shared board*):** a `#seq` message board with channel and worker filters where you can post messages or `@mention` a worker to steer it.
 
-If the AI component stops during a turn, the thread says *The AI component stopped*. Changes the turn made stay in the review, and the turn doesn't run again by itself: **Retry the turn** sends your message again, and **Show the log** opens the Log.
+If the AI component stops mid-turn, the thread displays *The AI component stopped*. Completed edits stay in Review, and the turn doesn't retry automatically; use **Retry the turn** or **Show the log**.
 
 ## Sub-agents
 
-A thread can split its work across sub-agents. The agent gives each one a task and the lines to work on, and each runs as a thread of its own, on a provider's chat model, Claude Code, Codex or an ACP agent. When the agent names none, a sub-agent runs on its parent's model or agent.
+A thread can delegate slices of work to sub-agents, each running its own thread on a provider chat model, Claude Code, Codex or an ACP agent (defaulting to the parent's model or agent if unnamed).
 
-- **Only its own lines.** A sub-agent changes only the lines it was given, in the file the thread edits or one attached to it, and the lines it inserts. It can't change styles or Script Info. Two sub-agents running at once never share lines.
-- **The review as usual.** Its changes wait in the [Review panel](/en/docs/ai/review), under the parent's turn, each sub-agent's as a change set of its own, labelled *Sub-agent* and its title. History and Undo name it too. A tab's badge, when you hover it, splits its count by sub-agent.
-- **Its questions come to you.** A sub-agent's questions, proposals and Lua scripts show in the parent's timeline as well, as *… asks you* with its title, and only you can answer them: *Only you can answer; the parent agent can't.*
-- **Its mode** is the parent's or a narrower one, never a broader one. Narrowing the parent's mode narrows its running sub-agents at once.
-- **Limits.** Only a thread you started can have sub-agents: a sub-agent can't have its own. At most 4 run at once for each thread, and the agent's request for another is refused, not queued.
-- **Cost.** A sub-agent's cost, its judge's included, counts in the parent's meter and toward the parent's cap and the day's. At a cap, the parent and its sub-agents stop.
+- **Scoped edits:** a sub-agent edits only its assigned lines (and lines it inserts) in the active or attached document, never styles or Script Info. Concurrent sub-agents never overlap on lines.
+- **Review:** edits wait in [Review](/en/docs/ai/review) under the parent turn, grouped per sub-agent as *Sub-agent* `<title>` (and named the same in History, Undo and tab-badge tooltips).
+- **Approvals:** sub-agent questions, proposals and Lua script prompts appear in the parent timeline as *… asks you* (*Only you can answer; the parent agent can't.*).
+- **Mode:** a sub-agent inherits the parent's mode or a stricter one, never broader. Narrowing the parent's mode narrows running sub-agents right away.
+- **Limits:** sub-agents cannot spawn sub-agents of their own. At most 4 run per thread at once; extra requests are refused rather than queued.
+- **Cost:** sub-agent and judge costs count in the parent's meter and toward both the parent and daily caps. Reaching a cap stops the parent and all sub-agents.
 
-In the parent's timeline, a card such as *3 sub-agents · 2 running · 1 needs you* has **Stop all**, and a row for each sub-agent, with its state, **Open** and **Stop**. **Open** shows the sub-agent's thread, read-only, with *Sub-agent of* and the parent's title, and *Read-only; talk to it through the parent.* It has no message box: its footer shows its mode, *capped by the parent*, the lines it works on and **Stop**. <kbd>Esc</kbd> or **Back to the parent thread** goes back.
+A parent timeline card such as *3 sub-agents · 2 running · 1 needs you* offers **Stop all** plus each sub-agent's status, **Open** and **Stop**. **Open** views the sub-agent read-only (*Sub-agent of* `<parent>`, *Read-only; talk to it through the parent.*), with a footer showing its mode (*capped by the parent*), line scope and **Stop**. Press <kbd>Esc</kbd> or **Back to the parent thread** to return.
 
-Before a turn's third sub-agent starts, the timeline shows an estimate once, such as *Estimate for 3 sub-agents*, with about how many tokens they take and what they cost. **Run** lets the third start. **Cancel** refuses it, and no more sub-agents start in that turn: *Cancelled. No more sub-agents start this turn.*
+Before a turn launches a third sub-agent, HikariSub shows a one-time estimate (*Estimate for 3 sub-agents*) with approximate tokens and cost. Press **Run** to continue, or **Cancel** to block further sub-agents for that turn (*Cancelled. No more sub-agents start this turn.*).
 
-When a sub-agent finishes, its result goes back to the parent, which goes on with it. Sub-agents are saved with their parent, and aren't listed in **Threads**. Deleting the parent deletes them. One that was running when HikariSub quit comes back interrupted, and doesn't run again. Its changes stay in the review.
+Finished sub-agents return their results to the parent. Sub-agents are saved with their parent (not listed separately in **Threads**) and deleted with it. Any sub-agent running when HikariSub quits reopens interrupted, with its finished edits intact in Review.
 
 ## Cost caps
 
-Each thread has a cost cap, $2.00 at first, and so does each day, $10.00, counted from what the providers report for each request. At a cap, the turn stops after the step it is on, and any open question closes.
+Each thread starts with a $2.00 cost cap, and each day has a $10.00 cap based on provider-reported costs. Hitting either cap stops the turn after its active step and closes open prompts:
 
-- **A thread at its cap** says *This thread reached its $2.00 cap*. **Raise to $4.00 and continue** raises this thread's cap by the cap for new threads, and tells the agent to go on.
-- **The day's cap** says *Today's $10.00 cap is reached*. Every thread stops until tomorrow, or until you raise the cap in **File › Settings › AI › Agent**.
+- **Thread cap** (*This thread reached its $2.00 cap*): press **Raise to $4.00 and continue** to add the default thread cap and keep going.
+- **Daily cap** (*Today's $10.00 cap is reached*): all threads pause until the next day or until you raise the cap in **File › Settings › AI › Agent**.
 
-The agent never raises a cap; only you can. A model that reports no cost and has no price shows *cost not reported*, and doesn't count toward a cap.
+The agent can never raise a cap itself. Models without cost reporting or pricing display *cost not reported* and don't count toward caps.
 
-The meter above the box shows how much of the model's context the thread uses, such as *12.4K of 200K tokens*, and its cost against its cap, such as *$0.42 of $2.00*, in red once it's reached. At 90% of the context, it turns amber, with a warning sign.
+The meter above the input tracks context usage (such as *12.4K of 200K tokens*, turning amber with a warning icon at 90%) and spend against the thread cap (such as *$0.42 of $2.00*, turning red at the cap).
 
 ## Long conversations
 
-The Agent panel compacts long conversations, so a thread can go on past the model's context window. At 90% of the window, before the agent's next request, it first clears old tool results: the agent can call the tool again if it needs them. If that isn't enough, the thread's model summarises the older turns, and the summary takes their place in what the model sees. Your first message, your last two and everything after them stay word for word. When a running turn passes 90%, the meter says *compacts at the next tool call*.
+The Agent panel compacts long threads so conversations can extend past a model's context window. At 90% of the window before the next request, HikariSub clears old tool outputs first (the agent can re-run tools if needed). If space is still tight, the thread's model summarizes older turns while keeping your first message, your last two messages and everything after them verbatim. When an active turn crosses 90%, the meter notes *compacts at the next tool call*.
 
-A divider marks each compaction, such as *Context compacted 313K → 21.2K tokens*. When older turns were summarised, open it to see the summary the model now sees. The full history stays in the panel, above it.
+Each compaction inserts a divider such as *Context compacted 313K → 21.2K tokens*; expand it to read the model's summary while full history stays visible above it.
 
-- **By hand.** `/compact`, or **Compact thread** in the thread menu, compacts the thread now. Type an instruction for the summary after `/compact`, and it is added to the request. While a turn runs, it waits until the turn ends.
-- **New thread from summary**, in the thread menu, starts a new thread with the same title, mode and model, carried on from a summary of the whole thread. Its first item says *Carried on from the summary of* and the earlier thread's title.
-- **When it fails.** A summary request that fails is tried once more. If it fails again, the thread says *Couldn't compact the conversation*, with **Retry** and **New thread from summary**, and nothing is removed. An automatic compaction that fails also stops the turn.
+- **Manual compaction:** run `/compact` (optionally followed by focus instructions) or **Compact thread** in the thread menu. If a turn is running, compaction waits until it finishes.
+- **New thread from summary** (in the thread menu) opens a new thread keeping the title, mode and model, seeded with a summary of the whole conversation (*Carried on from the summary of* `<title>`).
+- **Failures:** a failed summary retries once, then shows *Couldn't compact the conversation* with **Retry** and **New thread from summary** without dropping messages; a failed automatic compaction also stops the turn.
 
-Each summary request costs what any request to that model costs, and counts toward the thread's cap and the day's. Threads on Claude Code or Codex compact on their own, so they have none of this.
+Summary requests bill like normal turns and count toward thread and daily caps. Claude Code and Codex handle their own compaction, so these controls don't apply to them.
 
-With **Compact long conversations automatically** off, nothing compacts on its own. At 97% the panel shows *This conversation is nearly full*, with **Compact thread** and **New thread from summary**.
+Turning off **Compact long conversations automatically** disables automatic compaction; at 97% usage the panel shows *This conversation is nearly full* with **Compact thread** and **New thread from summary**.
 
 ## Settings
 
@@ -553,13 +544,11 @@ With **Compact long conversations automatically** off, nothing compacts on its o
 | Row | At first | Does |
 | --- | --- | --- |
 | **Mode for new threads** | Auto | Manual, Auto or Full access |
-| **Cost cap per thread** | $2.00 | A new thread's cap, in steps of $0.50. 0 is *No cap* |
-| **Cost cap per day** | $10.00 | The cap for every thread together, each day. 0 is *No cap* |
-| **Show the cost meter** | On | Shows the meter above the box |
-| **Compact long conversations automatically** | On | Compacts a thread at 90% of the model's context window: see [Long conversations](#long-conversations) |
+| **Cost cap per thread** | $2.00 | New thread cap in $0.50 steps (`0` = *No cap*) |
+| **Cost cap per day** | $10.00 | Shared daily cap across all threads (`0` = *No cap*) |
+| **Show the cost meter** | On | Displays the context and spend meter above the input |
+| **Compact long conversations automatically** | On | Compacts threads at 90% of the context window: see [Long conversations](#long-conversations) |
 
-Changes to the caps don't touch threads you already have, except the day's cap, which counts for every thread.
+Cap changes leave existing threads alone, except the daily cap, which applies across all threads.
 
-The MCP servers the agent uses are in **File › Settings › AI › MCP › MCP servers**: see [MCP servers](#mcp-servers).
-
-What HikariSub sends to providers is in [What is sent](/en/docs/help/what-is-sent#ai).
+External MCP servers live under **File › Settings › AI › MCP › MCP servers**: see [MCP servers](#mcp-servers). See [What is sent](/en/docs/help/what-is-sent#ai) for what HikariSub transmits to providers.
