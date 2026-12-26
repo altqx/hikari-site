@@ -45,193 +45,163 @@ export const Route = createFileRoute('/$lang/')({
   head: ({ params }) => pageHead({ path: `/${params.lang}`, title: appName, description: siteDescription }),
 });
 
-// The owner's pitch (altqx/hikari#810, Q486 and gate 2 Q1).
 const pitch =
-  'Everything you do in Aegisub, rebuilt in Rust, plus .hss files, Source control, MKV muxing, node effects, several windows and an AI that only changes what you keep. For typesetting, timing, karaoke and translation, on Windows and Linux.';
+  'A subtitle editor for Windows and Linux, built in Rust. Everything you do in Aegisub, plus .hss files, Source control, MKV muxing, Node effects, several windows and optional AI.';
 
 interface Tile {
   title: string;
   text: string;
   guide: string;
-  more: string;
 }
 
-/** What Aegisub does, and HikariSub does too: one line each (Q486, Q488, Q10). */
-const aegisubTiles: (Tile & { icon: LucideIcon; extra?: string })[] = [
+const aegisubTiles: (Tile & { icon: LucideIcon })[] = [
   {
     icon: AudioWaveform,
     title: 'Timing and audio',
-    text: 'Waveform and spectrum, keyframe snapping, shift times and the post-processor.',
+    text: 'Waveform and spectrum, Keyframe snapping, Time shift and the Timing postprocessor.',
     guide: 'basics/timing',
-    more: 'Timing',
   },
   {
     icon: Move,
-    title: 'Visual typesetting tools',
-    text: 'Move, rotate, scale, clip and draw on the video, with the exact values beside them.',
+    title: 'Visual tools',
+    text: 'Move, rotate, scale, clip and draw on the video with exact values beside them.',
     guide: 'typesetting/visual-tools',
-    more: 'Visual typesetting tools',
   },
   {
     icon: Type,
     title: 'Styles and fonts',
-    text: 'The Style manager with local catalogues and optional Cloud styles, the font collector and resampling.',
+    text: 'Style manager with local Style catalogues and optional Cloud styles, Font collector and resampling.',
     guide: 'basics/styles',
-    more: 'Styles',
   },
   {
     icon: Music,
     title: 'Karaoke',
-    text: 'Split, join, the Kanji timer, and the native Karaoke Templater with its Template editor.',
+    text: 'Split, join, Kanji timer and the native Karaoke Templater with its Template editor.',
     guide: 'karaoke/split-and-join',
-    more: 'Karaoke',
   },
   {
     icon: Languages,
     title: 'Translation',
-    text: 'Translation mode keeps the original beside your text.',
-    extra: 'Thai: marks stay on their letters in splits, karaoke and templates.',
+    text: 'Translation mode keeps Original text beside Translated text. Thai marks stay on their letters in splits, karaoke and templates.',
     guide: 'translation/translation-mode',
-    more: 'Translation',
   },
   {
     icon: CheckCheck,
     title: 'Checking',
-    text: 'Spell check, find and replace, and select lines by any field.',
+    text: 'Spell check, find and replace, and select Lines by any field.',
     guide: 'checking/spelling',
-    more: 'Checking',
   },
   {
     icon: Code,
     title: 'Automation',
-    text: 'Your Lua and MoonScript macros run, DependencyControl included.',
+    text: 'Runs Lua and MoonScript macros, including DependencyControl.',
     guide: 'automation/running-scripts',
-    more: 'Automation',
   },
   {
     icon: FileText,
     title: 'Files and formats',
-    text: 'ASS, SSA, SRT, MicroDVD, plain text and HikariSub’s Git-friendly .hss format, plus MKV muxing and chapters.',
+    text: 'ASS, SSA, SRT, MicroDVD, plain text and .hss, plus MKV muxing and Chapters.',
     guide: 'basics/files-and-formats',
-    more: 'Files',
   },
 ];
 
-/** What Aegisub doesn't have: the eight Q488 tiles, in order. */
 const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } })[] = [
   {
     title: 'Projects, .hss and Source control',
-    text: 'Open a folder as a Project with its own catalogues, fonts and scripts, write Git-friendly .hss files, and track changes in built-in Source control for GitHub, GitLab and Forgejo.',
+    text: 'Open a folder as a Project with its own catalogues, fonts and scripts. Save Git-friendly .hss files and work with GitHub, GitLab or Forgejo in Source control.',
     image: {
       light: projectsLight,
       dark: projectsDark,
       alt: "The Explorer beside the Grid on a Sprite Fright frame: the Project's settings, its fonts folder and two subtitle files, with Sprite Fright.ass open to show its video and keyframes.",
     },
     guide: 'basics/projects',
-    more: 'Projects and the Explorer',
   },
   {
     title: 'Several windows',
-    text: 'Drag a tab to another window or out into a new one, and drag panels to a window’s edge. Each window plays its own video, and a session brings every window back.',
+    text: 'Drag a Document tab into another window or out into a new one, and move panels between windows. Each window plays its own video.',
     image: {
       light: windowsLight,
       dark: windowsDark,
       alt: 'Two HikariSub windows on one desktop: Sprite Fright.ass in the Editing layout, and Sprite Fright signs.ass in the Typesetting layout with its sign "Brambleden Woods", each on its own frame of the video.',
     },
     guide: 'customize/windows',
-    more: 'Several windows',
   },
   {
-    title: 'Hikari AI with every edit in review',
-    text: 'The Agent and inline actions suggest edits, and each one waits in Review until you keep or undo it. One box turns all AI off.',
+    title: 'Hikari AI',
+    text: 'Every edit from the Agent or inline actions waits in Review until you keep or undo it. One checkbox turns all AI off.',
     image: {
       light: aiReviewLight,
       dark: aiReviewDark,
       alt: "An Agent thread asked to shorten the long lines around 1:15: line 3's edit is kept, line 4's is undone, and line 5's still waits in the Review panel.",
     },
     guide: 'ai/agent',
-    more: 'Hikari AI with every edit in review',
   },
   {
     title: 'Node effects',
-    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures and image tracing, previewed on the video and updated live in .hss (or written as template lines in .ass).',
+    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures and image tracing. Live preview in .hss, or export to .ass templates.',
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
       alt: 'Node effects on the sign line Brambleden Woods: a graph of 7 nodes and 7 wires, its Several tags node open in the Node panel, the preview on the video, and the tags it writes on line 2 below.',
     },
     guide: 'karaoke/node-effects',
-    more: 'Node effects',
   },
   {
     title: 'Motion and perspective tracking',
-    text: 'Apply motion data and Power-Pin tracks so a sign follows the object it sits on.',
+    text: 'Apply motion data and Power-Pin tracks so signs follow moving objects.',
     image: {
       light: motionTrackingLight,
       dark: motionTrackingDark,
       alt: 'A Sprite Fright frame with the sign "Sporeling" placed above a walking mushroom, with the visual typesetting tools down the left.',
     },
     guide: 'typesetting/motion-tracking',
-    more: 'Motion and perspective tracking',
   },
   {
     title: 'Typesetting tools',
-    text: 'Perspective, Gradient and Text on path on the video, with blur and glow layers.',
+    text: 'Perspective, Gradient and Text on path on the video, plus blur and glow layers.',
     image: {
       light: typesettingLight,
       dark: typesettingDark,
       alt: 'The Perspective tool on a Sprite Fright frame: the sign line "Brambleden Woods" turned in 3D inside the tool\'s quad, with its Plane, Origin and Rotation options below the video.',
     },
     guide: 'typesetting/visual-tools',
-    more: 'Typesetting tools',
   },
   {
     title: 'Checking',
-    text: 'A grammar check, every installed dictionary at once for mixed-language lines, and QC notes kept in the file.',
+    text: 'Grammar checking, multiple spell-check dictionaries at once, and QC notes stored in the file.',
     image: {
       light: checkingLight,
       dark: checkingDark,
       alt: 'The Spellchecker panel on its Grammar tab, at line 4 of 8 with 6 found so far: it says to use "have" rather than "of" in "We should of brought more marshmallows.", with "should have" to replace it.',
     },
     guide: 'checking/grammar',
-    more: 'Checking',
   },
   {
     title: 'Plugins',
-    text: 'Add signed WebAssembly commands, panels, themes and nodes from the marketplace or a plugin file, in the right side bar. Each plugin asks before it reads folders or the network.',
+    text: 'Signed WebAssembly commands, panels, themes and nodes from the Plugin marketplace or a local file. Plugins ask before reading folders or using the network.',
     image: {
       light: pluginsLight,
       dark: pluginsDark,
       alt: 'HikariSub on a Sprite Fright frame with the Plugins panel docked in the right side bar on its Marketplace view: Installed, Marketplace, Updates and Disabled views, Search plugins, All categories, official plugins (ASS tags selected, Git line marks, Glossary, Keyframe generator), and ASS tags 2.0.0 details with Install.',
     },
     guide: 'plugins/using-plugins',
-    more: 'Plugins',
   },
 ];
 
 const tileClass =
   'flex h-full flex-col gap-1.5 rounded-xl border bg-fd-card p-5 text-fd-card-foreground transition-colors';
 
-function More({ published, label }: { published: boolean; label: string }) {
+function More({ published }: { published: boolean }) {
   return (
     <span className="mt-auto pt-2 text-sm text-fd-primary">
       {published ? (
         <>
-          {label} <ArrowRight className="inline size-3.5" />
+          Guide <ArrowRight className="inline size-3.5" />
         </>
       ) : (
-        <span className="text-fd-muted-foreground">Guide coming soon</span>
+        <span className="text-fd-muted-foreground">Coming soon</span>
       )}
     </span>
-  );
-}
-
-function SectionHead({ title, sub }: { title: string; sub: string }) {
-  return (
-    <>
-      <h2 className="text-[1.375rem] font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1.5 mb-6 text-fd-muted-foreground">{sub}</p>
-    </>
   );
 }
 
@@ -263,23 +233,20 @@ function Home() {
               }
             </GuideLink>
           </div>
-          <figure>
-            <div className="overflow-hidden rounded-xl border bg-fd-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_rgb(0_0_0/0.06)]">
-              <ThemedImage
-                light={heroLight}
-                dark={heroDark}
-                width={1600}
-                height={960}
-                className="h-auto w-full"
-                alt="HikariSub in the Editing layout on a Sprite Fright frame: the video with the line Finally! Time to get that barbecue burning., the audio waveform and the Line editor on the right, and the Grid along the bottom with that line selected."
-              />
-            </div>
-            <figcaption className="mt-2.5 text-xs text-fd-muted-foreground">The Editing layout.</figcaption>
-          </figure>
+          <div className="overflow-hidden rounded-xl border bg-fd-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_rgb(0_0_0/0.06)]">
+            <ThemedImage
+              light={heroLight}
+              dark={heroDark}
+              width={1600}
+              height={960}
+              className="h-auto w-full"
+              alt="HikariSub in the Editing layout on a Sprite Fright frame: the video with the line Finally! Time to get that barbecue burning., the audio waveform and the Line editor on the right, and the Grid along the bottom with that line selected."
+            />
+          </div>
         </section>
 
         <section>
-          <SectionHead title="Everything you do in Aegisub" sub="Each of these has a guide." />
+          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">Everything you do in Aegisub</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {aegisubTiles.map((tile) => (
               <GuideLink
@@ -293,8 +260,7 @@ function Home() {
                     <tile.icon className="size-5 text-fd-primary" />
                     <h3 className="font-semibold">{tile.title}</h3>
                     <p className="text-sm text-fd-muted-foreground">{tile.text}</p>
-                    {tile.extra && <p className="text-sm text-fd-muted-foreground">{tile.extra}</p>}
-                    <More published={published} label={tile.more} />
+                    <More published={published} />
                   </div>
                 )}
               </GuideLink>
@@ -308,11 +274,11 @@ function Home() {
             {(published) => (
               <>
                 <span className="text-fd-muted-foreground">
-                  <strong className="font-semibold text-fd-foreground">Coming from Aegisub:</strong> what's
-                  the same, what's better, and what isn't in HikariSub yet
+                  <strong className="font-semibold text-fd-foreground">Coming from Aegisub:</strong> what
+                  matches, what’s better, and what’s still missing
                 </span>
                 <span className="font-medium text-fd-primary" data-testid="parity-band">
-                  {checked} Aegisub features checked · {notYet} not yet
+                  {checked} features checked · {notYet} not yet
                   {published && <ArrowRight className="ms-1 inline size-3.5" />}
                 </span>
               </>
@@ -321,7 +287,7 @@ function Home() {
         </section>
 
         <section className="mt-14">
-          <SectionHead title="Plus" sub="What Aegisub doesn't have." />
+          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">What Aegisub doesn't have</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {plusTiles.map((tile) => (
               <GuideLink
@@ -345,7 +311,7 @@ function Home() {
                     </div>
                     <h3 className="font-semibold">{tile.title}</h3>
                     <p className="text-sm text-fd-muted-foreground">{tile.text}</p>
-                    <More published={published} label={tile.more} />
+                    <More published={published} />
                   </div>
                 )}
               </GuideLink>
@@ -357,8 +323,7 @@ function Home() {
           <div>
             <h2 className="text-[1.375rem] font-semibold tracking-tight">Try a line</h2>
             <p className="mt-1.5 text-fd-muted-foreground">
-              This line renders live with AkariSub, which uses libass as HikariSub does. Edit it to see the
-              change.
+              Rendered live with libass in the browser. Edit the tags or text to preview changes.
             </p>
           </div>
           <AssPreview
@@ -371,10 +336,10 @@ function Home() {
         <section className="my-14 flex flex-col gap-3 rounded-xl border px-6 py-5">
           <h2 className="text-[1.375rem] font-semibold tracking-tight">Free and open</h2>
           <p className="text-fd-muted-foreground">
-            GPL-3.0, and everything works offline with no account required. Optional GitHub sign-in adds
-            encrypted settings sync, Cloud styles and GitHub cloning. HikariSub says what it sends, and one
-            box, <strong className="font-semibold text-fd-foreground">Turn off all AI features</strong>,
-            switches the AI off everywhere.
+            Licensed under GNU GPL v3. Everything works offline without an account. Optional GitHub sign-in
+            adds settings sync, Cloud styles and GitHub cloning.{' '}
+            <strong className="font-semibold text-fd-foreground">Turn off all AI features</strong> disables AI
+            across the app in one click.
           </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <GuideLink lang={lang} guide="get-started/install" className="text-fd-primary">
@@ -396,7 +361,7 @@ function Home() {
       <footer className="mx-auto flex w-full max-w-[1120px] flex-col gap-2 border-t px-6 py-6 text-sm text-fd-muted-foreground">
         <PageCredits commons />
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <span>HikariSub is free software under the GNU GPL v3.</span>
+          <span>GNU GPL v3</span>
           <span className="flex-1" />
           <a href={`${appRepoUrl}/issues/new`} className="hover:text-fd-foreground">
             Report a problem

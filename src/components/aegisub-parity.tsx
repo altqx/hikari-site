@@ -192,8 +192,8 @@ export function ParityNotYet() {
 export function ParityCheckedAt() {
   return (
     <p className="text-sm text-fd-muted-foreground">
-      Checked against HikariSub <code>{parityData.checkedAt}</code> and Aegisub 3.5. Something wrong or
-      missing here? <a href="https://github.com/altqx/hikari-site/issues/new">Report it</a>.
+      Checked against HikariSub <code>{parityData.checkedAt}</code> and Aegisub 3.5. Spot an error?{' '}
+      <a href="https://github.com/altqx/hikari-site/issues/new">Report it</a>.
     </p>
   );
 }

@@ -1,6 +1,7 @@
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
+  archNames,
   aurPackages,
   aurPublished,
   aurUrl,
@@ -11,6 +12,7 @@ import {
   type Os,
   type Package,
   packageKinds,
+  prereleaseLabel,
   primaryKind,
   releasesUrl,
 } from '@/lib/downloads';
@@ -32,15 +34,16 @@ const buttonClass =
   'inline-flex items-center gap-2 rounded-lg bg-fd-primary px-4 py-2.5 text-sm font-medium text-fd-primary-foreground';
 const linkClass = 'underline decoration-fd-border underline-offset-4 hover:text-fd-foreground';
 
-function kindName(pkg: Package) {
-  const { label, format } = packageKinds[pkg.kind];
-  return label === format ? label : `${label} (${format})`;
+function kindName(pkg: Package, showArch: boolean) {
+  const { arch, label, format } = packageKinds[pkg.kind];
+  const base = label === format ? label : `${label} (${format})`;
+  return showArch ? `${base} · ${archNames[arch]}` : base;
 }
 
-function FormatLink({ pkg }: { pkg: Package }) {
+function FormatLink({ pkg, showArch }: { pkg: Package; showArch: boolean }) {
   return (
     <a href={pkg.url} className={linkClass} title={`${pkg.name}, ${formatSize(pkg.size)}`}>
-      {kindName(pkg)}
+      {kindName(pkg, showArch)}
     </a>
   );
 }
@@ -51,14 +54,18 @@ function Formats({ channel }: { channel: Channel }) {
 
   return (
     <div className="mt-5 grid grid-cols-1 gap-4 text-sm text-fd-muted-foreground sm:grid-cols-3">
-      {(['windows', 'linux'] as const).map((os) => (
-        <div key={os} className="flex flex-col gap-1">
-          <span className="font-medium text-fd-foreground">{osNames[os]}</span>
-          {column(os).map((pkg) => (
-            <FormatLink key={pkg.kind} pkg={pkg} />
-          ))}
-        </div>
-      ))}
+      {(['windows', 'linux'] as const).map((os) => {
+        const pkgs = column(os);
+        const showArch = pkgs.some((pkg) => packageKinds[pkg.kind].arch === 'arm64');
+        return (
+          <div key={os} className="flex flex-col gap-1">
+            <span className="font-medium text-fd-foreground">{osNames[os]}</span>
+            {pkgs.map((pkg) => (
+              <FormatLink key={pkg.kind} pkg={pkg} showArch={showArch} />
+            ))}
+          </div>
+        );
+      })}
       {(aurPublished || channel.checksumsUrl) && (
         <div className="flex flex-col gap-1">
           <span className="font-medium text-fd-foreground">{aurPublished ? 'Arch Linux' : 'Checksums'}</span>
@@ -119,7 +126,7 @@ export function DownloadButton() {
         </a>
         <span className="text-sm text-fd-muted-foreground">
           {channel.version}
-          {channel.prerelease && ' · Beta'} ·{' '}
+          {channel.prerelease && ` · ${prereleaseLabel(channel.version, true)}`} ·{' '}
           <a href={channel.notesUrl} className={linkClass}>
             Release notes
           </a>
@@ -130,7 +137,7 @@ export function DownloadButton() {
       </div>
       {beta && (
         <p className="mt-4 text-sm text-fd-muted-foreground">
-          Beta: {beta.version} ·{' '}
+          {prereleaseLabel(beta.version)}: {beta.version} ·{' '}
           <a href={beta.notesUrl} className={linkClass}>
             Release notes and downloads
           </a>

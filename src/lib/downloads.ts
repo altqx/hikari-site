@@ -10,22 +10,45 @@ export const manifestName = 'hikarisub-update.json';
 export type PackageKind =
   | 'nsis'
   | 'portable-windows'
+  | 'nsis-windows-arm64'
+  | 'portable-windows-arm64'
   | 'appimage'
   | 'flatpak'
   | 'deb'
   | 'rpm'
-  | 'portable-linux';
+  | 'portable-linux'
+  | 'appimage-linux-arm64'
+  | 'flatpak-linux-arm64'
+  | 'deb-linux-arm64'
+  | 'rpm-linux-arm64'
+  | 'portable-linux-arm64';
 export type Os = 'windows' | 'linux';
+export type Arch = 'x64' | 'arm64';
 
-export const packageKinds: Record<PackageKind, { os: Os; label: string; format: string }> = {
-  nsis: { os: 'windows', label: 'Installer', format: 'setup.exe' },
-  'portable-windows': { os: 'windows', label: 'Portable', format: 'zip' },
-  appimage: { os: 'linux', label: 'AppImage', format: 'AppImage' },
-  flatpak: { os: 'linux', label: 'Flatpak', format: 'flatpak' },
-  deb: { os: 'linux', label: 'Debian, Ubuntu', format: 'deb' },
-  rpm: { os: 'linux', label: 'Fedora, openSUSE', format: 'rpm' },
-  'portable-linux': { os: 'linux', label: 'Portable', format: 'tar.gz' },
+export const packageKinds: Record<PackageKind, { os: Os; arch: Arch; label: string; format: string }> = {
+  nsis: { os: 'windows', arch: 'x64', label: 'Installer', format: 'setup.exe' },
+  'portable-windows': { os: 'windows', arch: 'x64', label: 'Portable', format: 'zip' },
+  'nsis-windows-arm64': { os: 'windows', arch: 'arm64', label: 'Installer', format: 'setup.exe' },
+  'portable-windows-arm64': { os: 'windows', arch: 'arm64', label: 'Portable', format: 'zip' },
+  appimage: { os: 'linux', arch: 'x64', label: 'AppImage', format: 'AppImage' },
+  flatpak: { os: 'linux', arch: 'x64', label: 'Flatpak', format: 'flatpak' },
+  deb: { os: 'linux', arch: 'x64', label: 'Debian, Ubuntu', format: 'deb' },
+  rpm: { os: 'linux', arch: 'x64', label: 'Fedora, openSUSE', format: 'rpm' },
+  'portable-linux': { os: 'linux', arch: 'x64', label: 'Portable', format: 'tar.gz' },
+  'appimage-linux-arm64': { os: 'linux', arch: 'arm64', label: 'AppImage', format: 'AppImage' },
+  'flatpak-linux-arm64': { os: 'linux', arch: 'arm64', label: 'Flatpak', format: 'flatpak' },
+  'deb-linux-arm64': { os: 'linux', arch: 'arm64', label: 'Debian, Ubuntu', format: 'deb' },
+  'rpm-linux-arm64': { os: 'linux', arch: 'arm64', label: 'Fedora, openSUSE', format: 'rpm' },
+  'portable-linux-arm64': { os: 'linux', arch: 'arm64', label: 'Portable', format: 'tar.gz' },
 };
+
+export const archNames: Record<Arch, string> = { x64: 'x64', arm64: 'ARM64' };
+
+export function prereleaseLabel(version: string, short = false): string {
+  const isRc = /-rc(?:\.|$)/i.test(version);
+  if (short) return isRc ? 'RC' : 'Beta';
+  return isRc ? 'Release candidate' : 'Beta';
+}
 
 /** What each OS downloads first. */
 export const primaryKind: Record<Os, PackageKind> = { windows: 'nsis', linux: 'appimage' };
@@ -215,10 +238,14 @@ export function toChannel(choice: ReleaseChoice, manifest: Manifest): Channel {
     if (!asset) throw new Error(`${choice.release.tag_name}: ${pkg.name} is not on the release`);
     return { ...pkg, url: asset.browser_download_url };
   });
-  // Flatpak bundles are attached to releases from 0.1.0-beta.7 on, outside hikarisub-update.json.
-  if (!packages.some((pkg) => pkg.kind === 'flatpak')) {
-    const flatpakName = `HikariSub-${choice.version}-linux-x86_64.flatpak`;
-    const asset = assets.get(flatpakName);
+  // Flatpak bundles are attached to releases outside hikarisub-update.json.
+  const externalFlatpaks: { kind: PackageKind; name: string }[] = [
+    { kind: 'flatpak', name: `HikariSub-${choice.version}-linux-x86_64.flatpak` },
+    { kind: 'flatpak-linux-arm64', name: `HikariSub-${choice.version}-linux-aarch64.flatpak` },
+  ];
+  for (const extra of externalFlatpaks) {
+    if (packages.some((pkg) => pkg.kind === extra.kind)) continue;
+    const asset = assets.get(extra.name);
     const digest = asset?.digest?.toLowerCase().startsWith('sha256:')
       ? asset.digest.slice('sha256:'.length).toLowerCase()
       : undefined;
@@ -231,7 +258,7 @@ export function toChannel(choice: ReleaseChoice, manifest: Manifest): Channel {
       sha256.test(digest)
     ) {
       packages.push({
-        kind: 'flatpak',
+        kind: extra.kind,
         name: asset.name,
         url: asset.browser_download_url,
         size: asset.size,
