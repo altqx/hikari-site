@@ -5,6 +5,23 @@ description: "Histórico de lançamentos do HikariSub 0.1, do mais recente ao ma
 
 Os lançamentos estão listados do mais recente ao mais antigo. Para os downloads atuais, veja [Instalar](/pt/docs/get-started/install).
 
+## 0.1.0-rc.4 [#010-rc4]
+
+Publicado em 2026-12-27. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
+
+### Novidades na 0.1.0-rc.4 [#new-in-010-rc4]
+
+#### Reprodução fluida a 120 fps e sem limitação em segundo plano [#smooth-120-fps-playback-and-no-background-throttling]
+
+- **Sem limitação por foco ou em segundo plano:** removidos `inactive_frame_interval`, `low_power_frame_interval` e `thermal_frame_interval` das janelas principais e em tela cheia para manter a reprodução fluida quando outra janela está em foco ou sob avisos de economia de energia e temperatura. No Wayland, os pulsos de vsync em taxas altas (`> 55 fps`) continuam avançando em vez de cair para um temporizador de nova tentativa de 60 Hz.
+- **PTS em microssegundos e sincronia fluida a 120 fps:** o controle exato de PTS por quadro em microssegundos evita quedas de quadro por arredondamento em milissegundos em taxas de atualização altas. O acompanhamento do relógio mestre de áudio agora roda em microssegundos com ajuste gradual do relógio (desvios entre `2 ms` e `15 ms` ajustam até `1,5 ms` por pulso; saltos diretos só ocorrem acima de `15 ms`), pequenos recuos de áudio (`<= 250 ms`) não descartam mais o decodificador de leitura antecipada, e o salto de leitura antecipada passa de `48` para `120` quadros com novas tentativas mais rápidas de empréstimo de buffer.
+- **Menor custo de redesenho:** quadros enviados à GPU ficam fora do pool de descarte de imagens na CPU, e os painéis de vídeo e áudio evitam redesenhos redundantes quando o quadro atual ou o pixel arredondado do cursor não mudou.
+
+#### Cortes exatos de áudio por trecho e áudio de baixa latência no Linux [#exact-span-audio-cutoffs-and-low-latency-linux-audio]
+
+- **Cortes exatos em trechos delimitados:** reproduções delimitadas como **Reproduzir linha** e **Reproduzir seleção** enviam o fim do trecho diretamente para a reprodução de áudio e conferem o relógio de reprodução em microssegundos, interrompendo o áudio no limite exato em vez de continuar após o fim da linha.
+- **Saída ALSA de baixa latência no Linux:** fluxos de áudio ALSA (incluindo os plugins ALSA do PipeWire e do PulseAudio) negociam um buffer alvo de ~10 ms (`(rate / 100).clamp(128, 1024)` quadros) e voltam normalmente ao tamanho de buffer padrão quando o dispositivo recusa o valor.
+
 ## 0.1.0-rc.3 [#010-rc3]
 
 Publicado em 2026-12-27. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.3)
