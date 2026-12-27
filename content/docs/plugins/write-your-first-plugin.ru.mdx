@@ -355,7 +355,7 @@ for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() 
 2. Подтвердите загрузку из папки. Плагин запустится без подписи прямо с диска с меткой **Dev**.
 3. Пересобирайте `plugin.wasm` или правьте манифест и файлы ресурсов на месте — через 300 мс после изменений HikariSub повторно проверит и перезапустит плагин.
 
-Плагин в разработке хранит собственные данные, настройки и запомненные папки между перезагрузками, отдельно от установленной копии с тем же ID. Пока он загружен, он перекрывает установленную копию; кнопка **Выгрузить…** убирает плагин разработки (при желании удаляя его данные), не трогая исходную папку, и возвращает установленную копию.
+Плагин в разработке хранит собственные данные, настройки и запомненные папки между перезагрузками, отдельно от установленной копии с тем же ID. Пока он загружен, он перекрывает установленную копию (*Плагин из папки временно заменяет установленный 0.1.0, пока не будет выгружен.*); кнопка **Выгрузить…** убирает плагин разработки (при желании удаляя его данные), не трогая исходную папку, и возвращает установленную копию.
 
 Если правка ломает проверку, HikariSub оставляет работать последнюю удачную версию и пишет ошибку в карточку плагина и журнал. Если в манифест добавлены новые разрешения, перезагрузка приостанавливается до нажатия **Проверить…** в карточке. Перезагрузка подхватывает `.wasm`-компонент, манифест, провайдеры автодополнения/подсказок, цветовые темы и значки (удаляя убранные из манифеста). Файлы и папки с точкой вроде `.git` игнорируются, символические ссылки запрещены.
 
@@ -513,9 +513,9 @@ call(
 
 | Разрешение | Подпись для пользователя | Что открывает |
 | --- | --- | --- |
-| `"vcs.read": "<reason>"` | *Чтение открытых Git-репозиториев: изменения файлов, ветки, теги и история* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` и событие `vcs.changed`. |
-| `"vcs.write": "<reason>"` | *Изменение открытых Git-репозиториев: индексация, коммит, переключение веток, стэш, pull и push. HikariSub спрашивает перед потерей или отправкой данных* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
-| `"hosts": "<reason>"` | *Чтение запросов на слияние через вашу учётную запись на Git-хостинге, а также комментарии, ревью, создание и слияние после отдельного подтверждения каждый раз. Плагин никогда не получает ваш токен* | Все операции `hosts.*` от учётной записи пользователя на хостинге и событие `hosts.pull_requests_changed`. Плагин никогда не видит токен. |
+| `"vcs.read": "<reason>"` | *Читать открытые репозитории Git (изменения, ветки, теги и историю):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` и событие `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Изменять открытые репозитории Git (индексация, коммиты, переключение веток, stash, pull и push). Перед отменой изменений или отправкой HikariSub запросит подтверждение:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Использовать вашу учётную запись хостинга Git для чтения запросов на слияние, а с вашим подтверждением — для комментариев, ревью, создания и слияния. Токен плагину не передаётся:* | Все операции `hosts.*` от учётной записи пользователя на хостинге и событие `hosts.pull_requests_changed`. Плагин никогда не видит токен. |
 
 Параметры каждой операции приведены в [Справочнике Hikari API](/ru/docs/plugins/api-reference).
 
@@ -710,7 +710,7 @@ call(
 
 ## Программы [#programs]
 
-Включайте или скачивайте внешние вспомогательные программы через `contributes.programs` (с обязательным пояснением в `permissions.programs`) — для языковых серверов, MCP-серверов или CLI-инструментов, вызываемых из WebAssembly через `programs.run`. Каждая запись сопоставляет платформы (`linux-x64`, `windows-x64` и т. д.) со встроенным путём `path` или загрузкой `download` (`url`, `sha256`, `size`, а также необязательные `archive` и `entry` для zip/tar.gz).
+Включайте или скачивайте внешние вспомогательные программы через `contributes.programs` (с обязательным пояснением в `permissions.programs`) — для языковых серверов, MCP-серверов или CLI-инструментов, вызываемых из WebAssembly через `programs.run`. Каждая запись сопоставляет платформы (`linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-x64`, `macos-arm64`) со встроенным путём `path` или загрузкой `download` (`url`, `sha256`, `size`, а также необязательные `archive` и `entry` для zip/tar.gz).
 
 Загрузки выполняются по HTTPS при первом запуске плагина, проверяются по `size` (до 1 ГиБ) и `sha256` и распаковываются без символических ссылок. Пока параметр «Разрешить плагинам подключаться к интернету» выключен, ничего не скачивается, а панель **Плагины** показывает кнопку **Скачать сейчас**. Окно установки раскрывает хост и размер каждой загрузки, а неиспользуемые папки загрузок удаляются, когда они больше не нужны ни активной, ни откатной версии (или после завершения процессов).
 
@@ -763,7 +763,7 @@ HikariSub выступает LSP-клиентом внутри песочниц�
 - **`contributes.iconThemes`:** `{id, title, path}`, где в папке `path` лежит `<role>.svg` для каждой роли из [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (при отсутствии ролей пакет отклоняется). Включение добавляет раздел **Значки** в **Файл › Настройки › Внешний вид** и **Начало работы** с пунктом **HikariSub** и `<title> — <plugin>` (например, *Round — Looks*), сохраняясь в `appearance.iconTheme`. Новые роли будущих версий HikariSub подставляются из встроенных значков.
 - **`contributes.icons`:** собственные значки плагина (`{id, path}`), на которые ссылаются как `own:<id>` в командах, панелях и элементах строки состояния без конфликтов между плагинами.
 
-При выключении, удалении или отзыве плагина цветовые темы возвращаются к встроенной теме того же типа, а `appearance.iconTheme` сбрасывается на `hikarisub` с уведомлением. Во время обновлений темы остаются активными.
+При выключении, удалении или отзыве плагина цветовые темы возвращаются к встроенной теме того же типа, а `appearance.iconTheme` сбрасывается на `hikarisub` с уведомлением (*Тема «…» из плагина … больше недоступна; выполнено переключение на ….* или *Значки «…» из плагина … больше недоступны; используются стандартные значки HikariSub.*). Во время обновлений темы остаются активными.
 
 Чтобы быстро создать заготовку плагина темы из текущей темы, выберите **Плагины › ⋯ › Сохранить копию как плагин темы…** и укажите папку. Создастся каталог `<theme>-copy` (или `-copy-2` и т. д.) с `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, тема `<title> copy`, без `wasm`) и `themes/<theme>.json`, после чего он сразу загрузится как плагин разработки для [работы на месте](#work-on-it-in-place). Экспортированная тема сохраняет вычисленные цвета, опуская производные от акцентного цвета ключи, чтобы они продолжали следовать за выбором пользователя.
 
@@ -779,7 +779,7 @@ HikariSub выступает LSP-клиентом внутри песочниц�
 
 ## WIT-интерфейс и Rust SDK [#wit-interface-and-rust-sdk]
 
-Рабочее пространство [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) содержит крейт `hikari-plugin-api` и полные примеры WebAssembly-плагинов (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`), ориентированные на [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+Рабочее пространство [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) содержит крейт `hikari-plugin-api` и полные примеры WebAssembly-плагинов (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`), ориентированные на [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
 
 ```sh
 rustup target add wasm32-wasip2
@@ -822,5 +822,5 @@ cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wa
 - [Использование плагинов](/ru/docs/plugins/using-plugins) — установка, обновление и работа с плагинами со стороны пользователя.
 - [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) — подробная документация по диалогам, событиям, файлам, сети, панелям и менеджеру плагинов.
 - [Справочник Hikari API](/ru/docs/plugins/api-reference) — все операции, события и типы v1 со схемами, сгенерированные из HikariSub.
-- [Plugin SDK и примеры](https://github.com/altqx/hikari/tree/main/plugin-sdk) — `hikari-plugin-api` и полные порты WebAssembly-плагинов (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`).
+- [Plugin SDK и примеры](https://github.com/altqx/hikari/tree/main/plugin-sdk) — `hikari-plugin-api` и полные примеры WebAssembly-плагинов (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`).
 - [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) — пример плагина с Lua-нодой для нодовых эффектов.
