@@ -12,6 +12,7 @@ export const locales = [
   'id',
   'vi',
   'pt',
+  'ja',
 ] as const;
 
 export type Locale = (typeof locales)[number];
@@ -28,6 +29,7 @@ export const localeMeta: Record<Locale, { displayName: string; hreflang: string 
   id: { displayName: 'Bahasa Indonesia', hreflang: 'id' },
   vi: { displayName: 'Tiếng Việt', hreflang: 'vi' },
   pt: { displayName: 'Português', hreflang: 'pt-BR' },
+  ja: { displayName: '日本語', hreflang: 'ja' },
 };
 
 export function isLocale(value: string): value is Locale {

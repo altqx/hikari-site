@@ -1,6 +1,7 @@
 import { type Locale, normalizeLocale } from '@/lib/i18n';
 import { en } from './en';
 import { id } from './id';
+import { ja } from './ja';
 import { koKR } from './ko-KR';
 import { pl } from './pl';
 import { pt } from './pt';
@@ -26,6 +27,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
   id,
   vi,
   pt,
+  ja,
 };
 
 export function getMessages(lang?: string): SiteMessages {
