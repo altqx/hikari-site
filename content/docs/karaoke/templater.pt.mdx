@@ -1,0 +1,382 @@
+---
+title: "Gerador de modelos"
+description: "Gere efeitos de karaokê a partir de linhas de modelo e de código com o Karaoke Templater integrado, suporte a karaOK e ln.kara."
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+O gerador de modelos de karaokê cria efeitos a partir de linhas de karaokê usando **modelos**: linhas de comentário cujo campo Efeito começa com `template`, contendo tags ASS, variáveis como `$start` e expressões Lua. Ao aplicá-los, cada linha de karaokê se expande em novas linhas de efeito por sílaba ou por linha.
+
+O HikariSub incorpora nativamente o Karaoke Templater 2.1.7 (do Aegisub 3.2.2), acionando Lua apenas para as linhas `code` e `!expressões!`. A saída coincide byte a byte com o Aegisub 3.2.2, salvo nos [modelos `char`](#characters), na [ordenação de modelos de linha nomeados](#named-line-templates) e nas marcas de origem por linha ([abaixo](#applying-to-selected-lines)), então modelos existentes funcionam sem alterações. Ele também suporta modelos [karaOK](#karaok-templates) e inclui a biblioteca `ke4` do Kara Effector como `_G.ke4`.
+
+Use o [Editor de modelos](/pt/docs/karaoke/template-editor) para prévias ao vivo ou insira [predefinições](/pt/docs/karaoke/presets) integradas. Em um [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss), os modelos ficam em blocos `[template]` e atualizam as linhas geradas ao vivo enquanto você digita, com **Modelos de karaokê…** para explorar efeitos na sua própria linha, **Mostrar linhas geradas** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Copiar efeito** / **Colar efeito**, **Sortear novamente…** (seis prévias animadas), **Fixar** e uma barra de confiança em Lua no topo do documento. Em arquivos `.ass`, os modelos permanecem como comentários e executam quando aplicados.
+
+## Executando [#running-it]
+
+O gerador adiciona duas macros ao menu **Automação**:
+
+- **Aplicar modelo de karaokê** executa em todas as linhas de karaokê.
+- **Aplicar modelo de karaokê às linhas selecionadas** regenera apenas as linhas de karaokê selecionadas (veja [Aplicando às linhas selecionadas](#applying-to-selected-lines)).
+
+O botão **Aplicar** do Editor de modelos aciona essas mesmas duas macros. No [painel Automação](/pt/docs/automation/automation-panel#script-rows), ele aparece como **Karaoke Templater** (**Integrado**). Qualquer script em carregamento automático que tente registrar os mesmos nomes de macro (como uma cópia de `kara-templater.lua`) é pulado com *Não carregado: suas macros … pertencem ao Karaoke Templater integrado, que executa no lugar.* **Automação › Executar última macro novamente** e **Repetir última execução** reexecutam o gerador. Nenhuma das macros tem atalho padrão; use <kbd>Shift</kbd>+clique no menu para definir um.
+
+O arquivo precisa ter pelo menos uma linha `template` (linhas `code` sozinhas não bastam); do contrário a execução para com *A validação não permitiu a execução; nada foi alterado.*
+
+Se o arquivo não tiver resolução de script, o HikariSub pede uma em **Resolução do script** antes de medir o texto, sugerindo 384 × 288 (padrão dos reprodutores) ou a resolução do vídeo quando ainda não existem linhas de diálogo. **Definir** grava a resolução junto das linhas geradas na mesma etapa de desfazer; **Cancelar** cancela sem alterar nada. Ative **Definir resolução ausente do script pelo vídeo sem perguntar** em **Arquivo › Configurações › Vídeo** para pular a pergunta.
+
+Cada execução cria uma única etapa de desfazer, *Automação: aplicar modelo de karaokê*.
+
+## Qual linha é qual [#which-lines-are-which]
+
+| Tipo | Definição |
+| --- | --- |
+| Linha de modelo | Comentário cujo Efeito começa com `template` |
+| Linha de código | Comentário cujo Efeito começa com `code` |
+| Linha de karaokê | Linha não comentada com Efeito vazio, ou qualquer linha cujo Efeito contenha `karaoke` ou `Karaoke` |
+| Linha gerada | Linha não comentada cujo Efeito é exatamente `fx` |
+
+Um modelo atinge linhas de karaokê que compartilham seu estilo, ou todos os estilos com `all`. Uma linha de karaokê sem tags `\k` conta como sílaba 0.
+
+Uma execução completa:
+
+1. Exclui todas as linhas geradas (mantendo comentários com Efeito `fx` intactos).
+2. Executa os modelos e acrescenta as linhas geradas ao fim do arquivo com Efeito `fx`, a camada do modelo e o estilo e tempos da linha de karaokê, salvo quando modificados.
+3. Comenta cada linha de karaokê processada com Efeito `karaoke` (mantendo-a elegível para execuções futuras).
+
+Você pode [recolher linhas geradas](/pt/docs/basics/grid#folding-generated-lines) na grade para mantê-las fora do caminho.
+
+Cada execução também garante que exista um estilo de furigana para cada estilo (por exemplo *Default-furigana* com metade do tamanho da fonte, borda e sombra, inserido antes do primeiro estilo).
+
+## O campo Efeito [#the-effect]
+
+O Efeito de um modelo traz `template` seguido por uma classe e modificadores em qualquer ordem, como `template syl noblank`.
+
+| Palavra | O modelo executa |
+| --- | --- |
+| `syl` | Uma vez por sílaba (padrão quando omitida) |
+| `line` | Uma vez por linha de karaokê; o texto precede cada sílaba em uma única linha de saída (usa o texto original se vazio) |
+| `pre-line` | Uma vez por linha de karaokê no início de um modelo `line`, antes das sílabas |
+| `char` | Uma vez por caractere, cada um com sua posição |
+| `furi` | Uma vez por parte de furigana |
+
+| Modificador | O que faz |
+| --- | --- |
+| `all` | Atinge todos os estilos em vez de apenas o estilo do modelo |
+| `noblank` | Pula sílabas com duração zero ou apenas espaços |
+| `keeptags` | Preserva as tags de substituição originais da sílaba |
+| `notext` | Omite o texto da sílaba (gera apenas tags ou desenhos) |
+| `loop N` ou `repeat N` | Executa N vezes, com `j` de 1 até N |
+| `multi` | Executa uma vez por destaque de uma sílaba `#` |
+| `fx name` | Atinge apenas sílabas marcadas com `{\-name}` |
+| `fxgroup name` | Executa apenas enquanto `fxgroup.name` não for `false` |
+
+### Modelos de linha nomeados [#named-line-templates]
+
+Várias linhas `template line name` e `template pre-line name` se combinam em um único modelo na ordem do arquivo (`name` não pode ser nenhuma das palavras-chave acima).
+
+Modelos de linha sem nome executam primeiro na ordem do arquivo, seguidos pelos modelos de linha nomeados na ordem em que cada nome aparece pela primeira vez. (O Aegisub 3.2.2 executava modelos de linha nomeados em ordem não determinística.)
+
+O Efeito de uma linha de código traz `code` mais o momento da execução (`all`, `noblank` e `loop N` também funcionam em linhas de código):
+
+| Palavra | Executa |
+| --- | --- |
+| `once` | Uma vez antes da primeira linha de karaokê (padrão) |
+| `line` | Uma vez por linha de karaokê correspondente entre os modelos de linha |
+| `syl` | Uma vez por sílaba entre os modelos de sílaba |
+| `furi` | Uma vez por parte de furigana |
+
+Ordem de execução: primeiro o código `once`; depois, para cada linha de karaokê na ordem do arquivo, o código de linha e os modelos de linha sem nome, depois os [modelos de linha nomeados](#named-line-templates), depois cada sílaba passando por todos os modelos de sílaba e, por fim, cada parte de furigana.
+
+### Caracteres [#characters]
+
+`char` divide por cluster de grafemas renderizado em vez de pontos de código brutos, mantendo vogais e marcas tonais do tailandês ligadas (`กิน` gera `กิ` e `น`; `น้ำ` continua um caractere), bem como acentos combinantes e sequências compostas de emojis. Suporte a tailandês por Jibrill.
+
+Para usar a divisão por ponto de código do Aegisub, coloque `graphemes = false` em uma linha `code once`:
+
+```
+code once      graphemes = false
+```
+
+Textos sem marcas combinantes nem emojis compostos dividem-se igualmente nos dois modos.
+
+## Modelos karaOK [#karaok-templates]
+
+O HikariSub também executa karaOK, uma versão estendida do Karaoke Templater com classes e variáveis extras. Um arquivo ativa o modo karaOK quando `[Script Info]` contém `Karaoke Templater: karaOK` (`Karaoke Templater: Aegisub 3.2.2` trava no 3.2.2). Tanto [Linguagem de modelo](/pt/docs/karaoke/template-editor#the-template-language) no Editor de modelos quanto exportar um efeito de nós como [modelos karaOK](/pt/docs/karaoke/node-effects#exporting-as-template-lines) gravam esse cabeçalho.
+
+Sem esse cabeçalho, o arquivo passa automaticamente para karaOK se qualquer linha de modelo ou código usar um recurso exclusivo do karaOK:
+
+- `lsyl`, `lword`, `lchar`, `word` ou `furichar` no Efeito de um modelo;
+- `code word`, `code char` ou `code furichar`;
+- `k_retime(`;
+- `$ci`, `$slen`, `$llen` ou `$len`;
+- `tenv.word`, `tenv.char`, `tenv.syll` ou `tenv.basechar`.
+
+`template char` e `style` sozinhos não acionam o modo karaOK.
+
+Documentos novos criados com **Arquivo › Novo** começam no modo karaOK (inclusive para efeitos de nós), gravando `Karaoke Templater: karaOK` na mesma etapa de desfazer do primeiro modelo inserido pelo Editor de modelos. Salvar sem modelos não grava nada, e arquivos existentes sem modelos nem cabeçalho permanecem no modo 3.2.2.
+
+Adições do karaOK:
+
+| Palavra | O modelo executa |
+| --- | --- |
+| `lsyl` | Uma vez por linha de karaokê, precedendo cada sílaba (como `line` no 3.2.2) |
+| `lword` | Uma vez por linha de karaokê, precedendo cada palavra |
+| `lchar` | Uma vez por linha de karaokê, precedendo cada caractere |
+| `word` | Uma vez por palavra |
+| `furichar` | Uma vez por caractere de furigana |
+
+| Modificador | O que faz |
+| --- | --- |
+| `style X` | Atinge linhas de karaokê cujo nome de estilo contém X |
+
+Mesmo no modo Aegisub 3.2.2, estas adições do karaOK continuam funcionando onde o 3.2.2 teria falhado: `style`, `lsyl`, `lword`, `lchar`, `word`, `furichar`, `code word`, `code char`, `code furichar`, `k_retime` e as funções Lua `table`, `pairs`, `ipairs`, `tonumber`, `tostring` e `type`. Apenas `$ci`, `$slen`, `$llen` e `$len` continuam exclusivos do karaOK (no modo 3.2.2 ficam como texto literal e registram *Unknown variable name*).
+
+`code word`, `code char` e `code furichar` executam por palavra, caractere ou caractere de furigana. `$ci` é o índice inicial de caractere da sílaba ou caractere atual na linha; `$slen` e `$llen` trazem os comprimentos em caracteres da sílaba e da linha; `$len` retorna o comprimento da sílaba (ou da linha em um modelo de linha). `k_retime` retemporiza a linha como `retime` enquanto compensa os tempos da sílaba para que ela continue disparando no mesmo instante.
+
+Posições arredondam para 0,1 px em vez de pixels inteiros, laços param de emitir quando `j` ultrapassa `maxloop` e `furigana_styles = false` em `code once` desativa a criação automática de estilos `*-furigana`.
+
+### Onde difere do karaOK [#where-it-differs-from-karaok]
+
+A saída coincide byte a byte com o karaOK, exceto por correções de bugs:
+
+- **Palavras em qualquer escrita:** a varredura de palavras conta caracteres em vez de bytes, evitando caracteres mal atribuídos em texto não ASCII.
+- **`template syl char` atua como `char`:** o karaOK executava por sílaba e por caractere ao mesmo tempo. Outros pares conflitantes de classe mantêm a primeira e reportam *Unable to combine … class templates with the … class this template has*.
+- **Modelos de linha nomeados preservam sua classe:** `template lsyl X` seguido de `template line X` mantém a parte por sílaba em vez de descartar texto; classes posteriores incompatíveis (como `lword` após `lsyl`) reportam o mesmo erro e são ignoradas.
+- **`k_retime` fica restrito ao seu laço:** laços e modelos seguintes na mesma sílaba não recebem mais tempos já deslocados.
+- **`style X` compara texto literal:** `.`, `-` e `(` são literais em vez de padrões Lua.
+- **Tags por sílaba em `furichar`:** em `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ`, um modelo `furichar` com `keeptags` produz `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん` e `{\b1}じ` em vez de copiar apenas as primeiras tags da linha para o primeiro caractere.
+- **`furichar` fica acima do kanji:** `$top`, `$middle`, `$bottom` e `$y` partem do topo da linha (como em `furi`) em vez de cair sobre o kanji.
+- **Sem vazamento das globais `textbuffer` ou `w`.**
+- **Caracteres sensíveis a grafemas:** `char`, `lchar`, `$ci`, `$slen`, `$llen` e `$len` respeitam clusters de grafemas (incluindo sinais do tailandês, por Jibrill); defina `graphemes = false` em `code once` para contagem por ponto de código bruto.
+
+As duas versões compartilham as macros integradas **Aplicar modelo de karaokê** e **Aplicar modelo de karaokê às linhas selecionadas**, sem adicionar macros separadas para karaOK.
+
+## A biblioteca ln.kara [#the-lnkara-library]
+
+O HikariSub inclui `ln.kara` (por logarithm com petzku). Carregue-a em uma linha `code once`:
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+Funciona nos modos karaOK e Aegisub 3.2.2, exceto `ln.tag.kanjipos`, que exige karaOK. `require "ln.kara"` carrega sempre a cópia do HikariSub mesmo que exista uma cópia externa em `automation/include` na [pasta do usuário](/pt/docs/automation/user-folder). O projeto original não declara licença; as modificações do HikariSub usam licença MIT.
+
+`ln.init(tenv)` registra os atalhos abaixo e limpa o estado aleatório e o cache de antecipação da biblioteca:
+
+| Atalho | Equivale a |
+| --- | --- |
+| `st(p)`, `sd(p)` | `ln.syltime(p)`, `ln.syldur(p)` |
+| `gc(n)`, `ga(n)` | `ln.line.c(n)`, `ln.line.a(n)` |
+| `rgb`, `hsl`, `hsy` | `ln.color.byRGB`, `ln.color.byHSL`, `ln.color.lumaHSL` |
+| `rnd`, `rset`, `clamp`, `fl` | `ln.math.random`, `ln.randomize`, `ln.math.clamp`, `math.floor` |
+| `set(name, value)` | Define uma variável de modelo e não retorna nada |
+
+Exemplo em um modelo `syl`: `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
+
+### Referência de ln.kara [#lnkara-reference]
+
+| Função | O que retorna |
+| --- | --- |
+| `ln.syltime(p)` | Início da unidade somado a `p` da sua duração a partir do início da linha em ms (`p` padrão é 0) |
+| `ln.syldur(p)` | `p` da duração da unidade em ms (`p` padrão é 1) |
+| `ln.randomize(name, min, max, override)` | Define a variável de modelo `name` para um inteiro aleatório em `[min, max]`, salvo se já definida com `override` falso; não retorna nada |
+| `ln.line.tag(tags, defaults)` | Primeira ocorrência de cada tag informada na linha de karaokê (nome ou lista sem `\`); `defaults` aceita string (como `ln.line.tag("bord", "\\bord3")`) ou tabela por nome/índice |
+| `ln.line.tags(tags, defaults, as_list)` | Todas as ocorrências de cada tag unidas, ou em lista quando `as_list` é verdadeiro |
+| `ln.line.c(n)`, `ln.line.a(n)` | `\Nc` ou `\Na` da linha de karaokê, recorrendo à cor ou alfa N do estilo |
+| `ln.line.style_c(n)`, `ln.line.style_a(n)` | Cor ou alfa N do estilo |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | Antecipação e prolongamento em ms a partir de `\fad` ou de sílabas vazias inicial/final, respeitando os mínimos informados |
+| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | Contagens de caracteres da linha de karaokê sem tags, com tags e bruta |
+| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | Equivalente a `ln.line.*` na unidade atual |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` na âncora da unidade (ou da linha) deslocada em `dx, dy` (`an` e `anchor` usam por padrão o alinhamento do estilo; `once` grava só na primeira chamada por linha gerada; aceita também tabela com `alignment`, `anchorpoint`, `offset_x`, `offset_y`, `line_kara_mode`) |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` a partir de deslocamentos da âncora, com `t0`/`t1` quando ambos informados (deslocamentos omitidos valem 0, então `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` parte da âncora; aceita também tabela com `x0`/`x_start`, `y0`, `x1`, `y1`, `t0`/`time_start`, `t1`, `alignment`, `anchorpoint`, `lsyl_mode`) |
+| `ln.tag.kanjipos(dx, dy, once)` | Posicionamento vertical para kanji em pé (`\fn@font\frz-90\an5\pos(x,y)`); exclusivo do karaOK |
+| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` com tempos inteiros em ms; aceita também `(tags)`, `(accel, tags)` e `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | Lê uma tag `\t` ou `\move` em uma tabela |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | Modifica componentes de `\t` com `"+N"`, `"-N"`, `"=N"` e tags com `"+tags"`, `"-tags"`, `"=tags"` |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | Cria uma onda (`sine`, `square`, `triangle`, `sawtooth` ou `noise`) com `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant` e `getValue(t)` (`noise` reinicia a semente do gerador aleatório Lua) |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | Gera passos `\t` a cada `framestep` quadros em 23,976 fps seguindo `wave` |
+| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | Formata `&HBBGGRR&` a partir de `0`–`255` (`lumaHSL` preserva luma Rec. 709); `ln.color.rgb.get`/`add` e `ln.color.hsl.get`/`add` leem e deslocam cores |
+| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | Auxiliares matemáticos conforme o nome |
+| `ln.math.sgn(n)` | `-1` para `n` negativo, caso contrário `1` |
+| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | Arredonda `n` (metade para par) |
+| `ln.math.random()`, `random(max)`, `random(min, max)` | Número aleatório com 4 casas decimais em `[0, 1]`, `[0, max]` ou `[min, max]` |
+| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | Interpola números, cores `&H…&` ou alfas (`xerp` eleva `t` a `accel` antes) |
+| `ln.shapes.shift(drawing, x, y)` | Desloca um desenho |
+| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | Desenhos de formas em `\p1` (`segments` negativo inverte o sentido do círculo) |
+| `ln.shapes.star`, `heart`, `twinkle1` a `twinkle3`, `snowflake`, `stolengleam` | Desenhos prontos |
+| `ln.debug.prog(p)` | Define a barra de progresso para `p` (`0`–`1`); não retorna nada |
+
+O [Editor de modelos](/pt/docs/karaoke/template-editor#editing-a-template) completa módulos e funções `ln.` enquanto você digita.
+
+### O que a cópia do HikariSub corrige [#what-hikarisubs-copy-fixes]
+
+A cópia de `ln.kara` incluída no HikariSub corrige oito bugs do original:
+
+- `gc`, `ga`, `ln.line.tags` e `ln.syl.tags` leem as tags reais da linha em vez de cair sempre nos padrões ou na cor do estilo.
+- Valores padrão em string em `ln.line.tag("bord", "\\bord3")` funcionam em vez de dar erro.
+- Chamadas com tabela de argumentos em `ln.tag.pos` e `ln.tag.kanjipos` funcionam em vez de dar erro.
+- `ln.tag.move` com deslocamentos iniciais omitidos parte da âncora em vez de dar erro.
+- `ln.syldur()` e `sd()` sem argumentos retornam a duração inteira da sílaba em vez de 0.
+- `ln.shapes.shift` e `ln.shapes.circle` emitem coordenadas inteiras em vez de decimais com duas casas.
+- `ln.math.lerp` e `xerp` rejeitam mistura de string e número com *lerp between mismatched variable types* em vez de converter strings numéricas.
+- `ln.tag.kanjipos` no modo Aegisub 3.2.2 reporta *ln.tag.kanjipos works only in karaOK mode* na linha do modelo em vez de interromper a execução.
+
+## Linhas de karaokê [#karaoke-lines]
+
+As sílabas são lidas das tags `\k`, `\kf`, `\ko` e `\K`. A **sílaba 0** é qualquer texto antes da primeira tag (geralmente vazia e com duração zero); modelos `syl` a emitem salvo quando marcados com `noblank`.
+
+- **Sílabas `#`:** uma sílaba cujo texto é `#` ou `＃` acrescenta outro destaque à sílaba anterior (somando as durações na sílaba-base, enquanto modelos `multi` percorrem cada destaque). Gravadas pelo [Temporizador de kanji](/pt/docs/karaoke/kanji-timer#multi-highlight-).
+- **Furigana:** `漢字|かんじ` anexa a leitura かんじ para modelos `furi` (`|` ou `｜`). Após a barra, `!` inicia um novo grupo de furigana, `<` libera transbordo à esquerda e `#|ら` continua o furigana por um destaque `#` (veja [Furigana](/pt/docs/karaoke/furigana)).
+- **Efeitos em linha (inline-fx):** `{\-name}` marca essa sílaba e todas as seguintes até o próximo `\-`; modelos `fx name` atingem apenas essas sílabas.
+
+## Variáveis [#variables]
+
+`$name` (letras e sublinhados, sem diferenciar maiúsculas de minúsculas) expande-se antes da avaliação das expressões Lua, então `!$start+200!` funciona e variáveis de texto exigem aspas (`!"$style"!`).
+
+| Variáveis | Valor |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | Início, fim, duração e meio da linha em ms |
+| `$sstart` `$send` `$sdur` `$smid` | Início, fim, duração e meio da sílaba em ms a partir do início da linha |
+| `$skdur` | Duração da sílaba em centésimos de segundo |
+| `$start` `$end` `$dur` `$kdur` `$mid` | Valores da sílaba dentro de uma sílaba; valores da linha nos demais casos |
+| `$si` `$syln` `$li` | Índice da sílaba (0 antes da primeira tag), total de sílabas e índice da linha no arquivo |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | Limites horizontais da linha em pixels |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | Limites verticais da linha |
+| `$lx` `$ly` | Coordenadas `\pos` da linha para seu alinhamento |
+| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | Limites da sílaba na tela |
+| `$sx` `$sy` | Coordenadas `\pos` da sílaba |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | Valores da sílaba dentro de uma sílaba; valores da linha nos demais casos |
+| `$layer` `$style` `$actor` | Camada, estilo e ator da linha de karaokê |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | Margens da linha, recorrendo às margens do estilo quando 0 |
+
+Em um `template line`, variáveis curtas (`$start`, `$end`, `$kdur` etc.) referem-se à linha apenas dentro do texto `pre-line`, e a cada sílaba dentro do próprio texto `line`:
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+Variáveis desconhecidas registram um problema e mantêm `$name` na saída.
+
+## Expressões e código [#expressions-and-code]
+
+`!…!` avalia uma expressão Lua e insere o resultado (`{\pos(!$x+10!,$y)}`). Expressões não podem conter `!`. Retornar `nil` ou `false` deixa `!…!` literal, razão pela qual as funções auxiliares abaixo retornam uma string vazia.
+
+Linhas de código rodam no mesmo ambiente, tornando funções e variáveis definidas ali visíveis para modelos posteriores:
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+Globais disponíveis:
+
+| Nome | Significado |
+| --- | --- |
+| `line` | Linha de saída em construção (ou a linha de karaokê dentro de `code`) |
+| `orgline` | Linha de karaokê de origem |
+| `syl` | Sílaba atual (ou parte de furigana em `furi`, caractere em `char`, destaque em `multi`) |
+| `basesyl` | Sílaba-mãe de uma parte de furigana |
+| `meta` | Propriedades do script (`res_x`, `res_y` etc.) |
+| `j`, `maxj` | Iteração atual e total do laço |
+| `fxgroup` | Sinalizadores que controlam modelos `fxgroup` (como `fxgroup.funky = line.actor == "funky"` em `code line`) |
+| `string`, `math`, `_G` | Bibliotecas padrão e globais de Lua |
+
+| Função | O que faz |
+| --- | --- |
+| `retime(mode, a, b)` | Define os tempos inicial e final da linha gerada |
+| `relayer(n)` | Define a camada da linha gerada |
+| `restyle(name)` | Define o estilo da linha gerada |
+| `maxloop(n)` | Altera o total de repetições durante a execução |
+| `loopctl(j, maxj)` | Define o contador atual e o total do laço |
+| `remember(name, value)` | Armazena e retorna `value` (`remember_line`, `remember_syl` e `remember_basesyl` limitam o escopo à linha, sílaba ou sílaba-base atual) |
+| `remember_if(name, value, condition)` | Armazena `value` apenas quando `condition` for verdadeiro |
+| `recall(name, default)` ou `recall.name` | Recupera um valor armazenado ou `default` |
+
+Os deslocamentos `a` (início) e `b` (fim) de `retime` estão em milissegundos (modos desconhecidos mantêm os tempos da linha inalterados):
+
+| Modo | Início | Fim |
+| --- | --- | --- |
+| `syl` | Início da sílaba + a | Fim da sílaba + b |
+| `presyl` | Início da sílaba + a | Início da sílaba + b |
+| `postsyl` | Fim da sílaba + a | Fim da sílaba + b |
+| `line` | Início da linha + a | Fim da linha + b |
+| `preline` | Início da linha + a | Início da linha + b |
+| `postline` | Fim da linha + a | Fim da linha + b |
+| `start2syl` | Início da linha + a | Início da sílaba + b |
+| `syl2end` | Fim da sílaba + a | Fim da linha + b |
+| `sylpct` | Início da sílaba + a% da sílaba | Início da sílaba + b% da sílaba |
+| `set` ou `abs` | a | b |
+
+## Problemas [#problems]
+
+Erros não abortam a execução: o gerador registra o erro, prossegue e mantém qualquer `!expressão!` com falha na saída. As mensagens informam o número da linha na grade após a execução:
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+Após uma execução com erros, as linhas de modelo e código afetadas ficam selecionadas (a primeira como ativa), o cartão de execução permanece aberto no canto com *Aplicar modelo de karaokê apontou problemas* e todos os detalhes aparecem em **Exibir › Registro**.
+
+Erros comuns incluem erros de execução Lua, variáveis desconhecidas, modificadores inválidos (`template syl wobble`), contagens não numéricas em `loop`, `fx` sem nome e classes conflitantes (`template line syl`).
+
+As mensagens aparecem no **Nível de rastreamento Lua** padrão 3 em **Arquivo › Configurações › Automação**; níveis mais baixos suprimem parte das mensagens.
+
+## Aplicando às linhas selecionadas [#applying-to-selected-lines]
+
+**Aplicar modelo de karaokê às linhas selecionadas** regenera a saída apenas para as linhas de karaokê selecionadas (selecionar linhas geradas seleciona suas linhas de karaokê de origem).
+
+Ele avalia todas as linhas de karaokê até a última selecionada para que contadores e estados de `remember` batam com uma execução completa, e então substitui no lugar apenas a saída anterior das linhas selecionadas (linhas sem saída anterior são adicionadas ao fim). Erros em linhas não selecionadas são suprimidos.
+
+Toda execução marca cada linha gerada com sua linha de karaokê de origem em `[Aegisub Extradata]` (preservado pelo Aegisub 3.4+, sem opção para desligar), viabilizando regeneração parcial exata mesmo após reabrir o arquivo.
+
+Em arquivos sem essas marcas (salvos em versões antigas do HikariSub ou em outro editor), o HikariSub compara as linhas `fx` existentes com o que os modelos produzem para as linhas não selecionadas. Se modelos, linhas ou aleatoriedade impedirem a correspondência, nada é alterado e o HikariSub orienta a rodar uma aplicação completa uma vez para marcar todas as linhas.
+
+## Quanto tempo levou [#how-long-it-took]
+
+Após cada execução, a barra de status exibe um resumo por 10 segundos:
+
+*Modelo de karaokê: 30 linhas geradas a partir de 2 linha(s) de karaokê em 1,50 s. 1 problema de modelo: veja o registro.*
+
+**Exibir › Registro** grava o mesmo resumo seguido do tempo de medição e do tempo de cada modelo, dos mais lentos para os mais rápidos (execuções em linhas selecionadas relatam apenas seu trabalho):
+
+```
+Measuring the karaoke lines: 250 ms
+Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
+Code line 1 (code once, Default): 0.4 ms
+```
+
+## Custo de renderização [#render-cost]
+
+Efeitos pesados podem causar queda de quadros na reprodução. **Vídeo › Custo de renderização** (também no menu de clique direito do vídeo; exige vídeo aberto e não tem atalho padrão) sobrepõe o tempo de renderização do quadro no canto superior esquerdo. Com a libass, também contabiliza linhas desenhadas, bitmaps, total de megapixels e linhas usando desfoque ou recortes vetoriais.
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="Topo do vídeo com duas linhas de texto branco: Subtitles drawn in 1.2 ms e 1 event(s), 3 bitmap(s), 0.18 Mpx"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>Legendas: Jibrill.</figcaption>
+</figure>
+
+Quadros vazios exibem *Sem legendas neste quadro*. O custo da própria contagem é excluído do tempo relatado.
+
+Em [arquivos `.hss`](/pt/docs/basics/hss), linhas de origem cuja saída gerada ultrapassa o orçamento do quadro mostram um ícone de relógio no fim da célula Texto. Clique nele para abrir **Lenta para reproduzir**, comparar os milissegundos com o orçamento do quadro, pré-visualizar ajustes mais leves e aplicar um com **Usar esta** (ou silenciar com **Não avisar sobre esta linha**).
+
+## Fora do HikariSub [#not-in-hikarisub]
+
+O filtro de exportação *Karaoke template* fica como a etapa **Aplicar modelo de karaokê** em [Antes de exportar](/pt/docs/basics/export#before-export), aplicando modelos apenas à cópia exportada. Para modificar o documento aberto, execute as macros ou use o Editor de modelos.
+
+Diferenças em relação ao gerador de modelos do Aegisub 3.2.2:
+
+- **Sem globais `f` nem `err`:** avaliar `!expressão!` não expõe mais globalmente a última função compilada nem o último erro.
+- **Sem excesso de log no nível 5:** linhas de rastreamento por sílaba (*Applying template to one syllable with text: …*) são omitidas mesmo no **Nível de rastreamento Lua** 5 (problemas continuam sendo registrados).
+- **Texto não mensurável tem largura 0:** registra *could not measure text in the Style …* e prossegue em vez de parar com erro Lua.
+- **Estilos congelados no início da execução:** alterar `line.styleref`, `styles` ou `aegisub.text_extents` dentro de uma linha `code` não altera mais as medições das sílabas seguintes (modelos `char` continuam medindo caracteres via `aegisub.text_extents`).

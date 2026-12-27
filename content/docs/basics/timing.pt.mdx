@@ -1,0 +1,188 @@
+---
+title: "Temporização"
+description: "Defina quando cada linha aparece usando o áudio, o vídeo ou a digitação direta, e desloque ou ajuste várias linhas de uma só vez."
+---
+
+import shiftLight from './images/shift-times-light.webp';
+import shiftDark from './images/shift-times-dark.webp';
+import postLight from './images/timing-postprocessor-light.webp';
+import postDark from './images/timing-postprocessor-dark.webp';
+
+Cada linha tem um tempo inicial e um tempo final. Dá para defini-los pelo áudio, pelo vídeo ou digitando, e depois deslocar ou ajustar lotes inteiros nos painéis **Deslocar tempos** e **Pós-processador de temporização**.
+
+## Pelo áudio [#from-the-audio]
+
+O [painel de Áudio](/pt/docs/basics/audio) é o caminho mais comum para temporizar diálogos:
+
+1. Selecione uma linha. Os tempos dela aparecem como a faixa destacada na forma de onda.
+2. Clique com o botão esquerdo para marcar o início, clique com o direito para marcar o fim, ou arraste os limites. Segure <kbd>Alt</kbd> ao soltar para levar junto o limite da linha vizinha.
+3. Ouça o resultado: <kbd>R</kbd> toca a linha, <kbd>Q</kbd> os 500 ms anteriores e <kbd>W</kbd> os 500 ms posteriores.
+4. Com **Aplicar alterações automaticamente** ligado (o padrão), os tempos já estão gravados. Caso contrário, pressione <kbd>G</kbd> ou <kbd>Enter</kbd> para aplicar.
+5. <kbd>X</kbd> avança para a próxima linha e a reproduz. **Aplicar alterações** também avança.
+
+**Entrada** (<kbd>C</kbd>) e **Saída** (<kbd>V</kbd>) aplicam antecipação de 200 ms antes do início e prolongamento de 300 ms após o fim, para que a legenda entre um instante antes da fala e permaneça um pouco depois. Ajuste esses valores em **Arquivo › Configurações › Áudio › Antecipação e prolongamento**.
+
+**Áudio › Aplicar seleção de áudio e encerrar a linha anterior ali** define os tempos da linha ativa pela seleção de áudio e encerra a linha anterior do arquivo exatamente onde a seleção começa, tudo em uma única etapa de desfazer. Precisa de áudio aberto e não tem atalho padrão.
+
+## Pelo vídeo [#from-the-video]
+
+**Vídeo › Definir início pelo vídeo** (<kbd>Ctrl</kbd>+<kbd>Seta para a esquerda</kbd>) ajusta o início das linhas selecionadas para o quadro na tela, e **Definir fim pelo vídeo** (<kbd>Ctrl</kbd>+<kbd>Seta para a direita</kbd>) ajusta o fim para o encerramento desse quadro. Colocar o início depois do fim empurra o fim junto, e vice-versa. Avance quadro a quadro com <kbd>Seta para a esquerda</kbd> e <kbd>Seta para a direita</kbd> para localizar exatamente o quadro em que uma placa surge ou uma cena corta.
+
+Linhas vizinhas coladas a uma linha selecionada continuam coladas, mesmo sem estarem selecionadas. Com **Definir início pelo vídeo**, a linha anterior que terminava exatamente onde a selecionada começava passa a terminar no novo início. Com **Definir fim pelo vídeo**, a linha seguinte que começava onde a selecionada terminava passa a começar no novo fim.
+
+**Vídeo › Deslocar por quadros até o vídeo** move linhas por quadros inteiros para alinhar a linha ativa ao quadro exibido:
+
+| Comando | Move | Para que a linha ativa |
+| --- | --- | --- |
+| **Linhas selecionadas, início no vídeo** | As linhas selecionadas | Comece no quadro exibido |
+| **Linhas selecionadas, fim no vídeo** | As linhas selecionadas | Tenha seu último quadro no quadro exibido |
+| **Linhas seguintes, início no vídeo** | A linha ativa e todas as que começam nela ou depois | Comece no quadro exibido |
+| **Linhas seguintes, fim no vídeo** | A linha ativa e todas as que começam nela ou depois | Tenha seu último quadro no quadro exibido |
+
+Todos os inícios e fins avançam ou recuam a mesma quantidade de quadros, preservando a duração em quadros de cada linha em uma única etapa de desfazer. Esses comandos exigem vídeo aberto e vêm sem atalho definido.
+
+**Deslocamento do quadro inicial** e **Deslocamento do quadro final**, em **Arquivo › Configurações › Grade › Novas linhas**, somam um ajuste fixo a esses tempos.
+
+### Centralizar tempos nos quadros [#centring-times-within-frames]
+
+Como o ASS grava tempos em centésimos de segundo, um tempo raramente cai no início exato de um quadro. Um tempo perto da borda de um quadro pode escapar para o quadro vizinho em um futuro [deslocamento por tempo](#shift-mode), algo que não acontece quando está perto do centro do quadro.
+
+**Vídeo › Centralizar tempos nos quadros** move o início e o fim das linhas selecionadas para o centésimo mais próximo do centro de seus respectivos quadros. Nenhuma linha muda de quadro, então o resultado visual no vídeo continua idêntico, mas deslocamentos por tempo posteriores mantêm todas as linhas alinhadas pelo mesmo número de quadros.
+
+- Atua em todas as linhas selecionadas, inclusive as ocultas.
+- Cria uma única etapa de desfazer e não faz nada se os tempos já estiverem centralizados.
+- Exige vídeo aberto (incluindo [vídeo fictício](/pt/docs/basics/video#dummy-video)) e vem sem atalho. Atribua um em **Arquivo › Configurações › Atalhos**, procurando por **Centralizar tempos nos quadros**.
+
+## No Editor de linha [#in-the-line-editor]
+
+Os campos **Início**, **Fim** e **Duração** do Editor de linha aceitam tempos digitados em `h:mm:ss.cc`. Cada dígito digitado substitui o próximo e pula os dois-pontos; colar exige um tempo completo. Sobre o campo, a roda do mouse altera a unidade sob o ponteiro, e arrastar com o botão direito pressionado altera mais rápido.
+
+<kbd>Enter</kbd> aplica os tempos e vai para a próxima linha; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> aplica e permanece na linha. **Permanecer na linha ao editar tempos**, em **Arquivo › Configurações › Editor de linha**, faz <kbd>Enter</kbd> permanecer na linha também nos campos de tempo. Início e Fim ficam com a cor de aviso enquanto o início estiver depois do fim.
+
+**Mostrar quadros de vídeo em vez de tempos**, no mesmo local, troca tempos por números de quadro nos campos e na grade.
+
+## Encaixar nos quadros-chave [#snapping-to-keyframes]
+
+Quadros-chave normalmente marcam trocas de plano. Legendas que começam ou terminam exatamente no corte ficam mais limpas do que legendas que invadem a cena vizinha por um ou dois quadros.
+
+- <kbd>Shift</kbd>+<kbd>Seta para a esquerda</kbd> move o início da linha ativa para o quadro-chave ou limite de linha mais próximo em até 5 segundos, e <kbd>Shift</kbd>+<kbd>Seta para a direita</kbd> faz o mesmo com o fim. Requer vídeo e áudio abertos.
+- No painel de Áudio, **Encaixar nos quadros-chave** e **Encaixar em outras linhas** (em **Arquivo › Configurações › Áudio › Encaixe**) fazem o limite arrastado saltar para um quadro-chave ou limite próximo. Segure <kbd>Shift</kbd> durante o arrasto para ativar ou desativar o encaixe momentaneamente.
+- **Vídeo › Ir para o quadro-chave anterior** e **Ir para o próximo quadro-chave** movem o vídeo direto para esses pontos. Vêm sem atalho; configure em Configurações › Atalhos.
+
+Os quadros-chave vêm do próprio vídeo. **Vídeo › Abrir quadros-chave…** carrega um arquivo externo de quadros-chave; veja o [guia de Vídeo](/pt/docs/basics/video#keyframes).
+
+## Auxiliares de temporização [#timing-helpers]
+
+**Legendas › Auxiliares de temporização** reúne comandos rápidos de temporização, cada um gravado como uma única etapa de desfazer. Eles vêm sem atalho: faça <kbd>Shift</kbd>+clique no item do menu ou defina atalhos em **Arquivo › Configurações › Atalhos**.
+
+- **Encaixar na cena** ajusta início e fim da linha aos quadros-chave que delimitam a cena. Com uma linha selecionada, usa a cena do quadro atual do vídeo; com várias, cada linha usa a cena em que seu início se encontra. Antes do primeiro quadro-chave a cena começa no início do vídeo, e após o último vai até o final do vídeo. Sem quadros-chave, nada muda. Também aparece no menu de contexto da grade.
+- **Encaixar início no quadro-chave anterior**, **Encaixar início no próximo quadro-chave**, **Encaixar fim no quadro-chave anterior** e **Encaixar fim no próximo quadro-chave** movem o início ou o fim de cada linha selecionada para o quadro-chave adjacente. Se o tempo já estiver sobre um quadro-chave, salta para o seguinte. O início nunca ultrapassa o fim nem vice-versa, e linhas sem quadro-chave naquela direção não mudam.
+- **Adicionar antecipação**, **Remover antecipação**, **Adicionar prolongamento** e **Remover prolongamento** aplicam os valores de **Arquivo › Configurações › Áudio** às linhas selecionadas. Adicionar respeita o fim da linha anterior ou o início da seguinte para não gerar sobreposição (comentários não contam). Remover preserva sempre pelo menos um quadro de duração.
+- **Mover início um quadro antes**, **Mover início um quadro depois**, **Mover fim um quadro antes** e **Mover fim um quadro depois** deslocam a borda das linhas selecionadas em um quadro (ou 10 ms sem vídeo). O início nunca fica negativo, e a linha mantém ao menos um quadro (ou 10 ms). No [modo Karaokê](/pt/docs/karaoke/split-and-join) do painel de Áudio, os dois comandos de fim movem o fim da sílaba atual em 10 ms, respeitando as sílabas vizinhas e sem mover o fim da linha.
+- **Alongar e deslocar o restante** avança o fim de cada linha selecionada em um quadro (ou 10 ms sem vídeo) e empurra todas as linhas abaixo da seleção na mesma medida, em uma etapa de desfazer. **Encurtar e deslocar o restante** faz o inverso. Linhas entre as selecionadas não se movem. No modo Karaokê, movem o fim da sílaba atual e de todas as sílabas seguintes em 10 ms até onde houver espaço, preservando o fim da linha.
+- **Estender linha anterior até este início** faz a linha anterior à ativa terminar onde a ativa começa, e **Estender próxima linha até este fim** faz a linha seguinte começar onde a ativa termina. Comentários são ignorados, e na primeira ou última linha nada muda.
+
+Os comandos de encaixe, antecipação e prolongamento precisam de vídeo; os demais funcionam sem vídeo. Para deslocar linhas inteiras, use [Deslocar tempos](#shift-times).
+
+## Deslocar tempos [#shift-times]
+
+**Legendas › Deslocar tempos…** (<kbd>Ctrl</kbd>+<kbd>I</kbd>) abre o painel **Deslocar tempos** (veja [Onde um painel abre](/pt/docs/customize/layouts#where-a-panel-opens)). Serve para mover blocos inteiros de linhas — por exemplo, para adaptar legendas a um vídeo que começa dois segundos depois.
+
+<figure>
+  <ThemedImage
+    light={shiftLight}
+    dark={shiftDark}
+    alt="O painel Deslocar tempos: Predefinição: último usado; Deslocar por Quantidade; Quantidade 0:00:02.35 com Tempo; Direção Mais cedo; Linhas Todas as linhas; Tempos Ambos; Tempos finais Corrigir sobreposições, com Exige um vídeo. e Abrir vídeo…; Mover também os tempos das tags marcado; Centralizar tempos nos quadros desmarcado; prévia Altera 2 linhas, com linha 1 de 0:00:01.00 para 0:00:00.00 e linha 2 de 0:00:03.00 para 0:00:00.65; e o botão Deslocar 2 linhas"
+    width={340}
+    height={800}
+    className="rounded-lg border"
+  />
+  <figcaption>Deslocar tempos, adiantando todas as linhas em 2,35 segundos.</figcaption>
+</figure>
+
+- **Deslocar por:** **Quantidade**, **Para o vídeo** ou **Para o marcador de áudio**. **Para o vídeo** exige vídeo e **Para o marcador de áudio** exige um marcador colocado na régua do áudio. Nos dois modos de destino, **Mover** escolhe se o **Início** ou o **Fim** da linha ativa vai até lá — o painel mostra o ponto (como *Para o vídeo em 0:12:03.45*) e desloca todas as demais linhas na mesma proporção. O campo de quantidade vira **Mais**, somando um ajuste extra.
+- **Quantidade:** um **Tempo** ou um número de **Quadros** (requer vídeo).
+- **Direção:** **Mais tarde** ou **Mais cedo**.
+- **Linhas:** **Todas as linhas**, **Linhas selecionadas**, **Linha selecionada e abaixo**, **Começando na seleção ou depois**, **Começando na seleção ou antes** ou **Linhas nos estilos escolhidos…**, que abre a lista de estilos para marcar. **Escolher estilos…** altera a lista depois.
+- **Tempos:** **Ambos**, **Início** ou **Fim**.
+- **Tempos finais:** **Deixar como estão**, **Corrigir sobreposições** ou **Recalcular pelo tamanho do texto**. **Corrigir sobreposições** encerra cada linha no início da próxima sempre que houver sobreposição. **Recalcular pelo tamanho do texto** também calcula um novo fim para linhas sem sobreposição multiplicando os caracteres (incluindo tags) por **Tempo por letra** em **Arquivo › Configurações › Conversão** (padrão de 110 ms), com mínimo de um segundo. Ambos exigem vídeo.
+- **Mover também os tempos das tags** (`\move`, `\t`, `\fad`) mantém essas tags sincronizadas com o vídeo quando o deslocamento cai entre quadros.
+- **Centralizar tempos nos quadros** leva cada tempo deslocado — após o deslocamento e o ajuste dos tempos finais — para o centro do quadro, como em [Vídeo › Centralizar tempos nos quadros](#centring-times-within-frames), para que futuros deslocamentos por tempo preservem quadros inteiros. Com **Tempos** em **Início** ou **Fim**, só essa extremidade é centralizada. Com **Mover também os tempos das tags**, os tempos das tags permanecem nos respectivos quadros. Requer vídeo.
+
+Tempos nunca ficam abaixo de zero. Linhas ocultadas pelo filtro da grade não são alteradas.
+
+## Pós-processador de temporização [#timing-postprocessor]
+
+**Legendas › Pós-processador de temporização…** abre o painel **Pós-processador de temporização**. Em vez de deslocar blocos, ele faz o acabamento fino dos tempos das linhas e exige vídeo aberto. Vem sem atalho definido. O seletor **Linhas** tem as mesmas seis opções de Deslocar tempos (iniciando na primeira vez com a escolha dele), mas guarda sua própria preferência.
+
+<figure>
+  <ThemedImage
+    light={postLight}
+    dark={postDark}
+    alt="O painel Pós-processador de temporização: Predefinição: último usado; As regras exigem um vídeo. com Abrir vídeo…; Linhas Todas as linhas; Antecipação marcada, Começar antes em 200 ms; Prolongamento desmarcado; Fechar pequenas lacunas marcado, ambos os limites em 300 ms e Juntar linhas que se sobrepõem em até 0 ms; Encaixar nos quadros-chave desmarcado; e abaixo a prévia Exige um vídeo., com o botão Aplicar"
+    width={620}
+    height={640}
+    className="rounded-lg border"
+  />
+  <figcaption>O Pós-processador de temporização em modo largo, com a prévia ao lado das regras.</figcaption>
+</figure>
+
+Cada regra pode ser ligada ou desligada:
+
+- **Antecipação:** **Começar antes em** um número de milissegundos.
+- **Prolongamento:** **Terminar depois em** um número de milissegundos.
+- **Fechar pequenas lacunas:** **Recuar início até o fim anterior se dentro de** e **Estender fim até o próximo início se dentro de** um número de milissegundos. Lacunas de até a soma dos dois limites são fechadas: o fim da linha anterior e o início da seguinte se encontram na proporção dos dois limites. **Juntar linhas que se sobrepõem em até** um número de milissegundos resolve sobreposições do mesmo jeito (no ponto médio quando ambos os limites de lacuna são 0). Com o padrão de 0 ms, sobreposições permanecem intactas; quando fechadas, a prévia marca a linha como *sobreposição fechada*.
+- **Encaixar nos quadros-chave:** **Iniciar dentro de** e **Terminar dentro de** um número de milissegundos **antes** e **depois** de um quadro-chave. Requer quadros-chave e ignora a linha se o encaixe a deixasse com 600 ms ou menos.
+
+As regras rodam exatamente nessa ordem.
+
+### O assistente [#the-assistant]
+
+A aba **Assistente**, ao lado de **Prévia**, temporiza linha por linha. **Legendas › Auxiliares de temporização › Assistente de temporização** abre essa aba. Assim como as regras, exige vídeo. Para a linha ativa, exibe início e fim atuais lado a lado com a sugestão calculada pelas regras ativas e os quadros-chave próximos. **Motivo** explica cada ajuste, como *Encaixado no quadro-chave 2 quadros antes.* ou *Antecipação de 200 ms, ligada à linha anterior.* Regras desligadas não entram no cálculo.
+
+- **Aceitar** (<kbd>Enter</kbd>) aplica a sugestão e avança para a próxima linha. **Aceitar sugestão do assistente de temporização**, no mesmo menu, faz o mesmo de qualquer painel.
+- **Alterar** (<kbd>Alt</kbd>+<kbd>C</kbd>) permite digitar outros tempos antes de avançar.
+- **Pular** (<kbd>Alt</kbd>+<kbd>S</kbd>) mantém a linha intacta e vai para a próxima.
+
+Cada linha aceita vira uma etapa de desfazer. O assistente percorre todas as linhas a partir da ativa (*Linha 4 de 120*), pulando comentários. Com **Linhas nos estilos escolhidos…**, considera apenas esses estilos; as demais escolhas de **Linhas** do painel não afetam o assistente. Ao fim, informa quantas linhas foram aceitas e quantas foram puladas.
+
+## Prévia e Aplicar [#preview-and-apply]
+
+Os dois painéis mostram o que será alterado — ao lado das opções quando o painel está largo, ou abaixo quando estreito — atualizando a cada mudança:
+
+- Um resumo como *Altera 214 linhas* ou, no pós-processador, *Altera 31 de 120 linhas*, detalhando quantas receberam antecipação, prolongamento, fechamento de lacuna ou encaixe. Se nada mudar, mostra *Nenhuma linha muda*.
+- Até oito linhas de exemplo: as selecionadas, ou as primeiras que mudam quando nada está selecionado, mostrando início e fim antigos e novos junto ao texto ou às regras aplicadas.
+
+**Aplicar** indica o que fará, como **Deslocar 214 linhas** ou **Aplicar a 31 linhas**, gerando uma única etapa de desfazer (*Deslocar tempos* ou *Pós-processador de temporização*). <kbd>Ctrl</kbd>+<kbd>Enter</kbd> aplica a partir de qualquer campo, e <kbd>Esc</kbd> retorna o foco para a grade.
+
+Quando alguma opção não pode rodar, o painel explica o motivo e oferece um atalho para resolver: *Quadros exigem um vídeo.*, *Exige um vídeo.* (para ajustes de tempo final e Centralizar tempos nos quadros) ou *As regras exigem um vídeo.* com **Abrir vídeo…**, e *Exige quadros-chave.* com **Abrir quadros-chave…**. Com ambos os limites de lacuna em 0 ms, Fechar pequenas lacunas avisa *Os dois limites de lacuna estão em 0 ms. Aumente um deles para fechar lacunas.*
+
+**Deslocar tempos com os últimos valores** e **Pós-processador de temporização com os últimos valores** reaplicam as últimas configurações sem abrir o painel. Vêm sem atalho; atribua em **Arquivo › Configurações › Atalhos**.
+
+## Predefinições [#presets]
+
+Cada painel tem suas próprias predefinições. **Predefinição** exibe a predefinição ativa ou *último usado* assim que qualquer valor muda. O menu **⋯** ao lado (**Mais opções**) traz **Salvar como predefinição…**, **Renomear predefinição…** e, separado por último, **Excluir predefinição…**. Salvar com um nome já existente substitui a predefinição após confirmar.
+
+O menu **⋯** do Pós-processador de temporização inclui também **Usar no layout Temporização**. A predefinição marcada recebe *(padrão de Temporização)* e é carregada sempre que o [layout Temporização](/pt/docs/customize/layouts#the-built-in-layouts) for escolhido.
+
+Seus perfis antigos de Deslocar tempos foram convertidos em predefinições com os mesmos nomes.
+
+Com uma pasta aberta como projeto, o projeto pode manter predefinições próprias listadas em *Este projeto*, acima das suas. Veja [Camadas de projeto](/pt/docs/basics/project-tiers#presets).
+
+## Linhas lado a lado [#lines-next-to-each-other]
+
+**Tornar tempos contínuos com a linha anterior** e **com a próxima linha**, no menu de contexto da grade, fazem cada linha selecionada começar onde a anterior termina ou terminar onde a seguinte começa.
+
+## Atalhos [#keys]
+
+| Atalho | Ação |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>I</kbd> | Painel Deslocar tempos |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Aplicar, nos painéis Deslocar tempos e Pós-processador de temporização |
+| <kbd>Ctrl</kbd>+<kbd>Seta para a esquerda</kbd> <kbd>Ctrl</kbd>+<kbd>Seta para a direita</kbd> | Definir início ou fim pelo vídeo |
+| <kbd>Shift</kbd>+<kbd>Seta para a esquerda</kbd> <kbd>Shift</kbd>+<kbd>Seta para a direita</kbd> | Encaixar início ou fim no quadro-chave mais próximo |
+| <kbd>Ctrl</kbd>+<kbd>Seta para cima</kbd> <kbd>Ctrl</kbd>+<kbd>Seta para baixo</kbd> | Linha anterior ou próxima linha |
+| <kbd>C</kbd> <kbd>V</kbd> | Antecipação ou prolongamento no painel de Áudio |
+| <kbd>G</kbd> ou <kbd>Enter</kbd> | Aplicar alterações no painel de Áudio |
+
+Dentro do Editor de linha, <kbd>Ctrl</kbd>+<kbd>I</kbd> aplica itálico. A [referência de atalhos](/pt/docs/reference/hotkeys) traz a lista completa.

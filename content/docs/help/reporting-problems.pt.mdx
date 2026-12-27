@@ -1,0 +1,220 @@
+---
+title: "Relatar problemas"
+description: "Envie relatórios de falha e travamento, abra issues no GitHub direto do HikariSub e veja o que vai em cada relatório."
+---
+
+import crashLight from './images/crash-report-light.webp';
+import crashDark from './images/crash-report-dark.webp';
+import freezeLight from './images/freeze-report-light.webp';
+import freezeDark from './images/freeze-report-dark.webp';
+import issueLight from './images/report-issue-bug-light.webp';
+import issueDark from './images/report-issue-bug-dark.webp';
+import finishLight from './images/report-issue-finish-light.webp';
+import finishDark from './images/report-issue-finish-dark.webp';
+
+Depois de uma falha ou travamento, o HikariSub prepara um relatório na abertura seguinte e deixa você decidir se quer enviá-lo. **Ajuda › Relatar um problema…** pré-preenche um formulário de issue no GitHub. Nas duas janelas, dá para inspecionar todo o conteúdo antes de enviar qualquer coisa.
+
+## Onde relatar [#where-to-report]
+
+Os problemas são acompanhados no GitHub (exige uma conta no GitHub). Pesquise nos issues abertos antes para ver se alguém já registrou o mesmo caso.
+
+| Problema em | Onde relatar |
+| --- | --- |
+| O próprio HikariSub | **Ajuda › Relatar um problema…**, ou [github.com/altqx/hikari/issues](https://github.com/altqx/hikari/issues) |
+| Uma página deste guia | **Relatar um problema** no rodapé da página |
+| Este site | [github.com/altqx/hikari-site/issues](https://github.com/altqx/hikari-site/issues) |
+
+## Relatórios de falha e travamento [#crash-and-freeze-reports]
+
+O HikariSub grava um pequeno registro quando fecha inesperadamente ou quando a janela [para de responder](#freezes). Na abertura seguinte, esse registro vira um relatório exibido sobre a página inicial:
+
+| Janela | Quando abre |
+| --- | --- |
+| **O HikariSub foi fechado inesperadamente** | Na próxima inicialização após uma falha |
+| **O HikariSub parou de responder** | Na próxima inicialização após fechar o aplicativo travado |
+| **Relatar um travamento** | Pelo botão **Relatar…** no aviso exibido depois que o aplicativo se recupera de um travamento |
+
+A primeira linha informa quando aconteceu, como "O HikariSub apresentou falha hoje às 14:32." Se o monitor de falhas não conseguiu iniciar naquela execução, o HikariSub avisa (*Não foi possível iniciar o monitor de falhas…*), e uma falha naquela sessão pode não gerar relatório.
+
+<figure>
+  <ThemedImage
+    light={crashLight}
+    dark={crashDark}
+    alt="A janela de relatório de falha: O HikariSub apresentou falha hoje às 22:34, Um relatório nos ajuda a encontrar a causa; o campo Relatório com a nota I had just switched to the Perspective tool; O que o relatório contém expandido mostrando a nota, a falha SIGSEGV com três quadros de pilha em hikarisub, libQt6Core.so.6 e other, e o sistema; a linha Os nomes de arquivo são substituídos por file1, file2…; e Sempre enviar relatórios de falha desmarcada, ao lado de Enviar relatório, Abrir issue no GitHub e Não enviar"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>A janela após uma falha, com uma nota e o relatório expandido. Seu trabalho só aparece acima de Relatório quando a última sessão não foi encerrada corretamente.</figcaption>
+</figure>
+
+### O que a janela mostra [#what-the-window-shows]
+
+- **Seu trabalho** (exibido quando a última sessão não foi fechada corretamente): espelha o cartão de recuperação da página inicial com **Restaurar sessão** e **Salvamentos automáticos…**. Fechar a janela do relatório deixa esse cartão na página inicial. Veja [Após uma falha](/pt/docs/help/troubleshooting#after-a-crash).
+- **Relatório:** campo opcional de nota (por exemplo, "O que você estava fazendo quando fechou?"), com até 4.000 caracteres, enviado exatamente como digitado.
+- **O que o relatório contém** (recolhido por padrão): expande para mostrar o relatório completo do jeito que será enviado, incluindo sua nota, com botão de copiar no canto superior direito.
+
+### O que vai no relatório [#what-a-report-holds]
+
+- **O registro:** o erro, a versão e até 32 quadros de pilha (cada um com módulo e deslocamento hexadecimal). O erro é o sinal do Linux (como `SIGSEGV`), a exceção do Windows (como `EXCEPTION_ACCESS_VIOLATION`) ou a duração do travamento em segundos. Apenas arquivos do próprio HikariSub e bibliotecas do sistema recebem nome; qualquer outro módulo aparece como `other`. Não é um despejo de memória: não inclui conteúdo da RAM, nomes de arquivo nem texto das legendas.
+- **O sistema:** versão, canal e pacote do HikariSub; sistema operacional e versão; arquitetura; versão do framework de interface; número de telas e escala de exibição; layout; e janelas abertas (quantidade de abas por janela e qual estava ativa, como *2 janelas · janela 1: 3 abas · janela 2 (ativa): 1 aba*).
+- **As versões de IA** (quando recursos de IA estão ativos e o componente de IA está instalado): versões do componente de IA, do Bun e das bibliotecas da Anthropic, OpenAI e Google Gen AI.
+- **As configurações:** uma lista fixa de valores não identificáveis: tema, seguir sistema, barra de título, idioma, renderizador de legendas, reprodutor de vídeo, saída de áudio, corretor ortográfico e idioma, verificação gramatical, salvamento automático, dados de uso e **Sempre enviar relatórios de falha**. Nunca inclui pastas, fontes nem nomes de arquivo.
+- **O Registro:** as últimas 200 linhas do Registro da execução que falhou ou travou.
+
+As linhas do Registro são higienizadas antes de entrar no relatório:
+
+| No Registro | No relatório |
+| --- | --- |
+| Nome de qualquer arquivo, aberto ou não | `file1.ass`, `file2.mkv`…, numerados por ordem de aparição, mantendo a extensão |
+| Nome de fonte entre aspas | `‹font›` |
+| Texto entre aspas, ou o texto de uma linha em arquivo aberto | `‹text›` |
+| Um caminho de pasta | `‹folder›` |
+
+Para preservar registros após uma falha, o HikariSub mantém as últimas 200 linhas do Registro já higienizadas na pasta de cache. Arquivos de legendas, textos e caminhos de pasta nunca entram em um relatório.
+
+### Enviar ou não [#sending-it-or-not]
+
+| Botão | O que faz |
+| --- | --- |
+| **Enviar relatório** | Envia o relatório uma vez com sua nota e exibe "Relatório de falha enviado. Obrigado." Veja [O que é enviado](/pt/docs/help/what-is-sent#crash-and-freeze-reports) |
+| **Abrir issue no GitHub** | Abre no navegador um formulário de Bug pré-preenchido com sua nota em **O que aconteceu** |
+| **Não enviar**, <kbd>Esc</kbd> ou **×** | Descarta o relatório sem enviar nada |
+
+**Enviar relatório** funciona com [dados anônimos de uso](/pt/docs/help/what-is-sent) ativados ou desativados. Apenas compilações de lançamento trazem **Enviar relatório**; compilações a partir do código-fonte, forks e builds de teste mantêm **Abrir issue no GitHub**.
+
+Quando os dados de uso estão ativados, o registro mínimo da falha (sem sua nota nem linhas do Registro) já entra na fila de dados de uso ao iniciar ou após um travamento, independentemente do botão clicado.
+
+Se o envio ou a abertura do GitHub falhar:
+
+- Falha em **Enviar relatório**: aparece o aviso "Não foi possível enviar o relatório de falha." com **Tentar novamente** e **Abrir issue no GitHub**. O relatório continua na fila para a próxima abertura; nada é reenviado em segundo plano.
+- Relatório longo demais para a URL: o HikariSub copia o texto para a área de transferência e abre o formulário de Bug só com o título preenchido. Cole o relatório na descrição.
+- O navegador não abriu: aparece o aviso "Não foi possível abrir seu navegador. O relatório foi copiado para a área de transferência para você colar em um novo issue no GitHub." e a janela do relatório continua aberta.
+
+### Sempre enviar relatórios de falha [#always-send-crash-reports]
+
+Marcar **Sempre enviar relatórios de falha** ao lado dos botões do relatório (a mesma opção de **Arquivo › Configurações › Atualizações e privacidade › Privacidade › Sempre enviar relatórios de falha**, desativada por padrão) envia relatórios futuros automaticamente, sem abrir a janela nem pedir nota.
+
+Quando ativa, a opção envia relatórios na inicialização após uma falha ou fechamento forçado, e ao se recuperar de um travamento. Um aviso mostra "O HikariSub foi fechado inesperadamente. Um relatório de falha foi enviado." (ou "Um relatório de travamento foi enviado."), com **Mostrar relatório** para conferir o conteúdo e **Configurações** para mudar a preferência. Se o envio falhar, o aviso informa e guarda o relatório para a próxima abertura.
+
+Assim como **Enviar relatório**, funciona com dados de uso ligados ou desligados e existe apenas em compilações de lançamento.
+
+## Travamentos [#freezes]
+
+O HikariSub verifica a cada segundo se a janela continua respondendo. Depois de 10 segundos sem resposta, ele registra onde a janela ficou presa e atualiza esse registro a cada 5 segundos até voltar.
+
+- **Se o HikariSub se recuperar**, um aviso de alerta informa "O HikariSub parou de responder por 12 segundos" e pergunta "Voltou a funcionar. Enviar um relatório de onde ele ficou preso?". Clicar em **Relatar…** abre **Relatar um travamento**, que funciona como a janela de falha. O aviso fica aberto até você clicar em **×**.
+- **Se você fechar o HikariSub enquanto estiver travado**, a abertura seguinte mostra **O HikariSub parou de responder** com o relatório.
+
+Uma demora antes de a janela principal aparecer pela primeira vez (como um cache de fontes frio na primeira abertura) conta como início lento, não como travamento. O HikariSub registra a duração silenciosamente, sem exibir aviso nem relatório, e só envia como início lento se os [dados de uso](/pt/docs/help/what-is-sent) estiverem ativos. Uma espera na inicialização só vira travamento após 120 segundos.
+
+Relatórios de travamento também descrevem o estado do sistema na seção **Travamento** em **O que o relatório contém**, com um rótulo seguido das medições (por exemplo, *starved: its thread ran 0.1 s, load 2.50 per CPU, memory stalls 3.1 s*):
+
+- **busy:** a thread do HikariSub rodou durante pelo menos metade do travamento.
+- **starved:** o HikariSub quase não rodou enquanto a máquina sofria falta de CPU ou memória.
+- **blocked:** o HikariSub estava aguardando outra operação.
+
+As medições incluem o tempo de CPU usado pela thread do HikariSub, mais carga por CPU e tempo de espera por memória no Linux (quando disponível) ou uso de memória no Windows. Dentro de uma mesma sessão, o primeiro travamento envia relatório e depois no máximo um a cada 30 minutos; veja [Um relatório de travamento por vez](/pt/docs/help/what-is-sent#one-freeze-report-at-a-time).
+
+<figure>
+  <ThemedImage
+    light={freezeLight}
+    dark={freezeDark}
+    alt="A janela Relatar um travamento: O HikariSub parou de responder por 12 segundos hoje às 22:34, Voltou a funcionar; caixa Relatório vazia; O que o relatório contém expandido mostrando o registro do travamento, A janela não respondeu por 12 s, com os quadros da thread principal, sistema e configurações; e os botões Enviar relatório, Abrir issue no GitHub e Não enviar"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Relatar um travamento, aberta pelo aviso depois que o HikariSub voltou a responder.</figcaption>
+</figure>
+
+## Relatar um problema [#report-an-issue]
+
+**Ajuda › Relatar um problema…** (ou **Relatar um problema** em **Ajuda › Sobre**) abre um formulário que pré-preenche um issue no GitHub. O HikariSub não envia nada por conta própria; seu navegador abre o GitHub para você revisar e publicar com sua conta.
+
+<figure>
+  <ThemedImage
+    light={issueLight}
+    dark={issueDark}
+    alt="A janela Relatar um problema em Bug: Tipo com Bug, Sugestão de recurso e Dúvida; Título com The handles jump when zoomed; O que aconteceu, Passos para reproduzir e o campo vazio O que você esperava; em Anexado, Sistema e configurações (Sempre incluído), Trecho do registro marcado com últimas 200 linhas e nomes de arquivo substituídos, e Captura de tela da janela marcada com miniatura; e os botões Copiar, Abrir no GitHub e Cancelar"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Relatar um problema, preenchido para um bug.</figcaption>
+</figure>
+
+Escolha o **Tipo**, digite um **Título** e preencha os campos:
+
+| Tipo | Campos |
+| --- | --- |
+| **Bug** | **O que aconteceu**, **Passos para reproduzir**, **O que você esperava** |
+| **Sugestão de recurso** | **O que você gostaria**, **Em que isso ajudaria** |
+| **Dúvida** | **Sua dúvida** |
+
+O botão **Abrir no GitHub** fica disponível assim que o título e o primeiro campo estão preenchidos.
+
+### O que é anexado [#what-is-attached]
+
+| Em Anexado | Incluído |
+| --- | --- |
+| **Sistema e configurações** | Sempre incluído. Expanda para conferir: versão, pacote, sistema operacional e o mesmo resumo de configurações de um [relatório de falha](#what-a-report-holds) |
+| **Trecho do registro** | Marcado por padrão em bugs. Últimas 200 linhas do Registro no momento em que a janela abriu, higienizadas como num relatório de falha. Desmarque para omitir |
+| **Captura de tela da janela** | Marcada por padrão em bugs. Captura a janela do HikariSub como estava quando o formulário abriu (exibida em miniatura). Mostra as legendas visíveis na tela, então desmarque se forem privadas |
+| **Arquivo de legendas** | Desmarcado por padrão (apenas bugs). Anexa o arquivo de legendas salvo da aba ativa em `.zip`; arquivos acima de 64 MB são ignorados |
+
+### Abrir no GitHub [#open-on-github]
+
+Clicar em **Abrir no GitHub** abre o formulário preenchido no navegador e alterna a janela para **Concluir no GitHub**, onde ficam os arquivos que uma URL não pode carregar:
+
+<figure>
+  <ThemedImage
+    light={finishLight}
+    dark={finishDark}
+    alt="Concluir no GitHub: o formulário de Bug abriu no navegador já preenchido, com instrução para revisar e clicar em Create; abaixo, Adicionar a captura de tela com Arraste para a descrição ou copie e cole lá, botões Copiar imagem e Mostrar arquivo; e os botões Abrir o formulário novamente e Concluído"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Concluir no GitHub, com a captura de tela pronta para anexar.</figcaption>
+</figure>
+
+- **Revise e envie** no navegador. Se o relatório passou do limite de tamanho da URL, ele vai para a área de transferência e o GitHub abre um formulário em branco; cole no primeiro campo ou clique em **Copiar novamente**.
+- **Adicione a captura de tela:** arraste para a descrição ou clique em **Copiar imagem** e cole. **Mostrar arquivo** abre a pasta dela.
+- **Adicione o arquivo de legendas:** clique em **Mostrar arquivo** para revelar o `.zip` e arraste-o para a descrição.
+
+**Abrir o formulário novamente** reabre a aba no navegador. Capturas temporárias e arquivos `.zip` ficam em `reports/issue` dentro da pasta de cache até você clicar em **Concluído** ou fechar a janela.
+
+Clique em **Copiar** ao lado dos botões principais para copiar o relatório completo em Markdown (incluindo dados do sistema, configurações e trecho do Registro) para a área de transferência.
+
+Se nenhum navegador abrir, surge o aviso "Não foi possível abrir seu navegador. O relatório foi copiado para a área de transferência para você colar em um novo issue no GitHub."
+
+Os mesmos formulários também podem ser abertos em **New issue** direto no GitHub.
+
+## A partir de uma página do guia [#from-a-guide-page]
+
+Toda página do guia termina com **Relatar um problema**, que abre um issue com título `Guide: <título da página>` e a URL já preenchida. Descreva o que está errado ou faltando e envie, ou clique em **Editar esta página no GitHub** ao lado para sugerir a correção diretamente.
+
+## O que incluir [#what-to-include]
+
+Abra um issue para cada problema. **Relatar um problema** já preenche versão, sistema, configurações e (para bugs) o trecho do Registro. Se abrir um issue manualmente no GitHub, inclua:
+
+- **Versão e pacote:** abra **Ajuda › Sobre** (por exemplo `0.1.0 (deb)`) e clique em **Copiar versão**, ou rode `hikarisub --version` (que usa nomes internos de pacote, como `nsis-user` para o instalador do Windows; veja [Linha de comando](/pt/docs/reference/command-line#switches)).
+- **Sistema operacional:** Windows 10 ou 11, ou a distribuição Linux e a versão.
+- **Passos para reproduzir:** passo a passo desde a abertura do HikariSub, o resultado esperado e o que aconteceu.
+- **Arquivo de legendas:** anexe o arquivo ou um trecho mínimo que reproduza o bug (em **Relatar um problema**, marque **Arquivo de legendas**). Se o vídeo fizer diferença, informe o codec e o contêiner em vez de enviar o arquivo.
+- **Entradas do Registro:** **Relatar um problema** anexa as últimas 200 linhas. Para copiar manualmente, abra **Exibir › Registro** e clique em **Copiar** (ou selecione uma entrada e pressione <kbd>Ctrl</kbd>+<kbd>C</kbd>).
+
+<Callout type="warn">
+O painel Registro começa vazio a cada abertura. Relate o problema ou copie o Registro antes de fechar ou reiniciar o HikariSub.
+</Callout>
+
+### Problema em script [#a-script-problem]
+
+Inclua o script (ou o nome e a origem dele) e o registro de execução: na aba **Execuções** do painel Automação, clique em **Copiar** ou **Salvar…** naquela execução. Registros de execução de scripts não entram no trecho do Registro principal.
+
+### Falha ou travamento [#a-crash-or-a-freeze]
+
+Use a janela de relatório na abertura seguinte: **Abrir issue no GitHub** pré-preenche um issue, ou **Enviar relatório** envia com sua nota. Como o registro remove nomes de arquivo e textos, uma nota contando o que você fazia logo antes da falha ou do travamento é o que mais ajuda. No Linux, o sistema operacional também pode salvar um core dump; o HikariSub não gerencia esses arquivos.
+
+<PageCredits />

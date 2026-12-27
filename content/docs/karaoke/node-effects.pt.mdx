@@ -1,0 +1,623 @@
+---
+title: "Efeitos de nós"
+description: "Monte efeitos de karaokê e typesetting como grafos de nós, pré-visualize ao vivo no vídeo e aplique ou exporte como modelos."
+---
+import addNodeLight from './images/ne-add-node-light.webp';
+import addNodeDark from './images/ne-add-node-dark.webp';
+import modeLight from './images/ne-mode-light.webp';
+import modeDark from './images/ne-mode-dark.webp';
+import warningsLight from './images/ne-warnings-light.webp';
+import warningsDark from './images/ne-warnings-dark.webp';
+import compareLight from './images/ne-compare-light.webp';
+import compareDark from './images/ne-compare-dark.webp';
+import severalTagsLight from './images/ne-several-tags-light.webp';
+import severalTagsDark from './images/ne-several-tags-dark.webp';
+
+Um efeito de nós é um grafo de nós tipados ligados em uma tela que transforma linhas de karaokê ou linhas comuns em linhas geradas, fazendo o papel dos [modelos](/pt/docs/karaoke/templater) sem precisar escrever sintaxe de modelo. Cada nó cuida de uma etapa: selecionar unidades, calcular tempos ou valores, gravar tags ou emitir linhas.
+
+Em um arquivo `.ass`, o grafo é salvo como uma linha de comentário com Efeito `graph <name>`, e **Aplicar** substitui suas linhas geradas (Efeito `fx <name>`). Em um [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss), o grafo fica em um bloco `[graph]` cujas linhas geradas se atualizam ao vivo enquanto você edita, preservando as linhas de origem sem precisar de botão **Aplicar**. Nos dois formatos, as linhas geradas se recolhem com [Recolher linhas geradas](/pt/docs/customize/layouts#karaoke-mode-and-folding), um arquivo pode conter vários grafos e um grafo nunca sobrescreve a saída de outro grafo nem do gerador de modelos.
+
+## O modo [#the-mode]
+
+O modo de efeitos de nós abre em **Exibir › Efeitos de nós**, pelo botão de efeitos de nós ao lado do seletor de layout na barra de título ou com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> (use [Shift+clique](/pt/docs/customize/hotkeys#shiftclick) em **Exibir › Efeitos de nós** ou abra Atalhos para trocar a tecla). Ele exige um arquivo aberto e fica desabilitado enquanto o [layout estiver travado](/pt/docs/customize/layouts#locking-the-layout).
+
+Clique em **Sair dos efeitos de nós** no fim da barra de modo (ou repita o menu, botão ou atalho) para voltar ao layout anterior da aba sem perguntas.
+
+O modo usa um layout próprio: Vídeo e **Linhas de origem** à esquerda, **Grafo** no centro e **Nó** ocupando toda a altura à direita. Grade, Editor de linha, painel de Áudio e barras laterais ficam ocultos até você sair. Qualquer reorganização de painéis permanece salva para a próxima vez; **Exibir › Layout › Redefinir este layout** restaura o padrão.
+
+<figure>
+  <ThemedImage
+    light={modeLight}
+    dark={modeDark}
+    alt="Modo de efeitos de nós em um quadro de Sprite Fright: a barra de modo com o grafo Sign glow, Semente 0, Origens: 1 linha escolhida, Sem problemas e Aplicar; o vídeo pré-visualizando a linha 2, a placa Brambleden Woods, com Linhas de origem abaixo; o Grafo com Para cada, Tags de origem, Picos de áudio, Várias tags, Montar e Emitir, somando 6 nós e 6 conexões; e o painel Nó aberto em Várias tags"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>O layout do modo.</figcaption>
+</figure>
+
+## A barra de modo [#the-mode-bar]
+
+A barra de modo seleciona qual grafo do documento está em edição. Seu menu **⋯** (**Mais opções**) traz:
+
+- **Novo grafo**;
+- **De uma predefinição ›** ([predefinições](#presets), divididas em *Para linhas de karaokê* e *Para linhas selecionadas*);
+- **Da biblioteca** ([sua biblioteca](#the-library));
+- **Renomear…** (abre o campo no topo da janela e explica nomes inválidos inline);
+- **Duplicar**;
+- **Salvar na biblioteca** (dentro de um Projeto, pergunta **Este projeto** ou **Seu**);
+- **Exportar como linhas de modelo** (converte em [linhas de modelo](#exporting-as-template-lines));
+- **Excluir grafo** (remove o grafo e suas linhas geradas, exibindo um aviso com **Desfazer**).
+
+Nomes de grafos devem ser únicos no arquivo e não podem ficar vazios, começar ou terminar com espaço, terminar com ponto ou conter `karaoke`.
+
+Outros controles na barra de modo:
+
+- **Estilo** filtra as linhas de karaokê atendidas pelo grafo (ou **Todos os estilos**). [Grafos de typesetting](#typesetting-graphs) não exibem esse seletor.
+- **Semente** define a semente do grafo compartilhada pelos nós Aleatório (**Nova semente** sorteia outro valor).
+- A pílula de problemas (como **2 problemas**) lista erros e avisos do grafo por nó e porta; clicar em um item seleciona e centraliza o nó. Tanto a pílula quanto as bordas dos nós mudam de cor conforme a gravidade: **erros** desabilitam **Aplicar** em arquivos `.ass` (*2 problemas · Aplicar aguarda a correção*, embora o menu suspenso ao lado de Aplicar continue abrindo), enquanto **avisos** (como *Sem áudio para ler, então os níveis são 0.*) mantêm a prévia e **Aplicar** ativos.
+- **Origens** (como **Origens: 24 linhas escolhidas**) mostra a quantidade de linhas-alvo e foca [Linhas de origem](#source-lines).
+- Em arquivos `.ass`, **Aplicar** grava a saída para todas as linhas marcadas em **Linhas de origem**. Seu menu suspenso oferece **Aplicar a todas as linhas de karaokê** (ausente em grafos de typesetting), **Aplicar às linhas selecionadas** (regenera apenas as selecionadas em **Linhas de origem**) e **Aplicar à linha na agulha de reprodução**.
+- Em arquivos `.hss`, **Aplicar** é substituído por *aplicado conforme você edita*, e as linhas geradas permanecem vivas.
+
+<figure>
+  <ThemedImage
+    light={warningsLight}
+    dark={warningsDark}
+    alt="A barra de modo com uma pílula âmbar, 1 problema, ao lado de um botão Aplicar que continua ativo"
+    width={1600}
+    height={37}
+    className="rounded-lg border"
+  />
+  <figcaption>Um aviso mantém Aplicar habilitado.</figcaption>
+</figure>
+
+## Painéis [#panels]
+
+- **Grafo** contém a área de desenho dos nós. Seu cabeçalho traz **Adicionar nó**, contagem de nós, controles de zoom (**Diminuir zoom**, porcentagem clicável para voltar a 100 %, **Aumentar zoom**), **Ajustar o grafo à exibição** e **⋯ › Minimapa** (visão geral no canto inferior direito que pode ser arrastada para navegar).
+- **Nó** edita os nós selecionados (veja [O painel Nó](#the-node-panel)).
+- **Linhas de origem** define em quais linhas o grafo roda (veja [Linhas de origem](#source-lines)).
+
+### O painel Nó [#the-node-panel]
+
+Exibe o título do nó selecionado, o campo editável **Nome** (ID do nó), sua descrição e:
+
+- **Campos:** arraste números para ajustar (<kbd>Shift</kbd> para passo fino), clique em **‹** / **›** ou digite os valores. Unidades (`ms`) e limites (*Pelo menos 1*) aparecem ao lado; valores fora da faixa são rejeitados com o motivo (*Entre 10 e 400*). Campos modificados mostram **Redefinir para o padrão**.
+- **Escolher no vídeo** (em campos de ponto): transforma o cursor em mira para definir as coordenadas clicando no vídeo; clique direito ou <kbd>Esc</kbd> cancela (funciona também em tela cheia).
+- **Conectado:** substitui o controle da entrada pelo nome do nó de origem, **Ir para** e **Desconectar**.
+- **Na linha 46:** mostra os valores avaliados ao vivo na linha de origem pré-visualizada e o tempo de execução.
+- **Saídas**, além de **Problemas** quando existirem.
+
+Selecionar vários nós do mesmo tipo (como *3 nós Fade*) permite editá-los juntos, exibindo *Misto* nos campos diferentes até serem alterados. A seleção múltipla coloca **Agrupar** e **Excluir** sob **Seleção** e mostra valores de execução de um nó por vez.
+
+Edições no painel Nó compartilham a mesma etapa de desfazer **Editar grafo** das edições na tela.
+
+### Linhas de origem [#source-lines]
+
+Lista as linhas candidatas: linhas de karaokê do estilo do grafo, ou todas as linhas em um [grafo de typesetting](#typesetting-graphs). Cada linha mostra caixa de seleção, número, tempo inicial, estilo e texto. As marcações ficam salvas com o grafo no arquivo. Em arquivos `.hss`, linhas marcadas que já possuem gradiente, camadas, quadros ou movimento são puladas e registradas no cabeçalho (*1 linha escolhida tem efeito ou movimento, então o grafo a ignora*).
+
+- **Padrões:** grafos de karaokê começam com todas as linhas marcadas; grafos de typesetting começam com a seleção atual da grade (grafos de typesetting legados começam com as linhas aplicadas anteriormente).
+- **Seleção:** clique em uma linha para pré-visualizá-la, navegue com <kbd>Cima</kbd> / <kbd>Baixo</kbd>, amplie a seleção com <kbd>Ctrl</kbd> / <kbd>Shift</kbd> e pressione <kbd>Espaço</kbd> para marcar ou desmarcar as linhas selecionadas.
+- **Filtros:** filtre por **Estilo** (quando houver mais de um), **Texto, ator ou tempo** e **Todas** / **Escolhidas**.
+- **Ações em lote:** **Escolher todas** (ou **Escolher todas Romaji** para o estilo filtrado), **Limpar** e **Usar a seleção da grade**.
+
+O cabeçalho resume os totais (*24 linhas de karaokê, Default* ou *3 linhas escolhidas*). Os grafos reconhecem novamente cada linha por tempo, estilo e texto para que edições no texto preservem a marcação; linhas desaparecidas geram um aviso no cabeçalho (*1 linha escolhida não foi encontrada*).
+
+## Conexões [#wiring]
+
+Entradas ficam à esquerda do nó e saídas à direita; arraste de uma saída para uma entrada para conectar.
+
+- **Portas tipadas:** Unidades são losangos, Tags são quadrados e os demais tipos são círculos. Número, Tempo e Alfa compartilham a mesma cor porque se conectam entre si. **Textura** carrega uma receita procedural de padrão em vez de pixels e usa cor própria (recorrendo à cor de desenho quando o tema não definir uma; veja [Texturas procedurais](/pt/docs/karaoke/procedural-textures)). As conexões assumem a cor da porta e mudam para a cor de destaque no nó selecionado. Temas de alto contraste diferenciam apenas pela forma.
+- **Verificação de tipo e ciclos:** entradas incompatíveis ficam esmaecidas durante o arraste, e soltar sobre uma delas explica o motivo (*Um Texto não pode conectar a uma entrada de Número.*). Conexões que criariam ciclos são recusadas.
+- **Uma conexão por entrada:** soltar sobre uma entrada já conectada substitui a conexão anterior; arraste a partir de uma entrada para reconectar ou solte no espaço vazio para desconectar. Entradas desconectadas aparecem vazadas com seu valor inline.
+- **Adição rápida ao soltar:** soltar uma conexão no espaço vazio abre **Adicionar nó** já filtrado para nós que aceitam aquela saída.
+- **Inserindo em uma conexão:** passar o cursor engrossa a conexão e mostra **+** no meio de conexões longas para inserir um nó compatível no meio. Arrastar um nó diretamente sobre uma conexão compatível também o insere (solturas incompatíveis avisam *Esse nó não pode ser inserido nesta conexão.*). Clique em uma conexão para selecioná-la, pressione <kbd>Delete</kbd> para removê-la e <kbd>Esc</kbd> para desmarcar.
+
+Abra **Adicionar nó** pelo cabeçalho do Grafo, clicando duas vezes no fundo vazio, com <kbd>Shift</kbd>+<kbd>A</kbd> ou digitando qualquer letra sobre a tela. O painel inclui:
+
+- **Pesquisar nós, trechos e plugins** por nome e descrição (resultados vindos só da descrição exibem *na descrição*).
+- Chips de categoria: **Todos**, **Unidades**, **Matemática**, **Cor**, **Tags**, **Texto**, **Trechos** e **Plugins** quando houver plugins instalados (<kbd>Tab</kbd> alterna os chips).
+- **Adicionados recentemente** no topo, seguidos das categorias (Lua por último), com uma prévia exibindo descrição e portas.
+- **Trechos** vindos [da biblioteca](#the-library) e de plugins (**Trechos · Seu**, **Trechos · Este projeto** ou nome do plugin), inseridos como um grupo de nós com origem e quantidade de nós na prévia.
+
+<kbd>Enter</kbd> insere o nó destacado; <kbd>Shift</kbd>+<kbd>Enter</kbd> insere e mantém **Adicionar nó** aberto.
+
+<figure>
+  <ThemedImage
+    light={addNodeLight}
+    dark={addNodeDark}
+    alt="Janela Adicionar nó aberta sobre o grafo: caixa Pesquisar nós, trechos e plugins, filtros Todos (selecionado), Unidades, Matemática, Cor, Tags, Texto e Trechos, lista com Tag (destacado), Transformar e Número em Adicionados recentemente e os nós de Unidades abaixo, e ao lado a descrição e entradas de Tag"
+    width={534}
+    height={633}
+    className="rounded-lg border"
+  />
+  <figcaption>Adicionar nó, por categoria.</figcaption>
+</figure>
+
+### Selecionando e navegando [#selecting-and-moving-around]
+
+- **Selecionar:** clique em um nó, arraste uma caixa no fundo vazio, use <kbd>Shift</kbd> para somar ou <kbd>Ctrl</kbd> para alternar.
+- **Mover:** arraste qualquer nó selecionado para mover toda a seleção.
+- **Deslocar e zoom:** arraste com o botão do meio ou <kbd>Espaço</kbd>+arraste para mover a tela; a roda do mouse aplica zoom em direção ao cursor.
+- **Copiar, colar e duplicar:** **Copiar**, **Recortar** e **Colar** preservam conexões internas, molduras e pontos de redirecionamento, colando sob o cursor e renomeando colisões (`fade` vira `fade_2`). **Duplicar** faz a cópia em um passo.
+- **Excluir:** <kbd>Delete</kbd> remove os nós selecionados exibindo um aviso com desfazer (*2 nós excluídos*).
+
+### Molduras, ignorar e valores no cartão [#on-the-canvas]
+
+- **Molduras:** selecione nós e pressione <kbd>Ctrl</kbd>+<kbd>J</kbd> (ou **Colocar em moldura**) para envolvê-los em uma moldura chamada *Moldura*. Sem nada selecionado, <kbd>Ctrl</kbd>+<kbd>J</kbd> cria uma moldura vazia de 240×160 no cursor (ou use **Adicionar moldura** no menu do fundo). Arraste o título para mover a moldura com os nós internos, arraste bordas ou o canto inferior direito para redimensionar, dê clique duplo no título para renomear (<kbd>Enter</kbd> confirma, <kbd>Esc</kbd> cancela) e exclua pelo menu de clique direito ou <kbd>Delete</kbd> (excluir uma moldura mantém seus nós).
+- **Pontos de redirecionamento:** clique duas vezes em uma conexão ou escolha **Adicionar ponto de redirecionamento** para criar um ponto de curva; arraste para mover ou selecione e pressione <kbd>Delete</kbd> para remover.
+- **Ignorar (<kbd>B</kbd>):** pula a execução do nó, passando cada saída diretamente a partir da primeira entrada do mesmo tipo (ou vazio se não houver). Cartões ignorados ficam com meia opacidade, borda tracejada e selo *Ignorado*.
+- **Recolher (<kbd>H</kbd>):** encolhe o cartão para a barra de título com uma porta-resumo de cada lado. Se todos os nós selecionados já estiverem ignorados ou recolhidos, <kbd>B</kbd> ou <kbd>H</kbd> desfaz o estado; caso contrário, ativa em todos.
+- **Valores no cartão:** clique com o botão direito em uma entrada e marque **Mostrar no nó** para editar o valor direto no cartão (sem rótulo nem Redefinir). Entradas conectadas escondem o controle. Valores fora do intervalo destacam a borda do cartão e mostram o motivo (*Entre 10 e 400*) ao passar o cursor ou focar; <kbd>Esc</kbd> ou um valor válido limpa o aviso.
+
+### Menus de clique direito [#right-click-menus]
+
+Clique com o botão direito em um nó, no fundo, em uma conexão, porta ou título de moldura, ou pressione <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> para a seleção atual:
+
+| Menu | Itens |
+| --- | --- |
+| Um nó, ou *3 nós* para vários | **Renomear…** (<kbd>F2</kbd>, nó único), **Duplicar**, **Copiar**, **Recortar**, **Desconectar tudo**, **Ignorar** (<kbd>B</kbd>), **Recolher** (<kbd>H</kbd>), **Agrupar** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Colocar em moldura** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **Sobre** + nome do nó (<kbd>F1</kbd>, apenas nós integrados), **Excluir** |
+| O fundo | **Adicionar nó…** (no ponto clicado), **Colar**, **Selecionar tudo**, **Adicionar moldura**, **Ajustar grafo à tela**, **Zoom para 100 %** |
+| Uma conexão (com cabeçalho das pontas, ex.: *sweep › colour → pop › colour*) | **Inserir nó aqui…**, **Adicionar ponto de redirecionamento**, **Ir para** qualquer extremidade, **Desconectar** |
+| Título de uma moldura | **Renomear…**, **Excluir a moldura** (mantém os nós) |
+| Uma porta (com cabeçalho de nó, nome e tipo, ex.: *pop › scale · Número*) | **Conectar a…** / **Conectar de…** (lista pesquisável de portas compatíveis), **Desconectar** (quando conectada), **Redefinir para** o padrão (quando alterada), **Mostrar no nó** (em entradas de valor) |
+
+**Renomear…** edita o nome direto no cartão, recusando nomes já em uso ou inválidos até serem corrigidos; conexões ligadas acompanham o novo nome.
+
+### Sobre este nó [#about-this-node]
+
+Com um único nó integrado selecionado, pressione <kbd>F1</kbd> ou escolha **Sobre** no menu dele para ir direto à sua entrada na [Referência de nós](#node-reference). Com zero ou vários nós selecionados, <kbd>F1</kbd> abre esta página. Nós de plugins não têm item **Sobre**.
+
+Selecione nós e pressione <kbd>Ctrl</kbd>+<kbd>G</kbd> para agrupá-los em um nó **Grupo** renomeável. **Info da unidade** exibe por padrão apenas as saídas conectadas e oculta o restante sob **Mais 3 saídas**.
+
+## Teclado [#keyboard]
+
+Os atalhos do grafo ficam em **Grafo de nós** dentro de **Arquivo › Configurações › Atalhos** e funcionam com o foco no painel **Grafo**.
+
+| Tecla | O que faz |
+| --- | --- |
+| Setas | Move a seleção para o nó mais próximo naquela direção |
+| <kbd>Ctrl</kbd>+setas | Move o nó selecionado |
+| <kbd>Delete</kbd> | Exclui o nó, conexão, moldura (mantendo os nós) ou ponto de redirecionamento selecionado |
+| <kbd>F2</kbd> | Renomeia o nó selecionado |
+| <kbd>F1</kbd> | Abre a entrada do nó integrado selecionado na [Referência de nós](#node-reference) |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Abre o menu de contexto para moldura, conexão, nós ou fundo selecionados |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Seleciona tudo |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Copia, recorta e cola os nós selecionados no cursor |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplica os nós selecionados |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Agrupa os nós selecionados |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Coloca os nós selecionados em uma moldura, ou adiciona uma moldura vazia no cursor |
+| <kbd>B</kbd> | Alterna ignorar nos nós selecionados |
+| <kbd>H</kbd> | Alterna recolher nos nós selecionados |
+| <kbd>Enter</kbd> | Entra no grupo selecionado (o cabeçalho do Grafo exibe o caminho atual) |
+| <kbd>Backspace</kbd> | Sai do grupo |
+| <kbd>Home</kbd> | Ajusta o grafo à exibição |
+| <kbd>F</kbd> | Enquadra os nós selecionados |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zoom para 100 % |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Aumenta e diminui o zoom |
+| <kbd>Espaço</kbd> + arrastar | Desloca a tela |
+| <kbd>\\</kbd> | Compara a prévia com a linha de origem (também funciona no Vídeo) |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | Abre **Adicionar nó** |
+| Qualquer caractere | Abre **Adicionar nó** já pesquisando esse caractere |
+
+Cada nó expõe um rótulo acessível para leitores de tela (como *Escolher, palette: 1 de 1 entradas conectadas*), e o painel Nó lista todas as conexões do nó selecionado.
+
+## Prévia e Aplicar [#preview-and-apply]
+
+Enquanto o modo de efeitos de nós está ativo, cada edição reavalia a linha de origem atual no vídeo no lugar das linhas geradas, mostrando *Prévia · linha 4 · não aplicado* em `.ass` ou *Prévia · linha 4 · aplicado conforme você edita* em `.hss`. **Linhas de origem** controla a prévia no vídeo e o loop da linha. Alterar marcações muda a prévia para uma linha marcada (a linha ativa da grade se estiver marcada, ou a primeira marcada). Em caso de erro, a última prévia válida continua esmaecida com *última execução bem-sucedida*.
+
+Estados sem prévia explicam o motivo no selo: *Prévia · sem linha de origem aqui* (nenhuma linha escolhida na agulha de reprodução), *Prévia · corrija os problemas para ver* (erro sem execução anterior bem-sucedida) e *Prévia desativada até você confiar neste arquivo* (aguardando [Confiança em Lua](#lua-trust)).
+
+Sem resolução de script, o selo informa *Prévia · sem resolução de script · Aplicar define 384×288*. **Aplicar** grava essa resolução na mesma etapa de desfazer, ou clique em **Definir como 384×288** ao lado de **Prévia** em **Linhas de origem** para uma etapa própria (veja [Um arquivo sem resolução](/pt/docs/basics/files-and-formats#a-file-without-a-resolution)).
+
+**Comparar com a origem:** pressione <kbd>\\</kbd> ou clique no selo para alternar para *Origem · linha 4* (toque para alternar, segure para espiar). Arrastar na barra de tempo cancela uma prévia em andamento.
+
+<figure>
+  <ThemedImage
+    light={compareLight}
+    dark={compareDark}
+    alt="O vídeo com o selo Origem · linha 2: o quadro de Sprite Fright com a placa Brambleden Woods exatamente como está na linha de origem, sem o efeito do grafo"
+    width={478}
+    height={368}
+    className="rounded-lg border"
+  />
+</figure>
+
+Em arquivos `.ass`, nada altera o documento até clicar em **Aplicar**, que roda em segundo plano (mostrando *Aplicando efeito de nós · 120 de 480 linhas de karaokê* com **Parar**), substitui a saída anterior do grafo e comenta as linhas de karaokê processadas com Efeito `karaoke`. Ao concluir, informa os totais (*Aplicado: 960 linhas a partir de 480 linhas de karaokê em 38 ms*). Se o documento mudar durante a aplicação, nada sobrescreve suas edições (*O arquivo mudou durante a aplicação; nada foi alterado.* com **Aplicar novamente**).
+
+Em [arquivos `.hss`](/pt/docs/basics/hss), blocos `[graph]` (assim como `[template]`, `[effect]` e `[motion]`) atualizam ao vivo sem etapa de Aplicar. Use **Legendas › Linhas geradas** (**Mostrar linhas geradas** com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Copiar efeito**, **Colar efeito**, **Fixar tudo**, **Sortear tudo novamente**, **Atualizar regras…** e **Executar modelos**). Na grade, um selo no fim da célula Texto da linha de origem (como *52 · graph glow*) expande as linhas geradas e traz um botão de olho para ocultá-las na prévia; linhas pesadas exibem um ícone de relógio que abre **Lenta para reproduzir** com predefinições mais leves (**Usar esta**). Clique com o botão direito em uma linha de origem para **Editar grafo de nós…**, **Sortear novamente**, **Sortear novamente…** (seis prévias animadas de sementes), **Fixar**, **Ocultar na prévia**, **Copiar efeito** e **Colar efeito**. Clique com o botão direito em uma linha gerada individual para **Alterar apenas esta linha…** (<kbd>F2</kbd>) ou **Deixar esta linha de fora** (preservados ao regenerar).
+
+Edições e arrastes rápidos na tela se agrupam em uma única etapa de desfazer **Editar grafo**. **Novo grafo**, **Renomear…**, **Duplicar**, **Excluir grafo** e **Aplicar** contam cada um como uma etapa própria.
+
+## Caracteres [#characters]
+
+Unidades `char` correspondem a clusters de grafemas renderizados (como em [Caracteres](/pt/docs/karaoke/templater#characters) no gerador de modelos): vogais e marcas tonais do tailandês ficam presas às letras-base (`กินน้ำ` divide em `กิ`, `น`, `น้ำ`), e acentos combinantes e emojis compostos permanecem juntos. Suporte a tailandês por Jibrill.
+
+## Faixas, cópias e partículas [#strips-copies-and-particles]
+
+Três nós em **Unidades** emitem várias cópias por unidade junto com o índice e o total de cópias:
+
+- **Gradiente por recorte** fatia a caixa delimitadora de uma unidade em faixas `\clip` horizontais ou verticais em pixels inteiros (com margem opcional) compartilhando bordas sem frestas, além de uma cor interpolada entre paradas `#RRGGBB`.
+- **Matriz** organiza cópias em uma grade centralizada, em círculo ou distribuídas igualmente ao longo de um caminho vetorial conectado, gerando deslocamento, posição e ângulo `\frz` (uma Matriz em caminho sem desenho conectado reporta um problema). Com **Relativo** ligado, **Rotação** e **Escala** transformam os deslocamentos em torno da unidade.
+- **Partículas** espalha cópias aleatoriamente dentro de um retângulo ou elipse centralizados usando a semente do grafo e a semente do nó, com determinismo entre plataformas (Linux e Windows produzem layouts idênticos). **Escopo** funciona como em [Aleatório](#node-math-random).
+
+## Uma linha a partir de várias peças [#build]
+
+**Montar** (em **Saída**) reúne várias peças (sílabas, letras, partículas) em uma única linha emitida para reduzir o número de linhas em efeitos pesados. Conecte peças com tags e texto/desenhos em Montar, e conecte a saída **units** de Montar em **Emitir** (quando desconectado, o texto da peça usa o da unidade).
+
+- **Por** define se uma linha montada reúne todas as peças de uma linha de origem ou apenas as peças de uma unidade.
+- **Tempos:** a linha montada vai do início da peça mais cedo até o fim da peça mais tardia, expondo **piece_start** e **piece_end** dentro desse intervalo para tags `\t`.
+- **Escopo e semente:** o **Escopo** de Montar define o que **Cada peça** significa para nós Aleatório e Partículas ligados abaixo dele (cada peça, cada unidade, cada linha ou toda a execução), e sua **Semente** se soma à semente do grafo.
+- **Movendo as peças:** dentro de um Montar, [Mover](#node-tags-move) no modo **Peças** anima cada peça ao longo de um **Caminho** (`x1, y1, x2, y2…`) ou de uma **Expressão de caminho** em Lua (`u.x + t * 80, u.y`), distribuindo o tempo pelo comprimento dos segmentos ou igualmente (**Temporização**) entre **Temporizado**, **T1** e **T2**, com **Relativo**, **Rotação** e **Escala**. Expressões de caminho em Lua exigem [Confiança em Lua](#lua-trust).
+
+## Picos de áudio [#audio-peaks]
+
+**Picos de áudio** (em **Áudio**) mede a amplitude do áudio em cada sílaba ou em qualquer intervalo em milissegundos: **level** (`0` a `1`, amostra mais forte), além de **low** e **high** (`-1` a `1`).
+
+**Suavização** calcula a média em uma janela em milissegundos (exibindo o equivalente em quadros, como *≈ 3 quadros*, quando há vídeo aberto). **Âncora** amostra todo o **Intervalo** ou o instante no **Início**, **Meio** ou **Fim**.
+
+Sem áudio carregado, Picos de áudio retorna 0 com um aviso (*Sem áudio para ler, então os níveis são 0.*), mantendo a prévia e **Aplicar** habilitados. Carregar um novo áudio reexecuta o grafo automaticamente.
+
+## Texturas procedurais e vetorização de imagens [#procedural-textures]
+
+Nós em **Texturas**, junto de **Níveis de textura** (em **Unidades**) e **Vetorizar** (em **Desenhos**), geram ruído com semente, células, listras, xadrez, anéis e gradientes ou amostram um arquivo raster **Imagem** ao lado do script, vetorizando-os depois em desenhos ASS ou tags `\clip`. Selecionar um nó de textura mostra uma amostra em tons de cinza sobre a área da linha de origem no painel **Nó**, e **Níveis de textura** informa o tamanho do desenho gerado por linha. Veja [Texturas procedurais e vetorização de imagens](/pt/docs/karaoke/procedural-textures) para tabelas completas de campos, limites e regras de exportação.
+
+## Destaques e inline-fx [#highlights-and-inline-fx]
+
+Dois nós em **Unidades** espelham os modificadores `multi` e `fx` do gerador de modelos:
+
+- **Destaques** emite cada sílaba uma vez por destaque `#` (`{\k20}空{\k20}#`), expondo início, fim e duração de cada destaque (caracteres herdam os destaques da sílaba; furigana e linhas têm apenas um; destaques com duração zero são pulados por padrão como em `multi noblank`).
+- **Inline-fx** filtra apenas unidades que correspondem à tag `{\-name}` informada (caracteres herdam o inline-fx da sílaba; linhas não têm nenhum; nome vazio mantém unidades sem tag).
+
+## Texto e desenhos [#text-and-drawings]
+
+Dois nós em **Desenhos** geram formas vetoriais para **Emitir**:
+
+- **Texto para desenho** converte o texto da unidade (ou texto conectado) em um desenho `\p1` usando a fonte do estilo da linha (tamanho, negrito, itálico, sublinhado, tachado, escala e espaçamento), ancorado no canto superior esquerdo como `text_to_shape` do Yutils (combine com `\an7` e `\pos` no topo/esquerda da unidade), retornando **width** e **height**. Usa a mesma resolução de fontes do vídeo; fontes de estilo ausentes emitem um desenho vazio e apontam um problema (*não consegue ler a fonte "Missing" do estilo, então retorna um desenho vazio*).
+- **Combinar desenhos** executa operações booleanas (**unir**, **subtrair** `b` de `a`, **interseccionar**, **excluir**) nos desenhos `a` e `b` com as regras de preenchimento da libass, preservando a escala `\p` de cada entrada e emitindo em `\p1`.
+
+## Predefinições [#presets]
+
+**De uma predefinição ›** insere qualquer uma das dez [predefinições](/pt/docs/karaoke/presets) padrão como grafos sem Lua em *Para linhas de karaokê* (**Preenchimento clássico**, **Fade escalonado**, **Varredura de cor**, **Pulso de escala**, **Quique**, **Brilho**, **Faíscas**, **Eco**, **Letras caindo**, **Cor por linha**). Cada uma produz linhas idênticas byte a byte ao seu modelo; Varredura de cor, Brilho e Eco usam dois nós **Emitir** para suas duas camadas.
+
+Logo abaixo vêm dez grafos de exemplo para nós mais recentes ([faixas, cópias e partículas](#strips-copies-and-particles), [Picos de áudio](#audio-peaks), [Destaques e Inline-fx](#highlights-and-inline-fx), [Texto para desenho e Combinar desenhos](#text-and-drawings) e [Texturas procedurais](#procedural-textures)):
+
+- **Faixas de gradiente:** oito faixas `\clip` de rosa para azul por linha.
+- **Anel de cópias:** oito cópias rotacionadas da sílaba dispostas em círculo enquanto é cantada.
+- **Explosão de partículas:** doze cópias da sílaba voando para pontos aleatórios e desaparecendo em fade.
+- **Pulso de áudio:** escala as sílabas conforme o volume do áudio enquanto são cantadas (exige áudio aberto).
+- **Flashes de destaque:** acende um contorno em cada destaque `#` (como `multi`).
+- **Tinta e nuvem:** `{\-paint}` preenche de vermelho para branco, `{\-cloud}` sobe e desfoca, o restante fica parado.
+- **Contornos de texto:** desenho vazado do contorno da fonte cuja borda engrossa enquanto é cantado.
+- **Letras listradas:** fatia as letras das sílabas em listras horizontais finas que surgem ao serem cantadas.
+- **Preenchimento de ruído:** quatro tons suaves de ruído de `#5AB4FF` a `#FFFFFF` por linha.
+- **Texto listrado:** listras inclinadas em duas cores atravessando cada linha.
+
+Flashes de destaque e Tinta e nuvem [exportam como linhas de modelo](#exporting-as-template-lines), e Preenchimento de ruído e Texto listrado exportam pelo runtime de texturas procedurais. Os outros seis usam nós sem equivalente em modelos.
+
+Em *Para linhas selecionadas* ficam os dez [grafos de typesetting](#typesetting-graphs).
+
+## Grafos de typesetting [#typesetting-graphs]
+
+Efeitos de nós também funcionam em linhas comuns de qualquer estilo, com ou sem tags de karaokê. Selecione linhas na grade e abra **Legendas › Grafo de typesetting…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, também em **Typesetting ›** no menu de clique direito da grade) para abrir o modo com essas linhas marcadas (sem seleção, o HikariSub pede *Selecione as linhas para executar um grafo de typesetting.*).
+
+Dez grafos prontos ficam em **De uma predefinição ›** (*Para linhas selecionadas*): **Tremor**, **Máquina de escrever**, **Fade por letra**, **Oscilação**, **Quique**, **Linhas de foco**, **Granulação** (exige a fonte Grain), **Aberração cromática**, **Movimento aleatório** e **Karaokê para alfa**. Seus parâmetros (como `amplitude` em Tremor) aparecem como nós de valor que você pode selecionar e ajustar no painel **Nó**.
+
+Em `.ass`, **Aplicar** insere as linhas geradas logo após cada linha de origem marcada, comenta a original mantendo seu Efeito e substitui a saída anterior ao reaplicar. Em `.hss`, o grafo fica como um bloco `[graph]` vivo e pula linhas que já possuem um bloco de efeito ou movimento.
+
+- **Posicionamento:** usa o primeiro `\pos` ou início de `\move` da linha e seu primeiro `\an` (ou o alinhamento do estilo).
+- **Linhas sem tags de karaokê:** tratadas como uma única sílaba com a duração da linha a partir do início.
+- **Linhas excluídas:** linhas de grafo, linhas de modelo/código e linhas geradas nunca servem de origem.
+
+## A biblioteca [#the-library]
+
+**Salvar na biblioteca** grava `<name>.json` em `node-effects` dentro da [pasta do usuário](/pt/docs/automation/user-folder#whats-in-it) (ou pergunta entre **Este projeto** `.hikari` e **Seu** dentro de um [Projeto](/pt/docs/basics/files-and-formats#projects)), exibindo *Salvo na sua biblioteca* ou *Salvo na biblioteca deste projeto* e pedindo confirmação antes de sobrescrever. **Da biblioteca** adiciona grafos salvos ao documento ativo; **Adicionar nó** os expõe como **Trechos** para inserir no grafo aberto.
+
+**Gerenciar biblioteca…** no final de **Da biblioteca** lista os grafos salvos (em **Este projeto** e **Seu** dentro de um Projeto, excluindo grafos de plugins) com **Renomear…** (<kbd>F2</kbd> ou clique duplo; nomes duplicados avisam *Outro grafo nesta biblioteca já tem esse nome.*), **Excluir** (<kbd>Delete</kbd>; pede confirmação e mantém cópias já dentro de arquivos) e **Mover para o projeto** / **Mover para sua biblioteca** (avisa sobre conflitos de nome).
+
+[Plugins](/pt/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) podem oferecer grafos em um submenu próprio dentro de **Da biblioteca**. Inserir um deles adiciona uma linha de grafo normal e editável em uma etapa de desfazer; desativar ou desinstalar o plugin remove apenas a entrada no submenu.
+
+## Exportando como linhas de modelo [#exporting-as-template-lines]
+
+**Exportar como linhas de modelo** acrescenta linhas equivalentes do [gerador de modelos de karaokê](/pt/docs/karaoke/templater) logo após a linha do grafo (mantendo a linha do grafo, em uma etapa de desfazer *Exportar como linhas de modelo*) para que os efeitos rodem também no Aegisub:
+
+- **Modelos karaOK:** grava sintaxe [karaOK](/pt/docs/karaoke/templater#karaok-templates) e define o arquivo como karaOK (exige o gerador karaOK no Aegisub).
+- **Modelos Aegisub 3.2.2:** grava sintaxe padrão do Aegisub 3.2.2.
+
+Por exemplo, **Preenchimento clássico** exporta como `line` + `lsyl` para karaOK ou `pre-line` + `line` para Aegisub 3.2.2. Todas as dez [predefinições](#presets) exportam.
+
+A exportação suporta Destaques (`multi`), Inline-fx (`fx`, ou `fxgroup` quando vazio), Aleatório, Partículas, todas as operações de Calcular, Tag, Várias tags, recortes retangulares, nós de [texturas procedurais](/pt/docs/karaoke/procedural-textures#exporting-as-template-lines) (exceto **Níveis de textura** dentro de outro laço e **Imagem**) e [Montar](#build) (incluindo escopo, semente, `piece_start`/`piece_end`, Destaques, inline-fx, Retemporizar, furigana e **Mover** no modo **Peças** com caminhos de pontos ou expressões de caminho Lua confiáveis). Após exportar um grafo com Montar, a barra de modo avisa que as métricas de texto vêm das fontes do HikariSub e podem ficar ligeiramente deslocadas no Aegisub.
+
+Grafos com recursos sem equivalente em modelo não podem ser exportados: nós Lua, [nós de plugins](#nodes-from-plugins), Emitir condicional, Gradiente por recorte, Matriz, Picos de áudio, Texto para desenho, Combinar desenhos, Tags de origem, Para cada com **Manter tags** fora de Montar, Partículas/Repetir com contagens dinâmicas fora de Montar, Mover no modo **Peças** fora de Montar, expressões de caminho Lua não confiáveis e Destaques em linhas inteiras. Um aviso (*Estes nós não têm equivalente em modelo de karaokê, então o grafo não pode ser exportado:*) lista cada nó impeditivo com seu motivo (como **glyphs:** desenha texto com as fontes do HikariSub, algo que o gerador de modelos não faz) e permite clicar em qualquer item para selecioná-lo.
+
+### Arquivos karaOK [#karaok-files]
+
+Os efeitos de nós respeitam a [linguagem de modelo](/pt/docs/karaoke/template-editor#the-template-language) do arquivo: arquivos karaOK arredondam posições para 0,1 px e tratam sílabas de duração zero como não vazias, enquanto arquivos Aegisub 3.2.2 usam pixels inteiros e tratam sílabas de duração zero como vazias.
+
+## Criado pelo agente [#built-by-the-agent]
+
+O [painel Agente](/pt/docs/ai/agent#building-node-effects) pode construir ou modificar grafos de nós passo a passo, pré-visualizar o resultado e salvá-los ou aplicá-los em etapas únicas de desfazer (pedindo confirmação como em qualquer edição do agente).
+
+## Nós Lua [#lua-nodes]
+
+O nó **Lua** executa código Lua personalizado uma vez por linha para todas as suas unidades, lendo entradas e gravando saídas como variáveis globais (Número, Texto, Cor, Alfa, Tempo, Ponto, Sim ou não ou Tags).
+
+- **Ambiente restrito:** expõe apenas funções básicas além de `string`, `table`, `math` e `bit` (sem `io`, `os` nem `require`, bloqueando acesso a arquivos e rede).
+- **Auxiliar isolado:** roda em um processo auxiliar separado com sandbox do sistema operacional e sem acesso à rede (recorrendo às mesmas restrições de Lua quando o sandbox do SO não está disponível).
+- **Determinístico:** omite `math.random` (use **Aleatório** no lugar), e nenhum estado persiste entre unidades ou linhas.
+- **Limite de 10 segundos:** linhas que ultrapassam 10 segundos abortam e Aplicar não grava nada.
+
+Nós Lua exigem [Confiança em Lua](#lua-trust), e grafos que os contêm nunca são executados pelo [agente](#built-by-the-agent).
+
+## Confiança em Lua [#lua-trust]
+
+Como o código Lua em um arquivo roda com as suas permissões, grafos com um nó **Lua** ou com uma expressão de caminho em **Mover** esmaecem a tela e ficam pausados atrás de uma barra dizendo *Este arquivo executa código Lua com as suas permissões.*
+
+- **Visualizar** autoriza o arquivo para prévia e aplicação.
+- **Detalhes** explica o que a confiança concede e lista quais nós contêm Lua (*Neste grafo, código Lua roda no nó “sweep”.*), com link para esta seção.
+
+Até você confiar, o vídeo mostra *Prévia desativada até você confiar neste arquivo* e **Linhas de origem** mostra *Nada executa até você confiar no Lua deste arquivo: escolha Visualizar no aviso acima.*
+
+A confiança é compartilhada com o [Editor de modelos](/pt/docs/karaoke/template-editor#trusting-a-file) enquanto o arquivo permanecer aberto. Em arquivos `.hss`, uma barra de aviso no topo bloqueia Lua atrás de **Executar modelos**, **Executar grafos** ou **Executar modelos e grafos**, além de **Confiar na pasta…** (libera modelos/grafos Lua, scripts do projeto e hooks/filtros Git naquela pasta; gerenciado em **Configurações › Geral › Pastas confiáveis**). Grafos sem Lua e [nós de plugins](#nodes-from-plugins) nunca exibem esse aviso.
+
+## Nós de plugins [#nodes-from-plugins]
+
+[Plugins](/pt/docs/plugins/using-plugins) podem fornecer nós listados sob o nome do plugin em **Adicionar nó**:
+
+- **Confiáveis pelo plugin:** instalar e ativar o plugin autoriza seus nós sem exigir confiança em Lua por arquivo.
+- **Mesmo sandbox:** rodam no mesmo processo auxiliar com as mesmas restrições de API e limite de 10 segundos.
+- **Código fica no plugin:** os grafos guardam apenas IDs dos nós e valores dos campos, ignorando qualquer código embutido no arquivo de legendas.
+
+Se o plugin estiver ausente, desativado, revogado ou não corresponder mais à chave de assinatura fixada, o nó continua visível com um problema (*vem do plugin "Zigzag", que está desativado ou não é confiável*) e Aplicar fica bloqueado.
+
+Grafos com nós de plugins não podem [exportar como linhas de modelo](#exporting-as-template-lines) (*executa no auxiliar Lua do HikariSub, não no gerador de modelos*).
+
+## Referência de nós [#node-reference]
+
+Todos os nós integrados organizados pelas categorias de **Adicionar nó** (acessados via [Sobre este nó](#about-this-node); nós de plugins não estão listados).
+
+### Unidades [#units]
+
+#### Para cada [#node-units-for_each]
+
+Cada unidade de cada linha de karaokê à qual o grafo se aplica: a própria linha, suas sílabas, seus caracteres ou o furigana. `skip_blank`, ligado inicialmente, ignora unidades sem duração ou só com espaços. `keep_tags` preserva o primeiro bloco de tags da linha de origem e suas tags inline em cada unidade. Quando o grafo define a mesma tag, prevalece a do grafo.
+
+#### Repetir [#node-units-repeat]
+
+Cada unidade `count` vezes, com `j` variando de 1 até `count`.
+
+#### Quadros [#node-units-frames]
+
+Cada unidade uma vez por passo de tempo de `start` até `end`, em milissegundos a partir do início do arquivo. Sem eles, usa o intervalo da própria unidade. `step` é um passo em milissegundos.
+
+#### Gradiente por recorte [#node-units-clip_gradient]
+
+Cada unidade uma vez para cada faixa da sua caixa, lado a lado da esquerda para a direita ou empilhadas de cima para baixo. Cada cópia recebe o retângulo `\clip` da faixa, em pixels inteiros com bordas compartilhadas, e sua cor ao longo do gradiente. `padding` expande a caixa em todos os lados.
+
+#### Matriz [#node-units-array]
+
+Cada unidade uma vez por cópia: em uma grade centralizada nela, em um círculo ao redor dela ou distribuída igualmente ao longo de um caminho desenhado a partir de sua posição. `angle` está em graus, como `\frz` espera. Com `relative` ligado, `rotation` gira os deslocamentos em graus no sentido anti-horário e soma-se a `angle`, e `scale` redimensiona os deslocamentos em porcentagem.
+
+#### Partículas [#node-units-particles]
+
+Cada unidade uma vez por partícula, espalhada aleatoriamente em um retângulo ou elipse centralizados nela. `scope` compartilha o mesmo arranjo em toda a execução, em cada linha ou em cada unidade, ou gera um por peça (padrão), como em [Aleatório](#node-math-random). A mesma semente do grafo, semente do nó e linha produzem sempre as mesmas partículas, em qualquer computador.
+
+#### Destaques [#node-units-highlights]
+
+Cada sílaba ou caractere uma vez por destaque, como o modificador `multi` do gerador de modelos, com início, fim e duração do destaque. Uma unidade de furigana ou de linha tem apenas um destaque, o seu próprio.
+
+#### Inline-fx [#node-units-inline_fx]
+
+Apenas as unidades cujo inline-fx, `{\-name}` (mantido até o próximo), corresponde a `fx`, como o modificador `fx` do gerador de modelos. Caracteres herdam o inline-fx da sílaba, e unidades de linha não têm nenhum.
+
+#### Níveis de textura [#node-units-texture_levels]
+
+Cada unidade uma vez por nível de uma textura, vetorizada sobre uma região em desenhos: empilhados ou em faixas, prontos para `\an7\pos(0,0)`. Veja [Níveis de textura](/pt/docs/karaoke/procedural-textures#texture-levels).
+
+#### Info da unidade [#node-units-info]
+
+O que as variáveis `$` do gerador de modelos fornecem para a unidade atual e sua linha, com o mesmo arredondamento. Os tempos da sílaba partem do início da linha. `line_alignment` é o primeiro `\an` da linha ou o alinhamento do estilo.
+
+#### Tags de origem [#node-units-source_tags]
+
+Os valores da unidade obtidos das tags de substituição da linha de origem, ou do estilo quando a linha não define nenhum: as quatro cores e alfas, posição, origem, tamanho, escala, rotação e alinhamento. `has_position` informa se a linha define posição.
+
+### Valores [#values]
+
+#### Número [#node-values-number]
+
+Um número.
+
+#### Texto [#node-values-text]
+
+Um texto.
+
+#### Cor [#node-values-colour]
+
+Uma cor.
+
+#### Ponto [#node-values-point]
+
+Um ponto, definido por suas coordenadas.
+
+#### Escolher [#node-values-choose]
+
+Um item de uma lista de valores, pela posição contando a partir de 1. Posições além do fim reiniciam do começo.
+
+### Matemática [#math]
+
+#### Calcular [#node-math-calculate]
+
+Calcula um número a partir das entradas segundo **Op**. Tanto o cartão quanto o painel Nó mostram apenas as entradas usadas pela operação escolhida com rótulos descritivos (como **De mínimo**) e explicam a operação abaixo de **Op**. Entradas conectadas permanecem visíveis mesmo ao trocar **Op**, evitando desconectar fios por acidente.
+
+| Op | Entradas | O que retorna |
+| --- | --- | --- |
+| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Aritmética padrão de Lua |
+| `modulo` | A, B | Resto: `a - floor(a/b)*b` |
+| `floor`, `ceil`, `round` | A | Arredonda para baixo, para cima ou mais próximo (`floor(a + 0.5)`, metades para cima) |
+| `absolute`, `negate`, `sign`, `fraction` | A | Valor absoluto; sinal invertido; sinal `1`/`-1`/`0`; parte fracionária |
+| `square_root`, `log`, `exp` | A | Raiz quadrada, logaritmo natural ou `e^A` (`square_root` negativo ou `log` não positivo retorna 0 e gera problema) |
+| `sine`, `cosine`, `tangent` | A | Trigonometria de `A` graus |
+| `atan2` | Y, X | Ângulo de `(X, Y)` em graus no sentido anti-horário a partir da direita |
+| `angle` | De, Até | Direção de `De` até `Até` em graus de `\frz` (diagonal superior direita é 45) |
+| `distance` | De, Até | Distância euclidiana entre dois pontos |
+| `clamp` | Valor, Mínimo, Máximo | Restringe `Valor` ao intervalo `[Mínimo, Máximo]` |
+| `lerp` | A, B, T | Interpolação linear de `A` (`T=0`) até `B` (`T=1`) |
+| `map_range` | Valor, De mínimo, De máximo, Para mínimo, Para máximo | Remapeia `Valor` de uma faixa para outra |
+| `snap` | Valor, Passo | Arredonda `Valor` para o múltiplo mais próximo de `Passo` |
+| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Fase, Mínimo, Máximo | Ondas periódicas repetindo conforme `Fase` vai de `0` a `1`: seno e triângulo atingem o pico em `0.5`; quadrada fica em Mínimo na primeira metade e Máximo na segunda; dente de serra sobe até Máximo e reinicia em `1` |
+| `ease` | T e **Suavização** | Restringe `T` a `0`–`1` e aplica curva `linear`, `in`, `out` ou `in_out` (quadrática) |
+
+Resultados de `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log` e `exp` arredondam para milionésimos.
+
+#### Comparar [#node-math-compare]
+
+Informa se `a` satisfaz a relação escolhida em relação a `b`.
+
+#### Progresso [#node-math-progress]
+
+Quão avançado `index` está em `count`, de 0 no primeiro até 1 no último, com suavização opcional.
+
+#### Aleatório [#node-math-random]
+
+Um número aleatório com semente entre `min` e `max`, em múltiplos de `step` a partir de `min` quando `step` é maior que 0. **Escopo** define o alcance de compartilhamento do valor: **Semente do grafo** para toda a execução, **Cada linha**, **Cada unidade** (igual entre repetições e quadros) ou **Cada peça** (padrão: um valor para cada cópia gerada por um nó de unidades, como partícula, cópia ou faixa). Sob um [Montar](#build), o escopo de Montar determina o que é uma peça. **Nova semente** fica ao lado do campo **Semente**, somado à semente do grafo exibida logo abaixo. A mesma semente de grafo, nó e escopo retornam sempre o mesmo número, em qualquer computador.
+
+### Tempo [#time]
+
+#### Retemporizar [#node-time-retime]
+
+Define início e fim da linha exatamente como `retime(mode, start_offset, end_offset)` do gerador de modelos.
+
+#### Escalonar [#node-time-stagger]
+
+`step` multiplicado pela posição da unidade: `index - 1` a partir do início, `count - index` a partir do fim ou a distância do meio.
+
+### Tags [#tags]
+
+#### Tag [#node-tags-tag]
+
+Uma tag de substituição, após `before`. Escolha a tag e o editor do valor adapta-se a ela: um ponto para `pos` e `org`, bordas ou desenho para `clip` e `iclip`, cor para tags de cor e `c`, alfa para tags de alfa, lista de fontes para `fn`, estilo para `r`, sete campos para o `fade` completo e um número para as demais — incluindo `kt`, `fe`, `pbo`, `a` e `fr`. `raw` grava o texto exatamente como digitado. Um desenho de recorte que forme um retângulo reto com cantos inteiros é gravado como recorte retangular, `\clip(x1,y1,x2,y2)`.
+
+#### Várias tags [#node-tags-tags]
+
+Várias tags de substituição após `before`, em ordem. Cada linha contém uma tag e seu valor. **Adicionar tag** acrescenta uma linha, e **Mostrar como entrada** transforma uma linha em porta de entrada com o nome da tag.
+
+<figure>
+  <ThemedImage
+    light={severalTagsLight}
+    dark={severalTagsDark}
+    alt="Painel Nó em um nó Várias tags: linhas para pos e c conectadas a partir de Tags de origem, blur 2 e bord 4 como valores e shad conectada ao nível de Picos de áudio, seguidas por Adicionar tag; abaixo, as tags gravadas na linha 2 e sua saída conectada a Montar"
+    width={340}
+    height={530}
+    className="rounded-lg border"
+  />
+</figure>
+
+#### Mover [#node-tags-move]
+
+`\move` após `before`, com seus tempos quando temporizado. Com `relative` ligado, `from` e `to` são deslocamentos a partir da posição da unidade, girados por `rotation` e escalonados por `scale`. Dentro de um Montar, o modo **Peças** move cada peça ao longo de um caminho: veja [Uma linha a partir de várias peças](#build).
+
+#### Fade [#node-tags-fade]
+
+`\fad` após `before`.
+
+#### Transformar [#node-tags-transform]
+
+`\t` sobre `tags`, após `before`, com `t1` e `t2` quando temporizado e `accel` quando diferente de 1.
+
+### Cores [#colours]
+
+#### Gradiente [#node-colours-gradient]
+
+A cor em um progresso de 0 a 1 ao longo de paradas igualmente espaçadas.
+
+### Áudio [#audio]
+
+#### Picos de áudio [#node-audio-peaks]
+
+O nível do áudio no intervalo da unidade, ou de `start` até `end` em milissegundos a partir do início do arquivo, conforme `audio.peaks` da Hikari API. `level` é a amostra mais forte, de 0 a 1, e `low` e `high` são as amostras mínima e máxima, de -1 a 1. `smoothing` faz a média em uma janela em milissegundos, e `anchor` lê o intervalo inteiro ou o instante no início, meio ou fim. Sem áudio, retorna 0 com aviso. Veja [Picos de áudio](#audio-peaks).
+
+### Desenhos [#drawings]
+
+#### Forma [#node-drawings-shape]
+
+Um desenho vetorial.
+
+#### Texto para desenho [#node-drawings-text]
+
+O texto, ou o da própria unidade quando nada está conectado, desenhado na fonte do estilo da linha em `\p1` a partir do canto superior esquerdo. `width` e `height` são as dimensões do texto.
+
+#### Combinar desenhos [#node-drawings-combine]
+
+Combina `a` e `b`, preenchidos como na libass: unir, subtrair (`b` retirado de `a`), interseccionar ou excluir (o que apenas um deles cobre). A escala `\p` de cada entrada é preservada e o resultado sai em `\p1`.
+
+#### Vetorizar [#node-drawings-trace]
+
+Vetoriza sobre uma região, em um único desenho, onde a textura está igual ou acima do limiar. Veja [Vetorizar](/pt/docs/karaoke/procedural-textures#trace).
+
+### Texturas [#textures]
+
+Consulte [Texturas procedurais](/pt/docs/karaoke/procedural-textures) para tabelas completas de campos e limites.
+
+#### Ruído [#node-textures-noise]
+
+Ruído de gradiente aprimorado ou ruído de valor controlado por semente, de 0 a 1, somado por oitavas, com animação opcional de `time` ao longo do terceiro eixo.
+
+#### Padrão [#node-textures-pattern]
+
+Um padrão exato sem semente de 0 a 1: **Listras**, **Xadrez**, **Anéis**, **Gradiente linear** ou **Gradiente radial**.
+
+#### Células [#node-textures-cells]
+
+Ruído celular com semente de 0 a 1: distância até o ponto mais próximo, bordas entre células ou um valor uniforme por célula.
+
+#### Misturar [#node-textures-mix]
+
+Combina duas texturas ponto a ponto, restringindo de 0 a 1: **Misturar**, **Somar**, **Multiplicar**, **Mínimo** ou **Máximo**.
+
+#### Ajustar [#node-textures-adjust]
+
+Remapeia os valores de uma textura levando **Mínimo** para 0 e **Máximo** para 1, restringido e invertido se solicitado.
+
+#### Amostrar [#node-textures-sample]
+
+Lê o valor de uma textura em um único ponto em pixels do script, de 0 a 1.
+
+### Texto [#text]
+
+#### Juntar [#node-text-join]
+
+Junta as unidades da linha atual: o bloco de tags de cada uma seguido de seu texto, ou do texto da própria unidade quando nada está conectado.
+
+### Saída [#output]
+
+#### Montar [#node-output-build]
+
+Reúne peças em uma única linha, do início da primeira peça até o fim da última, para enviar a um Emitir. `per` escolhe uma linha de origem inteira ou uma unidade, e `scope` e `seed` definem os valores aleatórios sob ele. Veja [Uma linha a partir de várias peças](#build).
+
+#### Emitir [#node-output-emit]
+
+Uma linha para cada unidade: a linha de origem com estes tempos, camada, tags e texto ou desenho, e o Efeito `fx` seguido do nome do grafo. Tempos desconectados mantêm os da linha de origem. Cada tempo é arredondado uma vez para baixo até o centésimo de segundo, como no gerador de modelos de karaokê. As linhas saem na ordem do gerador: primeiro unidades de linha, depois por sílaba e então por `order`.
+
+### Grupos [#groups]
+
+#### Grupo [#node-groups-group]
+
+Um grafo dentro de um nó. Suas entradas correspondem às portas de Entrada do grupo e suas saídas às de Saída do grupo.
+
+#### Entrada do grupo [#node-groups-input]
+
+Dentro de um grupo, expõe as entradas do grupo como saídas.
+
+#### Saída do grupo [#node-groups-output]
+
+Dentro de um grupo, recebe as saídas do grupo como entradas.
+
+### Lua [#lua]
+
+#### Lua [#node-lua-code]
+
+Código Lua executado no auxiliar de automação uma vez por linha para todas as suas unidades, somente depois que você confia no Lua do arquivo. Suas entradas chegam como globais, e ele define as saídas como globais. Não fornece números aleatórios. Veja [Nós Lua](#lua-nodes).
+
+<PageCredits />

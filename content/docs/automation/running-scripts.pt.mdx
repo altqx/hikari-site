@@ -1,0 +1,230 @@
+---
+title: "Executar scripts"
+description: "Carregue scripts de automação em Lua e MoonScript, execute macros pelo menu Automação e gerencie caixas de diálogo e predefinições."
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+Scripts de automação são arquivos Lua ou MoonScript que registram **macros** para editar legendas, como aplicar gradientes ou reajustar karaokês. O HikariSub executa scripts do Aegisub Automation 4 junto com seus scripts integrados. Para criar scripts, veja [Escrever scripts](/pt/docs/automation/writing-scripts).
+
+Execute macros pelo menu **Automação** ou pelo [painel Automação](/pt/docs/automation/automation-panel), que também mostra o estado de cada script e os registros de execução.
+
+## Scripts feitos para o Aegisub [#scripts-written-for-aegisub]
+
+Os scripts rodam sobre a API Lua do Aegisub 3.5.1 com as adições do fork de arch1t3cht, permitindo executar scripts já existentes do Aegisub (incluindo os que usam [DependencyControl](/pt/docs/automation/dependencycontrol)) sem alterações:
+
+- Quadros de vídeo expõem cores de pixels por `getPixel` e buffers brutos de pixels para scripts com FFI.
+- `frame_from_ms` e `ms_from_frame` seguem o arredondamento do Aegisub para que scripts baseados em quadros acertem os mesmos quadros.
+- Extradata por linha pode ser lido, gravado e salvo com o arquivo.
+- Os scripts do ILL (como ILL.SplitText e ILL.ChangeAlign) e scripts baseados nele (phos.RemoveTags, outros que usam phos.AssfPlus, aka.99PercentTags, autoclip) funcionam no Linux e no Windows. O HikariSub inclui a biblioteca nativa Clipper2 exigida pelo ILL; instale o ILL pelo [DependencyControl](/pt/docs/automation/dependencycontrol#installing-a-script) ou manualmente.
+
+As diferenças restantes estão listadas em [Vindo do Aegisub](/pt/docs/automation/writing-scripts#coming-from-aegisub).
+
+## O menu Automação [#the-automation-menu]
+
+| Item | Função |
+| --- | --- |
+| **Carregar script…** | Carrega um arquivo `.lua` ou `.moon` para o arquivo de legendas atual |
+| **Atualizar scripts de carregamento automático** | Recarrega scripts de carregamento automático e carrega os novos |
+| **Executar o último script carregado** | Executa a primeira macro do último script adicionado a este arquivo de legendas |
+| **Executar a última macro novamente** | Executa a última macro novamente exibindo suas caixas de diálogo |
+| **Repetir última execução** | Executa a última macro novamente com as mesmas respostas, pulando caixas de diálogo inalteradas; exibe o nome da macro ao lado |
+| **Cancelar macro** | Aparece apenas enquanto uma macro está rodando |
+| **Mostrar painel** | Abre o painel Automação |
+| **Plugins** | Abre o gerenciador de plugins; veja [Usar plugins](/pt/docs/plugins/using-plugins) |
+
+Abaixo desses itens ficam os submenus de cada plugin em execução, seguidos pelas macros dos scripts carregados na ordem de carregamento. Uma barra `/` no nome cria submenus: *Typesetting/Move* aparece como **Typesetting › Move**, e prefixos iguais compartilham o mesmo submenu. O painel Automação, os atalhos e **Configurações › Atalhos** mantêm o nome completo. As macros ficam desativadas enquanto outra macro está rodando. Use <kbd>Shift</kbd>+clique em uma macro para atribuir um atalho em vez de executá-la.
+
+Abrir o menu também roda a validação de cada script sobre a seleção atual (veja [Macros que não podem ser executadas aqui](#macros-that-cant-run-here)), carrega scripts citados pelo arquivo atual depois de [pedir confirmação](#scripts-a-subtitle-file-names) e recarrega qualquer script já carregado cujo arquivo tenha mudado no disco.
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="Menu Automação aberto: Carregar script…, Atualizar scripts de carregamento automático, Executar o último script carregado, Executar a última macro novamente e Repetir última execução (ambos esmaecidos), Mostrar painel e Plugins, seguidos das macros carregadas, com Group › Sub › Deep mostrando submenus criados a partir dos nomes"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>Uma barra <code>/</code> no nome de uma macro cria um submenu.</figcaption>
+</figure>
+
+Nenhum desses itens tem atalho padrão. É possível configurar atalhos para **Carregar script…**, **Atualizar scripts de carregamento automático**, **Executar o último script carregado**, **Executar a última macro novamente** e **Repetir última execução** em [Atalhos](/pt/docs/customize/hotkeys).
+
+## Carregar scripts [#loading-scripts]
+
+Os scripts são carregados de duas formas:
+
+- **Carregamento automático:** scripts carregados ao iniciar e disponíveis para qualquer arquivo. O HikariSub traz integrados o Aegisub-Motion, a Toolbox do [DependencyControl](/pt/docs/automation/dependencycontrol) e macros de gradiente, edgeblur e remoção de tags. Desmarque um script no [painel Automação](/pt/docs/automation/automation-panel#script-rows) para desativá-lo; veja [Onde ficam os scripts](/pt/docs/automation/writing-scripts#where-scripts-live) para adicionar os seus. Um projeto confiável também pode fornecer scripts; veja [Scripts do projeto](/pt/docs/basics/files-and-formats#project-scripts).
+- **Scripts das legendas:** vinculados a um arquivo específico. Carregue um script por **Automação › Carregar script…**, pelo botão do painel Automação ou arrastando arquivos `.lua` ou `.moon` para a janela. Carregar um script das legendas grava o caminho dele no cabeçalho `Automation Scripts` do arquivo em uma única etapa de desfazer (*Alterando o cabeçalho das legendas*), para carregá-lo junto da próxima vez.
+
+<Callout type="warn">
+  Carregar um script executa o código dele. Scripts não rodam em sandbox: eles podem ler e gravar arquivos e executar programas com as suas permissões. Carregue apenas scripts em que confia.
+</Callout>
+
+### Scripts citados por um arquivo de legendas [#scripts-a-subtitle-file-names]
+
+Ao abrir um arquivo que cita scripts ainda não carregados, o painel Automação avisa e oferece **Carregar**. Nada roda até clicar em **Carregar**, abrir o menu Automação, escolher **Executar o último script carregado** ou usar **Carregar script…**.
+
+A partir da 0.1.0-beta.3, o HikariSub pergunta uma vez por arquivo em cada sessão: "Este arquivo de legendas quer executar 2 scripts no seu computador." Até oito caminhos completos são exibidos, e o restante aparece em **Detalhes**:
+
+- **Carregar** carrega os scripts para esse arquivo até o HikariSub ser fechado.
+- **Não carregar** (padrão, ou <kbd>Esc</kbd>) ignora esses scripts pelo resto da sessão, embora clicar em **Carregar** no painel pergunte novamente.
+- **Sempre carregar este script** (ou **Sempre carregar estes scripts**) carrega os scripts e memoriza a autorização para sessões futuras.
+
+Gerencie pastas confiáveis em **Arquivo › Configurações › Geral › Pastas confiáveis** (**Remover** revoga a confiança). Confiar em uma pasta cobre todas as subpastas e permite que arquivos dentro de um [Projeto](/pt/docs/basics/files-and-formats#a-file-in-a-project-folder) abram esse projeto sem perguntar. No Windows, um compartilhamento de rede confiável aceita tanto `\` quanto `/`. Scripts nas pastas integradas do HikariSub, na pasta `autoload` e scripts escolhidos por **Carregar script…** nunca pedem confirmação.
+
+<Callout type="warn" title="Atualize da beta.1 ou beta.2">
+  As versões 0.1.0-beta.1 e 0.1.0-beta.2 carregam sem perguntar os scripts citados por um arquivo de legendas. Isso é um risco de segurança: abrir um arquivo de outra pessoa pode executar o código dela. Atualize para a 0.1.0-beta.3 ou posterior. Veja o aviso [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+Se um script falhar ao carregar, a linha dele no painel Automação exibe **Falha ao carregar** junto com o erro.
+
+Scripts que registram filtros de exportação (`aegisub.register_filter`) aparecem como etapas em **Arquivo › Exportar como… › Antes de exportar**; veja [Antes de exportar](/pt/docs/basics/export#before-export).
+
+## Recarregar scripts [#reloading-scripts]
+
+Um script é recarregado ao clicar em **Recarregar** no painel Automação, escolher o mesmo script novamente com **Carregar script…** (sem alterar o cabeçalho do arquivo), usar **Automação › Atualizar scripts de carregamento automático**, ou abrir o menu Automação / executar **Executar o último script carregado** depois que o arquivo mudou no disco.
+
+Cada script roda em seu próprio processo. Recarregar inicia um novo processo, executando de novo o código de nível superior e limpando o estado guardado de execuções anteriores. Não é possível recarregar um script enquanto uma de suas macros está rodando. Se o processo de um script travar, apenas esse script para, exibindo **Interrompido** até ser recarregado.
+
+## Executar uma macro [#running-a-macro]
+
+Execute uma macro pelo menu Automação, pelo painel Automação ou pelo atalho dela. Apenas uma macro roda por vez.
+
+Antes de iniciar, o HikariSub aplica qualquer edição em andamento no editor de linha. Se não for possível aplicar ou não houver arquivo aberto, a macro não inicia e um aviso explica o motivo. Enquanto a macro roda, o arquivo dela fica somente leitura; outros arquivos abertos continuam editáveis.
+
+### Macros que não podem ser executadas aqui [#macros-that-cant-run-here]
+
+Um script pode validar se uma macro se aplica à seleção atual. Abrir o menu Automação dispara essas verificações:
+
+- Uma macro indisponível aparece esmaecida com o motivo abaixo (a mensagem do script ou *Não pode ser executado nesta seleção*; um validador que falha mostra *A validação falhou com um erro*).
+- Enquanto a verificação ainda roda, a macro continua clicável com *Verificando…* abaixo.
+- Uma macro disponível pode exibir texto de ajuda na barra de status ao passar o mouse.
+- Uma macro que se indica ativa (como uma chave de alternância) exibe uma marca de seleção e continua rodando normalmente ao ser clicada.
+
+Cada validação tem limite de 500 ms; verificações mais lentas deixam a macro habilitada. Os resultados ficam em cache até a seleção ou o documento mudar, e a [paleta de comandos](/pt/docs/basics/command-palette) reutiliza esse cache.
+
+A validação roda novamente ao acionar a macro por qualquer caminho. Se rejeitar a execução nesse momento, a macro encerra com "A validação do script impediu a execução. Nada foi alterado."
+
+Uma macro pode processar arquivos de legendas de até cerca de 64 MB. Arquivos maiores são recusados sem alterações, exibindo a caixa *Automação*: ""…" não pode ser executado neste documento. Ele precisa de … MB, acima do limite de 64 MB." com "Tente executar a macro em uma cópia menor apenas com as linhas necessárias." Uma macro cujas edições passem de 64 MB falha e registra o motivo.
+
+Edições concluídas entram como **uma única etapa de desfazer** chamada *Automation: * mais o nome da macro. Scripts que definem pontos explícitos de desfazer geram uma etapa por ponto (*Automation: * mais a descrição do ponto), além de uma etapa final para edições posteriores ao último ponto. Macros canceladas ou com falha não alteram nada, assim como macros cujo arquivo foi editado, recarregado ou fechado durante a execução (o cartão informa "Nada foi aplicado").
+
+Se o script precisar da resolução do script do arquivo e ela não estiver definida, o HikariSub abre a janela **Resolução do script**, sugerindo 384 × 288 (padrão dos reprodutores) ou o tamanho do vídeo quando o arquivo ainda não tem linhas de diálogo. **Definir** grava a resolução na mesma etapa de desfazer das alterações da macro; cancelar ou falhar mantém a resolução sem definição. Ative **Arquivo › Configurações › Vídeo › Definir resolução do script ausente pelo vídeo sem perguntar** para usar as dimensões do vídeo automaticamente.
+
+### O cartão de progresso [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="Cartão de progresso de Retime karaoke em 26%: tarefa Retiming line 31 of 120 com barra de progresso, nota episode.ass fica somente leitura até a macro terminar, quatro linhas de registro marcadas como dica, aviso e erro, Registro · 4 linhas e Cancelar"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>Uma macro em execução, com o registro aberto.</figcaption>
+</figure>
+
+Quando uma macro inicia, uma barra estreita surge no canto de notificações. Após cerca de um segundo, ou assim que o script escreve no registro, ela se expande em um cartão com o nome da macro, a tarefa atual e o progresso, o aviso de arquivo somente leitura, um **Registro** recolhível, **Abrir no painel** (que vai para **Execuções** no painel Automação) e **Cancelar**.
+
+**Cancelar** pede ao script que pare. Se um laço fechado não checar o cancelamento em três segundos, o cartão avisa "O script ainda não parou. Forçar parada encerra o processo auxiliar sem alterar o documento." e exibe **Forçar parada**. O HikariSub nunca encerra um script sem pedir; recarregue o script depois para voltar a usá-lo.
+
+Ao terminar, o título do cartão indica o desfecho (apenas o nome quando aplicado sem problemas, ou *cancelado*, *falhou* ou *relatou problemas*). Cartões com registro, problemas ou erro ficam abertos até serem fechados; uma execução bem-sucedida e silenciosa fecha sozinha.
+
+O cartão nunca rouba o foco do teclado. Pressione <kbd>F6</kbd> para alcançá-lo e <kbd>Esc</kbd> para sair dele.
+
+### Executar uma macro novamente [#running-a-macro-again]
+
+- **Executar a última macro novamente** repete a última macro na seleção atual exibindo suas caixas de diálogo.
+- **Repetir última execução** repete a macro usando as respostas anteriores, pulando qualquer caixa de diálogo cujos controles não tenham mudado. Caixas alteradas abrem preenchidas com uma nota explicando o motivo; perguntas com apenas botões sempre voltam a aparecer.
+
+**Repetir última execução** guarda até o encerramento do programa a última execução concluída sem caixa cancelada, exibindo o nome da macro ao lado no menu Automação e o nome da macro e do botão na dica do painel (como *Repetir última execução: Gradient, como Apply com as mesmas respostas*). Descarregar o script limpa essa repetição.
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="Menu Automação com Repetir última execução em destaque e o nome da macro repetida, Two dialogs, ao lado; acima aparece Executar a última macro novamente"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>Repetir última execução mostra o nome da macro que será repetida.</figcaption>
+</figure>
+
+**Executar o último script carregado** roda a primeira macro do último script adicionado ao arquivo, recarregando-o antes se tiver mudado no disco. Sem scripts anexados, exibe "Este arquivo de legendas não tem scripts adicionados". Se o carregamento falhar, um aviso diz "*nome* não foi carregado. Veja o erro em Detalhes." e abre o script no editor; se o script não tiver macros (como uma biblioteca), informa "*nome* não tem macros para executar". Acionado por atalho enquanto outra macro roda, o comando aguarda a execução atual terminar.
+
+## A caixa de diálogo de um script [#a-scripts-dialog]
+
+Muitas macros pedem opções em uma caixa de diálogo com o nome da macro no título:
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="Caixa de diálogo de um script com campos para Tags, cores inicial e final, largura da faixa, aceleração e modo. O menu ⋯ no canto inferior esquerdo traz Última usada, Predefinições e Redefinir para os valores do script; Predefinições está aberto listando Soft pink fade, Blue to clear e Karaoke glow, seguido de Salvar como predefinição… e Excluir predefinição"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu ⋯ de uma caixa de diálogo de script, com três predefinições.</figcaption>
+</figure>
+
+- As caixas de diálogo são redimensionáveis, e o HikariSub lembra o tamanho e a posição por script e caixa. Caixas altas rolam mantendo os botões de ação visíveis.
+- A faixa acima dos botões exibe a dica do controle sob o mouse ou focado, além de limites numéricos como "10 a 500".
+- Campos numéricos aceitam digitação livre, ajustam valores fora do intervalo ao perder o foco (antecipando a mudança, por exemplo "5000 vira 500 quando você sai do campo.") e variam com as setas, roda do mouse, <kbd>Seta para cima</kbd>, <kbd>Seta para baixo</kbd>, <kbd>Page Up</kbd> e <kbd>Page Down</kbd>.
+- Campos de cor combinam uma amostra do seletor de cor com texto aceitando `#RRGGBB`, `RRGGBB` ou `&HBBGGRR&`.
+- Listas com mais de 10 itens filtram conforme o texto é digitado.
+
+A navegação por teclado funciona de forma igual em todas as plataformas:
+
+| Tecla | Função |
+| --- | --- |
+| <kbd>Tab</kbd> | Percorre os controles linha a linha e depois os botões |
+| <kbd>Enter</kbd> | Aciona o botão focado ou o botão padrão do script (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> em caixas de várias linhas) |
+| <kbd>Espaço</kbd> | Marca ou desmarca uma caixa de seleção, ou pressiona um botão |
+| <kbd>Alt</kbd>+letra | Ativa o controle cujo rótulo sublinha aquela letra (os sublinhados aparecem ao segurar <kbd>Alt</kbd>) |
+| <kbd>Esc</kbd> | Fecha a caixa sem acionar nenhum botão |
+
+Fechar a janela equivale a pressionar <kbd>Esc</kbd>. Pressione <kbd>F1</kbd> ou clique em **?** na barra de título para abrir esta página.
+
+### Respostas e predefinições [#answers-and-presets]
+
+O menu **⋯** (**Respostas e predefinições**) no canto inferior esquerdo oferece:
+
+- **Última usada** preenche as respostas da execução anterior.
+- **Predefinições** carrega respostas salvas para esta caixa, com **Salvar como predefinição…** (perguntando se deseja **Substituir** quando o nome já existe) e **Excluir predefinição ›** (pedindo confirmação) na parte inferior.
+- **Redefinir para os valores do script** restaura os valores padrão.
+
+Essas opções alteram apenas os campos do formulário; nada é executado até clicar em um dos botões da caixa. Pastas de [Projeto](/pt/docs/basics/project-tiers#presets) abertas também podem manter predefinições próprias para caixas de diálogo.
+
+Qualquer controle modificado em relação ao padrão do script exibe uma barra colorida fina ao lado: passe o mouse para ver o valor padrão e clique para restaurá-lo.
+
+As caixas de diálogo abrem com os valores padrão do script, a menos que **Arquivo › Configurações › Automação › Preencher minhas últimas respostas** esteja ativado (valores calculados pelo próprio script, como os baseados na seleção, continuam prevalecendo). **Limpar últimas respostas…** na mesma página apaga respostas memorizadas e desativa **Repetir última execução** até outra macro rodar, sem mexer nas predefinições.
+
+## Atalhos para macros [#shortcuts-for-macros]
+
+Configure um atalho para qualquer macro clicando em **Adicionar atalho** na linha dela no painel Automação ou usando <kbd>Shift</kbd>+clique na macro no menu Automação. Atalhos de macro funcionam em todo o HikariSub; veja [Atalhos](/pt/docs/automation/automation-panel#shortcuts) e [Teclas de macros](/pt/docs/customize/hotkeys#macro-keys).
+
+**Arquivo › Configurações › Atalhos** lista todos em **Atalhos de automação**, e **Importar atalhos da versão anterior…** importa atalhos de macro do HikariSub 0.0.x.
+
+## Configurações [#settings]
+
+**Arquivo › Configurações › Automação** reúne:
+
+| Configuração | Função |
+| --- | --- |
+| **Preencher minhas últimas respostas** | Abre caixas de diálogo de scripts com as respostas anteriores (desativado por padrão) |
+| **Limpar últimas respostas…** | Apaga respostas memorizadas de todas as caixas de diálogo de scripts |
+| **Nível de rastreamento Lua** | Nível máximo de `aegisub.debug.out` / `aegisub.log` gravado, de 0 a 5 (padrão 3, dica). Alterar esse valor recarrega todos os scripts ociosos |
+
+Veja a [referência de configurações](/pt/docs/reference/settings#automation) para a lista completa.

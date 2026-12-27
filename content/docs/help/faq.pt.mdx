@@ -1,0 +1,113 @@
+---
+title: "Perguntas frequentes"
+description: "Respostas às dúvidas mais comuns sobre lançamentos, sistemas, privacidade, formatos de arquivo, plugins e idiomas."
+---
+
+## Lançamentos e instalação [#releases-and-installing]
+
+### O HikariSub 0.1 já foi lançado? [#is-hikarisub-01-released]
+
+<ReleaseStatus />
+
+### Em quais sistemas ele roda? [#which-systems-does-it-run-on]
+
+Windows 10 de 64 bits (versão 1809 ou posterior), Windows 11 e Linux de 64 bits (`x86_64`) com glibc 2.34 ou posterior. Ainda não há compilação ARM. Veja [Instalar](/pt/docs/get-started/install#what-you-need).
+
+### Por que o Windows exibe um aviso sobre o instalador? [#why-does-windows-warn-me-about-the-setup]
+
+Os pacotes não têm assinatura de código, por isso o Windows alerta que o editor é desconhecido. Cada lançamento traz um arquivo `SHA256SUMS` com o checksum SHA-256 de cada pacote. A partir da 0.1.0-beta.4, `SHA256SUMS` é assinado com a chave de lançamento do HikariSub; veja [Verificando um download](/pt/docs/get-started/install#checking-a-download).
+
+### Qual versão estou usando? [#which-version-do-i-have]
+
+Abra **Ajuda › Sobre** para ver a versão e o tipo de pacote, e clique em **Copiar versão** para copiar os dois. Pelo terminal, execute `hikarisub --version` (veja [Linha de comando](/pt/docs/reference/command-line#switches)).
+
+### Posso atualizar direto da 0.1.0-beta.6 para a 0.1.0-beta.8? [#can-i-update-straight-from-010-beta6-to-010-beta8]
+
+Sim. A `0.1.0-beta.7` foi a primeira compilação em Rust e não era indicada para uso diário, então quem usava o aplicativo permaneceu na `0.1.0-beta.6`. Atualizar direto da `0.1.0-beta.6` para a `0.1.0-beta.8` funciona sem passar pela `0.1.0-beta.7`.
+
+### Por que os pacotes do Windows ficaram maiores a partir da 0.1.0-beta.8? [#why-are-the-windows-packages-larger-from-010-beta8-onward]
+
+Os dois pacotes do Windows (o instalador e o zip portátil, em x64 e ARM64) incluem o Git (`MinGit`, sem Git Credential Manager) com Git LFS para o painel **Controle de versão** e o MKVToolNix 104.0 para mux de MKV. No Linux, o HikariSub usa o Git e o MKVToolNix instalados no sistema.
+
+## Privacidade [#privacy]
+
+### O HikariSub se conecta à internet? [#does-hikarisub-connect-to-the-internet]
+
+Sim:
+
+- **Dados anônimos de uso (ativado por padrão):** envia uso de recursos, erros, falhas e tempos de abertura para o PostHog Cloud EU sob um ID aleatório, descartando endereços IP. Nunca envia seus arquivos, nomes de arquivo nem texto de legendas. Vale apenas para compilações oficiais de lançamento; [O que é enviado](/pt/docs/help/what-is-sent) lista cada evento.
+- **Relatórios de falha e travamento:** enviados apenas quando você clica em **Enviar relatório** ou ativa **Sempre enviar relatórios de falha**, mesmo com os dados de uso desativados. Veja [Relatórios de falha e travamento](/pt/docs/help/reporting-problems#crash-and-freeze-reports).
+- **Verificação de atualizações (desativada por padrão):** roda ao clicar em **Ajuda › Verificar atualizações**, ou no máximo uma vez por dia ao iniciar se **Arquivo › Configurações › Atualizações e privacidade › Verificar atualizações automaticamente** estiver marcada. As verificações consultam o GitHub (`api.github.com`), que enxerga seu endereço IP. **Novidades** lê a mesma lista sem carregar imagens nem links das notas de lançamento. Veja [Atualizações](/pt/docs/get-started/install#updates).
+- **DependencyControl:** incluído no HikariSub; verifica atualizações nos próprios feeds de scripts. Veja [Atualizando scripts](/pt/docs/automation/dependencycontrol#updating-scripts).
+- **Controle de versão:** conecta-se ao GitHub, GitLab, Forgejo ou a um repositório Git remoto apenas quando você conecta um serviço, entra na conta ou executa fetch, pull ou push.
+- **Contas HikariSub e sincronização (opcional, desativada até entrar):** entrar com o GitHub conecta-se a `https://accounts.hikarisub.org` para sincronização criptografada opcional de configurações e plugins, até 100 estilos na nuvem e clonagem de repositórios do GitHub. Tudo funciona offline sem conta, e contas nunca são vinculadas a dados de uso ou relatórios de falha. Veja [Contas e sincronização](/pt/docs/customize/accounts).
+
+Os dados anônimos de uso podem ser desativados de três formas:
+
+- **Arquivo › Configurações › Atualizações e privacidade › Privacidade › Enviar dados anônimos de uso**
+- **Enviar dados anônimos de uso** na etapa Atualizações e privacidade da [janela de primeiros passos](/pt/docs/get-started/getting-started-window#updates-and-privacy)
+- Definindo `DO_NOT_TRACK=1` no ambiente para aquela execução
+
+A [verificação gramatical](/pt/docs/checking/grammar#harper) roda localmente e não envia nada.
+
+## Versão anterior e arquivos [#legacy-and-files]
+
+### Posso manter minhas configurações do HikariSub 0.0.x? [#can-i-keep-my-settings-from-hikarisub-00x]
+
+Sim. Use **Arquivo › Configurações › Geral › Importar configurações…** para trazê-las sem alterar os arquivos antigos. Veja [Migrando do legado](/pt/docs/get-started/moving-from-legacy).
+
+### O que são arquivos `.hss`, e os arquivos `.ass` continuam funcionando? [#what-are-hss-files-and-do-ass-files-still-work]
+
+`.hss` (Arquivo-fonte HikariSub) é o formato de legendas em texto simples do HikariSub, introduzido na `0.1.0-beta.8`. Documentos novos salvam como `.hss` por padrão e armazenam inclusões, estilos, capítulos, receitas de mux e linhas geradas ao vivo (blocos `[template]`, `[graph]`, `[effect]` e `[motion]` atualizados conforme você digita) em um formato amigável ao Git. Arquivos `.ass` existentes continuam abrindo e salvando como `.ass`, com uma barra oferecendo **Converter para .hss…** (também em **Arquivo › Converter para .hss…**, ou escolhendo `.hss` em **Arquivo › Salvar como…**). Reprodutores não abrem `.hss` nativamente: use **Arquivo › Exportar como…**, `hikarisub compile`, ou ative **Arquivo › Configurações › Geral › Salvamento › Gravar também um arquivo .ass ao salvar um .hss** para manter uma cópia `.ass` ao lado.
+
+### O HikariSub faz mux de vídeo, legendas e capítulos para MKV? [#can-hikarisub-mux-video-subtitles-and-chapters-to-mkv]
+
+Sim. **Arquivo › Mux para MKV…** reúne vídeo, legendas, capítulos, anexos e fontes usadas em um MKV, apoiado por uma **Fila de mux** persistente (**Exibir › Painéis › Fila de mux**) e um painel **Capítulos** (**Exibir › Painéis › Capítulos**). Pelo terminal, `hikarisub mux` aceita `--all`, `--changed` e `--dry-run`. Os pacotes do Windows incluem o MKVToolNix 104.0; no Linux, o aplicativo usa a versão do sistema.
+
+### Onde ficam minhas configurações, salvamentos automáticos e scripts? [#where-are-my-settings-autosaves-and-scripts]
+
+Na [pasta do usuário](/pt/docs/automation/user-folder). Acesse **Ajuda › Abrir pasta do usuário** para abri-la, ou consulte os caminhos em [Solução de problemas](/pt/docs/help/troubleshooting#where-things-are).
+
+### Existe um arquivo de registro (log)? [#is-there-a-log-file]
+
+Não. O painel Registro começa vazio a cada inicialização, então clique em **Copiar** antes de fechar se precisar das entradas. O HikariSub guarda apenas as últimas 200 linhas limpas (nomes de arquivo, textos e pastas substituídos) para um eventual [relatório de falha](/pt/docs/help/reporting-problems#what-a-report-holds). Veja [O painel Registro](/pt/docs/help/troubleshooting#the-log-panel).
+
+### O HikariSub salva relatórios de falha? [#does-hikarisub-save-crash-reports]
+
+Sim. Após uma falha ou travamento, o HikariSub grava um pequeno registro (sem nomes de arquivo, texto de legendas nem despejos de memória) em `crash-record.txt` ou `hang-record.txt` na pasta de cache (`~/.cache/hikarisub` no Linux, `%LOCALAPPDATA%\HikariSub\cache` no Windows) e prepara o relatório em `reports` dentro dela. Na próxima abertura, uma janela exibe o relatório completo para escolher entre **Enviar relatório**, **Abrir issue no GitHub** ou **Não enviar**; veja [Relatórios de falha e travamento](/pt/docs/help/reporting-problems#crash-and-freeze-reports). A mesma janela oferece restaurar a última sessão e os salvamentos automáticos; veja [Após uma falha](/pt/docs/help/troubleshooting#after-a-crash).
+
+## Automação [#automation]
+
+### Meus scripts do Aegisub funcionam? [#do-my-aegisub-scripts-work]
+
+O HikariSub executa scripts Automation 4 em LuaJIT escritos em Lua ou MoonScript, já trazendo DependencyControl e Aegisub-Motion inclusos. Veja [Escrevendo scripts](/pt/docs/automation/writing-scripts).
+
+### Scripts podem adicionar filtros de exportação? [#can-scripts-add-export-filters]
+
+Sim. Chamar `register_filter` adiciona uma etapa disponível em **Arquivo › Exportar como… › Antes de exportar**. Veja [Antes de exportar](/pt/docs/basics/export#before-export) e [Escrevendo scripts](/pt/docs/automation/writing-scripts#registering-macros).
+
+### Macros podem ficar em submenus? [#can-macros-go-in-submenus]
+
+Sim. Inclua `/` no nome da macro: `Timing/Shift by frame` coloca **Shift by frame** em **Automação › Timing**. Veja [Escrevendo scripts](/pt/docs/automation/writing-scripts#registering-macros).
+
+### Duas macros podem rodar ao mesmo tempo? [#can-two-macros-run-at-the-same-time]
+
+Não. As macros executam uma de cada vez.
+
+### Plugins são escritos em Lua ou WebAssembly? [#are-plugins-written-in-lua-or-webassembly]
+
+Plugins de código rodam como componentes WebAssembly isolados em sandbox (`plugin.wasm` dentro de pacotes `.hikariplugin`), gerenciados no painel **Plugins** na barra lateral direita. Lua continua sendo a linguagem dos scripts de Automação e dos nós de efeitos de nós. A partir da `0.1.0-beta.8`, a IA não escreve mais plugins novos, mas ainda pode instalar um arquivo de plugin fornecido por você.
+
+## Idiomas [#languages]
+
+### Em quais idiomas a interface está disponível? [#which-languages-is-the-interface-in]
+
+Inglês, coreano, polonês, tâmil e tailandês, todos traduzidos por completo. Troque em **Arquivo › Configurações › Geral › Idioma › Idioma da interface**; a interface atualiza na hora, sem reiniciar.
+
+### De quais idiomas ele verifica a ortografia? [#which-languages-can-it-check-the-spelling-of]
+
+Todo pacote para Windows e Linux inclui dicionários de inglês (EUA), coreano, polonês, tâmil e tailandês, todos ativos juntos: cada palavra é verificada contra os dicionários correspondentes à sua escrita, então linhas com mais de um idioma funcionam. Veja [Dicionários](/pt/docs/checking/spelling#dictionaries). Para adicionar outros idiomas, copie os arquivos `.dic` e `.aff` para a pasta `dictionaries` dentro da [pasta do usuário](/pt/docs/automation/user-folder).
+
+### Ele verifica gramática? [#can-it-check-grammar]
+
+Sim, apenas em inglês (EUA, Reino Unido, Canadá ou Austrália). A verificação gramatical usa o motor Harper incluído no aplicativo e vem desativada por padrão. Veja [Gramática](/pt/docs/checking/grammar).

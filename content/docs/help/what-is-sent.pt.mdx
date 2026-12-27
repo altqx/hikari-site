@@ -1,0 +1,397 @@
+---
+title: "O que é enviado"
+description: "Cada evento e propriedade que o HikariSub envia, o que nunca sai do seu computador e como desativar o envio."
+---
+
+import updatesLight from './images/settings-updates-light.webp';
+import updatesDark from './images/settings-updates-dark.webp';
+
+O HikariSub envia **dados anônimos de uso** (recursos usados, erros, falhas e tempos de abertura) para orientar o desenvolvimento no que as pessoas mais usam, no que quebra e no que está lento. Ele nunca envia arquivos, nomes de arquivo nem texto das legendas.
+
+O envio vem **ativado por padrão**, inclusive ao atualizar de uma versão anterior ou importar configurações do legado. Isso vale para o aplicativo HikariSub; o site usa o Cloudflare Web Analytics sem cookies.
+
+[Presença no Discord](#discord-presence) e [Contas HikariSub e sincronização](#hikarisub-accounts-and-sync) são independentes e ficam desativadas até você ativá-las ou entrar em uma conta.
+
+## Como desativar [#turning-it-off]
+
+Qualquer uma destas opções desliga o envio de dados de uso:
+
+- **Arquivo › Configurações › Atualizações e privacidade › Privacidade › Enviar dados anônimos de uso** (vale na hora).
+- **Enviar dados anônimos de uso** na etapa Atualizações e privacidade da [janela de primeiros passos](/pt/docs/get-started/getting-started-window#updates-and-privacy) (salva ao clicar em **Concluir**).
+- A variável de ambiente `DO_NOT_TRACK` com qualquer valor diferente de `0`, que desativa o envio naquela execução. No Linux, rode `DO_NOT_TRACK=1 hikarisub` ou exporte no perfil do shell; no Windows, crie uma variável de ambiente de usuário chamada `DO_NOT_TRACK` com valor `1`. A caixa em Configurações continua mostrando sua preferência salva.
+
+<figure>
+  <ThemedImage
+    light={updatesLight}
+    dark={updatesDark}
+    alt="A janela Configurações em Atualizações e privacidade: seção Verificação com Verificar atualizações automaticamente e Somente versões estáveis desmarcadas; seção Instalação informando que esta cópia não instala atualizações sozinha; seção Plugins com Verificar atualizações de plugins e Instalar atualizações automaticamente marcadas; seção Privacidade com Enviar dados anônimos de uso marcada, sua nota explicativa e o link O que é enviado, seguida de Sempre enviar relatórios de falha desmarcada, Permitir que plugins se conectem à internet marcada e a seção Discord"
+    width={960}
+    height={1000}
+    className="rounded-lg border"
+  />
+  <figcaption>Arquivo › Configurações › Atualizações e privacidade em uma cópia que não se atualiza sozinha.</figcaption>
+</figure>
+
+As duas opções controlam a mesma configuração, e ambas trazem o link **O que é enviado** para esta página.
+
+Apenas compilações de lançamento enviam dados de uso. Todo pacote oficial (instalador, zip portátil, AppImage, Flatpak, deb, rpm e tar.gz) embute a chave do projeto e envia enquanto a opção estiver marcada. Compilações a partir do código-fonte, forks e builds de teste omitem a chave, portanto não enfileiram nem enviam nada, embora a caixa de seleção continue visível.
+
+**Redefinir página…** em **Atualizações e privacidade** e **Redefinir tudo…** reativam os dados de uso, pois o padrão é ativado.
+
+### O que acontece ao desativar [#what-turning-it-off-does]
+
+Desativar faz efeito imediatamente:
+
+- Nenhum evento novo é enfileirado ou enviado, e qualquer envio em andamento é cancelado.
+- Eventos na fila são apagados da memória e da pasta de cache.
+- O [ID anônimo](#the-anonymous-id) é excluído.
+
+Eventos já enviados antes não são apagados. [Relatórios de falha e travamento](#crash-and-freeze-reports) não são afetados: eles só saem quando você clica em **Enviar relatório** ou marca **Sempre enviar relatórios de falha**.
+
+O primeiro envio aguarda 60 segundos após iniciar. Se você desativar antes disso (por exemplo, na janela de Primeiros passos da primeira execução), nada chega a ser enviado.
+
+Com `DO_NOT_TRACK` definido, eventos na fila de execuções anteriores são apagados na inicialização, mantendo o ID anônimo.
+
+Reativar o envio gera um novo ID anônimo. A duração da sessão e a contagem de quadros em `app_closed` passam a contar a partir desse momento.
+
+## Para onde os dados vão [#where-it-goes]
+
+Os eventos vão para o PostHog Cloud EU passando pelo proxy Cloudflare do próprio HikariSub em `https://i.hikarisub.org`. O proxy encaminha as requisições sem gravar logs e remove cabeçalhos de IP do cliente, então o PostHog vê o endereço do proxy, não o seu. Não existe fallback: se o proxy estiver inacessível, nada vai direto ao PostHog e os eventos esperam a próxima tentativa.
+
+A versão `0.1.0-beta.3` e anteriores enviavam direto para `https://eu.i.posthog.com`, onde o PostHog recebia o IP do cliente como de costume e o projeto do HikariSub o descartava.
+
+- Todo evento desativa geolocalização por IP (`$geoip_disable`) e perfis de pessoa (`$process_person_profile`).
+- Cada requisição envia a chave compartilhada do projeto HikariSub e o user agent `HikariSub/<version>`.
+
+## O ID anônimo [#the-anonymous-id]
+
+Os eventos usam um UUID aleatório gerado na primeira vez que o HikariSub enfileira um evento. Ele não deriva do hardware nem da sua identidade e não é vinculado a nenhum outro sistema.
+
+Ele fica salvo em `state.json` na [pasta do usuário](/pt/docs/automation/user-folder#settings-files) como `privacy.usageDataId`. Desative e reative **Enviar dados anônimos de uso** (ou use **Redefinir tudo…**) para gerar outro.
+
+Cada abertura do aplicativo também cria um ID de sessão aleatório temporário, nunca salvo nas configurações.
+
+## Quando os dados são enviados [#when-it-is-sent]
+
+- Os eventos ficam em fila na memória e em `analytics-queue.json` dentro da pasta de cache (`%LOCALAPPDATA%\HikariSub\cache` no Windows, `~/.cache/hikarisub` no Linux, inclusive em cópias portáteis).
+- A fila tem limite de 1.000 eventos ou 1 MB, descartando os mais antigos acima disso.
+- O HikariSub envia até 100 eventos por vez: 60 segundos após iniciar e depois a cada 5 minutos.
+- Ao sair, depois de fechar a janela, o HikariSub tenta um último envio com tempo limite de 2 segundos.
+- Os envios nunca travam a interface e falhas não exibem aviso. Eventos offline aguardam na fila para a próxima execução.
+- Se o PostHog rejeitar um lote, esses eventos são descartados em vez de reenviados.
+- Na inicialização, o HikariSub valida novamente os eventos em fila contra as listas permitidas abaixo e descarta qualquer um fora do padrão.
+
+## O que nunca é enviado [#what-is-never-sent]
+
+- Nomes de arquivos e caminhos (legendas, vídeo, áudio, scripts ou qualquer outro)
+- Texto das legendas, código de scripts ou qualquer coisa que você digite
+- Nomes de estilos e nomes de fontes
+- Nomes de scripts fora os incluídos com o HikariSub
+- Nomes dos seus layouts salvos
+- Valores específicos escolhidos em Primeiros passos
+- Atalhos de macros de Automação
+
+Cada propriedade é restrita a um ID de lista permitida, faixa de tempo, booleano, versão ou contagem. Antes de enfileirar qualquer evento, o HikariSub confere com as listas abaixo e descarta o que não se encaixar.
+
+## Todos os eventos [#every-event]
+
+### Em todos os eventos [#on-every-event]
+
+| Propriedade | Valor |
+| --- | --- |
+| `distinct_id` | O [ID anônimo](#the-anonymous-id) |
+| `$process_person_profile` | `false`: o PostHog não cria perfil de pessoa |
+| `$geoip_disable` | `true`: o PostHog não consulta localização |
+| `$session_id` | ID de sessão aleatório desta execução |
+| `$lib` | `hikarisub` |
+| `$lib_version` | A versão do aplicativo, como `0.1.0-beta.1` |
+
+Cada evento também leva seu nome e um carimbo de data/hora UTC com precisão de segundos.
+
+### Início e encerramento [#start-and-quit]
+
+| Evento | Quando é enviado | Propriedades |
+| --- | --- | --- |
+| `app_started` | Quando a janela principal aparece pela primeira vez | Veja abaixo |
+| `app_closed` | Ao encerrar | `session_length` e as contagens de quadros abaixo |
+
+Propriedades de `app_started`:
+
+| Propriedade | Valor |
+| --- | --- |
+| `version` | Versão do aplicativo |
+| `channel` | `stable` ou `prerelease` |
+| `$os` | `windows`, `linux` ou `other` |
+| `$os_version` | Versão do SO, como `11` ou `24.04` (`other` se tiver mais de 24 caracteres ou caracteres fora de letras, dígitos, `.`, `_` e `-`) |
+| `arch` | `x86_64`, `arm64` ou `other` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (quando os pacotes AUR forem lançados) ou `build_tree` |
+| `qt_version` | Versão do framework de interface (como `0.3.0`), mantida na chave `qt_version` desde betas anteriores |
+| `language` | Idioma da interface: `en`, `ko_KR`, `pl`, `ta` ou `th_TH` |
+| `theme` | `light`, `dark`, `high_contrast_white` ou `high_contrast_black` |
+| `theme_follows_system` | `true` ou `false` |
+| `layout` | Layout inicial: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (layout salvo, nunca seu nome) ou `custom` |
+| `screens` | `1`, `2` ou `3+` |
+| `scale` | Escala de exibição da janela: `1x`, `1.25x`, `1.5x`, `2x` ou `3x+` |
+| `startup_time` | Tempo até a janela aparecer, em faixa |
+| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Incluídas apenas quando a IA está ativa e o [componente de IA](#ai) está instalado: versões do componente de IA, do runtime Bun e das bibliotecas Anthropic, OpenAI e Google Gen AI |
+
+Propriedades de `app_closed`:
+
+| Propriedade | Valor |
+| --- | --- |
+| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h` ou `3h+`, contado desde o início ou desde quando o envio foi ativado |
+| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | Quantidade de quadros de legendas desenhados em cada faixa de tempo de renderização nesta execução enquanto o envio esteve ativo (abaixo de 8 ms até 200 ms+) |
+
+Faixas de tempo usadas por `startup_time` e `open_time`: `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s` e `60s+`.
+
+### Recursos usados [#features-used]
+
+| Evento | Quando é enviado | Propriedades |
+| --- | --- | --- |
+| `command_used` | Quando um comando é executado | `command`, `via` |
+| `panel_opened` | Quando um painel é exibido por Exibir, menu de painel ou botão | `panel` |
+| `dialog_opened` | Quando uma caixa de diálogo ou janela abre | `dialog` |
+| `layout_changed` | Quando você troca de layout | `layout` |
+| `getting_started_finished` | Quando você clica em **Concluir** em Primeiros passos | `pages_changed` |
+| `getting_started_skipped` | Quando você sai de Primeiros passos por **Pular configuração**, <kbd>Esc</kbd> ou fechando a janela | Nenhuma |
+| `star_prompt_shown` | Quando a [sugestão de estrela no GitHub](#star-on-github-suggestion) aparece (no máximo duas vezes na vida) | Nenhuma |
+| `star_prompt_clicked` | Quando você clica em **Dar estrela no GitHub** | Nenhuma |
+
+- `command`: ID de comando integrado da lista de atalhos (como `GLOBAL_SAVE_SUBS` ou `AUDIO_PLAY`). Macros de Automação nunca são enviadas.
+- `via`: `key` para atalhos de teclado, ou `pointer` para menus, barras de ferramentas e botões de painel.
+- `panel`: `video`, `audio`, `editor`, `grid`, `reference`, `timing`, `search`, `automation`, `original`, `log`, `styles`, `template` ou `spellchecker`.
+- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails` ou `whatsNew`. Qualquer caixa de diálogo de script aparece como `automation_script`.
+- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke` ou `saved` (nunca o nome do seu layout salvo).
+- `pages_changed`: quais páginas de Primeiros passos foram alteradas ao clicar em **Concluir** (`language`, `import`, `look`, `layout`, `media`, `editing`, `ai`, `updates`), nunca os valores escolhidos. Não é enviado se você desativar o envio em Atualizações e privacidade.
+
+Limites de frequência por execução: `command_used` envia uma vez por par `(command, via)`; `panel_opened` e `dialog_opened` enviam uma vez por painel ou diálogo; `layout_changed` envia até 20 vezes.
+
+### Erros e falhas [#errors-and-crashes]
+
+| Evento | Quando é enviado | Propriedades |
+| --- | --- | --- |
+| `automation_error` | Quando uma macro falha, o processo do script morre ou é parado à força, ou um script não carrega | `kind`, `script` |
+| `$exception` | Na abertura seguinte após uma falha ou fechamento forçado durante travamento, e ao se recuperar de um travamento | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
+| `ai_component_rolled_back` | Quando um componente de IA novo não inicia ou falha duas vezes em 10 minutos e reverte | `ai_failed_version`, `ai_failure`, mais as versões ativas do componente de IA (como em `app_started`) |
+
+- `kind`: `failed`, `lost`, `stopped` ou `load_failed`.
+- `script`: nome do arquivo de um script incluído no aplicativo (espaços trocados por `_`, como `strip-tags.lua` ou `skew_gradient.lua`), somente se o conteúdo ainda corresponder à cópia original. Todos os outros scripts são registrados como `user script`, sem nome. Uma macro cuja validação impede a execução não conta como erro e não envia nada.
+- `$exception_list`: uma entrada com o tipo de falha, mecanismo de captura e quadros de pilha. Travamentos adicionam uma segunda entrada (`APP_HANG_RENDER_THREAD`) com os quadros da thread de renderização quando disponíveis:
+  - tipo: sinal do Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nome de exceção do Windows (`EXCEPTION_ACCESS_VIOLATION`) ou código hexadecimal (`0x…`), `APP_HANG` para travamento, ou `APP_SLOW_START` para um [início lento](/pt/docs/help/reporting-problems#freezes);
+  - mecanismo de captura: `signal`, `seh` ou `watchdog` (não tratado);
+  - até 32 quadros de pilha, cada um com nome do módulo e deslocamento hexadecimal. Apenas arquivos do HikariSub e bibliotecas do sistema (`/usr`, `/lib`, pasta do Windows) recebem nome; todo o resto vira `other`;
+  - a partir da `0.1.0-beta.2`, quadros de módulos nomeados também incluem `image_addr` (endereço de carga do módulo) e `instruction_addr` (endereço de carga mais deslocamento). Quadros `other` omitem ambos.
+- `$debug_images` (a partir da `0.1.0-beta.2`): para cada módulo nomeado, nome do arquivo (`code_file`), endereço de carga (`image_addr`) e ID de depuração do build (GNU build-id no Linux ou GUID e age do PDB no Windows) para que o PostHog simbolize builds de lançamento. Identifica a compilação binária, não sua máquina.
+- `$exception_level`: `fatal`, ou `error` para travamento recuperado.
+- `crashed_version`: versão que falhou ou travou.
+- `report_id`: UUID aleatório que corresponde ao seu [`crash_report`](#crash-and-freeze-reports).
+- `freeze_seconds`: segundos sem resposta da janela.
+- `freeze_phase`: `startup` (antes de a janela principal aparecer) ou `running`.
+- Métricas de sistema do travamento (apenas números; omitidas quando o SO não informa):
+  - `freeze_cpu_ms`: milissegundos de CPU consumidos pela thread travada durante o travamento;
+  - `freeze_load` (Linux): média de carga de 1 minuto dividida pelo número de CPUs;
+  - `freeze_memory_stall_ms` (Linux, onde PSI estiver disponível): milissegundos em que tarefas ficaram paradas esperando memória;
+  - `freeze_memory_load` (Windows): porcentagem de memória em uso;
+  - `freeze_diagnosis`: `busy` (a thread rodou pelo menos metade do travamento), `starved` (rodou menos de um quinto sob pressão de CPU ou memória) ou `blocked` (esperando outra coisa); omitido se `freeze_cpu_ms` não estiver disponível;
+  - `$exception_fingerprint`: agrupa travamentos semelhantes por tipo, fase, diagnóstico e (exceto em `starved`) pelo primeiro quadro de pilha do HikariSub, como `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` e `longest_skipped_seconds`: contagem e maior duração dos travamentos pulados desde o último relatório; veja [Um relatório de travamento por vez](#one-freeze-report-at-a-time).
+- `ai_failed_version` e `ai_failure`: versão do componente de IA revertido e se falhou em `initialize` ou `crashed`.
+
+### Abertura de vídeo e áudio [#opening-video-and-audio]
+
+| Evento | Quando é enviado | Propriedades |
+| --- | --- | --- |
+| `video_opened` | Quando a abertura de um vídeo termina | `open_time`, `outcome`, `kind` |
+| `audio_opened` | Quando o áudio termina de carregar ou falha | `open_time`, `outcome`, `kind` |
+
+- `open_time`: faixa de tempo.
+- `outcome`: `ready` ou `failed`.
+- `kind`: `file` ou `dummy` para vídeo; `file`, `from_video` ou `dummy` para áudio.
+
+Áudio fechado ou substituído antes de terminar de carregar não envia nada.
+
+## Relatórios de falha e travamento [#crash-and-freeze-reports]
+
+Quando o HikariSub fecha inesperadamente ou para de responder por 10 segundos, ele grava um pequeno registro na pasta de cache (versão, tipo de falha ou duração do travamento, quadros de pilha, além de quadros da thread de renderização e métricas do travamento), estejam os dados de uso ativados ou não. Não é um despejo de memória e não contém nomes de arquivo nem textos. Na abertura seguinte, ou após se recuperar do travamento, o HikariSub transforma esse registro em relatório e pergunta o que fazer; veja [Relatórios de falha e travamento](/pt/docs/help/reporting-problems#crash-and-freeze-reports).
+
+O relatório é enviado uma única vez, somente quando você clica em **Enviar relatório** ou ativa **Sempre enviar relatórios de falha**, mesmo com dados de uso desativados:
+
+- **Com dados de uso ativados:** o registro mínimo já entrou na fila como `$exception`, então **Enviar relatório** envia apenas `crash_report` (sua nota, linhas higienizadas do Registro e resumo de configurações), vinculado por `report_id`. Se os dados de uso foram desativados depois de o registro entrar na fila, **Enviar relatório** inclui `$exception` novamente.
+- **Com dados de uso desativados ou `DO_NOT_TRACK` definido:** **Enviar relatório** envia `$exception` e `crash_report` juntos sob um ID aleatório descartável que nunca é salvo, sem [ID anônimo](#the-anonymous-id) nem ID de sessão.
+
+Os relatórios são enviados na hora para o mesmo proxy, chave de projeto e user agent, sem fila. Apenas em compilações de lançamento.
+
+Propriedades de `crash_report`:
+
+| Propriedade | Valor |
+| --- | --- |
+| `report_id` | Mesmo UUID aleatório do seu `$exception` |
+| `kind` | `crash`, `freeze` ou `ai_component` (para um [componente de IA revertido](#ai-component-reports)) |
+| `note` | Sua nota opcional (até 4.000 caracteres); omitida se vazia |
+| `log` | Últimas 200 linhas do Registro com nomes de arquivo, textos entre aspas, nomes de fontes e caminhos substituídos |
+| `settings` | Lista fixa de valores simples de configurações; nunca pastas, fontes nem nomes |
+| `windows` | Janelas abertas em ordem de criação, com contagem de abas fora do Início e indicador de ativa (ex.: `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`), nunca nomes de arquivo, caminhos, títulos nem texto |
+| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, versões de IA | Igual a `app_started` |
+| `ai_failed_version`, `ai_failure` | Igual a `ai_component_rolled_back` (apenas em relatórios `ai_component`) |
+
+Veja [O que vai no relatório](/pt/docs/help/reporting-problems#what-a-report-holds) para a lista completa de configurações e regras de higienização do Registro, e [Após uma falha](/pt/docs/help/troubleshooting#after-a-crash) para a recuperação de sessão.
+
+### Um relatório de travamento por vez [#one-freeze-report-at-a-time]
+
+Em uma mesma sessão, o primeiro travamento recuperado envia `$exception`, e depois no máximo um a cada 30 minutos (levando `freezes_skipped` e `longest_skipped_seconds` para os que ocorreram no intervalo). Travamentos pulados só enviam `crash_report` se você enviá-los manualmente ou tiver **Sempre enviar relatórios de falha** ativada. Todo travamento continua exibindo o aviso, e inícios lentos não têm limite de frequência.
+
+### Relatórios do componente de IA [#ai-component-reports]
+
+Quando um componente de IA novo não inicia ou falha duas vezes em 10 minutos, o HikariSub volta para a versão anterior. Se **Sempre enviar relatórios de falha** estiver marcada, ele envia automaticamente um `crash_report` do tipo `ai_component` (dados do sistema, resumo de configurações, janelas, versões ativas da IA, `ai_failed_version` e `ai_failure`, sem linhas do Registro, nota nem janela de diálogo), e **Arquivo › Configurações › IA › Componentes de IA** exibe *Um relatório de falha foi enviado.* Com a opção desmarcada, nada é enviado.
+
+## Presença no Discord [#discord-presence]
+
+O HikariSub pode exibir sua atividade no Discord. O recurso vem **desativado por padrão**; ative em **Arquivo › Configurações › Atualizações e privacidade › Discord › Mostrar o que estou fazendo no Discord**. Uma prévia ao lado das opções mostra aproximadamente como o status e os botões vão aparecer.
+
+O HikariSub conversa apenas com o cliente local do Discord, nunca com um servidor do HikariSub. Se o Discord não estiver aberto, o HikariSub verifica de novo a cada 20 segundos e envia no máximo uma atualização de status a cada 4 segundos.
+
+### O que aparece [#what-it-shows]
+
+| Exibido | Valor | Opção |
+| --- | --- | --- |
+| Primeira linha | "Editando legendas" ou sua linha personalizada em **Detalhes** | **Texto** |
+| Segunda linha | Itens ativados entre modo, nome do arquivo e nome do Projeto unidos por " · ", ou sua linha personalizada em **Estado** | **O que aparece**, **Texto** |
+| Tempo | Tempo decorrido desde a abertura do app, desde a abertura do arquivo atual ou nenhum | **Tempo exibido** |
+| Imagens | Ícone do HikariSub e ícone do modo | **O ícone do modo** |
+| Botões | **Baixar o HikariSub** ([hikarisub.org](https://hikarisub.org)) mais um link opcional seu | **Botões** |
+
+Em **O que aparece**, **O modo** e **O ícone do modo** começam marcados, enquanto **O nome do projeto** e **O nome do arquivo** começam desmarcados. Apenas o nome base do arquivo é enviado, nunca o caminho da pasta. Os textos usam o idioma da interface do HikariSub.
+
+**O modo** acompanha seu layout (Edição, Temporização, Tradução, Typesetting ou Karaokê; layouts salvos informam o layout base de onde vieram). Durante atividades específicas, o modo muda para o primeiro item ativo nesta ordem: Assistindo, Efeitos, Estilizando, Verificando ortografia, Revisando, Exportando, Com o agente de IA (desmarque qualquer atividade para manter o modo do layout; Com o agente de IA começa desmarcado). Sem nenhuma aba aberta, exibe "No HikariSub" e "Início".
+
+### Texto personalizado [#your-own-text]
+
+**Texto › Meu texto** permite escrever linhas personalizadas de **Detalhes (primeira linha)** e **Estado (segunda linha)** (até 128 caracteres cada) com estes marcadores:
+
+| Marcador | Substituído por |
+| --- | --- |
+| `{mode}` | Modo atual (quando **O modo** está ativado) |
+| `{file}` | Nome do arquivo da aba ativa (quando **O nome do arquivo** está ativado) |
+| `{project}` | Nome da pasta do Projeto (quando **O nome do projeto** está ativado) |
+| `{show}` | **Nome da obra** do Projeto, ou o título em Script Info do arquivo |
+| `{episode}` | Número do episódio extraído do nome do arquivo (ex.: `- 03`, `E03`, `S01E03`), quando **O nome do arquivo** está ativado |
+| `{title}` | Título em Script Info do arquivo |
+| `{plugin}` | Texto fornecido pelo plugin escolhido em **Texto do plugin** |
+
+Linhas com menos de 2 caracteres não são enviadas. Um plugin só pode fornecer texto de status se receber permissão na instalação, e o texto dele só aparece onde `{plugin}` for usado para o único plugin selecionado.
+
+### Inativo e ausente [#idle-and-away]
+
+Após 10 minutos sem interação no HikariSub (**Minutos sem interação**, de 1 a 120), **Quando inativo** mostra "Inativo", limpa o status ou mantém como está. **Fazer o mesmo com o HikariSub em segundo plano** (desativada por padrão) também conta o tempo de inatividade quando nenhuma janela do HikariSub está em foco.
+
+### Em um Projeto [#in-a-project]
+
+Na [aba Projeto](/pt/docs/basics/files-and-formats#the-project-tab), **Atualizações e privacidade › Discord › Neste projeto** pode ocultar o status enquanto uma aba daquele Projeto estiver ativa (vale na hora), ou aplicar o **Nome da obra** e as linhas Detalhes e Estado do Projeto (exige confiar na pasta antes). **O que aparece** continua sob seu controle: um Projeto não consegue forçar a exibição de nomes de arquivo ou de Projeto.
+
+A presença no Discord nunca envia caminhos de pasta, texto das legendas, nomes de vídeo ou áudio, contagem de linhas nem progresso. Desativar o recurso ou fechar o HikariSub limpa o status imediatamente.
+
+## Sugestão de estrela no GitHub [#star-on-github-suggestion]
+
+Depois de algum tempo de uso regular, uma mensagem discreta pode sugerir dar estrela ao HikariSub no GitHub: **Gostando do HikariSub?** "Uma estrela no GitHub ajuda outras pessoas a encontrarem o projeto." **Dar estrela no GitHub** abre o [HikariSub no GitHub](https://github.com/altqx/hikari); **Agora não** fecha o aviso. Ele nunca pede avaliações, login nem e-mail.
+
+Ele aparece no máximo duas vezes na vida, e nunca mais depois que você clicar em **Dar estrela no GitHub**:
+
+- somente depois de o HikariSub ter sido aberto em pelo menos 5 dias distintos, com pelo menos 3 horas ativas com arquivo aberto e há pelo menos 10 minutos na sessão atual;
+- nunca na primeira execução nem na primeira abertura após uma atualização;
+- nunca durante reprodução de vídeo/áudio, em tela cheia, com caixa de diálogo aberta ou a menos de 10 segundos da última tecla pressionada;
+- com intervalo mínimo de 30 dias após o aviso anterior, independentemente de como foi fechado.
+
+Não existe configuração para desligá-lo porque ele aparece no máximo duas vezes. Seus contadores ficam em `state.json` na [pasta do usuário](/pt/docs/automation/user-folder#settings-files); nada é enviado, salvo se os dados de uso estiverem ativos, caso em que registra [`star_prompt_shown` e `star_prompt_clicked`](#features-used) sem nenhuma propriedade.
+
+## IA [#ai]
+
+O HikariSub não envia nada para nenhum provedor de IA até você configurar um em **Arquivo › Configurações › IA**. Em uma instalação limpa, a IA começa desativada (só fica ativa se uma instalação anterior já tinha um provedor ou o componente de IA). Enquanto **Desativar todos os recursos de IA** estiver marcada, o HikariSub não lê chaves, não baixa nada e não inicia processos de IA. Veja [Ativando a IA](/pt/docs/ai/settings#turning-ai-on).
+
+- **O componente de IA:** ativar a IA baixa o componente de IA dos lançamentos do HikariSub no GitHub se ainda não estiver instalado (se falhar, testar/adicionar um provedor, habilitar o MCP ou clicar em **Instalar** / **Tentar novamente** em **Arquivo › Configurações › IA › Componentes de IA** dispara o download; o tamanho é exibido antes).
+  - **Verificação:** com a IA ativa, o HikariSub verifica atualizações ao iniciar e a cada hora, baixando um arquivo pequeno e assinado com user agent `HikariSub-AI` e o ETag atual, sem nada sobre você, seus provedores ou suas legendas.
+  - **Atualização:** atualizações baixam em segundo plano, entram em vigor após 2 minutos sem atividade de IA e voltam para a versão anterior se a nova não iniciar ou falhar duas vezes em 10 minutos.
+  - **Assinatura:** verificada com a chave de lançamento do HikariSub, igual às atualizações do aplicativo (veja [Verificando um download](/pt/docs/get-started/install#checking-a-download)).
+  - **Desativando atualizações automáticas:** desmarque **Arquivo › Configurações › IA › Componentes de IA › Atualizar componentes de IA automaticamente** (ativada por padrão). Administradores podem desativar para toda a máquina via `HIKARI_AI_AUTO_UPDATE=0`, `ai_auto_update: false` em `/etc/hikarisub/policy.json` (Linux) ou `AiAutoUpdate=0` em `HKLM\SOFTWARE\Policies\HikariSub` (Windows). O HikariSub ainda verifica e baixa quando você clica em **Atualizar agora**; **Desativar todos os recursos de IA** também interrompe as verificações.
+- **Testando um provedor:** **Testar conexão**, **Adicionar** e **Atualizar modelos** enviam sua chave de API ao provedor para listar modelos, sem nenhum dado de legendas.
+- **Login:** **Entrar com ChatGPT…** (Codex) e **Entrar com OpenRouter…** falam apenas com `auth.openai.com` e `openrouter.ai` via HTTPS, sem cookies nem cache, tratados pelo próprio HikariSub e não pelo componente de IA. O navegador retorna a um servidor local de uso único em `127.0.0.1` que fecha logo após o retorno. O HikariSub renova logins expirados do Codex em `auth.openai.com` quando você abre **Arquivo › Configurações › IA**. **Importar de ~/.codex (somente leitura)** lê seu login local sem tráfego de rede e sem alterar `~/.codex`.
+- **Chaves e logins:** ficam no chaveiro do sistema no Linux. No Windows, ficam em `ai/secrets` dentro da pasta do usuário, cada uma em um arquivo criptografado para sua conta do Windows que agentes de baixo privilégio não podem ler nem listar (nada é salvo se as permissões não puderem ser restringidas, como em FAT32 ou exFAT). Exceto por arquivos temporários de execução para Codex/Antigravity (abaixo) e chaves de Projeto em `.hikari/credentials.toml`, as chaves não são gravadas em nenhum outro lugar. Elas só vão ao respectivo provedor por HTTPS (ou HTTP simples para localhost ou um peer Tailscale em endpoints personalizados). **Sair** apaga as credenciais locais; chaves do OpenRouter criadas via login continuam na sua conta OpenRouter até serem revogadas lá.
+- **[Chaves de Projeto](/pt/docs/basics/files-and-formats#project-ai-keys):** injetadas pelo HikariSub no cabeçalho da requisição enviada ao provedor para que o componente de IA veja apenas um marcador e o modelo nunca veja a chave. `.hikari/credentials.toml` nunca é enviado nem lido pela Hikari AI, e variáveis de ambiente informadas como chaves só chegam ao seu provedor.
+- **O servidor MCP:** **Permitir que agentes externos editem pelo MCP** começa desativada. Quando ativada, o HikariSub escuta apenas localmente (um socket local restrito ao usuário, além de `http://127.0.0.1` com token bearer se **Também escutar em http://127.0.0.1** estiver marcada) e não inicia tráfego de saída. O que o agente conectado envia ao próprio provedor segue as regras desse agente e da sua conta nele. Token e porta ficam em `ai/mcp.json` (legível apenas pelo usuário) dentro da [pasta do usuário](/pt/docs/automation/user-folder).
+- **Cache de prompt:** **Usar cache de prompt** (em **Privacidade**, ativada por padrão) pede ao provedor para guardar em cache o prefixo da conversa por alguns minutos até uma hora, reduzindo o custo de tokens nas mensagens seguintes. Nada extra fica salvo localmente. Desativá-la impede o HikariSub de solicitar cache, embora OpenAI e Google Gemini continuem fazendo cache automático do lado deles.
+- **O agente:** nada vai para um provedor até você enviar uma mensagem no [painel Agente](/pt/docs/ai/agent). Cada turno envia a conversa até ali, as instruções do HikariSub, seu [AGENTS.md](/pt/docs/ai/agent#agentsmd-instructions) e o do Projeto, definições de ferramentas e resultados de ferramentas ao provedor do modelo da conversa:
+  - **Legendas:** apenas a aba ativa e as abas que você anexar explicitamente: título, caminho local completo, linhas, estilos, Script Info e seleção. Outras abas abertas não são expostas.
+  - **Vídeo e áudio (aba ativa):** dimensões, números de quadro, timestamps, quadros-chave, imagens de quadros renderizados (todas, uma ou nenhuma linha), limites de tinta e cores amostradas; duração do áudio, taxa de amostragem, canais e volume em um trecho.
+  - **Configurações:** valores como pastas configuradas, excluindo arquivos/Projetos recentes, configurações de privacidade (como `usageDataId`), chaves de API e logins.
+  - **Comandos e painéis:** nomes, estado habilitado e atalhos.
+  - **Karaokê:** divisões de sílabas do gerador de modelos, tempos de inícios vocais, problemas da verificação de karaokê, sugestões do dicionário de leitura, saídas de modelos e grafos de efeitos de nós com problemas e linhas geradas. Com [WhisperX ou Montreal Forced Aligner](/pt/docs/ai/agent#whisperx-and-the-montreal-forced-aligner), apenas os tempos das palavras são retornados; o áudio fica local.
+  - **Scripts Lua executados:** para um [script escrito pelo agente](/pt/docs/ai/agent#lua-scripts), nome do arquivo, código de saída e log da macro. Scripts que você recusar executar enviam apenas a recusa.
+  - **Plugins:** metadados dos plugins instalados (nome, versão, descrição, origem, assinatura, estado ativado/confiança total/revogado, comandos) e `hikari-plugin.json` quando lido. A partir da `0.1.0-beta.8`, a IA não escreve plugins novos, apenas oferece instalar um arquivo de plugin fornecido por você (recebendo sua decisão de instalação e mensagem opcional).
+  - **Arquivos do Projeto:** com um [Projeto](/pt/docs/basics/files-and-formats#projects) aberto, o agente pode listar e ler arquivos dentro da pasta do Projeto de até 16 MiB cada sem pedir confirmação, mesmo em Projetos não confiáveis. Alterações nunca vão ao disco até você clicar em **Manter** no [painel Revisão](/pt/docs/ai/review#project-files), e edições dentro de `.hikari` sempre perguntam antes. O agente nunca vê `.hikari/credentials.toml`, `.env`, `*.key`, `.git`, `.hikari/project.local.toml` nem caminhos listados em `[ai] exclude` (a lista do Projeto só acrescenta exclusões, nunca remove). Arquivos de vídeo e áudio não podem ser lidos como arquivos brutos, e links simbólicos que saem da pasta são bloqueados. Agentes MCP externos e janelas fora de Projeto não têm acesso a arquivos.
+- **Subagentes:** cada [subagente](/pt/docs/ai/agent#sub-agents) roda em uma conversa própria, enviando seu prompt e resultados de ferramentas ao modelo ou agente externo configurado. Ao avaliar uma edição de subagente, o juiz vê apenas suas mensagens na conversa principal e a tarefa do subagente, nunca os arquivos lidos nem saídas brutas de ferramentas.
+- **Habilidades:** toda requisição do painel Agente inclui nome e descrição das [habilidades](/pt/docs/ai/skills) disponíveis (passando de ~20.000 caracteres, as demais vão apenas com o nome); Claude Code, Codex e agentes ACP recebem a lista nas instruções, e agentes MCP só recebem se **Configurações › IA › MCP › Permitir leitura das suas habilidades** estiver ativa. Quando um agente lê uma habilidade (de `.hikari/skills`, da sua pasta de habilidades do usuário ou das integradas), o `SKILL.md` e os arquivos pedidos passam a integrar a conversa. Com **Desativar todos os recursos de IA** marcada, nada é lido nem enviado.
+- **Claude Code:** executa seu binário `claude` local usando sua conta Claude e apenas as ferramentas do HikariSub (ferramentas próprias, configurações, servidores MCP e telemetria não essencial do Claude Code ficam desativados). O tráfego para a Anthropic segue as regras do `claude` e da sua conta Claude.
+- **Codex:** executa seu binário `codex` local com o login do ChatGPT do HikariSub e uma pasta isolada (`ai/agents/codex/home` em vez de `~/.codex`), desativando comandos próprios e gravações em disco do Codex. O Codex chama as ferramentas do HikariSub usando um token por execução em `127.0.0.1` (Linux) ou pipe privado (Windows). No Windows, o Codex roda com baixa integridade em vez de AppContainer: pode ler seus arquivos e senhas salvas de outros programas, mas escreve apenas nas próprias pastas, não consegue ler `ai/secrets` do HikariSub e edita legendas só pelas ferramentas do HikariSub. Agentes simultâneos de baixa integridade podem acessar as pastas uns dos outros, incluindo o arquivo temporário de login do Codex; quando o último processo do Codex encerra, o HikariSub grava eventual token renovado no chaveiro e apaga o arquivo. O Codex informa contagem de tokens sem custo em dólar (*custo não informado*, fora dos limites de gasto; valem os limites do seu plano ChatGPT).
+- **Agentes ACP:** [agentes ACP](/pt/docs/ai/agent#acp-agents) (como OpenCode ou Antigravity) rodam nas próprias contas usando ferramentas do HikariSub e só podem gravar nas próprias pastas. No Linux com Landlock, leituras também ficam restritas às próprias pastas e bibliotecas do sistema (indisponível em sistemas sem Landlock). No Windows, rodam em baixa integridade com os mesmos limites de isolamento do Codex acima. No Antigravity, o HikariSub guarda seu login do Google no chaveiro, grava em um arquivo restrito ao usuário em `ai/agents` durante o uso (legível por agentes simultâneos de baixa integridade no Windows) e o apaga quando o último processo do Antigravity encerra.
+- **Claude Agent SDK:** no primeiro uso do Claude Code, o HikariSub baixa o Claude Agent SDK de `registry.npmjs.org` (sem chaves nem dados pessoais), confere o hash embutido, salva em `ai/vendor` e só atualiza quando uma atualização do componente de IA subir a versão.
+- **Versões de agentes:** abrir **Arquivo › Configurações** compara as versões locais do Claude Code e do Codex com a origem de instalação (`registry.npmjs.org`, `formulae.brew.sh` ou `downloads.claude.ai`) no máximo uma vez por dia, com user agent `HikariSub` (sem chaves nem dados pessoais), guardando o resultado em `ai/agent-versions.json` para **Arquivo › Configurações › IA › Agentes externos**. É interrompido por **Desativar todos os recursos de IA**.
+- **Compactação:** a [compactação](/pt/docs/ai/agent#long-conversations) automática ou manual, ou **Nova conversa a partir do resumo**, envia os turnos antigos (ou a conversa inteira) mais instruções de resumo ao provedor do modelo da conversa.
+- **O juiz:** no modo Automático, cada edição proposta e suas mensagens vão ao provedor do modelo **Juiz**, nunca arquivos lidos nem saídas brutas de ferramentas.
+- **Ações inline:** nada é enviado até você rodar um item de **Ações de IA** no menu da Grade ou do Editor de linha. Cada linha selecionada vai ao seu modelo (**Tradutor** para Traduzir, **Revisor** para Corrigir ortografia e gramática, **Chat** nos demais) com as instruções do HikariSub, o prompt da ação, a linha (tags ASS trocadas por marcadores numerados, tempos, estilo, ator) e até duas linhas vizinhas (**Linhas de contexto**, `0` para desativar). Nomes de arquivo, caminhos, outras linhas, estilos, Script Info, vídeo e áudio não são enviados; linhas de comentário, vazias, só com tags, desenhos e karaokê são puladas; não há ferramentas nem busca na web. **Traduzir** envia lotes de linhas para **Tradutor** e **Revisor** sem Linhas de contexto, acrescentando atores, entradas referenciadas de glossário/personagens, notas de estilo/sinopse dos arquivos de glossário, as cinco traduções anteriores (no Modo de tradução) e o idioma de origem do Projeto se definido em **Arquivo › Configurações › Projeto › Tradução**.
+- **Busca na web:** quando **Permitir que a IA pesquise na web** está ativa, o modelo envia consultas de busca ou URLs pelo buscador do provedor ou pelo **Serviço de busca** configurado (nunca arquivos). Desativar desliga ambos a partir da mensagem seguinte. Depois de cada turno, resultados brutos do serviço de busca são descartados das conversas salvas, mantendo consultas, URLs, citações e sugestões de busca do Google (os resultados criptografados da Anthropic permanecem para que as citações continuem válidas). Exibir citações não faz requisições; clicar abre links `http`/`https` no navegador.
+- **Servidores MCP:** servidores MCP externos configurados por você recebem as chamadas de ferramentas e argumentos do agente, e suas respostas entram na conversa com o provedor de IA. `search_tools` expõe os primeiros 40 caracteres do nome de cada servidor; ferramentas individuais de um servidor só carregam depois que `search_tools` as encontra. Tokens e variáveis de ambiente dos servidores ficam no chaveiro, e os tokens só vão para a URL configurada daquele servidor.
+
+## Plugins [#plugins]
+
+Plugins se conectam à internet de duas maneiras: a **Loja** do [gerenciador de plugins](/pt/docs/plugins/using-plugins) baixa o catálogo, e plugins instalados podem fazer requisições de rede para seus próprios recursos (como uma API de tradução).
+
+### A Loja e atualizações de plugins [#the-marketplace-and-plugin-updates]
+
+Todos os downloads da Loja usam requisições HTTPS GET simples para `https://marketplace.hikarisub.org`, sem query string, sem cookies, sem redirecionamentos e com user agent `HikariSub/<version>` (o servidor vê seu endereço IP normalmente). O HikariSub baixa o `index.json` completo e sua assinatura `index.json.minisig`, depois verifica listagens e atualizações localmente para que o servidor nunca saiba quais plugins estão instalados.
+
+- **Quando `index.json` é baixado:** ao iniciar e uma vez por dia enquanto **Verificar atualizações de plugins** estiver marcada (ativada por padrão), ao clicar em **Verificar atualizações** ou **Tentar novamente**, ao abrir a **Loja** sem lista em cache naquela execução, e sempre que um link **Instalar no HikariSub** abrir o aplicativo.
+- **Listagens traduzidas:** quando a interface não está em inglês, o HikariSub baixa `index-i18n.json` e `index-i18n.json.minisig` uma vez por índice novo, usando-os somente se assinados para aquele índice.
+- **Busca e categorias:** rodam localmente no índice baixado; termos de busca nunca são enviados.
+- **Instalações e atualizações:** clicar em **Instalar**, **Atualizar para** ou **Mover para a loja**, ou deixar **Instalar atualizações automaticamente** atualizar um plugin da loja, baixa apenas o pacote daquele plugin.
+- **Ícones e capturas de tela:** baixados sob demanda apenas ao navegar na **Loja** (nunca de outros servidores, nunca em **Instalados**), validados e mantidos só em memória.
+- **Desativando verificações:** desmarque **Verificar atualizações de plugins** no gerenciador de plugins (**Atualizações de plugins**) ou em **Arquivo › Configurações › Atualizações e privacidade › Plugins**. Links da Loja (como o repositório de um plugin) só abrem no navegador quando clicados.
+
+Dados de uso não registram eventos da Loja.
+
+### Plugins acessando a internet [#plugins-connecting-to-the-internet]
+
+**Arquivo › Configurações › Atualizações e privacidade › Privacidade › Permitir que plugins se conectem à internet** vem **ativada por padrão**. Desmarcá-la bloqueia todas as requisições de rede de plugins sem afetar a Loja.
+
+Plugins comuns (sem [confiança total](#full-trust-plugins)) não têm acesso direto à rede; o HikariSub intermedeia as requisições enquanto uma sandbox do sistema operacional isola o plugin no Linux e no Windows. Em sistemas sem Landlock ou seccomp, o HikariSub continua aplicando as mesmas regras de proxy e exibe nos detalhes do plugin: *O HikariSub restringe o plugin a estas permissões, mas ele não está em sandbox neste sistema.*
+
+- **Para onde:** apenas hosts declarados pelo plugin (exibidos na instalação e no gerenciador de plugins); redirecionamentos para outros hosts são bloqueados.
+- **Como:** somente HTTPS na porta 443.
+- **O que envia:** apenas a carga do plugin, com user agent `HikariSub/<version>` e sem cookies.
+- **O que guarda:** nada; respostas não ficam em cache e requisições expiram após 30 segundos ou quando o plugin para.
+
+Dados de uso não registram atividade de rede nem comandos de plugins (abrir o gerenciador de plugins conta como o comando integrado **Plugins**).
+
+### Programas baixados por plugins [#programs-that-plugins-download]
+
+Quando um plugin inicia e declara um programa externo que ainda não está no disco, o HikariSub baixa esse programa por HTTPS (sem cookies) da URL indicada no pacote assinado e confere o tamanho e o SHA-256 (host e tamanho aparecem na confirmação de instalação). Nada é baixado enquanto **Permitir que plugins se conectem à internet** estiver desmarcada.
+
+Um programa declarado cuja confirmação diz *Conecta-se à internet* acessa qualquer host por conta própria de dentro da sandbox, e inicia sem acesso à rede quando **Permitir que plugins se conectem à internet** está desmarcada. No Windows, um programa marcado como *Pode ler seus arquivos* nem chega a iniciar enquanto essa opção estiver desmarcada.
+
+### Plugins de confiança total [#full-trust-plugins]
+
+Plugins marcados como **Confiança total** pedem confirmação com **Instalar com acesso total** e rodam fora da sandbox com os mesmos privilégios do HikariSub, podendo acessar a internet mesmo com **Permitir que plugins se conectem à internet** desmarcada. Instale-os apenas de autores em quem você confia.
+
+## Controle de versão [#source-control]
+
+**Controle de versão** e **Pull requests** só se conectam ao GitHub, GitLab, Forgejo ou a um repositório Git remoto quando você conecta um serviço, faz login ou executa fetch, pull ou push. Fora isso, o HikariSub não contata nenhum servidor Git. Os dados de uso não têm eventos de Controle de versão e nunca enviam nomes de repositórios, branches, mensagens de commit ou URLs remotas.
+
+## Contas HikariSub e sincronização [#hikarisub-accounts-and-sync]
+
+Ter uma [conta HikariSub](/pt/docs/customize/accounts) é opcional; o HikariSub não faz nenhuma requisição para `https://accounts.hikarisub.org` até você entrar.
+
+- **Login:** usa OAuth do GitHub (apenas `read:user`) por callback local em `127.0.0.1` com PKCE `S256`. O servidor lê seu ID do GitHub, nome de usuário, nome e URL do avatar, e descarta o token OAuth do GitHub imediatamente.
+- **Armazenamento da sessão:** tokens de acesso e atualização ficam em um cofre de credenciais local que não faz roaming (credenciais locais da máquina no Windows ou chaveiro local no Linux), nunca em arquivos de texto nem em logs.
+- **Criptografia gerenciada pelo servidor:** snapshots sincronizados (configurações escolhidas, atalhos, layouts, biblioteca de snippets/nós, predefinições, catálogos de estilos e lista de plugins/configurações não secretas) e estilos na nuvem ficam criptografados em repouso em `accounts.hikarisub.org` com criptografia de envelope `AES-256-GCM` por conta usando chaves mantidas pelo HikariSub, sendo descriptografados em memória apenas ao atender sua requisição autenticada. **Não é criptografia de ponta a ponta.**
+- **O que nunca sincroniza:** chaves de API, tokens de login, segredos de plugins, contas de serviços Git, pastas e scripts confiáveis, configurações e conversas de IA, caminhos de arquivos locais, escolha de dispositivos, arquivos recentes e sessões abertas nunca saem do computador pela sincronização. Estilos na nuvem guardam apenas nomes de fontes e nunca enviam arquivos de fonte.
+- **Clonagem do GitHub:** conectar repositórios privados em **Arquivo › Configurações › Conta › Clonagem do GitHub** instala o GitHub App somente leitura **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Seu token de curta duração vai apenas para o Git via HTTPS em `https://github.com`, nunca para plugins ou ferramentas de IA.
+- **Sem vínculo com dados de uso ou relatórios de falha:** requisições para `accounts.hikarisub.org` nunca enviam `privacy.usageDataId`, IDs de máquina nem IDs de falha, e dados de uso ou relatórios de falha nunca incluem seu ID de conta ou usuário do GitHub. A higienização de relatórios de falha remove prefixos de tokens de conta e do GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) antes do envio.
+- **Exportação e exclusão:** **Baixar meus dados…** e **Excluir minha conta…** em **Arquivo › Configurações › Conta** exportam todos os dados armazenados da conta em JSON ou excluem permanentemente sua conta, snapshots sincronizados e estilos na nuvem do servidor, deixando os arquivos locais intactos.

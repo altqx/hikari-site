@@ -1,0 +1,388 @@
+---
+title: "Usar plugins"
+description: "Instale, gerencie e atualize plugins do HikariSub pela loja de plugins ou por um arquivo .hikariplugin, revise permissões e use seus comandos e painéis."
+---
+
+import installedLight from './images/plugin-manager-installed-light.webp';
+import installedDark from './images/plugin-manager-installed-dark.webp';
+import marketplaceLight from './images/plugin-manager-marketplace-light.webp';
+import marketplaceDark from './images/plugin-manager-marketplace-dark.webp';
+import panelLight from './images/plugin-panel-light.webp';
+import panelDark from './images/plugin-panel-dark.webp';
+import panelOffLight from './images/plugin-panel-off-light.webp';
+import panelOffDark from './images/plugin-panel-off-dark.webp';
+
+Um **plugin** adiciona comandos, painéis, caixas de diálogo ou conteúdo ao HikariSub por meio da Hikari API. Os plugins vêm da loja de plugins do HikariSub ou de arquivos `.hikariplugin` e são separados dos [scripts de automação](/pt/docs/automation/running-scripts).
+
+**Automação › Plugins** abre o painel **Plugins** na [barra lateral direita](/pt/docs/customize/layouts#side-bars) (ferramentas), onde é possível explorar, instalar, atualizar, ativar ou desativar, configurar e desinstalar plugins. Como qualquer painel, pode ser encaixado ou flutuante. O cabeçalho traz um menu **⋯** (**Mais opções**) com **Instalar de arquivo…**, **Instalar plugin dev…**, **Salvar cópia como plugin de tema…**, **Abrir pasta de plugins**, **Verificar atualizações**, **Verificar atualizações de plugins**, **Instalar atualizações automaticamente** e **Também em Configurações › Atualizações e privacidade**, acima de quatro visualizações: **Instalados**, **Loja de plugins**, **Atualizações** (com o número de atualizações pendentes) e **Desativados** (com a contagem de desativados).
+
+<figure>
+  <ThemedImage
+    light={installedLight}
+    dark={installedDark}
+    alt="Painel lateral Plugins na aba Instalados: título Plugins e botão ⋯ no topo, quatro abas (Instalados selecionada, Loja de plugins, Atualizações e Desativados), campo Filtrar e Git line marks listado com a nota Integrado desde 0.1.0-beta.7"
+    width={319}
+    height={332}
+    className="rounded-lg border"
+  />
+  <figcaption>O painel Plugins na barra lateral direita, na aba Instalados.</figcaption>
+</figure>
+
+## Instalar um plugin [#installing-a-plugin]
+
+### Pela loja de plugins [#from-the-marketplace]
+
+1. Escolha **Automação › Plugins** e vá para **Loja de plugins**.
+2. Encontre um plugin com **Pesquisar plugins** (busca por nome, resumo e autor) ou por categoria. A pesquisa roda localmente no computador; veja [O que é enviado](/pt/docs/help/what-is-sent#plugins).
+3. Selecione um plugin para conferir descrição, permissões, **Novidades**, versão mínima do HikariSub, data da última atualização e origem.
+4. Clique em **Instalar**. O HikariSub baixa o pacote, valida contra o índice da loja e pede confirmação.
+
+<figure>
+  <ThemedImage
+    light={marketplaceLight}
+    dark={marketplaceDark}
+    alt="Painel lateral Plugins na aba Loja de plugins: título Plugins e botão ⋯ no topo, abas Instalados, Loja de plugins (selecionada), Atualizações e Desativados, Pesquisar plugins e Todas as categorias, lista de plugins oficiais (ASS tags selecionado, Git line marks, Glossary, Keyframe generator, Macro chains) e detalhes de ASS tags de altqx (Por HikariSub, 2.0.0) com Instalar, resumo, Permissões, Novidades em 2.0.0, Requer, Licença, Atualizado e Origem"
+    width={406}
+    height={808}
+    className="rounded-lg border"
+  />
+  <figcaption>A aba Loja de plugins no painel Plugins, com ASS tags selecionado.</figcaption>
+</figure>
+
+A tela de confirmação informa que o plugin foi *Assinado por* seu autor *e verificado na loja de plugins*, listando todas as permissões solicitadas. Um plugin de confiança total avisa *Confiança total: pode exibir seus próprios painéis web dentro do HikariSub.* e muda o botão para **Instalar com confiança total**; instale esses plugins apenas se confiar no autor. Se um plugin exigir uma versão mais nova do HikariSub, a tela avisa e impede a instalação até o aplicativo ser atualizado.
+
+Se a loja de plugins não puder ser acessada, a visualização explica o motivo e oferece **Tentar novamente**.
+
+Quando o HikariSub está em outro idioma, os itens da loja exibem nomes, resumos, descrições, legendas de capturas e motivos de permissão traduzidos quando disponíveis, usando inglês nos campos sem tradução.
+
+### Pelo site da loja de plugins [#from-the-marketplace-website]
+
+Cada página de plugin em [marketplace.hikarisub.org](https://marketplace.hikarisub.org) tem um botão **Instalar no HikariSub** que abre o plugin na aba **Loja de plugins** do aplicativo (iniciando o HikariSub se estiver fechado):
+
+1. O HikariSub atualiza seu próprio índice assinado da loja e consulta o ID do plugin. O link de instalação apenas seleciona o item; o HikariSub valida tudo contra o índice assinado em vez de confiar no site.
+2. Em seguida, baixa o pacote, verifica a assinatura e exibe a mesma confirmação de **Instalar**.
+
+Se a versão mais recente já estiver instalada, o HikariSub apenas abre os detalhes do plugin. Itens ausentes ou feitos para uma versão mais nova exibem *não está na loja de plugins para esta versão do HikariSub*.
+
+Se **Verificar atualizações de plugins** estiver desativado, o HikariSub pergunta antes de baixar o índice: **Ativar atualizações de plugins** ativa a opção e continua, enquanto **Fechar** não baixa nada.
+
+Links de instalação (`hikarisub://`) funcionam onde o HikariSub registrou seu manipulador de protocolo: instalador do Windows, AppImage, pacotes deb e rpm, e tar.gz portátil após executar `install-desktop-integration.sh` (veja [Instalar](/pt/docs/get-started/install#portable-targz)). O zip portátil do Windows não registra nada; nesse caso, baixe o `.hikariplugin` na página e instale a partir do arquivo.
+
+### A partir de um arquivo [#from-a-file]
+
+1. Escolha **Automação › Plugins**, abra o menu **⋯** (**Mais opções**) e selecione **Instalar de arquivo…**.
+2. Escolha o arquivo `.hikariplugin`.
+3. O HikariSub inspeciona o pacote e pergunta, por exemplo, *Instalar "Line tools" 1.2.0?*, mostrando:
+   - Quem assinou, se houver assinatura (veja [Confiança](#trust)).
+   - Permissões solicitadas e os motivos: ler e editar todos os arquivos de legendas abertos, hosts de rede, pastas para leitura ou leitura/gravação, ou acesso a repositórios Git e serviços Git. Um plugin que não pede nenhuma dessas permissões acessa apenas o arquivo de legendas ativo.
+   - *Executa programas incluídos nele*, listando programas incluídos e seus motivos, além de eventuais downloads com host e tamanho (veja [Programas](#programs)).
+   - *Definir texto no seu status do Discord* com o motivo (veja [Status do Discord](#discord-status)).
+   - *Oferece servidores MCP em Configurações › IA, desativados até você ativá-los* com os nomes dos servidores (veja [Servidores MCP](#mcp-servers)).
+   - **Confiança total: pode exibir seus próprios painéis web dentro do HikariSub.** para plugins sem restrições.
+4. Clique em **Instalar plugin**, ou **Confiar e instalar** quando a assinatura precisar de aprovação.
+
+Use os mesmos passos (ou **Atualizar de arquivo…** nos detalhes do plugin) para atualizar por um pacote local: o HikariSub pergunta *Atualizar "Line tools" de 1.2.0 para 1.3.0?* e pede confirmação antes de reinstalar ou reverter versão. Pacotes inválidos (manifesto quebrado, arquivos ausentes) são recusados com explicação.
+
+Instalar plugins exige uma [pasta do usuário](/pt/docs/automation/user-folder).
+
+## Confiança [#trust]
+
+Instalações vindas da loja exibem **Da loja de plugins**: o índice assinado da loja garante a chave do autor, e futuras atualizações precisam vir do mesmo autor.
+
+Os [plugins oficiais do HikariSub](#hikarisubs-own-plugins) (publicados sob o nome `hikarisub` e assinados com a chave do HikariSub) trazem o ícone **Por HikariSub** na lista (identificado ao passar o mouse) e o selo nos detalhes e no site.
+
+Instalações a partir de arquivos `.hikariplugin` locais sempre aparecem como **Não verificado**, pois o HikariSub não consegue confirmar a origem:
+
+- **Não verificado, sem assinatura:** sem assinatura; não é possível verificar o autor.
+- **Não verificado, assinado pela chave** (com um ID de chave de 16 dígitos): assinado pelo autor; atualizações futuras devem bater com essa chave fixada.
+
+Se uma atualização usar outra chave de assinatura ou remover a assinatura, o HikariSub pergunta antes de instalar. Um pacote alterado depois de assinado é sempre recusado.
+
+## Gerenciar plugins [#managing-plugins]
+
+O painel **Plugins** fica por último na barra lateral direita (ferramentas) e se ajusta à largura da barra sem rolagem horizontal. Selecione qualquer plugin para inspecionar os detalhes:
+
+- **A lista** mostra ícone, nome, versão, assinante e estado quando não está rodando normalmente (**Desativado**, **Não iniciou**, **Parado**, **Revogado**, **1.3.0 aguarda você**, **Confiança total** ou **Integrado desde …** quando o recurso passou a fazer parte do HikariSub). **Filtrar** busca por nome, autor e descrição. Pressione <kbd>Espaço</kbd> para ativar/desativar um plugin ou <kbd>Del</kbd> para desinstalá-lo.
+- **Os detalhes** mostram resumo, autor, status de confiança, **Permissões** com motivos e **O que adiciona** (comandos, painéis, itens da barra de status, [atalhos padrão](#shortcuts) e [temas de cores ou ícones](#themes-and-icons-from-plugins)). A chave **Ativado** liga ou desliga o plugin; desativar encerra o plugin, remove seus comandos e troca seus painéis por um [espaço reservado](#when-the-plugin-isnt-running).
+- **Abrir em Configurações…** leva direto à página do plugin em **Arquivo › Configurações › Plugins**. Edições valem na hora; fechar Configurações preserva valores digitados em campos de texto, número, segredo e lista mesmo que o campo ainda esteja focado.
+- **Dev** ao lado do nome indica um plugin carregado de uma pasta local em desenvolvimento; veja [Desenvolver direto da pasta](/pt/docs/plugins/write-your-first-plugin#work-on-it-in-place).
+- **Programas** lista o estado de cada programa externo, com **Baixar agora** caso falte baixar; veja [Programas](#programs).
+- Plugins que travaram, falharam ou expiraram exibem erro e localização com **Iniciar novamente** e **Copiar**.
+- **Atualizar de arquivo…** atualiza usando um pacote `.hikariplugin` mais recente (pacotes com ID de plugin diferente são recusados).
+- **Abrir pasta de dados** abre a pasta privada de armazenamento do plugin.
+- **Pastas lembradas** lista pastas que o plugin pode acessar sem perguntar; clique em **Esquecer** para revogar o acesso (veja [Pastas e arquivos](#folders-and-files)).
+- **Marcações** lista marcações ativas na grade por arquivo aberto (como *Marca 3 linhas em ep01.ass*) com **Limpar marcações**.
+- **Desinstalar…** confirma a remoção e, se houver dados salvos, oferece **Desinstalar e manter os dados** ou **Desinstalar e remover os dados**.
+
+Configurações sobrevivem a atualizações sempre que continuam compatíveis com a nova versão. Um projeto confiável pode ativar/desativar plugins e sobrescrever configurações na própria janela; veja [Plugins do projeto](/pt/docs/basics/files-and-formats#project-plugins).
+
+### Sincronizar plugins entre computadores [#syncing-plugins-across-computers]
+
+Ativar **Plugins (lista, estado ativado/desativado e configurações não secretas)** em [Contas e sincronização](/pt/docs/customize/accounts#plugin-sync) sincroniza sua lista de plugins da loja, o estado deles e configurações não secretas entre computadores:
+
+- Plugins sincronizados da loja nunca são instalados automaticamente sem aprovação. Em outro computador, eles aparecem em **Aguardando aprovação (sincronizados)** com origem e permissões solicitadas; clique em **Revisar e instalar…** para verificar a assinatura e aprovar as permissões naquela máquina, ou em **Pular** para não instalar. Itens revogados ou removidos da loja não podem ser instalados.
+- Plugins instalados de arquivos `.hikariplugin` locais não sincronizam automaticamente. Eles aparecem em uma lista somente leitura, **De outro computador (instalado de arquivo)**, caso queira instalá-los manualmente.
+- Configurações secretas de plugins permanecem locais e nunca são sincronizadas.
+
+### Manter plugins atualizados [#keeping-plugins-up-to-date]
+
+O HikariSub consulta a loja ao iniciar e uma vez por dia, e **Verificar atualizações** (em **⋯** ou na aba **Atualizações**) verifica sob demanda. Plugins da loja atualizam automaticamente enquanto ambas as chaves **Instalar atualizações automaticamente** estiverem marcadas (padrão): a opção global em **⋯** (ou **Arquivo › Configurações › Atualizações e privacidade**) e a opção individual nos detalhes do plugin.
+
+Atualizações aguardam o plugin terminar qualquer comando em andamento; atualizações pendentes ao fechar o aplicativo são baixadas de novo na próxima inicialização. Plugins instalados de arquivo nunca atualizam automaticamente.
+
+Se uma das chaves estiver desligada, a aba **Atualizações** conta quantas atualizações existem (como **Atualizações 2**) e os detalhes de cada plugin oferecem **Atualizar para 1.3.0** (com a nova versão). Desmarque **Verificar atualizações de plugins** em **⋯** ou em **Arquivo › Configurações › Atualizações e privacidade** para parar as verificações diárias; atualizações automáticas exigem essa opção ativada.
+
+#### Uma atualização que pede mais permissões [#an-update-that-asks-for-more]
+
+Atualizações nunca ampliam permissões sem perguntar. Se uma nova versão pedir confiança total, acesso a todos os arquivos de legendas abertos, novo host de rede, acesso a pasta ou gravação, permissões de Git ou serviço Git, novo programa, acesso à internet para programa, servidor MCP ou status do Discord, ela pausa como **1.3.0 aguarda você** com o aviso *1.3.0 solicita mais permissões do que 1.2.0 e precisa da sua aprovação.* e o botão **Revisar…**.
+
+**Revisar…** marca cada permissão como **Novo** ou **permitido agora** junto às alterações da versão. Escolha **Atualizar plugin**, **Manter 1.2.0** (pulando essa versão daqui em diante) ou **Cancelar**.
+
+#### Voltar à versão anterior [#rolling-back]
+
+Depois de atualizar, o HikariSub guarda a versão anterior e adiciona **Voltar para 1.2.0** (com a versão anterior) nos detalhes do plugin. Voltar preserva dados, configurações e pastas lembradas, e instrui a atualização automática a pular a versão abandonada. O aviso *Line tools revertido para 1.2.0* traz **Desfazer** para restaurar a versão mais recente.
+
+#### Plugins revogados [#revoked-plugins]
+
+Se a loja revogar um plugin ou versão instalada, o HikariSub desativa o plugin, mostra *Line tools desativado* com o motivo e **Mostrar**, marca como **Revogado** e impede reativá-lo. Nos detalhes aparece *A loja de plugins revogou a versão 1.3.0, então o HikariSub desativou o plugin* com o motivo, oferecendo **Instalar 1.2.0** (a versão não revogada mais recente, reativando o plugin) ou **Desinstalar…**. Se a revogação for retirada depois, o selo desaparece e o plugin permanece desativado até ser ligado novamente.
+
+Plugins instalados de arquivo não recebem atualizações da loja. Se a loja tiver o mesmo plugin assinado com a mesma chave, os detalhes oferecem **Migrar para a loja de plugins** (passando a receber atualizações pela loja) ou **Agora não**. Instalar um arquivo local por cima de um plugin da loja volta a tratá-lo como instalação de arquivo.
+
+## Executar comandos de um plugin [#running-a-plugins-commands]
+
+Plugins em execução adicionam um submenu com o nome do plugin em **Automação**, abaixo de **Plugins**.
+
+Plugins também podem adicionar comandos ao menu de contexto da grade, ao menu de contexto do editor de linha e ao menu **Automação** logo abaixo de **Plugins**. Os itens de plugins aparecem depois dos itens do HikariSub, separados por divisórias entre plugins, e passar o mouse sobre um item mostra o nome do plugin na barra de status. Comandos cujas condições não forem atendidas ficam esmaecidos com o motivo (como *Requer uma seleção* ou *Requer um vídeo aberto*) e seus atalhos permanecem inativos até lá.
+
+### Itens da barra de status [#status-bar-items]
+
+Um plugin pode exibir até quatro itens de texto ou ícone na ponta direita da barra de status. Passe o mouse sobre um item para ver o nome do plugin e a descrição; clique em um item vinculado a um comando para executá-lo. Clique com o botão direito na barra de status para ocultar ou restaurar itens individuais de plugins pelo nome. Os itens desaparecem quando o plugin para.
+
+### Atalhos [#shortcuts]
+
+Defina atalhos para comandos de plugins em **Arquivo › Configurações › Atalhos** com o filtro **Atalhos de plugins**. Atalhos de plugins funcionam globalmente e continuam listados com uma nota enquanto o plugin está desativado ou desinstalado.
+
+Os atalhos padrão de um plugin valem enquanto ele está rodando, a menos que o comando já tenha sido atribuído ou limpo manualmente (padrões limpos continuam limpos), ou que a combinação já esteja em uso por outro atalho seu, do HikariSub ou de um plugin anterior. Conflitos aparecem nos detalhes do plugin, como *Ctrl+Alt+K já é usado por* seguido do dono atual.
+
+### Listas e perguntas [#lists-and-questions]
+
+Plugins podem pedir que você escolha em uma lista ou digite texto usando os popups do próprio HikariSub, sempre com o nome do plugin no título:
+
+- Listas filtram conforme o texto é digitado. Listas de seleção múltipla exibem caixas de seleção, mostram uma contagem como *2 escolhidos* e confirmam com **OK**.
+- Caixas de texto podem validar o valor antes de pressionar <kbd>Enter</kbd>, e campos de senha ocultam caracteres com **Mostrar** e **Ocultar**.
+- Fluxos de várias etapas oferecem **Voltar** (<kbd>Alt</kbd>+<kbd>←</kbd>), e <kbd>Esc</kbd> ou um clique fora cancelam.
+
+Um plugin só pode abrir um popup em resposta a uma ação sua (executar um comando ou clicar em um painel ou diálogo dele), então popups nunca roubam o foco sem motivo. Apenas um popup abre por vez, e parar o plugin fecha o popup.
+
+## Ajuda ao digitar [#help-as-you-type]
+
+Plugins podem auxiliar dentro do [Editor de linha](/pt/docs/basics/line-editor) e no campo da Tradução no Modo de tradução:
+
+- **Sugestões** aparecem no popup de autocompletar tags depois das tags integradas do HikariSub, identificadas com o nome do plugin. O popup abre com `\`, caracteres disparadores do plugin ou **Acionar autocompletar** (<kbd>Ctrl</kbd>+<kbd>Espaço</kbd>); pressione <kbd>Enter</kbd> ou clique para inserir.
+- **Paradas de tabulação** em uma sugestão ou snippet selecionam o primeiro marcador para navegar com <kbd>Tab</kbd> e <kbd>Shift</kbd>+<kbd>Tab</kbd>. Pressione <kbd>Esc</kbd> ou clique fora para sair das paradas de tabulação e restaurar o comportamento normal de <kbd>Tab</kbd>.
+- **Dicas ao passar o mouse** mostram um balão ao parar o ponteiro sobre o texto, seguido de `·` e o nome do plugin.
+
+Um plugin que não responde em até um segundo fica fora daquele popup ou dica, mas continua rodando normalmente.
+
+## Problemas reportados por plugins [#problems-from-plugins]
+
+Plugins podem apontar erros, avisos, informações e dicas (alguns com correções rápidas) em três lugares:
+
+- O painel **[Problemas](/pt/docs/checking/qc-notes)** agrupa os itens por linha junto às notas de QC; clicar em um seleciona a linha e posiciona o vídeo, e o menu de contexto lista correções rápidas.
+- O **Editor de linha** marca os trechos com sublinhados ondulados na cor da gravidade (pontilhado para dicas); passe o mouse para ver mensagem e origem, ou pressione **Correção rápida** (<kbd>Alt</kbd>+<kbd>Enter</kbd>) na posição do cursor.
+- A **grade de legendas** colore a marca da linha segundo a maior gravidade nela e mostra a contagem ao passar o mouse.
+
+Cada correção rápida entra como uma única etapa de desfazer com o nome da origem e da correção. Problemas não são salvos no disco, somem de uma linha ao editar o texto até serem verificados novamente e somem por completo quando o plugin para.
+
+## Painéis de plugins [#plugin-panels]
+
+Plugins podem fornecer painéis que encaixam, agrupam em abas, flutuam e ficam salvos nos seus [layouts](/pt/docs/customize/layouts):
+
+- **Exibir › Painéis** e a paleta de comandos listam painéis de plugins depois dos painéis do HikariSub, em ordem alfabética de título, exibindo título, ícone e nome do plugin mesmo antes da primeira abertura, com **Mostrar**, **Flutuar** ou **Encaixar** e **Fechar**. Cada painel usa seu ícone monocromático (ou o ícone do plugin) nas abas das barras laterais, abas encaixadas e cabeçalhos flutuantes, tingido pelo tema.
+- Painéis começam fechados até serem abertos por você ou pelo plugin, surgindo primeiro na área sugerida pelo plugin ([barra lateral](/pt/docs/customize/layouts#side-bars) esquerda ou direita, ou encaixe inferior) e lembrando para onde forem movidos depois.
+- O menu **⋯** do painel traz suas ações próprias e **Sobre** seguido do nome do plugin (como **Sobre Line tools**) para abrir os detalhes dele no painel Plugins. Passar o mouse sobre o cabeçalho mostra a origem, como *Timing check, de Line tools*.
+
+<figure>
+  <ThemedImage
+    light={panelLight}
+    dark={panelDark}
+    alt="Painel Timing check do plugin Line tools: limite 17 CPS e botão Check, abas Chart e List com Chart selecionada, gráfico de barras de caracteres por segundo de cada linha com linha tracejada em 17 CPS e o texto 27 lines are over 17 CPS."
+    width={318}
+    height={260}
+    className="rounded-lg border"
+  />
+  <figcaption>Um painel de plugin: Timing check do Line tools, desenhado com os controles nativos do HikariSub.</figcaption>
+</figure>
+
+Plugins também podem abrir caixas de diálogo com até quatro botões.
+
+Plugins de confiança total podem renderizar painéis web personalizados em vez dos controles nativos, avisados na instalação como *Exibe seus próprios painéis dentro do HikariSub*. Eles encaixam, agrupam em abas e flutuam normalmente e carregam na primeira visualização. No Linux, painéis web usam o complemento integrado `libhikari_webview.so`, exigindo WebKitGTK 4.1 e X11 no sistema; no Wayland, o painel oferece **Reiniciar no XWayland**, e painéis web ficam desativados no AlmaLinux 9.
+
+### Quando o plugin não está em execução [#when-the-plugin-isnt-running]
+
+Os layouts reservam o lugar do painel quando o plugin está indisponível, indicando o motivo e um botão de ação:
+
+- *Line tools não está instalado.* (**Abrir Plugins…**)
+- *Line tools está desativado.* (**Ativar**)
+- *Line tools parou.* ou *Line tools não iniciou.* (**Iniciar novamente** e **Detalhes** para abrir o [painel Registro](/pt/docs/help/troubleshooting#the-log-panel))
+
+<figure>
+  <ThemedImage
+    light={panelOffLight}
+    dark={panelOffDark}
+    alt="Painel Timing check enquanto o plugin está desativado: ícone de plugin, texto Line tools está desativado. e botão Ativar"
+    width={318}
+    height={500}
+    className="rounded-lg border"
+  />
+  <figcaption>O lugar do painel Timing check preservado enquanto Line tools está desativado.</figcaption>
+</figure>
+
+Se um painel web falhar ao carregar, ele exibe *Não foi possível carregar o painel.* com o primeiro erro, **Copiar** e **Carregar novamente**, enviando o erro completo ao painel Registro enquanto os outros painéis seguem funcionando. Como painéis web rodam dentro do HikariSub, se o aplicativo fechar inesperadamente com um deles aberto, os painéis desse plugin permanecem fechados entre reinicializações até clicar em **Carregar novamente**.
+
+Reativar o plugin restaura o painel automaticamente. Para remover um espaço reservado, feche o painel de um plugin desinstalado ou escolha **Remover do layout** abaixo do painel em **Exibir › Painéis**.
+
+## Estilos, predefinições e mais recursos de plugins [#styles-presets-and-more-from-plugins]
+
+Plugins podem trazer conteúdo somente leitura que funciona sem executar código, listado junto aos itens integrados com o nome do plugin e removido ao desativar ou desinstalar o plugin:
+
+| Recurso do plugin | Onde aparece |
+| --- | --- |
+| Catálogos de estilos | Lista **Catálogo** do [Gerenciador de estilos](/pt/docs/basics/styles#catalogues) em *De plugins*. **Copiar para meus catálogos** cria uma cópia editável. |
+| Predefinições de karaokê | Em **Novo › De uma predefinição** no Editor de modelos, depois das predefinições integradas; veja [Predefinições de plugins](/pt/docs/karaoke/presets#presets-from-plugins). |
+| Grafos de efeitos de nós | Em **Da biblioteca** no modo de efeitos de nós, em um submenu com o nome do plugin; veja [A biblioteca](/pt/docs/karaoke/node-effects#the-library). |
+| Snippets de tags | Na lista de tags do Editor de linha dentro de `{…}`, depois das tags integradas; veja [Ajuda ao digitar](#help-as-you-type). |
+| Dicionários ortográficos | Nos idiomas do Corretor ortográfico, como **Idioma principal**; veja [Dicionários](/pt/docs/checking/spelling#dictionaries). |
+| Layouts | Em **Exibir › Layout**, no seletor de layout e em **Gerenciar layouts**; veja [Layouts de plugins](/pt/docs/customize/layouts#layouts-from-plugins). |
+
+Pacotes com conteúdo ilegível falham na instalação informando o nome do arquivo com problema.
+
+### Temas e ícones de plugins [#themes-and-icons-from-plugins]
+
+Plugins também podem incluir recursos visuais:
+
+- **Temas de cores** aparecem em **Arquivo › Configurações › Aparência** depois dos temas integrados e em **Primeiros passos** sob **De plugins** (veja [Temas](/pt/docs/customize/themes)).
+- **Temas de ícones** substituem os ícones da interface do HikariSub. Quando um plugin ativo traz um tema de ícones, surge a seção **Ícones** em **Arquivo › Configurações › Aparência** e em **Primeiros passos**, listando **HikariSub** (padrão) e cada tema de plugin. A troca vale na hora, e ícones ausentes usam o padrão do HikariSub.
+- **Ícones personalizados** podem aparecer nos comandos e itens da barra de status do próprio plugin, tingidos para combinar com o tema.
+
+Se o plugin de um tema for desativado, desinstalado ou revogado, janelas usando esse tema de cores voltam ao tema integrado do mesmo tipo e **Ícones** volta para **HikariSub**, com um aviso (*"…" de … não está mais disponível; alternado para ….* ou *Os ícones "…" de … não estão mais disponíveis; usando os ícones padrão do HikariSub.*). Temas continuam ativos durante atualizações.
+
+Um plugin somente de dados (sem código nem programas) não executa nada; a tela de instalação lista apenas o que ele adiciona e quem assinou, sem permissões para aprovar.
+
+## Formatos de legendas de plugins [#subtitle-formats-from-plugins]
+
+Plugins podem adicionar formatos personalizados de importação e exportação de legendas de até 48 MiB em cada direção:
+
+- **Exportar:** formatos graváveis aparecem em **Arquivo › Exportar como…** depois dos formatos integrados e nos tipos de arquivo de **Arquivo › Salvar como…** como `<título> (<plugin>)`. O plugin gera os bytes e o HikariSub grava o arquivo.
+- **Abrir:** formatos legíveis abrem por **Arquivo › Abrir legendas…** ou arrastando para a janela como documentos ASS. O HikariSub tenta primeiro os formatos integrados e depois os de plugins na ordem de instalação, a menos que um formato específico seja escolhido no seletor de arquivo.
+- **Salvar:** arquivos abertos por um plugin salvam de volta por ele se o plugin também exportar aquele formato; caso contrário, use **Salvar como…**.
+
+Enquanto o plugin de um formato não estiver rodando, seus formatos não abrem nem salvam e um aviso explica o motivo.
+
+## Pastas e arquivos [#folders-and-files]
+
+Plugins editam legendas pelo HikariSub e guardam dados privados em sua própria pasta. Para qualquer outro acesso em disco, o HikariSub faz a mediação:
+
+- **Pastas:** na primeira solicitação, o HikariSub pergunta (por exemplo, *Line tools pede uma pasta para leitura: Pasta de fontes*) com o motivo do plugin e **Escolher pasta…**. **Lembrar esta pasta para Line tools** (marcado por padrão) libera o acesso contínuo até clicar em **Esquecer** no painel Plugins ou desinstalar o plugin; desmarcar limita o acesso até o plugin parar. Solicitações somente leitura permanecem somente leitura.
+- **Projetos confiáveis:** em um [Projeto](/pt/docs/basics/files-and-formats#projects) confiável, plugins podem ler e gravar arquivos dentro da pasta do projeto sem perguntar. Projetos não confiáveis continuam bloqueados.
+- **Repositórios Git e serviços Git:** o HikariSub executa o git em nome dos plugins sob três permissões separadas exibidas na instalação, no painel Plugins e na loja:
+  - *Ler repositórios Git abertos (alterações, branches, tags e histórico):* (`vcs.read`) cobre status, diffs, branches, tags, commits, histórico de linha, stashes e remotes.
+  - *Modificar repositórios Git abertos (stage, commit, trocar branches, stash, pull e push). O HikariSub pergunta antes de descartar ou enviar alterações:* (`vcs.write`) permite gravações em repositórios dentro de pastas confiáveis.
+  - *Usar sua conta em serviços Git para ler pull requests e, com sua aprovação a cada vez, comentar, revisar, criar e fazer merge. Nunca vê seu token:* (`hosts`) age pela sua conta no serviço sem expor seu token.
+
+  Ações destrutivas ou externas (push, discard, descartar stash, clonar, resolver conflito, fazer amend em commit, forçar exclusão de branch, adicionar conflito ao stage, sobrescrever versão em stage e qualquer gravação em serviço Git) sempre perguntam com **Permitir uma vez** e **Não permitir**, avisando que os textos em **Mensagem**, **Título**, **Texto**, **Stash** e **Discussão** vieram do plugin ou de outras pessoas. Se branch, commit, remote, arquivo em conflito ou pull request mudar enquanto a caixa está aberta, a ação é cancelada. Gravações só ocorrem em pastas confiáveis, nunca sobrescrevem commits remotos e aguardam enquanto você altera o repositório. Arquivos ocultos da IA também ficam ocultos dos plugins.
+- **Arquivos avulsos:** plugins podem abrir o seletor de arquivos do HikariSub (com o nome do plugin no título, como *Line tools: escolher um arquivo*) ou aceitar arquivos arrastados no painel, recebendo apenas o que você selecionar ou soltar. Ao salvar, a caixa do HikariSub preenche o nome sugerido pelo plugin, e digitar um caminho completo salva exatamente naquele destino.
+
+## Internet [#the-internet]
+
+Plugins restritos só alcançam hosts HTTPS declarados em suas permissões, com o HikariSub executando cada requisição. Desative **Arquivo › Configurações › Atualizações e privacidade › Privacidade › Permitir que plugins se conectem à internet** (ativado por padrão) para bloquear todas as requisições de rede de plugins de uma vez. Plugins de confiança total não seguem essas limitações de host. Veja [O que é enviado](/pt/docs/help/what-is-sent#plugins) para detalhes sobre rede e loja de plugins.
+
+## Programas [#programs]
+
+Plugins podem incluir ou baixar programas externos, como servidores de linguagem ou servidores MCP, declarados na instalação como *Executa programas incluídos nele* (listando os motivos dos programas incluídos e eventuais hosts e tamanhos de download).
+
+Programas baixados vêm por HTTPS na primeira vez que o plugin inicia sem eles (após instalação, atualização ou download com falha), conferidos pelo tamanho e SHA-256 registrados no pacote assinado e descompactados com restrições rígidas de caminho e sem links simbólicos. Os arquivos ficam em `plugin-programs` dentro da [pasta do usuário](/pt/docs/automation/user-folder). O HikariSub mantém as cópias usadas pela versão ativa e pela versão de [reversão](#rolling-back) e remove cópias sem uso assim que nenhum processo em execução as mantém abertas. Downloads ficam pausados enquanto **Arquivo › Configurações › Atualizações e privacidade › Privacidade › Permitir que plugins se conectem à internet** está desligado; clique em **Baixar agora** nos detalhes do plugin depois de reativar.
+
+O estado de cada programa (*não foi baixado*, *Baixando…*, motivo da falha ou *não está disponível para este computador*) aparece em **Programas** nos detalhes do plugin. Itens da loja sem compilação para sua plataforma exibem **Indisponível para este computador** sem o botão **Instalar**.
+
+### Como os programas rodam [#how-programs-run]
+
+Todo programa externo roda em uma sandbox própria do sistema operacional, mesmo em plugins de confiança total, com acesso restrito à própria pasta, às pastas de dados e cache do plugin e aos arquivos entregues a ele. No Windows, roda em um AppContainer, a menos que o plugin solicite baixa integridade (exibida na instalação como *Pode ler seus arquivos*). Programas não têm acesso à internet salvo quando declarado (*Conecta-se à internet* na instalação); com **Permitir que plugins se conectem à internet** desligado, programas com rede rodam offline e programas de baixa integridade com rede não iniciam.
+
+Se não for possível aplicar a sandbox do sistema operacional, o programa se recusa a iniciar e os detalhes do plugin explicam o motivo; programas nunca rodam sem confinamento. Os programas encerram sempre que o plugin para, é desativado, atualiza ou é desinstalado, e a saída stderr vai para o [painel Registro](/pt/docs/help/troubleshooting#the-log-panel) sob o nome do plugin.
+
+### Servidores de linguagem [#language-servers]
+
+Um programa externo pode rodar como servidor de linguagem analisando o texto durante a edição; o [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos), por exemplo, detecta erros comuns de digitação. Diagnósticos aparecem no painel [Problemas](/pt/docs/checking/qc-notes#problems) e como sublinhados ondulados no editor de linha, correções rápidas rodam com **Correção rápida** (<kbd>Alt</kbd>+<kbd>Enter</kbd>) e sugestões entram no popup do editor de linha.
+
+Se um servidor de linguagem travar, o HikariSub o reinicia até 3 vezes em 5 minutos antes de deixá-lo parado (exibindo *Typos parou.* com o motivo e **Iniciar novamente** nos detalhes).
+
+## Ferramentas de IA [#ai-tools]
+
+Plugins podem expor comandos como ferramentas para o [agente de IA](/pt/docs/ai/agent). Cada ferramenta leva o nome do plugin e respeita estritamente as permissões dele.
+
+Plugins marcam ferramentas como somente leitura ou escrita, mas o HikariSub trata toda ferramenta de plugin como escrita (seguindo o modo de aprovação da conversa) até você ativar **Confiar nas marcações de ferramenta de …** nos detalhes do plugin. Depois de ativado, ferramentas somente leitura rodam sem perguntar, e o HikariSub garante esse escopo bloqueando edições nas legendas, requisições de rede, gravações em disco e mudanças de configuração durante a execução. Subagentes e o servidor MCP do HikariSub recebem apenas ferramentas somente leitura de plugins cujas marcações são confiáveis.
+
+## Servidores MCP [#mcp-servers]
+
+Plugins podem trazer [servidores MCP](/pt/docs/ai/agent#mcp-servers), informados na instalação como *Oferece servidores MCP em Configurações › IA, desativados até você ativá-los*. Eles aparecem em **Arquivo › Configurações › IA › MCP › Servidores MCP** como `<nome> (<plugin>)` com a indicação *De um plugin, na sandbox dele* e uma chave **Ativado** no lugar de **Editar** e **Excluir**. Eles começam desativados, seguem as mesmas regras de aprovação de ferramentas que servidores MCP manuais e rodam dentro da [sandbox de programas](#how-programs-run) do plugin. Desativar o plugin remove o servidor de todas as conversas; desinstalar limpa também o estado ativado.
+
+## Status do Discord [#discord-status]
+
+Um plugin com permissão *Definir texto no seu status do Discord* pode fornecer um texto simples (até 64 caracteres) exibido apenas onde `{plugin}` aparecer no seu modelo de presença e somente para o único plugin selecionado em **Arquivo › Configurações › Atualizações e privacidade › Discord › Texto de plugin**. O texto só aparece enquanto a presença do Discord está ativada (veja [Presença do Discord](/pt/docs/help/what-is-sent#discord-presence)). O agente de IA e agentes MCP externos não podem definir esse texto.
+
+## Segurança e limites [#safety-and-limits]
+
+- Plugins com código rodam como componentes WebAssembly isolados (`wasm32-wasip2`) em um processo auxiliar próprio; um travamento derruba apenas aquele plugin e o próximo comando o reinicia.
+- Comandos que duram mais de 10 segundos não são encerrados automaticamente; um cartão acima da barra de status mostra *Line tools ainda está trabalhando* com **Parar**. Tarefas longas (como varreduras de vídeo) exibem um cartão de progresso com **Cancelar**, oferecendo **Parar** se o plugin não sair em 5 segundos após **Cancelar** (descartando o trabalho não aplicado).
+- Plugins em segundo plano (*Executa em segundo plano enquanto o HikariSub está aberto*) iniciam junto com o aplicativo e podem usar temporizadores (intervalo mínimo de 100 ms). Enquanto ativos, a barra de status mostra uma contagem como *1 plugin trabalhando* com uma lista **Parar**; um plugin em segundo plano parado permanece desligado até clicar em **Iniciar novamente** ou reiniciar o HikariSub.
+- Cada plugin tem limite de 2 GB de memória WebAssembly e 10.000 elementos de tabela. Falta de memória ou panics encerram a chamada com um erro de uma linha (*o plugin ficou sem memória: o limite é 2 GB*, enviando mensagens de panic ao painel Registro), e o próximo comando reinicia o plugin.
+- Plugins restritos não acessam arquivos, programas nem o sistema além do que o HikariSub libera explicitamente.
+- No Linux e no Windows, todo processo hospedeiro de plugin (restrito ou de confiança total) roda dentro de uma sandbox do sistema operacional sempre que disponível, enxergando apenas seu próprio pacote e sem acesso direto à rede. Se uma sandbox suportada falhar ao iniciar, o HikariSub se recusa a rodar o plugin e explica o motivo (*Não iniciado: o HikariSub não consegue isolá-lo em sandbox neste computador*). Apenas em sistemas sem nenhum suporte a sandbox o plugin roda somente sob os limites do WebAssembly e das permissões (*Aplica estas permissões, embora o isolamento de sandbox do sistema não esteja disponível aqui.*).
+
+Plugins de confiança total ainda rodam em WebAssembly dentro da sandbox do sistema quando disponível, adicionando painéis web personalizados e permissões mais amplas; instale-os apenas de autores em que confia.
+
+## Quando algo dá errado [#when-something-goes-wrong]
+
+Comandos com falha e plugins que não iniciam mostram um aviso com mais informações em **Detalhes**. Erros em manipuladores de segundo plano ficam registrados no [painel Registro](/pt/docs/help/troubleshooting#the-log-panel).
+
+## Plugins oficiais do HikariSub [#hikarisubs-own-plugins]
+
+Estes plugins oficiais ficam na loja de plugins com o selo **Por HikariSub** e são instalados como qualquer outro plugin.
+
+### Macro chains [#macro-chains]
+
+[Macro chains](https://marketplace.hikarisub.org/plugins/hikarisub.macro-chains) grava sequências de comandos do HikariSub e macros de Automação (com as respostas das caixas de diálogo) e as reproduz em uma única etapa de desfazer, inspirado no [AegisubChain](https://github.com/arch1t3cht/AegisubChain) de arch1t3cht. Não exige permissões e salva as cadeias em `chains.json` na sua pasta de dados.
+
+- Abra **Exibir › Painéis › Macro chains**, clique em **Record a chain** (ou execute *Record a chain*) e trabalhe normalmente. Cada comando ou macro aplicada vira uma etapa (desfazer remove a última etapa). Dê um nome à cadeia e escolha **Stop and save**.
+- **Edit** define a seleção após cada etapa (a da própria macro, a seleção anterior ou as linhas alteradas), se as caixas de diálogo aparecem a cada execução e cada campo como **Constant**, **Ask** ou **Exclude**. É possível reordenar ou excluir etapas e vincular cadeias a cinco espaços de atalho (*Run chain slot 1* a *5*) em **Arquivo › Configurações › Atalhos**.
+- **Run** (ou um comando de espaço) pergunta uma única vez todos os campos **Ask** e executa a cadeia em uma única etapa de desfazer. Se uma etapa falhar, a execução para e **Undo the chain** desfaz as etapas concluídas.
+- **Import AegisubChain chains…** lê `arch.AegisubChain.json` da pasta de configuração do DependencyControl do Aegisub ou de um arquivo exportado, mostrando uma prévia antes de importar. Cadeias importadas exibem suas caixas preenchidas uma vez na primeira execução para aprendê-las; etapas de macros não carregadas permanecem intactas até o script carregar.
+
+### Keyframe generator [#keyframe-generator]
+
+[Keyframe generator](https://marketplace.hikarisub.org/plugins/hikarisub.keyframe-generator) detecta cortes de cena no vídeo aberto e gera quadros-chave. Abra **Exibir › Painéis › Keyframe generator** ou execute **Automação › Keyframe generator › Find keyframes**. Ajuste **Sensitivity** (0 a 100, de *Fewer cuts* a *More cuts*) e **Minimum gap** (quadros) e clique em **Find keyframes** para analisar o vídeo em segundo plano com cartão de progresso e **Cancelar** (os quadros-chave atuais continuam até serem aplicados). Clique em **Set keyframes** para aplicá-los ou em **Save as keyframes file…** para salvar um arquivo de quadros-chave do Aegisub. Não exige permissões.
+
+### Git line marks [#git-line-marks]
+
+[Git line marks](https://marketplace.hikarisub.org/plugins/hikarisub.git-line-marks) destaca linhas alteradas em um arquivo ASS desde qualquer branch, tag ou commit do Git. Em **Exibir › Painéis › Git line marks**, escolha um branch, tag ou commit recente, ou digite uma revisão como `HEAD~2`. Linhas adicionadas recebem marca verde; linhas modificadas, movidas ou retemporizadas recebem marca âmbar; trechos removidos recebem marca vermelha. Passe o mouse sobre a marca para inspecionar a mudança, ou dê clique duplo em uma entrada do painel para ir até ela. As marcações atualizam ao salvar enquanto **Refresh when I save** está ativado (padrão) e nunca são gravadas no arquivo. **Automação › Git line marks** adiciona **Refresh git line marks** e **Clear git line marks**.
+
+Requer um arquivo ASS dentro de um repositório Git com `git` no `PATH` (Git for Windows no Windows). Pede permissão para *Ler repositórios Git abertos (alterações, branches, tags e histórico)*, executando o git somente em modo leitura por meio do HikariSub.
+
+### Glossary [#glossary]
+
+[Glossary](https://marketplace.hikarisub.org/plugins/hikarisub.glossary) verifica a terminologia da equipe em todos os arquivos abertos. Configure termos a evitar e substituições preferidas em **Arquivo › Configurações › Plugins** (projetos podem ter glossário próprio). Correspondências de palavras inteiras fora de blocos de tags e comentários aparecem no painel [Problemas](/pt/docs/checking/qc-notes#problems), como sublinhados ondulados no editor de linha e como marcações na grade, com **Correção rápida** (<kbd>Alt</kbd>+<kbd>Enter</kbd>) aplicando a substituição em uma única etapa de desfazer. Não exige permissões.
+
+### ASS tags [#ass-tags]
+
+[ASS tags](https://marketplace.hikarisub.org/plugins/hikarisub.ass-tags) adiciona sugestões de autocompletar e explicações ao passar o mouse sobre tags ASS no editor de linha: durações comuns de fade depois de `\fad(`, fontes dos estilos do documento depois de `\fn` e explicações de argumentos ao passar o mouse (como *Fade: 200 ms in, 300 ms out* para `\fad(200,300)`). As sugestões aparecem abaixo das tags integradas. Não exige permissões.
+
+### Typos [#typos]
+
+[Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) aponta erros de digitação comuns no texto e nas traduções dos arquivos abertos usando `typos-lsp` como [servidor de linguagem](#language-servers). Os apontamentos aparecem no painel Problemas e como sublinhados ondulados no editor de linha com correções rápidas, ignorando blocos de tags e comentários. Ele foca em erros de digitação conhecidos (melhor em inglês) em vez de marcar toda palavra ausente de um dicionário. O `typos-lsp` é baixado na instalação e roda na sandbox do HikariSub sem acesso à internet.
+
+## Criar plugins [#writing-plugins]
+
+O [agente](/pt/docs/ai/agent#plugins) não consegue criar novos plugins nesta versão porque plugins são compilados para WebAssembly e o HikariSub não inclui um compilador. Ele ainda pode pedir para instalar um arquivo `.hikariplugin` fornecido por você (sempre pedindo confirmação com todos os detalhes em qualquer modo) e pedir autorização antes de rodar comandos de plugins.
+
+Para desenvolver um plugin, siga [Escreva seu primeiro plugin](/pt/docs/plugins/write-your-first-plugin) e consulte a [referência da Hikari API](/pt/docs/plugins/api-reference). O contrato completo (esquema do manifesto, assinatura, painéis e diálogos nativos) está em [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md) (incluindo [Panels and dialogs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#panels-and-dialogs)).

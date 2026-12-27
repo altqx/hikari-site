@@ -1,0 +1,406 @@
+---
+title: "Grade de legendas"
+description: "Selecione, insira, junte, divida, ordene, filtre e copie linhas de legendas na grade."
+---
+
+import gridLight from './images/grid-light.webp';
+import gridDark from './images/grid-dark.webp';
+import foldedLight from './images/grid-folded-light.webp';
+import foldedDark from './images/grid-folded-dark.webp';
+import gridMenuLight from './images/grid-menu-light.webp';
+import gridMenuDark from './images/grid-menu-dark.webp';
+import groupMenuLight from './images/line-groups-light.webp';
+import groupMenuDark from './images/line-groups-dark.webp';
+
+A grade lista todas as linhas do arquivo, uma por linha, na ordem do documento. A linha clicada se torna a linha ativa, acompanhada pelo [Editor de linha](/pt/docs/basics/line-editor), pelo vídeo e pelo áudio.
+
+<figure>
+  <ThemedImage
+    light={gridLight}
+    dark={gridDark}
+    alt="A grade de legendas: colunas #, Início, Fim, Estilo, CPS, Quebras e Texto, com a linha 18 ativa e os valores de Quebras das linhas longas demais destacados em vermelho"
+    width={1600}
+    height={342}
+    className="rounded-lg border"
+  />
+  <figcaption>A grade de legendas, com a linha ativa contornada.</figcaption>
+</figure>
+
+## Colunas [#columns]
+
+| Coluna | Exibe |
+| --- | --- |
+| **#** | Número da linha |
+| **C.** | Camada: camadas mais altas são desenhadas sobre camadas mais baixas |
+| **Início**, **Fim** | Os tempos |
+| **Estilo**, **Ator**, **Efeito** | Os campos da linha |
+| **Esq.**, **Dir.**, **Vert.** | Margens que substituem as do estilo |
+| **CPS** | Caracteres por segundo |
+| **Quebras** | Como o texto quebra em linhas |
+| **Texto** | O texto |
+
+Em arquivos `.hss`, a grade acrescenta **Falante** e **Status** (*Rascunho*, *Traduzida*, *Editada*, *Revisada* ou *Final*) e sinaliza linhas vindas de um arquivo incluído como *somente leitura* (clicar com o botão direito em uma linha incluída oferece **Abrir `<file>`** para abrir o arquivo de origem). O clique direito em uma linha exibe o menu **Detalhes da linha** (**Falante…**, **Status**, **Forçada** e **Descrição sonora**), e o menu do cabeçalho da grade traz **Mostrar apenas** para filtrar por **Status** ou **Falante** (**Mostrar todas as linhas** limpa o filtro). Linhas de karaokê em `.hss` exibem suas sílabas conforme você digita.
+
+**CPS** ganha sombreamento gradual na cor de aviso a partir do limite de aviso de CPS e fica totalmente sombreado no limite de erro de CPS, como no Aegisub. **Quebras** assume a cor de aviso quando alguma linha excede o limite de caracteres por linha ou há linhas demais. Tags e desenhos não entram na conta. Veja [Limites de leitura](#reading-limits).
+
+### Limites de leitura [#reading-limits]
+
+**Arquivo › Configurações › Grade › Contagem** define os limites usados pelos contadores da grade e do Editor de linha:
+
+| Opção | Padrão |
+| --- | --- |
+| **Aviso de CPS** | 15 |
+| **Erro de CPS** | 30 |
+| **Caracteres por linha** | 43 |
+| **Linhas** | 2 |
+
+**Contar espaços e pontuação para CPS** e **Contar espaços e pontuação para quebras** definem se espaços e pontuação entram no cálculo. Um arquivo pode definir limites próprios em [Propriedades do script › Limites de leitura](/pt/docs/basics/files-and-formats#the-files-properties); quando definidos, a grade usa os do arquivo.
+
+**Mostrar problemas de limite de leitura** (ativado por padrão) lista também cada linha fora dos limites no [painel Problemas](/pt/docs/checking/qc-notes#problems): erro acima do limite de erro de CPS, e aviso acima do aviso de CPS, de caracteres por linha ou do número de linhas. Linhas de comentário são ignoradas. Como a própria grade já sombreia essas células, não há marcação extra na grade.
+
+Colunas vazias se ocultam automaticamente: Camada quando todas estão em 0, Ator e Efeito quando todos estão vazios e cada margem quando está em 0 em todas as linhas. A coluna reaparece assim que alguma linha a utiliza.
+
+Clique com o botão direito na barra de títulos das colunas para exibir ou ocultar colunas individualmente. **Ocultar colunas vazias** liga ou desliga a ocultação automática, e **Redefinir larguras das colunas** restaura os tamanhos padrão. A mesma lista fica em **Colunas** no menu **⋯** do cabeçalho do painel da grade.
+
+SRT e outros formatos simples não possuem camadas, estilos, atores, margens ou efeitos, por isso essas colunas nunca aparecem neles.
+
+## O que as linhas mostram [#what-the-rows-show]
+
+- **Linhas de comentário**, guardadas no arquivo sem aparecer no vídeo, têm fundo diferenciado.
+- Um **ponto** na coluna **#** indica uma linha modificada desde a abertura do arquivo; um **círculo vazado** indica uma linha modificada e salva desde então.
+- Um **triângulo** indica a linha em edição no Editor de linha com rascunho ainda não aplicado. A grade exibe o texto editado em tempo real.
+- Linhas muito longas (como desenhos complexos ou linhas densas de karaokê) moldam apenas o trecho visível na grade para manter a rolagem e a edição rápidas.
+
+### Linhas no quadro atual [#lines-on-the-current-frame]
+
+A grade destaca com cor suave as linhas visíveis no quadro atual do vídeo e marca suas posições na barra de rolagem, como no Aegisub. São exatamente as linhas selecionadas por **Selecionar linhas visíveis no vídeo**. Linhas selecionadas e comentários mantêm suas cores próprias. As marcações atualizam instantaneamente ao buscar ou avançar quadro a quadro e até dez vezes por segundo durante a reprodução. **Exibir › Marcar linhas no quadro atual** (ligado por padrão) desativa o recurso.
+
+**Arquivo › Configurações › Grade › Exibição › Barra de rolagem** alterna entre **Minimapa** — que mostra o documento inteiro em miniatura na borda direita da grade (passar o ponteiro mostra o número e os tempos da linha sob o cursor; em grades estreitas ou muito baixas, volta para a barra comum) — e **Barra de rolagem**.
+
+## Seleção [#selecting]
+
+| Mouse ou teclado | Ação |
+| --- | --- |
+| Clique | Torna a linha ativa e única selecionada |
+| <kbd>Ctrl</kbd>+clique | Adiciona ou remove a linha da seleção |
+| <kbd>Shift</kbd>+clique | Seleciona da linha ativa até a clicada |
+| Arrastar | Seleciona as linhas percorridas |
+| Clique duplo | Leva o vídeo ao início da linha (ou ao fim, se clicar na coluna Fim) |
+| <kbd>Seta para cima</kbd> <kbd>Seta para baixo</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Move a linha ativa. Com <kbd>Shift</kbd>, estende a seleção |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Seleciona todas as linhas |
+| <kbd>Ctrl</kbd>+<kbd>Seta para cima</kbd> <kbd>Ctrl</kbd>+<kbd>Seta para baixo</kbd> | Vai para a linha anterior ou próxima, de qualquer painel |
+| <kbd>F2</kbd> | Seleciona a linha no instante do vídeo (ou abre **Alterar apenas esta linha…** em uma linha gerada de arquivo `.hss`) |
+
+Os atalhos da grade funcionam assim que o ponteiro está sobre ela, sem precisar clicar. Para que um clique simples também mova o vídeo, ajuste **Arquivo › Configurações › Vídeo › Reprodução › Mover vídeo para a linha selecionada**. **Editar › Selecionar linhas…** seleciona linhas por texto, estilo, outros campos ou [sobreposição](/pt/docs/basics/find-and-replace#selecting-lines).
+
+Quase todos os comandos atuam sobre as linhas selecionadas.
+
+## Menu de contexto [#the-right-click-menu]
+
+Clique com o botão direito em uma linha (ou pressione <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd>) para abrir o menu da grade, organizado em sete grupos sem submenus aninhados:
+
+<figure>
+  <ThemedImage
+    light={gridMenuLight}
+    dark={gridMenuDark}
+    alt="Menu de contexto da grade em duas linhas selecionadas: Inserir, Duplicar 2 linhas, Recortar, Copiar, Colar e Colar especial; Juntar, Dividir, Trocar linhas, Mover linhas para cima, Mover linhas para baixo, Tornar tempos contínuos, Encaixar na cena, Salvar áudio das linhas selecionadas… e Criar grupo de linhas; Quebras de linha, Alterar maiúsculas/minúsculas, Trocar alternativas de diálogo e Remover tags…; Typesetting, Alterar alinhamento mantendo posição e Alinhar e distribuir; Selecionar linhas visíveis no vídeo, Mostrar prévia de legendas, Correspondência de tradução… e Adicionar nota de QC…; por fim, Excluir texto, Excluir texto mantendo tags e Excluir 2 linhas"
+    width={702}
+    height={836}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu de contexto da grade em duas linhas selecionadas.</figcaption>
+</figure>
+
+- **Inserir ›** Antes ou Depois, inclusive no tempo do vídeo ou no tempo do quadro do vídeo. **Duplicar**, **Recortar**, **Copiar** e **Colar**. **Colar especial ›** Copiar colunas, Colar colunas e [Colar tradução de um arquivo…](/pt/docs/translation/line-matching#paste-a-translation-from-a-file).
+- **Juntar ›** Juntar, Manter a primeira, Manter a última ou [Como karaokê](#karaoke-syllables). **Dividir ›** No tempo do vídeo, Em quadros com a opção **Fixar animações**, Em caracteres, Em palavras, Por quebras, [Nos blocos de tags](#joining-and-splitting), [Por sílabas de karaokê](#karaoke-syllables) com a opção **Manter layout**, ou [A cada N quadros ou segundos…](#splitting-every-n-frames-or-seconds). **Trocar linhas**, **Mover linhas para cima**, **Mover linhas para baixo**, **Tornar tempos contínuos ›** com a linha anterior ou seguinte, [Encaixar na cena](/pt/docs/basics/timing#timing-helpers), [Salvar áudio das linhas selecionadas…](/pt/docs/basics/audio#opening-audio) e **Criar grupo de linhas**. [Converter dobras do Aegisub em grupos de linhas](#aegisub-folds) aparece aqui apenas quando o arquivo possui dobras do Aegisub.
+- [Quebras de linha ›, Alterar maiúsculas/minúsculas ›, Trocar alternativas de diálogo](#line-breaks-case-and-dialogue-alternatives) e [Remover tags…](#removing-tags).
+- **Typesetting ›** [Camadas de desfoque e brilho…](/pt/docs/typesetting/visual-tools#blur-and-glow-layers) e **Criar camadas com os últimos valores**, [Grafo de typesetting…](/pt/docs/karaoke/node-effects#typesetting-graphs), [Interpolar entre linhas…](#interpolating-across-lines), e [Posição para margens e Margens para posição](#position-and-alignment). Em seguida, [Alterar alinhamento mantendo posição › e Alinhar e distribuir ›](#position-and-alignment).
+- [Ações de IA ›](/pt/docs/ai/inline-actions) e **Perguntar à IA sobre a seleção…** (<kbd>Ctrl</kbd>+<kbd>K</kbd>, abrindo [Ações rápidas de IA](/pt/docs/ai/agent#quick-ai-actions) com as linhas selecionadas e o cursor de reprodução anexados).
+- **Selecionar linhas visíveis no vídeo**, **Mostrar prévia de legendas**, [Correspondência de tradução…](/pt/docs/translation/line-matching#line-up-the-translation) e [Adicionar nota de QC…](/pt/docs/checking/qc-notes).
+- **Excluir texto**, **Excluir texto mantendo tags** e, por último, **Excluir** com a contagem de linhas (como **Excluir 3 linhas**). **Duplicar** também informa a quantidade.
+
+Em uma linha cuja edição de IA esteja [aguardando em Revisão](/pt/docs/ai/review), o menu começa com **Manter alteração da IA** e os demais comandos de Revisão.
+
+Comandos indisponíveis no momento aparecem esmaecidos com o motivo logo abaixo: **Interpolar entre linhas…** pede ao menos três linhas selecionadas, e **Grafo de typesetting…** avisa quando o layout está travado.
+
+## Criar e remover linhas [#making-and-removing-lines]
+
+- **Inserir › Inserir antes** e **Inserir depois** adicionam uma linha vazia ao lado da ativa, herdando estilo e campos, com tempo ajustado à lacuna ou de 4 segundos. **Inserir antes no tempo do vídeo** e os demais itens de vídeo iniciam a linha no instante atual do vídeo.
+- **Duplicar linhas** (<kbd>Ctrl</kbd>+<kbd>D</kbd>) duplica as linhas selecionadas e passa a seleção para as cópias.
+- **Trocar** troca de posição duas linhas selecionadas.
+- **Mover linhas para cima** e **Mover linhas para baixo** (<kbd>Alt</kbd>+<kbd>Seta para cima</kbd> e <kbd>Alt</kbd>+<kbd>Seta para baixo</kbd>) deslocam cada bloco contínuo de linhas selecionadas em uma posição além da linha vizinha, como no Aegisub. Blocos já no topo ou na base ficam onde estão. Com a grade filtrada, saltam sobre as linhas visíveis. Um [grupo de linhas](#line-groups) move-se inteiro, e nenhuma linha sai do próprio grupo. Cada deslocamento vira uma etapa de desfazer (*Mover linhas*) mantendo a seleção. As opções ficam esmaecidas quando nada pode se mover.
+- **Excluir linhas** (<kbd>Shift</kbd>+<kbd>Del</kbd>) remove as linhas selecionadas. **Excluir texto** (<kbd>Alt</kbd>+<kbd>Del</kbd>) apaga o texto preservando tempos. **Excluir texto mantendo tags** apaga apenas as palavras, preservando tags, comentários e desenhos em uma etapa de desfazer.
+
+## Juntar e dividir [#joining-and-splitting]
+
+- **Juntar linhas** combina as linhas selecionadas em uma única linha, do início mais cedo ao fim mais tarde, unindo os textos com quebras de linha.
+- **Juntar linhas mantendo a primeira** e **Juntar linhas mantendo a última** conservam o texto de apenas uma delas.
+- <kbd>F4</kbd> e <kbd>F5</kbd> juntam a linha ativa com a anterior ou a seguinte.
+
+Linhas não selecionadas no meio permanecem intactas.
+
+Para dividir uma linha exatamente na posição do cursor, clique com o botão direito no texto do Editor de linha e escolha **Dividir aqui ›**. A linha se parte em duas e a segunda já começa com todas as tags em vigor naquele ponto:
+
+- **Estimar tempos** reparte o tempo proporcionalmente ao número de caracteres de cada metade (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>).
+- **Manter tempos** dá o início e o fim originais às duas metades.
+- **No quadro do vídeo** encerra a primeira linha e inicia a segunda no quadro atual do vídeo (requer vídeo).
+
+**Dividir linhas** corta uma linha no instante do vídeo, ou em uma linha por quadro, caractere, palavra, linha quebrada ou bloco de tags. Divisões por caracteres, palavras, quebras ou blocos de tags atribuem a cada parte sua própria posição para que permaneça no mesmo ponto da tela. Se a linha estiver rotacionada (`\frx`, `\fry`, `\frz` ou ângulo do estilo) sem `\org`, cada parte recebe `\org` na posição original para girar em torno do mesmo ponto sem desalinhar a placa.
+
+**Dividir › Nos blocos de tags** cria uma linha para cada trecho de texto com o bloco de tags anterior, mantendo as tags ativas: `{\b1}ab{\i1}cd` vira `{\pos(310,470)\an2\b1}ab` e `{\pos(330,470)\an2\b1\i1}cd`. Um `\r` descarta tags anteriores, e sílabas `\k` anteriores a um trecho somam-se em um único atraso `\k` no início dele. Linhas sem blocos de tags permanecem inalteradas.
+
+A divisão por caracteres preserva sinais combinados junto de seus caracteres-base: vogais e tons do tailandês, acentos combinantes e sequências de emojis ficam unidos ao caractere correspondente. Assim, `กินน้ำ` se divide em `กิ`, `น` e `น้ำ`; um `é` composto por `e` mais acento permanece inteiro; e emojis compostos continuam em uma única linha. O suporte a tailandês é de autoria de Jibrill.
+
+### Fixar animações [#baking-animations]
+
+**Dividir › Em quadros** exige vídeo. Cria uma linha para cada quadro em que a linha aparece e, com **Dividir › Fixar animações** marcado (padrão), renderiza o estado exato de cada quadro:
+
+- Tags `\t` resolvem os valores atingidos naquele quadro considerando a aceleração. Tamanhos, cores, transparências e recortes retangulares interpolam entre os extremos; tags sem estados intermediários (como `\an`) passam a valer quando o `\t` termina.
+- `\fad` e `\fade` são incorporados às transparências de cada quadro.
+- `\move` vira o `\pos` daquele quadro.
+
+Desmarque **Fixar animações** para o comportamento anterior: todos os quadros mantêm `\t`, `\fad` e `\fade`, convertendo apenas `\move` em `\pos`. O item de menu e **Arquivo › Configurações › Grade › Divisão › Fixar animações ao dividir em quadros** controlam a mesma opção. Em ambos os casos, a divisão gera uma única etapa de desfazer.
+
+### Sílabas de karaokê [#karaoke-syllables]
+
+**Dividir › Por sílabas de karaokê** gera uma linha por sílaba `\k` das linhas selecionadas, temporizada para aquela sílaba (a última vai até o fim da linha). Cada linha carrega as tags ativas naquela sílaba sem as tags `\k`: `{\k20}ab{\kf30}cd{\K50}ef` de 0:00:01.00 a 0:00:02.00 produz `ab` (1.00–1.20), `cd` (1.20–1.50) e `ef` (1.50–2.00).
+
+Com **Manter layout** marcado, cada sílaba recebe um `\pos` correspondente ao ponto onde ficava na linha completa, mantendo as palavras alinhadas no vídeo. O item de menu e **Arquivo › Configurações › Grade › Divisão › Manter layout ao dividir por sílabas de karaokê** são a mesma opção (desligada por padrão).
+
+**Juntar › Como karaokê** faz o inverso: reúne as linhas selecionadas em uma só, do início mais cedo ao fim mais tarde, criando uma sílaba `\k` para cada texto. Lacunas entre linhas viram sílabas vazias `{\kN}` para preservar o ritmo. Linhas em 1.00–2.00 (`a`), 5.00–6.00 (`b`) e 6.50–8.00 (`c`) tornam-se `{\k100}a{\k300}{\k100}b{\k50}{\k150}c`. Sílabas já existentes em uma linha são preservadas.
+
+Ambos os comandos podem ser desfeitos em uma única etapa.
+
+### Dividir a cada N quadros ou segundos [#splitting-every-n-frames-or-seconds]
+
+**Dividir › A cada N quadros ou segundos…** recorta cada linha selecionada em trechos com o tamanho definido em **A cada**, em **Quadros** ou **Segundos**. Quadros exigem vídeo e cortam no início de cada quadro; com vídeo aberto, segundos também ajustam ao próximo início de quadro. O primeiro trecho mantém o início original e o último mantém o fim.
+
+Os tempos de `\move`, `\t`, `\fad` e `\fade` de cada trecho são deslocados para trás conforme o início do trecho, preservando a animação contínua. Uma linha de 5 segundos `{\move(0,0,100,0)\t(\frz90)}a` dividida a cada 2 segundos gera, como segundo trecho, `{\move(0,0,100,0,-2000,3000)\t(-2000,3000,\frz90)}a`. Tudo entra em uma única etapa de desfazer (*Dividir linhas*).
+
+Nem **Nos blocos de tags** nem **A cada N quadros ou segundos…** têm atalho padrão: faça <kbd>Shift</kbd>+clique no item do menu ou configure em **Arquivo › Configurações › Atalhos**.
+
+## Interpolar entre linhas [#interpolating-across-lines]
+
+**Typesetting › Interpolar entre linhas…**, no menu de contexto da grade, preenche as linhas intermediárias entre a primeira e a última linha selecionada com valores intermediários de tags — útil para mover, girar ou mudar a cor de uma placa quadro a quadro. Exige ao menos três linhas selecionadas (como as criadas por **Dividir › Em quadros**). Linhas não selecionadas e linhas ocultas ficam de fora.
+
+Cada linha do meio recebe valores proporcionais à sua posição. Com `{\pos(0,0)}` na primeira de três linhas e `{\pos(100,50)}` na última, a do meio recebe `{\pos(50,25)}`. Funciona com:
+
+- números como tamanhos, escalas, bordas e rotações;
+- cores e transparências, canal por canal;
+- `\pos` e `\org`;
+- `\clip` e `\iclip` retangulares ou vetoriais (desenhos interpolam ponto a ponto, exigindo os mesmos comandos e a mesma quantidade de pontos nas duas pontas);
+- tags `\t` estruturadas da mesma forma nos dois extremos com as mesmas tags internas (tempos, aceleração e valores).
+
+Somente tags cujos valores diferem entre a primeira e a última linha são alteradas. Nas linhas intermediárias, valores antigos dessas tags (inclusive em `\t`) são substituídos pelo novo valor, deixando o texto e demais tags intactos. Se uma ponta não definir a tag, usa o valor de um bloco anterior ou do estilo; um `\pos` ausente adota o início de `\move` ou a posição padrão do alinhamento. A grafia original da tag é mantida (`\1c` continua `\1c`, `\fr` continua `\fr`).
+
+Tags no meio do texto também entram, pareadas pelos caracteres que antecedem. Quando a primeira e a última linha têm textos diferentes, apenas as tags iniciais são interpoladas, e a janela avisa.
+
+A janela lista cada tag variável com seus valores na primeira e última linha, todas marcadas; desmarque qualquer uma para não mexer nela. Recortes ou `\t` incompatíveis aparecem esmaecidos com o motivo, como *Os recortes têm formas diferentes.* Abaixo da lista:
+
+- **Aceleração** em 1 produz passos uniformes; acima de 1 começa devagar e acelera; abaixo de 1 começa rápido e desacelera.
+- **Girar pelo caminho mais curto** segue o menor arco do círculo: de `\frz350` a `\frz10`, o meio fica em `\frz0` em vez de `\frz180`.
+- **Transformações em cascata** distribui as tags `\t` de cada linha em sequência ao longo da duração: em uma linha de 1 segundo, `{\t(\fscx200)\t(0,5,2,\frz30)}` vira `{\t(0,500,\fscx200)\t(500,1000,2,\frz30)}`, ajustando também a primeira e a última linha.
+- **Resultado** mostra o novo texto de cada linha.
+
+Enquanto a janela está aberta, o vídeo exibe o resultado ao vivo e mudar a seleção recalcula na hora. **Aplicar** ou <kbd>Enter</kbd> confirma em uma etapa de desfazer; **Cancelar** ou <kbd>Esc</kbd> não muda nada. Vem sem atalho; faça <kbd>Shift</kbd>+clique no menu para atribuir um.
+
+## Quebras de linha, maiúsculas/minúsculas e alternativas de diálogo [#line-breaks-case-and-dialogue-alternatives]
+
+**Quebras de linha ›**, **Alterar maiúsculas/minúsculas ›** e **Trocar alternativas de diálogo** ficam no menu de contexto da grade e do texto do [Editor de linha](/pt/docs/basics/line-editor). Atuam nas linhas selecionadas visíveis. Em linhas que possuem [tradução](/pt/docs/translation/translation-mode), modificam a tradução (no Modo de tradução, linhas ainda sem tradução alteram o texto original). Tags não mudam e cada ação cria uma etapa de desfazer.
+
+**Quebras de linha ›** oferece:
+
+- **Inserir quebra equilibrada** remove `\N` existentes e coloca uma quebra onde as duas metades ficam mais próximas em largura, medindo com o estilo e as tags da linha. Quebras após `.`, `,`, `?`, `!`, `:` ou `;` (ou `。`, `、`, `，`, `？`, `！`, `：` ou `；`) têm preferência se ficarem a até um décimo da largura da linha em relação ao corte ótimo, transformando `estava tarde, então todos foram para casa` em `estava tarde,\Nentão todos foram para casa`. Quebras respeitam limites de palavra inclusive em tailandês, chinês e japonês, e nunca separam um caractere de seus sinais combinados.
+- **Mover quebra para a esquerda** e **Mover quebra para a direita** deslocam o primeiro `\N` uma palavra para o lado: `um dois\Ntrês quatro` vira `um dois três\Nquatro`.
+- **Remover quebras** tira todos os `\N`, substituindo cada um por um espaço (`um dois\Ntrês` vira `um dois três`) — ou nada entre texto em chinês, japonês ou tailandês.
+- **Quebrar somente em \N (\q2)** adiciona `\q2` ao bloco inicial de cada linha para quebrar apenas nos `\N` (`{\b1}texto` vira `{\q2\b1}texto`). Quando todas as linhas selecionadas já possuem `\q2`, aparece marcado e remove a tag de todas.
+
+**Alterar maiúsculas/minúsculas ›** oferece **minúsculas**, **MAIÚSCULAS**, **Iniciais Maiúsculas**, **Início de frase**, **Largura total** e **Meia largura**:
+
+- **Iniciais Maiúsculas** transforma `the lord of the rings` em `The Lord of the Rings`.
+- **Início de frase** coloca a primeira letra de cada frase em maiúscula (`my friend in Tokyo` vira `My friend in Tokyo`). Apenas linhas inteiras em maiúsculas têm as demais letras reduzidas (`WHAT IS THIS. NOTHING.` vira `What is this. Nothing.`).
+- **Largura total** converte letras, dígitos e símbolos para formas de largura total, e **Meia largura** faz o inverso. `\N`, `\n`, `\h` e desenhos permanecem intactos (`a\Nb\hc\nd` vira `ａ\Nｂ\hｃ\nｄ`). Meia largura mantém `｛`, `｝` e `＼` em largura total para não virarem tags (`Ｈｅｌｌｏ　ｗｏｒｌｄ！ ｛＼Ｎ｝` vira `Hello world! ｛＼N｝`).
+
+**Trocar alternativas de diálogo** alterna entre duas versões escritas com `{*}`. Em `{*}Irmãozão{*Onii-chan}!`, a linha mostra *Irmãozão*; trocar gera `{*}Onii-chan{*Irmãozão}!`. Em `Tanaka{*}-san{*}`, a troca oculta *-san* como `Tanaka{**-san}`, e uma segunda troca o traz de volta. Linhas cujo Efeito é `***` também alternam entre comentário e diálogo.
+
+Nenhum deles vem com atalho padrão: faça <kbd>Shift</kbd>+clique no menu ou defina em **Arquivo › Configurações › Atalhos**.
+
+## Posição e alinhamento [#position-and-alignment]
+
+Estes comandos reposicionam placas sem arrastar manualmente. Atuam nas linhas selecionadas (exceto ocultas) em uma única etapa de desfazer que modifica apenas as linhas movidas.
+
+- **Alterar alinhamento mantendo posição ›** define `\an` de **Superior esquerdo (\an7)** a **Inferior direito (\an3)** preservando o lugar exato no vídeo. `\pos`, ambos os pontos de `\move`, `\org` e o recorte acompanham com duas casas decimais. Linhas sem `\pos` ganham um; linhas rotacionadas sem `\org` recebem `\org` na posição anterior para manter o eixo de rotação.
+- **Alinhar e distribuir ›** alinha as caixas delimitadoras das linhas (contorno do texto sem borda nem sombra). **Em relação a** escolhe a referência — **Linha ativa** ou **Quadro do vídeo** — e fica salvo. Em **Alinhar**, **Bordas esquerdas**, **Centros** e **Bordas direitas** alinham horizontalmente, e **Bordas superiores**, **Meios** e **Bordas inferiores** verticalmente, movendo `\pos`, `\move`, `\org` e recortes juntos.
+- Em **Distribuir** no mesmo menu, **Horizontalmente** e **Verticalmente** exigem três ou mais linhas: as duas extremas permanecem fixas e as demais ficam espaçadas por igual entre seus centros.
+- **Typesetting › Posição para margens** converte o `\pos` de cada linha em margens e remove `\pos`. Linhas com `\move` ou sem `\pos` são ignoradas.
+- **Margens para posição** faz o oposto: insere `\pos` em pixels inteiros, calculado pelas margens e alinhamento, em cada linha sem `\pos` nem `\move`.
+
+O Editor de linha acrescenta ainda [Fantasma](/pt/docs/basics/line-editor#phantom), além dos comandos de alternância cíclica (sem item de menu).
+
+### Alternar tags em ciclo [#cycling-tags]
+
+Os comandos de ciclo avançam uma tag do bloco inicial das linhas selecionadas para o próximo valor de uma lista: **Alternar \blur**, **Alternar \bord**, **Alternar \shad**, **Alternar \alpha**, **Alternar \an** e **Alternar \fsp**. Cada um tem a versão inversa (**anterior**, como **Alternar \blur para trás**). Linhas sem a tag recebem o primeiro valor. Se o valor atual não estiver na lista, pula para o próximo maior (ou próximo menor voltando). **Alternar \an** muda o alinhamento sem preservar a posição.
+
+Não têm menu nem atalho padrão: atribua atalhos na página Atalhos. As listas ficam em **Arquivo › Configurações › Edição › Valores de ciclo**, uma linha por tag, com valores em ordem separados por vírgula.
+
+## Copiar e colar [#copying-and-pasting]
+
+<kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> e <kbd>Ctrl</kbd>+<kbd>V</kbd> copiam, recortam e colam linhas inteiras. Linhas coladas entram antes da primeira linha selecionada.
+
+**Copiar colunas** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>) copia apenas os campos marcados, como tempos ou texto sem tags. **Colar colunas** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>) cola nesses mesmos campos das linhas selecionadas, em ordem — prático para transferir a temporização de um conjunto de linhas para outro.
+
+O grupo **Tags** copia tags sem copiar o texto (disponível quando nenhum campo de texto, como **Texto**, está marcado):
+
+- **Bloco de tags inicial** copia todo o primeiro bloco `{…}` (linhas sem bloco copiam `{}` para manter o alinhamento).
+- **Recorte (\clip ou \iclip)** copia o recorte.
+- **Somente estas tags** copia apenas as tags informadas no campo ao lado.
+
+Colar insere cada tag no bloco inicial substituindo a tag equivalente. Colar um bloco inicial substitui o bloco inteiro, e colar um recorte mantém o tipo original da linha (`\clip` ou `\iclip`).
+
+## Remover tags [#removing-tags]
+
+**Remover tags…**, nos menus de contexto da grade e do Editor de linha, elimina as tags escolhidas. Vem sem atalho; configure em **Arquivo › Configurações › Atalhos**. A janela inclui:
+
+- **Linhas:** **Linhas selecionadas** ou **Arquivo inteiro, sem linhas de comentário**.
+- **Blocos:** **Todos os blocos**, **Bloco inicial** (apenas o `{…}` do início) ou **Blocos internos** (todos os outros).
+- **Tags:** famílias de tags como **Cor** (`\c`, `\1c` a `\4c`), **Desfoque** (`\blur`, `\be`) e **Posição** (`\pos`, `\move`), além de **Outras tags** para qualquer tag não listada. **Selecionar tudo** marca todas as famílias.
+- **Limpeza:**
+  - **Remover comentários:** remove blocos sem tags, como `{note}`.
+  - **Mesclar blocos de tags adjacentes:** `{\b1}{\i1}` vira `{\b1\i1}`.
+  - **Descartar tags sobrescritas:** remove tags substituídas por outra posterior no mesmo bloco e repetições de `\pos`, `\org`, `\an` e `\fad` na mesma linha (em que só a primeira vale).
+  - **Regras do Clean Tags:** reproduz byte a byte o script Clean Tags integrado — mescla blocos, move tags globais para o início e descarta blocos vazios.
+  - **Excluir linhas que ficarem vazias.**
+
+A prévia mostra como as linhas ficarão e quantas mudam ou serão excluídas. **Remover** aplica tudo em uma única etapa de desfazer (*Remover tags*) e salva suas escolhas para a próxima vez. Os scripts Clean Tags e Strip tags continuam disponíveis no menu **Automação**.
+
+## Ordenação [#sorting]
+
+**Editar › Ordenar todas as linhas** e **Ordenar linhas selecionadas** ordenam por tempo inicial, tempo final, estilo, ator, efeito, camada ou texto. Empates preservam a ordem relativa. Ordenar linhas selecionadas reorganiza apenas entre as posições ocupadas pelas linhas selecionadas.
+
+Há duas ordenações por texto:
+
+- **Texto** ordena considerando o texto inteiro, com tags.
+- **Texto sem tags** ignora blocos `{…}`, ordenando apenas pelas palavras.
+
+Cada ordenação gera uma etapa de desfazer. Nenhuma vem com atalho padrão; defina em **Arquivo › Configurações › Atalhos**.
+
+## Ocultar linhas [#hiding-lines]
+
+Linhas ocultas continuam no arquivo; a grade apenas deixa de exibi-las, e a maioria dos comandos as ignora.
+
+O campo **Filtro** no cabeçalho da grade mostra apenas linhas cujo texto, ator, efeito ou estilo contenha o termo digitado, ignorando maiúsculas/minúsculas e tags (no Modo de tradução, busca na tradução também). Altera somente a visualização, sem criar etapa de desfazer nem gravar no arquivo.
+
+- Soma-se aos filtros abaixo; limpá-lo restaura a visão filtrada anterior.
+- <kbd>Esc</kbd> limpa o campo, e um segundo <kbd>Esc</kbd> devolve o foco à grade. <kbd>Enter</kbd> ou <kbd>Seta para baixo</kbd> leva à primeira linha visível.
+- Sem correspondências, a grade mostra "Nenhuma linha corresponde ao filtro".
+- Comandos como Deslocar tempos e Selecionar linhas ignoram linhas ocultas, assim como nos filtros abaixo; Copiar continua copiando todas as linhas selecionadas.
+
+Os demais filtros ficam em **Filtragem**, no menu **⋯** do cabeçalho da grade:
+
+- **O filtro oculta linhas selecionadas** oculta-as enquanto permanecer marcado. **Ocultar linhas selecionadas agora** (na Paleta de comandos e em **Arquivo › Configurações › Atalhos**) oculta uma vez.
+- **Ocultar comentários** e **Ocultar linhas com os estilos ›** escondem esses grupos; **Mostrar não confirmadas** e **Mostrar não traduzidas** exibem somente essas. **Inverter filtragem** mostra o inverso e **Desativar filtragem** exibe tudo novamente.
+- Marcas na borda esquerda sinalizam onde existem trechos ocultos; clique em uma marca para abrir ou fechar o trecho.
+- **Ignorar filtragem em algumas ações**, no mesmo menu **⋯**, permite que Substituir tudo e Deslocar tempos alcancem também linhas ocultas.
+
+### Tags na grade [#tags-in-the-grid]
+
+**Exibir › Tags na grade ›** define como a coluna Texto mostra as tags:
+
+- **Mostrar** exibe as tags na íntegra.
+- **Substituir por símbolo** resume cada bloco de tags em um único ☀, facilitando a leitura. **Arquivo › Configurações › Grade › Substituição de tags ASS** define o símbolo.
+- **Ocultar** esconde os blocos de tags.
+
+**Alternar tags na grade**, comando sem atalho padrão, percorre os três modos avisando na barra de status. Marcações ortográficas acompanham o texto exibido na grade.
+
+## Grupos de linhas [#line-groups]
+
+**Criar grupo de linhas** agrupa as linhas selecionadas sob uma linha de descrição que expande e recolhe como uma pasta. Clique com o botão direito na linha de descrição (ou pressione <kbd>Menu</kbd>) para acessar **Selecionar linhas do grupo**, **Adicionar 3 linhas selecionadas** (indicando a quantidade), **Copiar grupo de linhas**, **Alterar descrição…**, **Converter dobras do Aegisub em grupos de linhas** (quando houver dobras) e, separado ao fim, **Desagrupar**. Edições que separariam as linhas de um grupo pedem confirmação ou são recusadas.
+
+<figure>
+  <ThemedImage
+    light={groupMenuLight}
+    dark={groupMenuDark}
+    alt="Linha de descrição de um grupo de linhas, At the campsite, com seu menu de contexto: Selecionar linhas do grupo, Adicionar linha selecionada, Copiar grupo de linhas, Alterar descrição… e, separado, Desagrupar"
+    width={720}
+    height={264}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu da linha de descrição de um grupo de linhas.</figcaption>
+</figure>
+
+### Grupos dentro de grupos [#groups-inside-groups]
+
+Grupos de linhas podem conter outros grupos:
+
+- Selecione linhas dentro de um grupo e escolha **Criar grupo de linhas** para criar um subgrupo interno; selecione grupos inteiros para englobá-los em um grupo maior.
+- Cada nível ganha um pequeno recuo na coluna Texto. Cada grupo abre e fecha independentemente, e fechar um grupo oculta todo o conteúdo interno, incluindo subgrupos.
+- **Desagrupar** dissolve apenas aquele grupo, subindo o conteúdo um nível.
+- **Selecionar linhas do grupo** abre o grupo e seleciona tudo dentro dele, inclusive subgrupos.
+- **Copiar grupo de linhas** copia o grupo completo; ao colar, ele entra no nível do ponto de inserção.
+- **Adicionar 3 linhas selecionadas** atua no nível do grupo; selecionar a linha de descrição de outro grupo traz aquele grupo inteiro para dentro.
+
+Cada ação gera uma etapa de desfazer.
+
+No arquivo, cada linha guarda um marcador `[tree_opened]` ou `[tree_closed]` no campo Ator para cada grupo que a envolve, do mais externo ao mais interno. O Editor de linha e os scripts enxergam o campo Ator limpo, sem esses marcadores. Arquivos sem grupos aninhados salvam exatamente como antes. O HikariSub 0.0.x abre grupos aninhados como grupos planos e perde o aninhamento se salvar o arquivo.
+
+### Dobras do Aegisub [#aegisub-folds]
+
+Dobras criadas no Aegisub do arch1t3cht podem ser convertidas em grupos de linhas. Ao abrir um arquivo que as contém, aparece *Este arquivo tem 3 dobras do Aegisub.* com **Converter em grupos de linhas**. **Converter dobras do Aegisub em grupos de linhas**, em **Legendas** e no menu de contexto da grade, executa a conversão a qualquer momento (sem atalho padrão). Em **Legendas**, logo após **Definir FPS ›**, fica esmaecido quando não há dobras com o aviso *Nenhuma dobra do Aegisub neste arquivo*.
+
+- Cada dobra vira um grupo de linhas, preservando aninhamentos e mantendo recolhidas as dobras fechadas.
+- Antes de cada grupo, uma linha de comentário guarda o texto sem tags da primeira linha da dobra como descrição do grupo.
+- Dobras que sobrepõem grupos existentes ou marcas sem par ficam intactas, e um aviso informa quantas foram convertidas e quantas foram ignoradas.
+- Toda a conversão é uma única etapa de desfazer.
+
+Ao reabrir no Aegisub, as dobras convertidas deixam de aparecer como dobras, enquanto as ignoradas continuam lá.
+
+## Recolher linhas geradas [#folding-generated-lines]
+
+O [gerador de modelos de karaokê](/pt/docs/karaoke/templater) marca suas linhas com o Efeito `fx`, e o Kara Effector usa `Effector [fx]`. Uma única música pode produzir centenas dessas linhas na grade. Para recolhê-las, ative **Recolher linhas geradas** no menu **⋯** do cabeçalho da grade (ou clicando com o botão direito no cabeçalho). Cada sequência contínua de linhas geradas passa a ocupar uma só linha. O [layout Karaokê](/pt/docs/customize/layouts#karaoke-mode-and-folding) já liga essa opção, e o HikariSub lembra sua escolha.
+
+A linha recolhida aparece entre traços tracejados indicando o intervalo de números (como 6–10), o início mais cedo e o fim mais tarde, os estilos e efeitos presentes e o total de linhas, como **5 linhas geradas**.
+
+<figure>
+  <ThemedImage
+    light={foldedLight}
+    dark={foldedDark}
+    alt="A grade com Recolher linhas geradas ativado: o intervalo 6–10 aparece recolhido com efeito fx, seta para a direita e 5 linhas geradas em negrito; abaixo, as linhas 12 e 13 formam uma sequência expandida com seta para baixo na linha 12"
+    width={700}
+    height={193}
+    className="rounded-lg border"
+  />
+  <figcaption>Uma sequência recolhida, ativa, e uma sequência expandida abaixo dela.</figcaption>
+</figure>
+
+- A seta no início da coluna Texto expande a sequência; a seta na primeira linha da sequência recolhe novamente.
+- <kbd>Seta para a direita</kbd> expande quando a linha recolhida está ativa, e <kbd>Seta para a esquerda</kbd> na primeira linha da sequência recolhe. Nessas linhas, essas setas controlam o recolhimento em vez de avançar quadros do vídeo; nas demais, funcionam normalmente.
+- Clicar em uma linha recolhida seleciona todas as linhas que ela representa, fazendo Excluir, Copiar e Deslocar tempos agirem sobre o bloco inteiro. <kbd>Ctrl</kbd>+clique remove o bloco da seleção.
+- Localizar — ou qualquer ação que torne ativa ou selecione apenas parte do bloco — expande automaticamente a sequência.
+
+Recolher oculta apenas a exibição: as linhas continuam no arquivo e no vídeo. Diferentemente de [linhas ocultas](#hiding-lines), contam como selecionadas e recebem todos os comandos. Uma linha recolhida permanece visível enquanto ao menos uma linha interna passar pelo filtro, mantendo ocultas as demais.
+
+Desligar a opção mostra todas as linhas; ligá-la novamente volta a recolher cada sequência.
+
+### Linhas geradas em arquivos `.hss` [#generated-lines-in-hss-files]
+
+Em um arquivo `.hss` com blocos `[template]`, `[graph]`, `[effect]` ou `[motion]` (veja [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss)), as linhas atualizam ao vivo enquanto você edita:
+
+- **Mostrar linhas geradas** no cabeçalho da grade (também em **Legendas › Linhas geradas › Mostrar linhas geradas**) alterna por aba entre linhas geradas e linhas-fonte.
+- Um rótulo ao fim da célula **Texto** da linha-fonte indica quantas linhas ela gera e qual recurso as cria (como *52 · template syl*, `graph <name>`, `gradient`, `layers`, `frames` ou `motion`). Enquanto calcula, mostra *Gerando…*, *Parado* se cancelado ou *! `<reason>`* se falhar. Clique no rótulo para expandir ou recolher as linhas geradas daquela origem.
+- Clique no ícone de olho ao lado do rótulo para ocultar na prévia de vídeo as linhas geradas daquela origem (*Oculto na prévia; exportações mantêm*).
+- Clique com o botão direito em uma linha gerada (ou pressione <kbd>F2</kbd>) e escolha **Alterar apenas esta linha…** para editar texto, tempos, camada ou estilo daquela única linha — ou omiti-la — preservando o ajuste em futuras edições da origem. O menu da linha modificada oferece **Desfazer esta alteração**.
+
+## Outros comandos [#other-commands]
+
+- **Tornar tempos contínuos com a linha anterior** e **com a próxima linha** fecham lacunas entre linhas, como explicado em [Temporização](/pt/docs/basics/timing#lines-next-to-each-other).
+- **Legendas › Definir FPS › Definir novo FPS…** e **Definir FPS pelo vídeo** ajustam os tempos de uma taxa de quadros para outra.
+- **Selecionar linhas visíveis no vídeo** seleciona as linhas exibidas no instante atual do vídeo.
+- **Mostrar prévia de legendas** (<kbd>Ctrl</kbd>+<kbd>Q</kbd>) abre outro arquivo lado a lado para comparar ou traduzir.
+- **Legendas › Coletar fontes…** reúne as fontes usadas pelo arquivo.
+- **Legendas › Anexos…** gerencia fontes e gráficos anexados a arquivos ASS; veja [Anexos](/pt/docs/basics/muxing-and-chapters#attachments).
+- **Arquivo › Importar legendas de MKV…** abre a faixa de legendas de um vídeo.
+- **Arquivo › Mux para MKV…** reúne vídeo, legendas, fontes e capítulos em um MKV; veja [Mux e capítulos](/pt/docs/basics/muxing-and-chapters).
+
+Todo comando da grade está na [referência de atalhos](/pt/docs/reference/hotkeys#grid), quase todos sem atalho inicial. Faça <kbd>Shift</kbd>+clique em qualquer item de menu para atribuir um.
+
+<PageCredits commons />

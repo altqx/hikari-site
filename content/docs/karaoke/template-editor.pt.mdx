@@ -1,0 +1,183 @@
+---
+title: "Editor de modelos"
+description: "Edite modelos de karaokê com prévias ao vivo linha a linha e aplique-os à música inteira."
+---
+
+import editorLight from './images/template-editor-light.webp';
+import editorDark from './images/template-editor-dark.webp';
+import videoLight from './images/template-video-light.webp';
+import videoDark from './images/template-video-dark.webp';
+import problemLight from './images/template-problem-light.webp';
+import problemDark from './images/template-problem-dark.webp';
+import trustLight from './images/template-trust-light.webp';
+import trustDark from './images/template-trust-dark.webp';
+import variablesLight from './images/template-variables-light.webp';
+import variablesDark from './images/template-variables-dark.webp';
+
+Em um arquivo `.ass`, modelos de karaokê são linhas de comentário cujo campo Efeito começa com `template` ou `code`, sem gerar nada até você clicar em **Aplicar modelos**. Em um [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss), os modelos ficam em blocos `[template]` e atualizam as linhas geradas ao vivo enquanto você digita, dispensando o botão **Aplicar modelos**. O Editor de modelos lista os modelos do documento, edita um por vez e pré-visualiza a saída na linha de karaokê atual conforme você digita.
+
+Os modelos usam a sintaxe padrão do Karaoke Templater compatível com o Aegisub 3.2.2 (além da sintaxe opcional karaOK).
+
+## Abrindo o painel [#opening-the-panel]
+
+Escolha **Exibir › Painéis › Editor de modelos › Mostrar** (sem atalho padrão). Ele abre encaixado ao lado do Editor de linha e pode ser arrastado ou solto como painel flutuante. O [layout Karaokê](/pt/docs/customize/layouts) coloca-o ao lado do vídeo, à frente do Editor de linha.
+
+O painel fica ativo assim que o [gerador de modelos de karaokê](/pt/docs/karaoke/templater) integrado termina de carregar na inicialização. As prévias rodam apenas com o painel visível, sem gastar CPU quando ele está oculto em uma aba em segundo plano.
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="O Editor de modelos: lista de quatro modelos, Efeito, Estilo, Camada e texto do modelo atual, as seis linhas geradas por sua prévia e o botão Aplicar modelos"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>A linha de modelo 3 está ativa, com prévia na linha de karaokê 5.</figcaption>
+</figure>
+
+A lista de modelos fica à esquerda e o editor ativo à direita:
+
+- **A lista** exibe cada linha de modelo e código na ordem do arquivo com seu Efeito (como `template syl`), Estilo e Ator opcional. Um ponto marca alterações desde a última aplicação; vermelho indica erro. Passe o cursor sobre um item para ver o número da linha e quantas linhas a prévia gerou, e clique (ou selecione uma linha de modelo na grade) para editá-la. As contagens de linhas de modelo, código e karaokê, junto de **Novo**, ficam na base.
+- **Linha N** edita **Efeito**, **Estilo**, **Camada** e texto do modelo ativo.
+- **Prévia na linha N** lista as linhas geradas para a linha de karaokê pré-visualizada (camada, início, fim e texto), destacando com uma barra à esquerda a saída do modelo selecionado.
+
+O cabeçalho oferece **Prévia no vídeo** (ícone de olho) e **Repetir a linha em loop** (repete a linha de karaokê até você pausar, parar ou buscar outro ponto). Em arquivos `.ass`, **Aplicar modelos** e o menu **⋯** (**Aplicar às linhas selecionadas** e **Linguagem de modelo**) ficam à direita.
+
+Arquivos sem modelos exibem *Nenhum modelo neste arquivo* (seguido em `.ass` por *Os modelos geram linhas de efeito a partir das linhas de karaokê quando aplicados.* ou, em `.hss`, por *Os modelos geram linhas de efeito a partir das linhas de karaokê e atualizam automaticamente.*), junto dos botões **Novo modelo** e **De uma predefinição…**.
+
+## A linguagem de modelo [#the-template-language]
+
+**Linguagem de modelo** no menu **⋯** do painel alterna entre as regras **karaOK** e **Aegisub 3.2.2** (correspondendo ao [gerador de modelos](/pt/docs/karaoke/templater#karaok-templates)), gravando `Karaoke Templater: karaOK` ou `Karaoke Templater: Aegisub 3.2.2` em `[Script Info]` em uma etapa de desfazer (*Definir modo de modelo*). Sua dica de ferramenta informa se a linguagem está definida no arquivo ou inferida dos modelos.
+
+## Adicionando um modelo [#adding-a-template]
+
+**Novo** insere uma linha de modelo ou de código:
+
+| Item | Grava o Efeito |
+| --- | --- |
+| Modelo para cada sílaba | `template syl` |
+| Modelo para cada linha | `template line` |
+| Modelo antes de cada linha | `template pre-line` |
+| Modelo para cada caractere | `template char` |
+| Modelo para cada sílaba de furigana | `template furi` |
+| Código executado uma vez | `code once` |
+| Código para cada linha | `code line` |
+| Código para cada sílaba | `code syl` |
+| Código para cada sílaba de furigana | `code furi` |
+
+Em arquivos `.ass`, a nova linha entra como comentário vazio acima da primeira linha de karaokê usando o estilo dela e torna-se ativa. Em arquivos `.hss`, é acrescentada após os modelos existentes usando o estilo da primeira linha de karaokê (clique com o botão direito em qualquer item para **Excluir modelo**). Modelos de furigana atuam sobre leituras `漢|かん` (veja [Furigana](/pt/docs/karaoke/furigana#furigana-templates)).
+
+Em arquivos karaOK, o menu e o seletor **Executa para cada** usam palavras-chave karaOK: **Modelo para cada linha** grava `template lsyl`, e **Modelo antes de cada linha** grava `template line`. Em um arquivo novo sem modelos, inserir a primeira linha também grava `Karaoke Templater: karaOK` na mesma etapa de desfazer.
+
+Em arquivos `.hss`, **Novo** traz ainda **Modelos de karaokê…**, abrindo uma galeria visual renderizada com a sua própria linha de karaokê em **Neste arquivo**, **Seus modelos**, **Do HikariSub** e **De plugins**. **De uma predefinição** na base insere qualquer um dos 20 efeitos integrados ou predefinições de plugins como modelos editáveis (veja [Predefinições](/pt/docs/karaoke/presets)).
+
+## Editando um modelo [#editing-a-template]
+
+Digite em **Efeito** ou clique na seta ao lado (**Escolha para que o modelo será executado**) para montar as opções visualmente:
+
+- **Executa para cada** seleciona a classe, como **Sílaba** (`syl`) ou **Linha, antes das sílabas** (`pre-line`). Linhas de código oferecem **Uma vez**, **Linha**, **Sílaba** e **Sílaba de furigana**.
+- **Modificadores:**
+
+| Modificador | Grava | Vale para linhas de código |
+| --- | --- | --- |
+| Pular sílabas em branco | `noblank` | Sim |
+| Manter as tags da linha | `keeptags` | Não |
+| Todos os estilos, não apenas *o estilo da linha* | `all` | Sim |
+| Repetir | `loop 2` | Sim |
+| Apenas sílabas marcadas com efeito | `fx name` | Não |
+| Sem texto, apenas tags | `notext` | Não |
+
+O seletor apenas edita o texto do campo Efeito; você pode digitar as palavras-chave em qualquer ordem válida. Digite `multi` (executa uma vez por destaque `#` do Temporizador de kanji) e `fxgroup` manualmente, pois eles não constam no seletor.
+
+**Estilo** e **Camada** definem o estilo e a camada do modelo (camadas negativas são aceitas).
+
+O editor de texto destaca a sintaxe como o Editor de linha. Digite `$` para abrir o preenchimento automático de variáveis mostrando valores ao vivo da primeira sílaba da linha pré-visualizada, ou `!` dentro de uma expressão para funções de modelo (`retime`, `relayer` etc.). Após `ln.`, o preenchimento lista módulos e funções de [ln.kara](/pt/docs/karaoke/templater#the-lnkara-library) com exemplos de argumentos assim que uma linha de código carregar `ln.kara` (e atalhos como `st` e `sd` após chamar `ln.init(tenv)`). Use <kbd>↑</kbd> <kbd>↓</kbd> para navegar, <kbd>Enter</kbd> ou <kbd>Tab</kbd> para inserir e <kbd>Esc</kbd> para fechar.
+
+<figure>
+  <ThemedImage
+    light={variablesLight}
+    dark={variablesDark}
+    alt="Lista de variáveis de sílaba aberta sob o texto do modelo, cada uma com seu valor na linha 5, sílaba 1, e uma descrição curta"
+    width={672}
+    height={376}
+    className="rounded-lg border"
+  />
+  <figcaption>As variáveis com seus valores na primeira sílaba da linha 5.</figcaption>
+</figure>
+
+As edições são aplicadas de volta à linha de modelo automaticamente: após uma pausa de 0,8 s ao digitar, e na hora ao mudar estilo ou camada. Cada alteração conta como uma etapa de desfazer (*Editar modelo*, *Novo modelo* ou *Novo modelo a partir de predefinição*). Em `.ass`, as linhas geradas aguardam Aplicar; em `.hss`, atualizam-se sozinhas.
+
+## A prévia [#the-preview]
+
+A cada edição (e sempre que estilos, propriedades do script, vídeo ou seleção de áudio mudam), a prévia executa em uma única linha de karaokê sem modificar o arquivo:
+
+- a linha ativa, se for uma linha de karaokê (usando o texto ao vivo no Editor de linha);
+- a linha de karaokê de origem quando você seleciona uma linha gerada;
+- caso contrário, a última linha de karaokê pré-visualizada ou a primeira do arquivo.
+
+Em arquivos `.ass`, as linhas da prévia substituem no vídeo a saída gerada daquela linha com um selo no canto (alternável pelo botão de olho). Em arquivos `.hss`, as linhas geradas já estão vivas no vídeo, então o selo só aparece quando um erro mantém uma execução anterior.
+
+<figure>
+  <ThemedImage
+    light={videoLight}
+    dark={videoDark}
+    alt="O vídeo com o selo Prévia · linha 5 · não aplicado no canto e a linha de karaokê pré-visualizada no topo"
+    width={661}
+    height={468}
+    className="rounded-lg border"
+  />
+</figure>
+
+Como a prévia roda uma linha de karaokê isoladamente, estados compartilhados entre linhas por linhas `code` (como contadores ou valores de `remember`) reiniciam a cada prévia. A aplicação completa percorre toda a música normalmente.
+
+### Confiando em um arquivo [#trusting-a-file]
+
+Como modelos executam código Lua com as suas permissões de usuário, abrir um arquivo com modelos segura a prévia atrás de uma barra de aviso dizendo *Este arquivo executa código Lua com as suas permissões.* Clique em **Visualizar** para confiar e rodar, ou em **Detalhes** para ver quantos modelos executam Lua e abrir [Confiança em Lua](/pt/docs/karaoke/node-effects#lua-trust). Até você confiar, a prévia exibe *O código Lua não executa até você confiar neste arquivo. Escolha Prévia na barra acima.*
+
+<figure>
+  <ThemedImage
+    light={trustLight}
+    dark={trustDark}
+    alt="Editor de modelos com um arquivo recém-aberto: uma barra no topo avisa que o arquivo executa código Lua com as suas permissões, com os botões Visualizar e Detalhes, enquanto a seção de prévia aguarda confiança"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+</figure>
+
+A confiança vale tanto para modelos quanto para [efeitos de nós](/pt/docs/karaoke/node-effects#lua-trust) enquanto o arquivo ficar aberto. Recarregar do disco ou editar modelos fora deste painel (como colar ou editar no Editor de linha) pede confirmação novamente; suas próprias edições dentro do painel não. Em arquivos `.hss`, uma barra de aviso no topo do documento protege modelos e grafos com Lua atrás de **Executar modelos** (ou **Executar modelos e grafos**) e **Confiar na pasta…**.
+
+## Problemas [#problems]
+
+Um modelo com falha fica vermelho na lista (dica *Problema*), sublinha a expressão problemática em vermelho e exibe logo abaixo a linha e a expressão (como *Template Line: 3, in !math.rnd(1,5)!: Runtime error in template expression: attempt to call field 'rnd' (a nil value)*; passe o cursor sobre mensagens longas para ler o restante).
+
+<figure>
+  <ThemedImage
+    light={problemLight}
+    dark={problemDark}
+    alt="Um modelo com problema: o nome na lista está em vermelho, a expressão está sublinhada em vermelho, a mensagem aponta a linha de modelo 3 e o botão Aplicar modelos está desabilitado"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>`math.rnd` não é uma função Lua; o nome correto é `math.random`.</figcaption>
+</figure>
+
+A prévia conserva a última saída válida, esmaecida e marcada como *Da última execução bem-sucedida* (junto do selo no vídeo). **Aplicar modelos** fica desabilitado até o erro ser corrigido, com uma dica explicando o motivo.
+
+## Aplicando [#applying]
+
+Em arquivos `.ass`, **Aplicar modelos** executa **Aplicar modelo de karaokê** em todas as linhas de karaokê, substituindo linhas geradas anteriores e comentando cada linha de karaokê de origem com Efeito `karaoke`. **Aplicar às linhas selecionadas** no menu **⋯** regenera apenas as linhas de karaokê selecionadas na grade.
+
+Em [arquivos `.hss`](/pt/docs/basics/hss), não existe botão **Aplicar modelos** porque as linhas geradas se atualizam ao vivo. Gerencie-as por **Legendas › Linhas geradas** (**Mostrar linhas geradas** com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Copiar efeito**, **Colar efeito**, **Fixar tudo**, **Sortear tudo novamente**, **Atualizar regras…** e **Executar modelos**) ou pelo clique direito na grade (**Sortear novamente**, **Sortear novamente…** com seis prévias animadas, **Fixar**, **Ocultar na prévia**, **Alterar apenas esta linha…** com <kbd>F2</kbd> e **Lenta para reproduzir** em linhas pesadas).
+
+Durante uma execução em `.ass`, uma faixa de progresso sob o cabeçalho mostra *Aplicando modelos…* com o botão **Parar**, e ao terminar informa quantas linhas foram geradas a partir de quantas linhas de origem. Cada execução é uma única etapa de desfazer (*Automação: aplicar modelo de karaokê*).
+
+Se um modelo falhar em algumas linhas, as demais ainda são gravadas, e a faixa de status aponta o primeiro erro (como *Modelos aplicados com problemas: code once, linha 3: …*) com **Mostrar a linha** e **Detalhes** (que abre o [painel Automação](/pt/docs/automation/automation-panel)). Se a execução for abortada no início, a faixa mostra *Modelos não aplicados:* com o motivo e nada muda no arquivo.
+
+Editar qualquer modelo depois de aplicá-lo marca as linhas geradas como desatualizadas até a próxima aplicação completa.
+
+## Um painel estreito [#a-narrow-panel]
+
+Abaixo de 520 px de largura, a lista estreita e a prévia se recolhe em uma única linha clicável. O painel reduz até 360 px de largura.

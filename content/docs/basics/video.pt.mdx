@@ -1,0 +1,334 @@
+---
+title: "Vídeo"
+description: "Abra um vídeo, avance quadro a quadro, temporize linhas na imagem, carregue códigos de tempo e assista ou faça typesetting em tela cheia."
+---
+
+import fullscreenLight from './images/fullscreen-light.webp';
+import fullscreenDark from './images/fullscreen-dark.webp';
+import videoMenuLight from './images/video-menu-light.webp';
+import videoMenuDark from './images/video-menu-dark.webp';
+
+O painel de Vídeo exibe o quadro sobre o qual as legendas são temporizadas, já renderizadas com sua aparência real. Cada aba mantém seu próprio vídeo, áudio, quadros-chave e posição.
+
+## Abrir um vídeo [#opening-a-video]
+
+Use **Arquivo › Abrir vídeo…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>), **Vídeo › Vídeos abertos recentemente**, ou arraste um arquivo de vídeo para a janela. O seletor lista arquivos MKV, MP4, AVI, MOV, WebM, TS, M2TS, WMV, Y4M, M4V, FLV, OGM, ASF, RMVB, RM, 3GP, MPG e MPEG; escolha **Todos os arquivos** para abrir outro tipo.
+
+Todo vídeo é indexado primeiro para que cada quadro tenha um tempo exato, inclusive em taxa de quadros variável. Durante a indexação, uma faixa sobre a imagem exibe o progresso e **Cancelar**, sem travar o restante da janela.
+
+O HikariSub pode fazer algumas perguntas antes de concluir:
+
+- **Legendas com o mesmo nome** ao lado do vídeo: **Abrir ambos** ou **Somente o vídeo**.
+- **Resolução diferente** da resolução das legendas: veja [Um vídeo de outro tamanho](#a-video-of-another-size).
+- **Sem matriz YCbCr** nas legendas: pergunta se deve adotar a matriz do vídeo. Cada escolha conta como uma etapa de desfazer.
+- **Matriz YCbCr diferente** da matriz do vídeo: manter a das legendas (como **Manter TV.601**) ou mudar para a do vídeo (como **Definir como TV.709**, padrão). Quando ambos especificam uma matriz, uma terceira opção — como **Converter cores e definir como TV.709** — converte também as cores para que continuem idênticas nesse vídeo. A conversão abrange cores de estilos e tags `\c` e `\1c` a `\4c` (inclusive dentro de `\t`), tanto no texto quanto na tradução; linhas de modelo e código de karaokê não mudam. Cada escolha gera uma única etapa de desfazer (*Definir matriz YCbCr* ou *Converter cores para matriz YCbCr*).
+- **Sem resolução de layout** nas legendas, ou **resolução de layout diferente** da do vídeo: pergunta se deve defini-la.
+
+Também há avisos quando o vídeo não declara matriz de cores ou usa HDR / gama ampla. **Arquivo › Configurações › Vídeo › Resolução do script** traz uma opção para cada pergunta (de **Perguntar** a sempre ou nunca alterar o arquivo) e caixas de seleção para os avisos. **Matriz YCbCr diferente da do vídeo** também oferece **Converter cores e definir como a do vídeo**, convertendo sem perguntar. Marcar **Não perguntar novamente** grava a resposta escolhida nessa configuração. Reabrir ou recarregar o vídeo volta a perguntar quando definido como Perguntar.
+
+Ao abrir legendas que referenciam um arquivo de vídeo, áudio, quadros-chave ou códigos de tempo, uma barra sobre a imagem oferece **Carregar associados** ou **Não**. Arquivos não encontrados — incluindo códigos de tempo — aparecem sob *Arquivos vinculados não encontrados:*; quando nenhum pode ser carregado, a barra mostra apenas **OK**.
+
+**Vídeo › Descarregar vídeo** limpa o painel sem alterar o arquivo no disco. **Vídeo › Recarregar vídeo** reabre o mesmo arquivo no quadro em que estava.
+
+**Vídeo › Detalhes do vídeo** informa caminho, resolução e proporção do vídeo aberto, taxa de quadros exata (como *23.976 fps (24000/1001)* ou *Variável*), total de quadros, duração, espaço de cores e matriz de cores. A matriz indica quando foi estimada por falta de metadados e mostra a matriz YCbCr das legendas se forem diferentes. Com um [arquivo de códigos de tempo](#timecodes) carregado, a taxa do vídeo aparece como **Taxa de quadros do fluxo de vídeo**, e **Tempos de quadro de** indica o arquivo de códigos de tempo usado para os tempos e duração.
+
+### Um vídeo de outro tamanho [#a-video-of-another-size]
+
+Quando o tamanho do vídeo difere da resolução das legendas, uma janela pergunta como ajustá-las. Ela explica a diferença — por exemplo, *O vídeo tem a mesma proporção das legendas, com o dobro do tamanho.* — ou indica que o vídeo é mais largo ou mais alto, exibindo as duas resoluções. Cada opção aparece em um cartão com prévia sobre o quadro atual, e **Como criado** mostra as legendas em um vídeo do tamanho original:
+
+- **Reamostrar** (recomendado): adapta as legendas ao vídeo mantendo placas sobre seus alvos e texto nas proporções certas.
+- **Manter como está:** não altera nada. As legendas ainda acompanham o vídeo na reprodução, mas o reprodutor as estica se as proporções forem diferentes, e novas posições continuam na resolução antiga.
+- **Reamostrar e esticar** (apenas quando as proporções diferem): adapta e estica o texto junto com a imagem, para vídeos cuja imagem original foi esticada.
+- **Alterar apenas o tamanho:** muda só a resolução declarada no arquivo, alterando o tamanho aparente do texto e tirando placas do lugar. O cartão traz um aviso e caixas tracejadas na prévia mostrando onde as placas estavam.
+
+Selecione um cartão e clique no botão correspondente, ou dê um clique duplo no cartão. <kbd>Esc</kbd> fecha sem modificar nada. Quando as legendas não têm resolução de layout e **Sem resolução de layout nas legendas** está em **Perguntar**, surge a caixa marcada **Definir também a resolução de layout como a do vídeo (L × A)** no lugar de uma segunda pergunta, tudo em uma única etapa de desfazer. Dá para reamostrar depois em **Legendas › Reamostrar resolução…**.
+
+### Formatos [#formats]
+
+| Tipo | Suportado pelo HikariSub |
+| --- | --- |
+| **Contêineres** | Matroska (`.mkv`, `.mka`), WebM (`.webm`), MP4 e QuickTime (`.mp4`, `.m4a`, `.mov`), AVI, MPEG-TS (`.ts`, `.m2ts`), Ogg (`.ogg`, `.opus`, `.ogm`), ASF/WMV e YUV4MPEG2 (`.y4m`) |
+| **Vídeo** | H.264, HEVC, MPEG-1, MPEG-2, MPEG-4, VP8, VP9 e AV1 |
+| **Áudio** | Vorbis, Opus, AAC, AC-3, MP3, FLAC e PCM |
+
+**Próximo arquivo** e **Arquivo anterior** percorrem todos os vídeos que o HikariSub consegue abrir (os mesmos tipos do seletor). A busca por vídeo com o mesmo nome das legendas e o Explorador reconhecem exatamente esses tipos.
+
+**AV1**, VP8 e VP9 funcionam em qualquer sistema: o HikariSub decodifica vídeo via FFMS2 com `dav1d` integrado para AV1.
+
+Vídeos VP9 com transparência exibem suas cores normalmente, ignorando o canal alfa.
+
+### Decodificação de vídeo por hardware [#hardware-video-decoding]
+
+Durante a reprodução, o HikariSub decodifica vídeo na placa de vídeo quando disponível (D3D11va no Windows; NVDEC, incluindo MPEG-4, e VA-API no Linux, pulando VA-API em nós NVIDIA). A busca e o avanço quadro a quadro continuam usando a decodificação precisa do FFMS2. Se o decodificador travar brevemente, o HikariSub tenta o hardware mais uma vez na próxima reprodução; se a placa de vídeo não conseguir decodificar o arquivo, volta para o processador e registra o motivo (*A placa de vídeo não consegue decodificar este vídeo, então o processador assume: …*).
+
+Até o momento, esse recurso foi testado apenas em NVIDIA no Linux (testes em Intel, AMD e Windows seguem em andamento). Para desativá-lo, desmarque **Decodificar vídeo com a placa de vídeo** em **Arquivo › Configurações › Vídeo › Decodificação** (*Reproduz vídeos grandes com mais fluidez. Desative se a imagem ficar incorreta ou sumir. Passa a valer ao reabrir o vídeo.*).
+
+## O painel [#the-panel]
+
+Abaixo da imagem ficam a barra das ferramentas visuais, a barra de progresso e uma fileira de controles:
+
+- **Quadro anterior**, **Reproduzir** e **Próximo quadro**, seguidos de **Reproduzir linha** e **Parar**.
+- **O tempo** do quadro atual. Em um quadro-chave, ele assume a cor de aviso com um marcador de quadro-chave ao lado. Passar o ponteiro mostra a quantos quadros e milissegundos o quadro atual está do início e do fim da linha ativa. Clique nele para [ir para um tempo ou quadro](#jumping-to-a-time-or-frame).
+- O número do quadro, como *quadro 5146 / 15116*, além da posição do ponteiro quando o Ponteiro de posição está ativo.
+- **O zoom**, exibindo *Ajustar* ou um percentual. Clique para abrir os [níveis de zoom](#zoom-and-pan).
+- O volume.
+
+**Arquivo anterior** e **Próximo arquivo** estão no menu Vídeo, no menu de contexto da imagem e nas teclas <kbd>,</kbd> e <kbd>.</kbd>.
+
+A barra de progresso recebe foco pelo teclado com <kbd>Tab</kbd>. Com foco nela, <kbd>Seta para a esquerda</kbd> e <kbd>Seta para a direita</kbd> avançam ou recuam um quadro, <kbd>PgUp</kbd> e <kbd>PgDn</kbd> vão para o quadro-chave anterior ou seguinte, e <kbd>Home</kbd> e <kbd>End</kbd> levam ao início e ao fim. Quando o `.hss` aberto tem capítulos, a barra exibe traços verticais finos para a edição padrão; passe o ponteiro sobre um traço para ver o nome. Veja [O painel Capítulos](/pt/docs/basics/muxing-and-chapters#the-chapters-panel).
+
+O menu **⋯** do painel define como o vídeo acompanha a grade: **Mover vídeo para a linha selecionada** (por exemplo *A cada troca de linha*) e **Após mover, reproduzir** (por exemplo *Vídeo e áudio até o fim da linha*). As mesmas opções ficam em **Arquivo › Configurações › Vídeo › Reprodução**.
+
+Em arquivos `.hss` com blocos geradores de linhas, dois botões extras aparecem no painel: **Mostrar linhas geradas** alterna entre as linhas geradas e as linhas-fonte originais, e **Segurar para comparar** alterna temporariamente enquanto mantido pressionado (exibindo *Linhas-fonte* em um canto da imagem ao mostrar as linhas-fonte).
+
+As ferramentas à esquerda da imagem são as [ferramentas visuais](/pt/docs/typesetting/visual-tools).
+
+## Reproduzir e navegar [#playing-and-moving]
+
+| Tecla | Ação |
+| --- | --- |
+| <kbd>Espaço</kbd> | Reproduzir ou pausar. <kbd>Alt</kbd>+<kbd>Espaço</kbd> funciona de qualquer painel |
+| <kbd>Seta para a esquerda</kbd> <kbd>Seta para a direita</kbd> | Quadro anterior ou próximo quadro, com o vídeo pausado |
+| <kbd>;</kbd> <kbd>L</kbd> | Voltar ou avançar 5 segundos |
+| <kbd>Seta para baixo</kbd> <kbd>Seta para cima</kbd> | Voltar ou avançar 1 minuto |
+| <kbd>N</kbd> <kbd>M</kbd> | Capítulo anterior ou próximo capítulo |
+| <kbd>,</kbd> <kbd>.</kbd> | Vídeo anterior ou próximo na pasta, após confirmar |
+
+Os atalhos sem <kbd>Alt</kbd> valem quando o painel de Vídeo está com o foco. A [referência de atalhos](/pt/docs/reference/hotkeys#video) lista todos, inclusive os que vêm sem tecla padrão, como **Ir para o próximo quadro-chave**.
+
+**Vídeo › Limite de legenda anterior** e **Próximo limite de legenda** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Seta para a esquerda</kbd> e <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Seta para a direita</kbd>) levam o vídeo ao início da linha ativa, depois ao fim dela e então ao início da próxima, igual ao Aegisub. Dentro do Editor de linha, as mesmas teclas continuam selecionando palavras.
+
+### Ir para um tempo ou quadro [#jumping-to-a-time-or-frame]
+
+Clique no tempo ou escolha **Vídeo › Ir para** (<kbd>Ctrl</kbd>+<kbd>G</kbd>) e digite o destino:
+
+| Digite | Vai para |
+| --- | --- |
+| `3:40`, `0:03:40.50` ou `220.5` | Esse tempo |
+| `5200` | Esse quadro |
+| `+5s`, `-1.5s` ou `+1:00` | Esse deslocamento para frente ou para trás |
+| `+12f` ou `-12f` | Essa quantidade de quadros para frente ou para trás |
+
+Um número puro indica quadro; um número com ponto ou dois-pontos indica tempo. <kbd>Enter</kbd> salta para lá. <kbd>Esc</kbd>, ou sair do campo, restaura o tempo sem mover o vídeo. Um destino além do final vai para o último quadro. Se o texto não puder ser interpretado (como `3:99`), o campo continua aberto, uma mensagem abaixo dos controles explica o erro e o vídeo não se move.
+
+**Reproduzir linha** toca a linha ativa do início ao fim. A barra de progresso aceita clique e arrasto, e a roda do mouse abaixo da imagem ajusta o volume. **Vídeo › Faixa de áudio** escolhe a faixa de áudio e **Vídeo › Capítulos** salta para um capítulo exibindo o tempo de cada um, com marcação no item ativo.
+
+## Suas linhas e o vídeo [#your-lines-and-the-video]
+
+- **Vídeo › Definir início pelo vídeo** (<kbd>Ctrl</kbd>+<kbd>Seta para a esquerda</kbd>) e **Definir fim pelo vídeo** (<kbd>Ctrl</kbd>+<kbd>Seta para a direita</kbd>) ajustam as linhas selecionadas ao quadro atual em uma etapa de desfazer. Linhas vizinhas coladas a elas permanecem coladas.
+- **Vídeo › Deslocar por quadros até o vídeo** move as linhas selecionadas — ou a linha ativa e todas que começam nela ou depois — por quadros inteiros para que a linha ativa comece ou termine no quadro exibido. Veja [Pelo vídeo](/pt/docs/basics/timing#from-the-video).
+- **Vídeo › Centralizar tempos nos quadros** posiciona os tempos selecionados no centro de seus quadros para manter o alinhamento em deslocamentos futuros. Veja [Centralizar tempos nos quadros](/pt/docs/basics/timing#centring-times-within-frames).
+- **Vídeo › Alinhar ao vídeo…** temporiza uma placa nos quadros em que ela permanece visível: veja [Alinhar ao vídeo](#aligning-to-the-video).
+- **Vídeo › Rastrear cor…** e **Detectar fade…** extraem a cor de um ponto quadro a quadro ou geram um `\fad` a partir do vídeo: veja [Rastrear uma cor](/pt/docs/typesetting/motion-tracking#tracking-a-colour) e [Detectar um fade](/pt/docs/typesetting/motion-tracking#finding-a-fade).
+- **Vídeo › Ir para o início da linha** e **Ir para o fim da linha** levam o vídeo até a linha ativa.
+- <kbd>F2</kbd> seleciona a linha correspondente ao instante atual do vídeo.
+
+Veja [Temporização](/pt/docs/basics/timing) para encaixe em quadros-chave.
+
+### Alinhar ao vídeo [#aligning-to-the-video]
+
+**Vídeo › Alinhar ao vídeo…** ajusta a linha ativa aos quadros em que um ponto da imagem mantém a mesma cor, como uma placa em uma parede. Requer vídeo aberto e linha ativa, e vem sem atalho. Abrir o comando pausa o vídeo.
+
+1. Clique em um ponto da placa que conserve a mesma cor enquanto a linha deve ficar na tela. A janela exibe **Ponto X**, **Ponto Y** e **Cor**. As setas movem o ponto 1 pixel por vez, ou 10 segurando <kbd>Shift</kbd>.
+2. **Tolerância** define quanto a cor pode variar para ainda contar como igual (0 a 255). Começa em 20 e fica memorizada.
+3. Clique em **Alinhar**, pressione <kbd>Enter</kbd> ou dê clique duplo no ponto. Durante a varredura, a janela conta os quadros verificados e **Cancelar** interrompe.
+
+A linha passa a começar no primeiro quadro ao redor do atual onde o ponto coincide e termina ao fim do último. A ação gera uma etapa de desfazer (*Alinhar ao vídeo*) e mantém o vídeo no quadro escolhido. Escolha um ponto bem distinto do fundo. Se algum quadro falhar na leitura, nada muda; legendas somente leitura não podem ser alinhadas.
+
+## Quadros-chave [#keyframes]
+
+Os quadros-chave do vídeo vêm da indexação. **Vídeo › Abrir quadros-chave…** carrega um arquivo externo no lugar deles: quadros-chave do Aegisub, estatísticas de duas passagens do XviD ou x264, ou DivX. Requer vídeo aberto. Quadros-chave ficam visíveis no campo de tempo e como linhas na forma de onda do áudio.
+
+- **Vídeo › Salvar quadros-chave…** exporta os quadros-chave em uso (do vídeo ou de um arquivo) no formato do Aegisub. Requer vídeo aberto e adiciona o arquivo a **Quadros-chave abertos recentemente**.
+- **Vídeo › Fechar quadros-chave** volta aos quadros-chave do vídeo. Fica esmaecido até abrir um arquivo externo; o próximo salvamento remove a referência do arquivo das legendas.
+
+Nenhum deles vem com atalho. Cada aba guarda seu próprio arquivo de quadros-chave.
+
+## Códigos de tempo [#timecodes]
+
+Os tempos de quadro vêm do vídeo indexado. **Vídeo › Abrir códigos de tempo…** carrega um arquivo de códigos de tempo v1, v2 ou v4 (incluindo arquivos `# timestamp format` do mkvmerge). Os quadros na grade, comandos de temporização, busca, Deslocar tempos por quadros, marcador de vídeo no áudio, quadros-chave e scripts passam a usar esses tempos. O vídeo continua mostrando seus próprios quadros, com as legendas desenhadas no tempo do arquivo.
+
+- **Vídeo › Códigos de tempo abertos recentemente** lista arquivos recentes.
+- **Vídeo › Salvar códigos de tempo…** grava os tempos no formato v2.
+- **Vídeo › Fechar códigos de tempo** retorna aos tempos originais do vídeo.
+
+Nenhum deles tem atalho padrão. Cada aba mantém seu próprio arquivo de códigos de tempo. Abrir outro vídeo o descarta; descarregar o vídeo o mantém, permitindo usar Deslocar tempos por quadros apenas com o arquivo. Se o arquivo listar menos quadros que o vídeo, surge um único aviso. A taxa de quadros na barra de status passa a mostrar a média do arquivo, com o nome dele na dica.
+
+Salvar em ASS grava o caminho do arquivo de códigos de tempo como no Aegisub; reabrir o arquivo oferece recarregá-lo junto com o vídeo, e a última sessão o restaura.
+
+## Zoom e deslocamento [#zoom-and-pan]
+
+O zoom e o deslocamento funcionam como no Aegisub 3.5:
+
+- <kbd>Ctrl</kbd>+roda aplica zoom ao redor do ponteiro, de 12,5% a 1000%.
+- <kbd>Shift</kbd>+roda desloca a imagem.
+- Arrastar com o botão do meio desloca a imagem. O arrasto começa após mover 3 pixels, preservando cliques parados do botão do meio para a ferramenta visual ativa.
+- Gestos de pinça no touchpad aplicam zoom.
+
+A roda do mouse sozinha não faz nada sobre o vídeo por padrão. Para redimensionar o painel de vídeo encaixado com a roda, como no Aegisub 3.5, configure uma das linhas de roda abaixo como **Redimensiona o painel de vídeo** (ou **Redimensiona o painel de vídeo (invertido)**): cada passo ajusta o painel em 12,5% mantendo a proporção do vídeo. Uma [ferramenta visual](/pt/docs/typesetting/visual-tools) que use a roda ou o botão do meio tem prioridade: Hydra usa roda e <kbd>Shift</kbd>+roda, Recorte vetorial e Desenho vetorial usam a roda, e Rotação X / Y do texto e Escala de texto usam o botão do meio.
+
+**O zoom** na barra de controles mostra *Ajustar* quando o quadro inteiro cabe no painel, ou o percentual atual. Clique nele — ou abra **Vídeo › Nível de zoom ›** — para escolher **Ajustar ao painel**, **Zoom 50 %**, **Zoom 100 %**, **Zoom 200 %**, **Pixels 1:1 do dispositivo**, **Aumentar zoom** (<kbd>Ctrl</kbd>+<kbd>Num +</kbd>) e **Diminuir zoom** (<kbd>Ctrl</kbd>+<kbd>Num −</kbd>). Cada nível representa uma escala real da imagem.
+
+**Vídeo › Zoom do vídeo** aproxima até o **Zoom inicial** (200% por padrão) ou restaura o quadro inteiro se o vídeo já estiver ampliado ou deslocado. **Vídeo › Redefinir zoom e deslocamento**, ou <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> sobre o vídeo, mostra o quadro inteiro centralizado. Também aceita atalho personalizado em **Arquivo › Configurações › Atalhos**.
+
+### Escolher como o zoom funciona [#choosing-how-zoom-works]
+
+**Arquivo › Configurações › Vídeo › Visualização › Zoom e deslocamento** oferece dois modos:
+
+- **Como no Aegisub 3.5**, padrão, descrito acima.
+- **Como no HikariSub legado**, o zoom de recorte das versões anteriores. Com o Ponteiro de posição ativo, a roda simples amplia ao redor do ponteiro até 1000%. **Vídeo › Zoom do vídeo** mostra um retângulo de zoom arrastável e redimensionável, encerrado com <kbd>Enter</kbd>. Arrasto com botão do meio e pinça não atuam.
+
+Em **Como no Aegisub 3.5**, três linhas abaixo definem o papel de cada roda: **Roda sobre o vídeo**, **Ctrl+roda sobre o vídeo** e **Shift+roda sobre o vídeo**. Cada uma aceita **Aplica zoom no vídeo**, **Aplica zoom no vídeo (invertido)**, **Desloca o vídeo**, **Desloca o vídeo (X e Y invertidos)**, **Redimensiona o painel de vídeo**, **Redimensiona o painel de vídeo (invertido)** ou **Não faz nada**. Os padrões são **Não faz nada**, **Aplica zoom no vídeo** e **Desloca o vídeo**. Alternar entre os dois modelos restaura o quadro inteiro.
+
+**Arquivo › Configurações › Vídeo › Visualização › Ajustar sempre o painel de vídeo ao vídeo** redimensiona o painel encaixado para casar com a proporção do vídeo, evitando faixas pretas sempre que o layout da janela permitir.
+
+## Proporção [#aspect-ratio]
+
+**Vídeo › Alterar proporção…** (também no menu de contexto) estica a imagem entre **Mais alto** e **Mais largo**. **Redefinir** volta à proporção original do vídeo, e <kbd>Esc</kbd> retorna à proporção inicial antes de abrir o controle. O ajuste vale até o próximo vídeo ser aberto.
+
+## Menu de contexto [#the-right-click-menu]
+
+Com o Ponteiro de posição ativo, clique com o botão direito sobre a imagem (ou pressione <kbd>Menu</kbd>) para abrir:
+
+<figure>
+  <ThemedImage
+    light={videoMenuLight}
+    dark={videoMenuDark}
+    alt="Menu de contexto do painel de Vídeo sobre um quadro: Copiar posição do vídeo, Reproduzir, Parar, Arquivo anterior, Próximo arquivo, Ir para e Tela cheia; Exportar quadro e Faixa de áudio; Custo de renderização, Alterar proporção…, Redefinir zoom e deslocamento e Nível de zoom; por fim, Descarregar vídeo"
+    width={702}
+    height={533}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu de contexto do vídeo.</figcaption>
+</figure>
+
+- **Copiar posição do vídeo**, **Reproduzir** ou **Pausar**, **Parar**, **Arquivo anterior**, **Próximo arquivo**, **Ir para** e **Tela cheia**. Havendo mais de um monitor, **Tela cheia em ›** lista todos a partir de **Monitor 1** (principal) e marca o monitor ativo quando em tela cheia.
+- **Exportar quadro ›**: veja [Salvar um quadro](#saving-a-frame).
+- **Faixa de áudio ›** e **Capítulos ›**, com o tempo de cada capítulo, quando o vídeo os possui.
+- **Custo de renderização**, igual ao menu Vídeo.
+- **Alterar proporção…**, **Redefinir zoom e deslocamento** e **Nível de zoom ›**.
+- **Descarregar vídeo**.
+
+Em tela cheia, o menu inclui ainda **Abrir editor**, **Abrir vídeo…**, **Abrir legendas…**, **Abertos recentemente ›** com legendas e vídeos recentes (oculto se vazio), **Barra de progresso** e **Barra da tela cheia ›**, com **Posição da barra ›**, **Mostrar barra ›** e **Configurações da tela cheia…**.
+
+## Tela cheia [#full-screen]
+
+Dê um clique duplo na imagem, pressione <kbd>F</kbd> sobre ela ou escolha **Vídeo › Tela cheia**. <kbd>Esc</kbd>, <kbd>F</kbd> ou outro clique duplo saem da tela cheia e pausam o vídeo. Em [múltiplas janelas](/pt/docs/customize/layouts#what-each-window-has), cada janela entra em tela cheia de forma independente.
+
+A tela cheia possui dois modos: **Simples**, voltado para assistir e padrão ao abrir, e **Typesetting**, que posiciona as ferramentas visuais ao lado da imagem — veja [Typesetting em tela cheia](#full-screen-typesetting). **Arquivo › Configurações › Vídeo › Tela cheia › Abre em** escolhe o modo inicial.
+
+<figure>
+  <ThemedImage
+    light={fullscreenLight}
+    dark={fullscreenDark}
+    alt="Um vídeo animado em reprodução em tela cheia com legendas, uma barra de progresso no canto superior direito e a barra do reprodutor na parte inferior"
+    width={1200}
+    height={750}
+    className="rounded-lg border"
+  />
+  <figcaption>Tela cheia com a barra do reprodutor.</figcaption>
+</figure>
+
+### A barra [#the-strip]
+
+No modo Simples, uma barra preta abaixo da imagem reúne os controles sem cobrir o quadro:
+
+- **No topo:** tempo do quadro atual, barra de progresso e duração total. Com quadros-chave carregados, a barra traz marcas sutis nesses pontos.
+- **À esquerda:** a linha exibida no instante atual com seu número, ou *Nenhuma linha neste tempo*.
+- **No centro:** **Quadro anterior**, **Reproduzir**, **Próximo quadro**, **Reproduzir a linha atual**, **Parar** e o tempo clicável para [ir para um tempo ou quadro](#jumping-to-a-time-or-frame).
+- **À direita:** zoom, **Typesetting**, alto-falante e volume, e **Sair da tela cheia**.
+
+**Typesetting** alterna para o modo Typesetting sem perder o quadro atual. Clique no alto-falante para silenciar, gire a roda sobre ele para ajustar o volume e clique com o botão direito para trocar o dispositivo de saída. **Arquivo anterior** e **Próximo arquivo** não ficam na barra: continuam nos menus e em <kbd>,</kbd> e <kbd>.</kbd>.
+
+### Posição e exibição da barra [#where-the-strip-sits-and-when-it-shows]
+
+Clique com o botão direito na barra — ou pressione <kbd>Menu</kbd> sobre ela — para escolher:
+
+- **Posição da barra ›:** **Abaixo da imagem (letterbox)** (padrão) ou **Sobre a imagem**. Abaixo, a imagem se ajusta acima da barra mantendo o tamanho quando a barra some. Sobre, a imagem preenche toda a tela e a barra surge sobre um degradê escuro na base.
+- **Mostrar barra ›:** **Ocultar automaticamente** (padrão), **Sempre** ou **Nunca**. Em **Ocultar automaticamente**, mover o ponteiro ou pressionar uma tecla revela a barra, que some 2 segundos depois durante a reprodução e permanece visível quando pausado. **Nunca** exibe apenas a imagem em toda a tela.
+- **Configurações da tela cheia…** abre **Arquivo › Configurações › Vídeo › Tela cheia**.
+
+O menu de contexto da imagem tem as mesmas opções em **Barra da tela cheia ›**. Com o foco na imagem, <kbd>Tab</kbd> alterna entre **Ocultar automaticamente**, **Sempre** e **Nunca**.
+
+**Arquivo › Configurações › Vídeo › Tela cheia**, a primeira seção da página, traz essas duas opções e mais três:
+
+- **Ocultar o ponteiro junto com a barra** (ligado por padrão): o ponteiro some e reaparece com a barra.
+- **Mostrar sobreposições de tempo de renderização e posição** (ligado por padrão): exibe o **Custo de renderização** e a barra de progresso no canto. Desative para ver apenas a imagem. A opção **Barra de progresso** no menu de contexto liga ou desliga a barra de progresso sozinha.
+- **Abre em**: **Simples** ou **Typesetting**.
+
+### Teclas [#keys]
+
+- Com a barra visível, <kbd>F6</kbd> move o foco entre a imagem e os grupos esquerdo, central e direito da barra, voltando à imagem ao final; <kbd>Shift</kbd>+<kbd>F6</kbd> faz o caminho inverso.
+- <kbd>Esc</kbd> na barra devolve o foco à imagem; na imagem, sai da tela cheia.
+- <kbd>Espaço</kbd> reproduz e pausa sem exibir a barra. Os demais atalhos do painel de Vídeo funcionam normalmente.
+
+### Quando um quadro demora ou falha ao ler [#when-a-frame-is-slow-or-cant-be-read]
+
+Se uma busca demorar mais que um instante, o último quadro escurece com *Buscando…* e um indicador giratório enquanto a barra continua responsiva. Se um quadro não puder ser decodificado, a tela fica preta com um aviso (como *Não é possível decodificar o quadro 5146 de sprite-fright.webm. Reprodução interrompida.*) e *Vá para outro tempo ou pressione Esc para sair da tela cheia.* A tela cheia nunca fecha sozinha por causa de um erro.
+
+### Mais opções no menu [#more-from-the-menu]
+
+**Abrir editor**, no menu de contexto, sai da tela cheia, seleciona a linha do instante atual e foca o Editor de linha. Com mais de um monitor, **Tela cheia em ›** transfere a tela cheia para outro monitor (incluindo **Monitor 1**) e marca o monitor em uso.
+
+## Typesetting em tela cheia [#full-screen-typesetting]
+
+**Exibir › Typesetting em tela cheia**, o botão à direita do cabeçalho do painel de Vídeo ou **Typesetting** na barra abrem a tela cheia com as [ferramentas visuais](/pt/docs/typesetting/visual-tools) ao lado da imagem. O comando vem sem atalho; configure em **Arquivo › Configurações › Atalhos**. A imagem fica sempre em letterbox, sem nada por cima:
+
+- **Barra superior:** **Simples** e **Typesetting** para trocar de modo no local, nome do arquivo, zoom e **Sair da tela cheia**.
+- **Faixa de ferramentas**, à esquerda: ferramentas pelo nome. <kbd>Seta para cima</kbd> e <kbd>Seta para baixo</kbd> navegam, e <kbd>Enter</kbd> ou <kbd>Espaço</kbd> selecionam.
+- **Inspetor**, à direita: nome da ferramenta, resumo de como arrastar, campos empilhados, **No quadro** listando cada alça desenhada e **Aplicar a**: **Esta linha** ou **Linhas escolhidas (N)** (equivalente a **Escolher linhas selecionadas** na janela principal).
+- **Caixa da linha**, sob a imagem: a linha ativa pronta para edição.
+- **Linha de status**, na base: **Quadro anterior**, **Reproduzir**, **Próximo quadro**, tempo clicável para saltar, quadro atual, *Linha 46 de 412* e resolução do vídeo.
+
+<kbd>F6</kbd> e <kbd>Shift</kbd>+<kbd>F6</kbd> circulam o foco entre barra superior, faixa de ferramentas, imagem, inspetor, caixa da linha e linha de status. <kbd>Esc</kbd> em qualquer um desses devolve o foco à imagem, e <kbd>Esc</kbd> na imagem sai da tela cheia.
+
+### A caixa da linha [#the-line-box]
+
+A caixa da linha mostra o texto da linha ativa com tags coloridas como no [Editor de linha](/pt/docs/basics/line-editor). Quebra em até duas linhas e depois rola. Edite e pressione <kbd>Enter</kbd> para aplicar. <kbd>Esc</kbd> descarta um rascunho não aplicado; sem rascunho, volta o foco à imagem.
+
+Acima do texto ficam **Linha anterior** e **Próxima linha** em torno do número da linha, os tempos, o botão de estilo, **Desfazer** e **Refazer**. <kbd>Ctrl</kbd>+<kbd>Seta para cima</kbd>, <kbd>Ctrl</kbd>+<kbd>Seta para baixo</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd> e <kbd>Ctrl</kbd>+<kbd>Y</kbd> funcionam dentro do texto. **Desfazer** e **Refazer** operam no histórico das legendas, igual à janela principal.
+
+### Escolher um estilo [#choosing-a-style]
+
+O botão de estilo (**Escolher o estilo da linha**) abre a lista de estilos do arquivo com fonte e tamanho de cada um. Digite para filtrar, use <kbd>Seta para cima</kbd> e <kbd>Seta para baixo</kbd> para navegar e pressione <kbd>Enter</kbd> ou clique para aplicar.
+
+**Percorrer linhas**, no fim do campo de filtro, percorre as linhas uma a uma: com ele ativo, <kbd>Enter</kbd> aplica o estilo à linha ativa e avança para a próxima, mantendo a lista aberta e limpando o filtro. <kbd>Shift</kbd>+<kbd>Enter</kbd> volta uma linha e <kbd>Esc</kbd> fecha a lista. O rodapé indica o que <kbd>Enter</kbd> fará, como *Enter aplica "Sign" à linha 46 e avança para 47.* O estilo vai apenas para a linha ativa; se várias linhas estiverem selecionadas na grade, a seleção estreita-se à ativa. Quando há linhas escolhidas para ferramentas visuais, o avanço percorre essas linhas na ordem da grade; caso contrário, percorre todas as linhas visíveis na grade. O [painel Estilos](/pt/docs/basics/styles#the-styles-panel) oferece o mesmo **Percorrer linhas**.
+
+### O guia da ferramenta [#the-tools-guide]
+
+O botão **?** no fim do cabeçalho do inspetor abre o guia da ferramenta ao lado: quais tags ela escreve, como arrastar, seus atalhos e **Mais no guia**, abrindo a seção correspondente nesta documentação. A barra do inspetor do painel de Vídeo tem o mesmo **?** na janela normal.
+
+### Editar formas e Editar tags [#edit-shapes-and-edit-tags]
+
+No typesetting em tela cheia, [Editar formas e Editar tags](/pt/docs/typesetting/shapes-and-tags-editors) abrem no lugar do inspetor em vez de janelas separadas, usando o próprio nome no cabeçalho. Os controles empilham-se em uma coluna — lista, campos e prévia — com **Desfazer** e **Refazer** no rodapé. **Fechar** (×) ou <kbd>Esc</kbd> retorna à ferramenta. Com ambos abertos, o inspetor exibe o aberto por último. Sair da tela cheia transfere o editor aberto para uma janela normal.
+
+## Vídeo fictício [#dummy-video]
+
+**Vídeo › Abrir vídeo fictício…** gera um vídeo em branco para temporizar sem o vídeo real: escolha resolução, cor sólida ou quadriculado, taxa de quadros entre 15 e 120 e duração. A taxa aceita frações como `24000/1001`, mantendo a precisão em durações longas, e a lista já inclui 24000/1001, 30000/1001 e 60000/1001. Cada lado chega a até 100000 pixels (acima de 8192 a imagem é desenhada menor, mas o vídeo mantém o tamanho pedido). **1080x1920 (HD 1080p vertical)** está entre as opções. O vídeo fictício gera áudio silencioso da mesma duração para que o painel de Áudio também funcione.
+
+## Legendas sobre o vídeo [#subtitles-on-the-video]
+
+O HikariSub renderiza legendas com `libass` por padrão. Linhas sobrepostas sem posição explícita mantêm sempre a mesma ordem de empilhamento, seja reproduzindo do início, avançando, retrocedendo, editando ou recarregando (em `.ass` e `.hss`), mesmo em longas cadeias de sobreposição.
+
+Os pacotes de Windows e Linux (x64 e ARM64) também incluem `vsfiltermod_textsub` (do [fork VSFilterMod do HikariSub `v1.4.0-hikari.5`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.5), com modelagem de escritas complexas via HarfBuzz e requisito mínimo de `glibc 2.34` no Linux) para scripts que dependem de tags VSFilterMod. Como é mais lento que o `libass`, use-o somente quando precisar dessas tags.
+
+Troque o renderizador em **Arquivo › Configurações › Vídeo › Legendas no vídeo › Filtro de exibição de legendas** (**libass** ou **vsfiltermod_textsub (lento; apenas para tags VSFilterMod)**), ou alterne entre renderizadores instalados em tempo real com **Vídeo › Próximo renderizador de legendas** (que atualiza imediatamente o vídeo pausado e mostra *Legendas desenhadas por ….*). Se o renderizador escolhido faltar ou não carregar, o HikariSub retorna ao `libass` e registra um aviso.
+
+**Pré-visualizar legendas em** define a resolução da renderização:
+
+- **Resolução do vídeo (como codificado)**, padrão: renderiza no tamanho do vídeo e escala junto com a imagem, como faz a maioria dos reprodutores.
+- **Tamanho da tela (nítido):** renderiza no tamanho que a imagem ocupa na tela, mantendo nitidez em monitores grandes e HiDPI.
+
+O posicionamento é idêntico nos dois modos. A opção vale também para a tela cheia e para as prévias do Gerenciador de estilos, seletor de fontes e [Editor de modelos](/pt/docs/karaoke/template-editor).
+
+Ao abrir um vídeo `.mkv` (ou uma faixa de legenda de um MKV sem o vídeo), o HikariSub carrega as fontes anexadas a ele na pré-visualização, reproduzindo o resultado dos reprodutores. Veja [Fontes dentro de um MKV](/pt/docs/basics/muxing-and-chapters#fonts-inside-an-mkv).
+
+## Salvar um quadro [#saving-a-frame]
+
+Com o vídeo pausado, **Exportar quadro ›** no menu de contexto oferece **Salvar como PNG…** e **Copiar**, **Salvar com legendas como PNG…** e **Copiar com legendas**, além de **Salvar somente legendas como PNG…** e **Copiar somente legendas** (com fundo transparente). Quadros salvos ficam ao lado do vídeo, nomeados pelo vídeo e pelo tempo do quadro, sem sobrescrever arquivos anteriores, sempre na resolução do vídeo.
+
+## Configurações [#settings]
+
+**Arquivo › Configurações › Vídeo** reúne as demais opções: barra de tela cheia, pausa ao clicar, idioma preferido de áudio, zoom inicial, ajuste do painel ao vídeo e avisos de resolução. A [referência de configurações](/pt/docs/reference/settings#video) lista tudo com os padrões.
+
+<PageCredits commons />

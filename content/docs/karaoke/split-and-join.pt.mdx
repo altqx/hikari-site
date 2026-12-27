@@ -1,0 +1,171 @@
+---
+title: "Dividir e juntar"
+description: "Divida linhas de karaokê em sílabas na forma de onda do áudio, arraste divisas, junte sílabas e grave tags de karaokê automaticamente."
+---
+
+import karaokeLight from './images/karaoke-mode-light.webp';
+import karaokeDark from './images/karaoke-mode-dark.webp';
+
+No modo **Karaokê** do painel de Áudio, a linha ativa aparece dividida em sílabas sobre a forma de onda. Arraste as divisas entre elas, clique em uma letra para dividir uma sílaba ou clique com o botão do meio em uma divisa para juntar duas. Cada alteração atualiza automaticamente as tags `\k`, `\kf`, `\ko` ou `\K` da linha, evitando digitar durações à mão.
+
+As sílabas pertencem sempre à linha ativa no Editor de linha. No Modo de tradução, o modo Karaokê lê e grava a tradução da linha quando ela existe.
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Painel de Áudio no modo Karaokê sobre a forma de onda: as sílabas da linha ativa — So, no, to, ki, da, ke e assim por diante — ficam em caixas no topo do trecho da linha, e o Editor de linha abaixo exibe a mesma linha com uma tag \k antes de cada sílaba"
+    width={897}
+    height={533}
+    className="rounded-lg border"
+  />
+  <figcaption>Uma linha em romaji no modo Karaokê e suas tags `\k` no Editor de linha. Legendas: Jibrill.</figcaption>
+</figure>
+
+## Ativando o modo Karaokê [#turning-karaoke-mode-on]
+
+Com um áudio aberto, a barra de botões do painel de Áudio exibe um seletor duplo: **Linha** (*Temporização de linha*) e **Karaokê** (*Ativar / desativar criação de karaokê*). Clique em **Karaokê** para ativar o modo e em **Linha** para voltar. Não há atalho padrão, e o HikariSub lembra sua última escolha.
+
+Selecionar o [layout Karaokê](/pt/docs/customize/layouts#karaoke-mode-and-folding) liga o modo Karaokê automaticamente, e trocar para outro layout o desliga caso tenha sido ativado pelo layout. O seletor funciona em qualquer layout. No layout Karaokê, o Editor de linha também [aplica edições enquanto você digita](/pt/docs/customize/layouts#typing-applies-itself), mantendo a barra de sílabas sincronizada.
+
+Entrar no modo Karaokê divide a linha ativa, leva o foco do teclado para o painel de Áudio e aproxima o zoom na forma de onda. Voltar ao modo Linha restaura o zoom anterior.
+
+Dois botões extras surgem após o seletor no modo Karaokê: **Divisão automática** e **Toque** (veja [Temporizar por toque](/pt/docs/karaoke/tap-to-time)). Em painéis estreitos, os controles se recolhem em **Mais opções de áudio** (**⋯**): primeiro as três chaves finais, depois a seta suspensa de Divisão automática (já recolhida em larguras comuns, colocando seus dois comandos no topo de **⋯**) e, em painéis muito estreitos, também o seletor de modo, Divisão automática e Toque.
+
+## Como uma linha é dividida [#how-a-line-is-split]
+
+Quando uma linha abre no modo Karaokê, o HikariSub faz a divisão nesta ordem:
+
+1. Linhas que já contêm tags de karaokê são carregadas a partir dessas tags e suas durações.
+2. Caso contrário, com **Divisão automática** ligada, a divisão segue regras linguísticas.
+3. Caso contrário, a divisão ocorre nos espaços e em `\N`, `\h` e `\n`.
+
+Uma linha sem pontos de divisão vira uma única sílaba.
+
+A divisão inicial deixa o texto da linha intacto até você editar alguma sílaba (arrastar uma divisa, dividir, juntar, pressionar <kbd>K</kbd> ou <kbd>Shift</kbd>+<kbd>K</kbd>, ou mover o início da linha). Pressionar <kbd>Enter</kbd> confirma a temporização da linha sem gravar tags, preservando uma linha dividida automaticamente e não editada como texto puro.
+
+### Divisão automática [#auto-split]
+
+**Divisão automática** começa ativada. Alterná-la refaz na hora a divisão de linhas ainda não temporizadas. Linhas que já têm tags de karaokê sempre carregam a partir dessas tags; remova as tags antes se quiser dividir do zero.
+
+| Texto | Divide como | Regra |
+| --- | --- | --- |
+| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | Por mora; mácrons e circunflexos marcam vogais longas |
+| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | `n` silábico forma sua própria mora, exceto no fim da palavra, onde se junta à sílaba anterior |
+| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | Por mora; kana pequeno junta-se ao kana anterior, e a marca de vogal longa forma mora própria (inclusive em kana de meia largura) |
+| Kanji e hangul: `東京`, `사랑해` | `東\|京`, `사\|랑\|해` | Um caractere cada |
+| Tailandês: `กินน้ำ` | `กิ\|น\|น้ำ` | Um grupo de caracteres cada, mantendo vogais e marcas tonais na letra-base (grupos visuais, não sílabas linguísticas) |
+| Inglês: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | Hifenização do inglês com pelo menos duas letras por lado; palavras curtas ficam inteiras |
+| Misto: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | Mudanças de alfabeto iniciam nova sílaba; palavras fora do romaji em meio ao romaji dividem como inglês |
+
+Uma linha é classificada como inglês quando palavras latinas fora do romaji superam as palavras em romaji (empates ficam como romaji). Palavras com acentos além de mácrons ou circunflexos (como *café*) contam como não romaji. Como a detecção é heurística, uma linha com quantidades iguais de palavras inglesas parecidas com romaji (*take*, *home*) e outras palavras inglesas divide como romaji. A hifenização cobre apenas inglês.
+
+Espaços, pontuação, `\N`, `\h` e `\n` grudam na sílaba anterior (`sakura, sakura` divide em `sa|ku|ra, |sa|ku|ra`). Aspas de abertura após espaço se juntam à palavra seguinte, dígitos e símbolos iniciam a sílaba seguinte (`2kara` divide em `2ka|ra`) e blocos de tags se ligam à sílaba logo após eles.
+
+Linhas com mais de 4096 caracteres visíveis voltam à divisão por espaços, como quando Divisão automática está desligada.
+
+Duas opções em **Arquivo › Configurações › Áudio › Karaokê** ajustam a Divisão automática em japonês (ambas desligadas por padrão, valendo na próxima divisão, ao trocar de linha ou alternar Divisão automática):
+
+| Opção | Desligada | Ligada |
+| --- | --- | --- |
+| **Unir todo "n" à sílaba anterior** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa` (o mesmo para ん) |
+| **Dar sílaba própria à consoante dupla (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u` (o mesmo para っ) |
+
+**Dividir tailandês em grupos de caracteres** na mesma seção vem ligada por padrão; desmarque para dividir tailandês apenas nos espaços na próxima divisão.
+
+### Tempo para novas sílabas [#time-for-new-syllables]
+
+Sílabas recém-divididas repartem a duração da linha de forma proporcional à contagem de letras (ignorando espaços e pontuação; sílabas sem letras contam como 1). Cada divisa trunca para múltiplos de 10 ms, e a última sílaba termina exatamente no fim da linha. Por exemplo, `sakura saku` em 1,00 s divide-se em *sa ku ra sa ku* terminando em 200, 400, 600, 800 e 1000 ms.
+
+## Na forma de onda [#on-the-waveform]
+
+Caixas acima da forma de onda mostram cada sílaba na largura da sua duração, destacando e contornando a sílaba ativa e esmaecendo as sílabas já percorridas na reprodução. Linhas verticais de divisa descem abaixo das caixas, com a sílaba ativa emoldurada.
+
+| Onde | Ação | Resultado |
+| --- | --- | --- |
+| Caixa da sílaba | Clique | Torna essa a sílaba atual |
+| Letras da sílaba atual | Passar o cursor | Marca o ponto de corte antes da letra sob o cursor; a barra de status mostra *Clique para dividir aqui* |
+| Letras da sílaba atual | Clique | Divide antes daquela letra (uma etapa de desfazer), repartindo o tempo por contagem de letras e selecionando a primeira metade sem mover a visualização |
+| Divisa abaixo das letras | Arrastar | Move a divisa entre as vizinhas, truncada a 10 ms; arrastar a divisa final também move o fim da linha |
+| Divisa abaixo das letras | Arrastar com botão direito | Desloca em bloco a divisa e todas as sílabas seguintes, exceto a última |
+| Divisa abaixo das letras | Clique do meio ou <kbd>Shift</kbd>+clique | Junta as duas sílabas vizinhas (o clique do meio também posiciona o vídeo nesse instante) |
+| Sílaba abaixo das letras | Clique | Torna essa a sílaba atual |
+| Sílaba abaixo das letras | Clique direito | Seleciona e reproduz a sílaba |
+| Qualquer lugar | Clique duplo com botão do meio | Reproduz a sílaba atual |
+
+As divisas capturam cliques em um raio de 6 pixels. Clicar logo antes da primeira letra ou logo depois da última letra da sílaba atual separa uma sílaba vazia; uma sílaba sem letras não pode ser dividida.
+
+Com **Mover a linha da sílaba após clicar** ativada em **Arquivo › Configurações › Áudio › Karaokê** (desligada por padrão), clicar dentro da sílaba atual ou de uma vizinha puxa a divisa mais próxima da sílaba atual até o ponto clicado.
+
+Divisas de sílabas não encaixam em quadros-chave nem em outras linhas (apenas as alças de início e fim da linha fazem isso). Para encaixar divisas arrastadas em inícios de voz, ligue **Encaixar nos inícios vocais** (veja [Encaixe nos inícios vocais](/pt/docs/karaoke/onset-snap)).
+
+### Movendo o início da linha [#moving-the-lines-start]
+
+Arrastar a borda esquerda da linha mantém as sílabas existentes ancoradas ao áudio:
+
+- Puxar o início para antes insere uma **sílaba inicial vazia** (`{\k20}`) antes da primeira sílaba, ou estende uma sílaba inicial vazia já existente.
+- Empurrar o início para depois reduz a zero as sílabas ultrapassadas e descarta qualquer sílaba inicial esvaziada.
+
+Arraste a borda inicial com o botão direito para deslocar todas as sílabas junto com ela (exceto a última). <kbd>C</kbd> (**Adicionar antecipação**) também coloca o tempo adicionado em uma sílaba inicial vazia (`{\k20}{\k40}sakura{\k120}hana`).
+
+Mover o início de uma única linha de karaokê no modo Linha preserva o alinhamento das sílabas da mesma forma.
+
+## Juntando [#joining]
+
+Juntar funde uma sílaba com a próxima, preservando o tipo de tag da primeira e removendo chaves vazias deixadas no meio:
+
+```
+Before   {\kf20}ka{\ko30}ra{\K50}o
+After    {\kf50}kara{\K50}o        (ka e ra juntas)
+```
+
+A última sílaba não pode ser juntada para a frente.
+
+O modo Karaokê não interpreta [furigana](/pt/docs/karaoke/furigana) de forma especial: `|` e os caracteres da leitura se comportam como letras comuns, então juntar `君|きみ` e `の` produz `君|きみの` (lido きみの).
+
+Uma sílaba de destaque `#` vinda do [Temporizador de kanji](/pt/docs/karaoke/kanji-timer#multi-highlight-) (exibida como `#` no modo Karaokê) continua `#` apenas quando as duas metades são `#`. Nos demais casos, `#` desaparece: `撃` + `#` vira `撃`, `#` + `腐` vira `腐` e `#` + `#` continua `#`. Um `#` dentro de outro texto (como `#b`) junta-se como texto comum.
+
+## Teclas [#keys]
+
+Quando o painel de Áudio tem foco no modo Karaokê, as teclas de reprodução e navegação avançam por sílaba:
+
+| Tecla | No modo Karaokê |
+| --- | --- |
+| <kbd>K</kbd> | **Dividir sílaba no cursor** |
+| <kbd>Shift</kbd>+<kbd>K</kbd> | **Alternar sílabas longas entre \k e \kf** |
+| <kbd>↓</kbd> | Reproduzir a sílaba atual |
+| <kbd>↑</kbd> | Reproduzir a linha inteira |
+| <kbd>→</kbd> | Avançar e reproduzir a próxima sílaba (ou a primeira da linha seguinte após a última) |
+| <kbd>←</kbd> | Voltar e reproduzir a sílaba anterior (ou a última da linha anterior; com **Não reproduzir ao trocar de linha** ligada, troca de linha sem tocar) |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Reproduzir 500 ms antes, depois, os primeiros 500 ms ou os últimos 500 ms da sílaba atual |
+| <kbd>C</kbd> | Adicionar antecipação como sílaba inicial vazia |
+| <kbd>B</kbd> | Rolar a sílaba atual para a área visível |
+| <kbd>Enter</kbd> ou <kbd>G</kbd> | Aplicar alterações |
+
+**Dividir sílaba no cursor** corta a sílaba sob o ponteiro antes da letra destacada, ou corta a sílaba sob o cursor da forma de onda (linha do ponteiro ou agulha de reprodução) naquele instante, ou então divide a sílaba atual ao meio sem rolar a tela.
+
+**Alternar sílabas longas entre \k e \kf** converte para `\kf` toda sílaba `\k` com duração igual ou superior a **Sílabas longas para \kf** (padrão 100 cs, em **Arquivo › Configurações › Áudio › Karaokê**); se não restar nenhuma sílaba `\k` longa, converte todas de volta para `\k`. Tags `\ko` e `\K` não são alteradas.
+
+Ambos os comandos também aparecem no menu da seta de Divisão automática (**Comandos de sílaba**, ou dentro de **⋯** quando recolhido) e pausam durante a marcação por toque. O seletor de Karaokê e Divisão automática não têm atalhos padrão; veja [Atalhos](/pt/docs/reference/hotkeys#audio) para redefinir teclas do áudio.
+
+## O que é gravado [#what-is-written]
+
+Sílabas inalteradas preservam sua formatação de tag original e as tags ao redor até que sua duração mude:
+
+```
+Before   {\k020}ka{\k12.5}ra{\k30}o
+After    {\k020}ka{\k22}ra{\k20}o      (ra ficou 10 cs mais longa)
+```
+
+- Sílabas recém-divididas recebem tags `\k`.
+- As durações são centésimos de segundo inteiros medidos a partir do fim da sílaba anterior.
+- `\kt` não é tratada como sílaba e permanece no lugar.
+- A divisão opera em clusters de grafemas, nunca separando acentos combinantes, jamo do hangul, emojis ou sequências de bandeiras.
+
+Com várias linhas selecionadas, edições com o mouse gravam o texto de karaokê da linha ativa em todas as linhas selecionadas. <kbd>K</kbd> e <kbd>Shift</kbd>+<kbd>K</kbd> modificam apenas a linha ativa. Adicionar antecipação e mover o início de várias linhas no modo Linha não alteram tags de karaokê.
+
+## Desfazer [#undo]
+
+Com **Aplicar alterações automaticamente** ativada (padrão no menu **Aplicar alterações**), cada divisão, junção, arraste de divisa, <kbd>K</kbd> e <kbd>Shift</kbd>+<kbd>K</kbd> entra imediatamente como uma etapa de desfazer *Alteração de tempo no espectro de áudio* (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
+
+Com ela desativada, as edições ficam pendentes no Editor de linha até serem confirmadas com <kbd>Enter</kbd> no painel de Áudio ou no Editor de linha.

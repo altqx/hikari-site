@@ -1,0 +1,726 @@
+---
+title: "Novidades"
+description: "Histórico de lançamentos do HikariSub 0.1, do mais recente ao mais antigo."
+---
+
+Os lançamentos estão listados do mais recente ao mais antigo. Para os downloads atuais, veja [Instalar](/pt/docs/get-started/install).
+
+## 0.1.0-rc.1 [#010-rc1]
+
+Publicado em 2026-12-27. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.1)
+
+### Novidades na 0.1.0-rc.1 [#new-in-010-rc1]
+
+#### Pacotes para Windows ARM64 e Linux ARM64 [#windows-arm64-and-linux-arm64-packages]
+
+- **Windows ARM64:** instalador nativo (`HikariSub-0.1.0-rc.1-windows-arm64-setup.exe`) e zip portátil (`HikariSub-0.1.0-rc.1-windows-arm64.zip`) para Windows 11 ARM64 (compilação 22000 ou posterior), além de componente de IA nativo para `windows-arm64`. O MKVToolNix incluso roda sob emulação Prism do Windows 11.
+- **Linux ARM64 (`aarch64`):** AppImage, Flatpak, `.deb` (`arm64`), `.rpm` (`aarch64`), `.tar.gz` nativos e componente de IA `linux-arm64` voltados a glibc 2.34 ou posterior. Veja [Instalar](/pt/docs/get-started/install).
+
+#### Tradução completa em cinco idiomas [#complete-localisation-across-five-languages]
+
+- **100% de paridade nos cinco idiomas:** inglês (`en`), coreano (`ko-KR`), polonês (`pl`), tâmil (`ta`) e tailandês (`th-TH`) cobrem todos os 60 catálogos Fluent (12.471 IDs de mensagem) sem entradas sem tradução.
+- **Troca de idioma ao vivo em todo o aplicativo:** IA, mux de MKV, textos de painéis e o seletor de modelos de IA acompanham imediatamente a mudança de **Idioma da interface**.
+
+#### Renderizadores de legendas e moldagem de escritas complexas [#subtitle-renderers-and-complex-script-shaping]
+
+- **`altqx/libass` (`0.17.5-altqx-e5752864`):** sincronizado com o branch master do `libass` upstream e o lote de desempenho 10WH, adicionando uma proteção de kerning GPOS compatível com Uniscribe para tailandês e outras escritas complexas, além de `HB_BUFFER_FLAG_DO_NOT_INSERT_DOTTED_CIRCLE`.
+- **`altqx/VSFilterMod` (`v1.4.0-hikari.5`):** incluído nas quatro plataformas (`Windows x64`, `Windows ARM64`, `Linux x86_64`, `Linux aarch64`) com HarfBuzz `15.2.0` vinculado estaticamente para moldagem de escritas complexas (marcas de tom do tailandês e SARA AM, árabe, devanágari, hebraico e outras), limite `emPixels` do FreeType elevado (`65535`) e piso `glibc 2.34` no Linux.
+
+#### Refinamentos visuais e `libhss` [#ui-polish-and-libhss]
+
+- **Avatar circular na barra de título e consistência da interface:** contas conectadas agora exibem o avatar circular do GitHub (ou iniciais, com ponto de alerta quando a sincronização precisa de atenção) na barra de título, junto com ajustes de espaçamento e layout em caixas de diálogo e painéis.
+- **Crate público `libhss`:** o parser e compilador `.hss` do HikariSub está publicado como o crate [`libhss` `0.1.0`](https://github.com/altqx/libhss) no crates.io, sob licença MIT.
+
+#### Desempenho em relação à 0.1.0-beta.8 e à 0.1.0-beta.9 [#performance-vs-010-beta8-and-010-beta9]
+
+Medido no Linux (`GTX 1070 Ti`, execução em janela calma):
+
+| Carga de trabalho | Resultado | Variação |
+| --- | --- | --- |
+| Reprodução MPEG-4 1080p com ASS pesado | **13,75 ms/quadro** (0 quadros perdidos) | **−32,8%** vs `beta.8`, **−3,5%** vs `beta.9` |
+| Rolagem da Grade (50.000 linhas) | — | **−8,5%** vs `beta.9` |
+| Navegação no áudio (scrub) | — | **−7,8%** vs `beta.9` |
+| CPU em repouso | **0,3%** de um núcleo | — |
+
+O trabalho seguinte em um atlas de legendas R8 na GPU e redesenho parcial no GPUI continua em um próximo lançamento.
+
+## 0.1.0-beta.9 [#010-beta9]
+
+Publicado em 2026-12-26. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.9)
+
+### Novidades na 0.1.0-beta.9 [#new-in-010-beta9]
+
+#### Contas HikariSub opcionais, sincronização, estilos na nuvem e clonagem do GitHub [#optional-hikarisub-accounts-sync-cloud-styles-and-github-cloning]
+
+- **Login opcional com o GitHub:** entre por **Entrar** na barra de título ou em **Arquivo › Configurações › Conta** (`accounts.hikarisub.org`, leitura somente de perfil `read:user` no GitHub com descarte imediato do token no servidor). Tudo continua funcionando offline sem conta; contas não têm recursos de IA e nunca são vinculadas a dados de uso ou relatórios de falha (a higienização de relatórios remove prefixos de tokens de conta e do GitHub). Tokens de sessão ficam em um cofre de credenciais local sem roaming em cada computador. Veja [Contas e sincronização](/pt/docs/customize/accounts).
+- **Sincronização criptografada de configurações com histórico de 20 versões:** sincronização opcional para **Configurações**, **Atalhos**, **Layouts**, **Biblioteca pessoal de snippets e nós**, **Predefinições de karaokê e modelos**, **Catálogos pessoais de estilos** e **Plugins (lista, estado ativado/desativado e configurações não secretas)**. Os dados sincronizados usam criptografia de envelope `AES-256-GCM` gerenciada pelo servidor em repouso (não é criptografia de ponta a ponta). **Histórico de sincronização** guarda até 20 versões recentes por categoria com prévia e **Restaurar esta versão**, e **Comparar conflito de sincronização** resolve conflitos item por item. Segredos, caminhos locais, configurações de hardware, configurações de IA, pastas confiáveis e sessões recentes nunca sincronizam.
+- **Estilos na nuvem (até 100):** uma nova camada **Nuvem** no [Gerenciador de estilos](/pt/docs/basics/styles#cloud-styles) armazena até 100 estilos entre computadores (registrando apenas os nomes das fontes, sem enviar arquivos de fonte, com cache offline somente leitura).
+- **Sincronização de plugins com aprovação por máquina:** plugins da loja sincronizados nunca instalam silenciosamente. Eles aguardam em **Aguardando aprovação (sincronizado)** no [painel Plugins](/pt/docs/plugins/using-plugins#syncing-plugins-across-computers) pela aprovação de assinatura e permissões (**Revisar e instalar…** ou **Pular**), enquanto plugins instalados manualmente aparecem na lista somente leitura **De outro computador (instalado de arquivo)**.
+- **Clonagem de repositórios do GitHub:** clone repositórios em **Clonar repositório…** na página inicial (quando conectado), **Arquivo › Clonar repositório…** ou **Controle de versão**, com **Seus repositórios do GitHub**, filtro e o GitHub App opcional somente leitura **HikariSub Repository Reader** em **Arquivo › Configurações › Conta › Clonagem do GitHub** (`Contents: read`, `Metadata: read`) para repositórios privados. Commit, push e pull continuam no Controle de versão em **Arquivo › Configurações › Contas**.
+- **Exportação e exclusão:** **Baixar meus dados…** e **Excluir minha conta…** ficam em **Arquivo › Configurações › Conta › Seus dados e privacidade**.
+
+#### Efeitos de nós: vetorização de imagens [#node-effects-image-tracing]
+
+- **Nó de textura `Image` (`textures.image`):** carregue uma imagem raster (PNG, JPEG, WebP, GIF ou BMP) ao lado do script e conecte-a a **Texture levels**, **Trace**, **Sample**, **Mix** ou **Adjust** para vetorizar desenhos ASS portáteis respeitando o limite de 256 KB por linha, com **Escala**, **Canal** (**Luminância**, **Alfa**, **Vermelho**, **Verde**, **Azul**) e **Repetição** (**Uma vez**, **Ladrilhar**). Os caminhos ficam relativos à pasta do Projeto ou do documento (até 64 MB, 8192 px por lado, 16 milhões de pixels) e atualizam automaticamente quando a imagem muda no disco. Veja [Texturas procedurais e vetorização de imagens](/pt/docs/karaoke/procedural-textures#image).
+
+#### Painel de IA redesenhado, interface de Swarm, MCP `2026-07-28` e ferramentas de IA de estúdio [#redesigned-ai-panel-swarm-ui-mcp-2026-07-28-and-studio-ai-tools]
+
+- **Painel de IA adaptável ao encaixe e Trilha de conversas:** o painel Agente se adapta aos modos **Compacto** (abaixo de 480 px, gaveta sobreposta), **Dividido** (480–839 px, trilha lateral de conversas) e **Estúdio** (840 px ou mais, layout em 3 colunas com inspetor de **Contexto** alternável). A Trilha de conversas virtualizada adiciona filtros **Todas** / **Em execução** / **Precisa de atenção** / **Fixadas** / **Arquivadas**, tipos de conversa (**Chat**, **Honya**, **Typeset**, **Swarm**), agrupamento por episódio e projeto (**Agrupar episódios automaticamente**), busca em texto completo Unicode/CJK/tailandês/coreano/latino em segundo plano e **Bifurcar conversa** não destrutivo sobre o Thread Store v2. Veja [O painel Agente](/pt/docs/ai/agent#threads).
+- **Linha do tempo rica, retorno a checkpoints e cartões de QA visual:** streaming incremental em Markdown com botão **Copiar** em blocos de código, blocos recolhíveis de raciocínio (*Pensou por …*), execuções agrupadas de leitura/inspeção (*Inspecionou N itens*), marcadores clicáveis de tempo (`04:12.40`) e linha (`L142`), bandeja paginada de **Ações pendentes** acima do compositor, **Retornar ao checkpoint** em 3 escopos via duplo <kbd>Esc</kbd> ou `/rewind` (**Legendas e chat**, **Apenas legendas**, **Bifurcar conversa aqui**), diffs inline palavra por palavra com **Manter** / **Desfazer** por escopo, **Comparação de quadros** inline (**Antes** / **Depois** / **Dividido**), cartões de **Clipe de prévia gravado** (`hikari://clips/<id>`) e cartões expansíveis de **Edição em lote por código** com **Desfazer atômico**.
+- **Compositor completo, modos de fluxo e seletor de modelos:** 11 menções `@` do domínio (`@lines`, `@selection`, `@style`, `@hss`, `@frame`, `@video`, `@audio`, `@glossary`, `@skill`, `@thread`, `@tab`), anexo de imagens por arraste ou área de transferência com estimativa de tokens, barra segmentada de orçamento de contexto com **Compactar** em um clique, fila persistente de mensagens seguintes (<kbd>Enter</kbd> enfileira, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> redireciona, mais `/workflow`, `/rewind`, `/fork`, `/clear-queue`), **Modo de fluxo** (**Perguntar**, **Editar**, **Planejar**, **Honya**, **Swarm**) desacoplado da política de permissões e seletor de modelos atualizado com selos **Visão** / **Vídeo+Áudio** / **Raciocínio** / **Rápido** e **Esforço de raciocínio** (**Baixo**, **Médio**, **Alto**).
+- **Foco ao vivo Seguir IA:** ative **Seguir IA** para acompanhar passivamente o que o agente inspeciona ou edita em Vídeo, Grade, Áudio, Editor de nós e Estilos (no máximo 4 Hz, destacando sem roubar foco e cedendo assim que você interage).
+- **Runtime `$swarm`, habilidade `episode-swarm` e interface de Swarm:** enxames coordenados de vários agentes em um mural compartilhado `#seq` monotônico com despertar por `@menção` sem custo em repouso, troca ao vivo de modelo por agente, concessões tipadas de escrita `SwarmScope` (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`), rebase automático de patches sem sobreposição, monitor de travamento, a habilidade SEP-2640 integrada **`episode-swarm`** (com papéis `glossary-bible`, `honya-translator`, `tlc-editor`, `typesetter`, `karaoke-kfx`, `qc-verifier`, `muxer` e `monitor`) e o seletor segmentado **Visualização de Swarm** (**Conversa** / **Visão geral** / **Mural**, <kbd>Ctrl</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd>) com controles de **Grupos de trabalho** (**Pausar**, **Retomar**, **Orientar**, **Modelo**, **Inspecionar**, **Encerrar**, **Parada de emergência geral**), gaveta **Bíblia Honya** com **Travar** conflitos em um clique, **Linha do tempo de QA visual** (**Ir para** / **Aprovar** / **Pedir correção**) e **Mural compartilhado** virtualizado. Veja [Swarms e visualização de Swarm](/pt/docs/ai/agent#swarms-and-the-swarm-view).
+- **Vídeo e áudio brutos multimodais:** `gpt-6.3-astra` inspeciona clipes via `video_read` agêntico, Gemini (2.5 / 3.x / 4.x) recebe vídeo e áudio nativos (`inlineData` abaixo de 20 MiB + streaming pela File API via relay confinado do host), OpenRouter segue `input_modalities` declarados, e modelos Claude ou sem vídeo recebem uma tira de quadros PNG com timestamps mais `audio_peaks`.
+- **MCP `2026-07-28`, recursos `hikari://`, especificações e 9 habilidades SEP-2640:** servidor MCP atualizado (`2026-07-28`, retrocompatível até `2024-11-05`) com divulgação progressiva de ferramentas (padrão `progressive` ≤ 4.500 tokens + `search_tools` e `notifications/tools/list_changed` em 15 grupos especializados), `?profile=progressive|code-mode|full` / `?groups=…` (`--mcp-profile`, `--mcp-groups`), isolamento de sessão `Mcp-Session-Id`, anotações de ferramentas, `outputSchema`/`structuredContent`, `prompts/*` integrados, MCP Tasks (`io.modelcontextprotocol/tasks`), recursos `hikari://` ao vivo de área de trabalho/documento/mídia/fontes/clipes, seis documentos integrados de referência `hikari://spec/*` e **nove habilidades SEP-2640 integradas** (`skills/list`, `skills/get`, `skill://<name>/<path>`). Veja [Conectar Claude Code ou Codex](/pt/docs/ai/connect-an-agent) e [Habilidades](/pt/docs/ai/skills).
+- **Ações rápidas de IA com `Ctrl+K` e fluxos de Estúdio sincronizados:** pressione <kbd>Ctrl</kbd>+<kbd>K</kbd> na Grade ou no Editor de linha (ou **Perguntar à IA sobre a seleção…** no menu de contexto da Grade) para abrir o painel flutuante **Ações rápidas de IA** com `@selection` e cursor de reprodução anexados (<kbd>Enter</kbd> envia à **Conversa ativa**, <kbd>Shift</kbd>+<kbd>Enter</kbd> abre **Nova conversa paralela**, seis predefinições de **Traduzir seleção** a **Instrução personalizada…**). O estado vazio do painel Agente e `/run <slug>` / `/workflows` adicionam cinco **Fluxos de Estúdio** integrados (incluindo **Swarm completo de Honya e typesetting do episódio**), além de modelos personalizados do **Projeto** (`.hikari/workflows/<slug>.json`) e do **Usuário sincronizado** (`presets/ai-workflows/<slug>.json`) sincronizados em **Predefinições** (`ai-workflows`) com segredos e caminhos locais removidos. Veja [Ações rápidas de IA](/pt/docs/ai/agent#quick-ai-actions) e [Fluxos de Estúdio](/pt/docs/ai/agent#studio-workflows).
+- **Ferramentas de IA de estúdio (170 operações HA1):**
+  - **Modo Código e `.hss`:** `document_script` sem E/S em sandbox (`doc`/`tags`/`time`/`log`, `dry_run`, desfazer atômico na Revisão) e `hss.check`/`hss.patch`.
+  - **Fontes:** `fonts.list`, `fonts.audit`, `fonts.check_coverage`, `fonts.search`, `fonts.collect`, `fonts.attach` (`fvar` SFNT + desfazer atômico na Revisão) e `hikari://fonts/active`.
+  - **Vídeo/áudio/mux/clipes:** `media.inspect`, `media.extract_audio` (WAV/MP3/Opus), `media.burn_clip` com dois renderizadores (`libass` rápido via FFmpeg ou BGRA exato por pipe com `libass`/`VSFilterMod`), `mux.plan`/`mux.cut`/`mux.run` e `ClipStore` temporário (`hikari://clips/<id>`, `clips.list`/`read`/`delete`).
+  - **Temporização e alinhamento:** `audio.silence_segments`, `video.keyframes`/`audio.peaks` estendidos, `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead`, `align.run`.
+  - **QC, ortografia, gramática, japonês e comparação:** `qc.audit`, `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab), `document.compare`.
+  - **Typesetting visual e vetorização:** `visual.sample_frame_color`, `visual.measure_text_bbox`, `visual.solve_perspective`, `motion.inspect`, `motion.apply_tracking`, `node.trace_image`.
+  - **Área de trabalho, reamostragem, exportação e VCS semântico de ASS:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` e `vcs.status`/`vcs.diff`/`vcs.stage`/`vcs.commit` confinados.
+
+#### Renderização, reprodução, editor e desempenho [#rendering-playback-editor-and-performance]
+
+- **Empilhamento determinístico de legendas sobrepostas:** avançar ou retroceder, editar ou recarregar dentro de cadeias longas de linhas sobrepostas sem posição fixa agora mantém exatamente a mesma ordem de empilhamento da reprodução desde o início (tanto em `.ass` quanto em `.hss`).
+- **Moldagem de prefixo na Grade:** a Grade molda apenas o prefixo visível de linhas muito longas, mantendo a rolagem e a edição ágeis mesmo em scripts com desenhos grandes ou karaokê denso.
+- **Decodificação de vídeo por hardware:** NVDEC agora cobre reprodução MPEG-4 no Linux, e a reprodução tenta o decodificador por hardware mais uma vez no próximo play após um travamento transitório do decodificador (`Stop::NoAnswer`).
+- **Cache retido de painéis, cache de Áudio, dirty-rect do libass e passagem de memória:** cache retido para painéis, barras laterais e moldura da janela, cache de forma de onda/escala de tempo/moldura do painel de Áudio, composição dirty-rect RGBA8 com cópia zero do `libass`, linhas menores em memória, Myers diff e pré-filtragem ortográfica mais rápidos e monitor de pressão de memória do SO reduzem tempo por quadro e uso de RAM.
+- **Redimensionamento da barra lateral e divisões no Início:** barras laterais e painéis visíveis ao lado da aba Início agora redimensionam com o Início ativo.
+- **VSFilterMod `v1.4.0-hikari.3`:** pacotes de Windows e Linux trazem o [VSFilterMod `v1.4.0-hikari.3`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.3), com o filtro DirectShow do Windows sem MFC (`NV12`/`P010`/`P016` verificados no Windows 11 x64 no MPC-HC 2.8.7 e MPC-BE 1.9.3 para `.ass` externos com gradientes `\1vc` e faixas embutidas em MKV), otimização de velocidade e memória no FreeType e piso de ABI `glibc 2.34` / `GLIBCXX_3.4.29` no Linux.
+- **Pacotes do lançamento:** instalador Windows (`136 MiB` / `142,5 MB`) e zip portátil (`229 MiB` / `240,2 MB`); Linux Flatpak (`121 MiB` / `127,1 MB`), `.deb` (`154 MiB` / `161,1 MB`), AppImage (`166 MiB` / `174,2 MB`), `.rpm` (`168 MiB` / `176,3 MB`) e `.tar.gz` (`180 MiB` / `188,6 MB`). Todos os 16 arquivos do lançamento são assinados com minisign.
+
+#### Desempenho e memória em relação à 0.1.0-beta.8 [#performance-and-memory-vs-010-beta8]
+
+Medido no Linux (`GTX 1070 Ti`, `gamescope` headless 1280×720@60, execução em janela calma contra a `0.1.0-beta.8`):
+
+| Carga de trabalho | 0.1.0-beta.8 | 0.1.0-beta.9 | Variação |
+| --- | --- | --- | --- |
+| Reprodução MPEG-4 1080p com legendas pesadas (ASS de 24 pares) | 19,67 ms/quadro | **12,98 ms/quadro** | **−34,0%** (1,51× mais rápido) |
+| Encerramento limpo | 1.315 ms | **364 ms** | **−72,3%** |
+| Abrir script de 200.000 linhas | 267 ms | **250 ms** | **−6,4%** |
+| Passo de desfazer (50.000 linhas) | 24,3 ms | **21,5 ms** | **−11,3%** |
+| Memória estável em repouso (50.000 linhas) | 402,3 MiB | **385,2 MiB** | **−17,1 MiB** |
+| Pico de RSS no ciclo abrir–editar–fechar | 533,2 MiB | **493,3 MiB** | **−39,9 MiB** |
+| PSS final no ciclo abrir–editar–fechar | 427,4 MiB | **416,5 MiB** | **−10,9 MiB** |
+
+Rolagem da Grade e navegação no áudio seguem com otimizações de cache planejadas para um próximo lançamento.
+
+## 0.1.0-beta.8 [#010-beta8]
+
+Publicado em 2026-12-25. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.8)
+
+<Callout>
+Atualize direto da `0.1.0-beta.6` sem instalar a `0.1.0-beta.7` antes. Arquivos `.ass` existentes continuam abrindo e salvando como `.ass`, e documentos novos salvam como `.hss`.
+</Callout>
+
+### Novidades na 0.1.0-beta.8 [#new-in-010-beta8]
+
+#### `.hss`, o formato de legendas próprio do HikariSub [#hss-hikarisubs-own-subtitle-format]
+
+- **Documentos novos salvam como `.hss`:** o formato de legendas legível em texto simples do HikariSub guarda inclusões, modelos, estilos e capítulos de forma amigável ao Git e compila para ASS. **Arquivo › Configurações › Geral › Salvamento › Novos documentos salvam como** escolhe o formato dos documentos novos.
+- **`.ass` continua suportado e converte sob demanda:** abrir um arquivo `.ass` continua abrindo e salvando como `.ass`. Uma barra no topo oferece **Converter para .hss…** (ou **Agora não**), **Arquivo › Converter para .hss…** abre a mesma janela quando quiser e **Arquivo › Salvar como…** aceita `.hss` para um `.ass` aberto. O diálogo lista o que muda e o que não é levado, pode mover o `.ass` original para a lixeira e, em um repositório Git confiável, pode fazer commit das duas alterações juntas.
+- **Manter um `.ass` ao lado ou exportar:** ative **Arquivo › Configurações › Geral › Salvamento › Gravar também um arquivo .ass ao salvar um .hss** para reprodutores e outros programas, ou exporte ASS em **Arquivo › Exportar como…**. É possível exportar várias **Versões** de um `.hss` de uma vez (**Tudo**, **Apenas linhas forçadas**, **Sem descrições de som**).
+- **Arquivos incluídos ausentes e atualização ao vivo:** quando um arquivo incluído por um `.hss` não é encontrado ou não pode ser usado, uma barra oferece **Localizar arquivo…** e **Remover deste arquivo**. Abas abertas atualizam arquivos incluídos ao vivo quando eles são salvos em outra aba ou alterados no disco; clicar com o botão direito em uma linha incluída na Grade oferece **Abrir `<file>`**, e editar um estilo compartilhado pergunta **Apenas neste arquivo** ou **Em `<file>`**.
+- **Seção de regras em Propriedades do script:** **Legendas › Propriedades do script…** ganhou a seção **Linhas geradas**, mostrando a versão das regras usada pelo `.hss` e o botão **Atualizar regras…**.
+- **Coluna de status das linhas:** arquivos `.hss` têm a coluna **Status** na Grade (**Rascunho**, **Traduzida**, **Editada**, **Revisada**, **Final**).
+- **Compilação por linha de comando:** `hikarisub compile <in.hss> -o <out>` compila um `.hss` para ASS, SRT, WebVTT, TTML ou srv3 sem abrir janela. Veja [Linha de comando](/pt/docs/reference/command-line#compile).
+
+#### Linhas geradas em `.hss` [#generated-lines-in-hss]
+
+- **Blocos ao vivo:** blocos `[template]`, `[graph]`, `[effect]` e `[motion]` dentro de um `.hss` geram suas linhas enquanto você digita.
+- **Um botão por aba:** **Mostrar linhas geradas** (no cabeçalho da Grade e em **Legendas › Linhas geradas › Mostrar linhas geradas**, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>) alterna entre linhas geradas e linhas de origem tanto no vídeo quanto na Grade.
+- **Rótulos recolhidos e olho de prévia:** um rótulo no fim da célula Texto de uma linha de origem (como `52 · template syl`) expande as linhas geradas por ela, e o ícone de olho as oculta no vídeo mantendo-as nas exportações (*Oculta na prévia; preservada ao exportar*).
+- **Alterar ou omitir uma única linha:** **Alterar apenas esta linha…** (<kbd>F2</kbd>, ou **Deixar apenas esta linha de fora** após Delete) guarda uma substituição em uma única linha gerada que acompanha edições futuras da linha de origem.
+- **Copiar efeito e Colar efeito:** copie o efeito, movimento ou modelos de karaokê de uma linha e cole em outras linhas selecionadas por **Legendas › Linhas geradas** ou pela Grade.
+- **Sortear novamente… com prévias animadas:** **Sortear novamente…** mostra seis prévias animadas de variações aleatórias sobre o vídeo, com **Mais seis** para testar outro conjunto.
+- **Galeria Modelos de karaokê…:** navegue por modelos pré-visualizados na sua própria linha de karaokê pelo menu de contexto da Grade ou pelo Editor de modelos.
+- **Relógio de origem lenta:** quando as linhas de uma origem ficam lentas demais para reprodução em tempo real (*Lento para reproduzir*), um ícone de relógio sugere ajustes mais rápidos com prévia ao vivo antes de aplicar.
+- **Fixar:** **Fixar** (e **Legendas › Linhas geradas › Fixar tudo**) transforma linhas geradas em linhas editáveis comuns.
+- **Problemas e Mover junto:** o painel **Problemas** aponta o bloco e a linha de qualquer erro, e sinaliza grupos de linhas divididos com a ação **Mover junto**.
+- **Confirmação de confiança para Lua:** código Lua em um `.hss` só executa após sua permissão (*Executar o código Lua deste arquivo?*), válida para aquele texto ou para a pasta inteira.
+
+#### Controle de versão [#source-control]
+
+- **Git integrado ao aplicativo:** os novos painéis **Controle de versão** e **Pull requests** na barra lateral direita trabalham com Git, GitHub, GitLab e Forgejo.
+- **Revisão e mesclagem voltadas a legendas:** inspecione mudanças por **Linhas** ou **Texto bruto**, faça commits, troque de branch, gerencie **Branches** e **Stashes**, resolva **Conflitos de mesclagem** (**Usar a sua**, **Usar a deles**, **Manter ambas**) e revise pull requests ou merge requests.
+- **Git LFS e Git incluso no Windows:** **Rastrear com Git LFS** cuida de arquivos grandes, e **Histórico da linha…** exibe selos **Verificado** para commits assinados. Os dois pacotes do Windows — instalador (131 MiB / 137 MB) e zip portátil (221 MiB / 231 MB) — incluem Git (`MinGit`, sem Git Credential Manager) e Git LFS ao lado do MKVToolNix 104.0.
+
+#### Mux de MKV e capítulos [#mkv-muxing-and-chapters]
+
+- **Mux para MKV:** **Arquivo › Mux para MKV…** reúne vídeo, legendas, capítulos, anexos e as fontes usadas em um único MKV sem sair do HikariSub, com visualizações **Simples** e **Avançada**, seletor pesquisável de idiomas ISO 639-1/639-2, **Editar capítulos…** e campos Segment / Previous / Next UID. Permite dividir a saída (por tamanho, duração, timestamps, quadros ou capítulos), anexar arquivos em sequência, editar um arquivo no local usando cópia verificada, puxar faixas de outros arquivos e salvar modelos reutilizáveis em um Projeto.
+- **MKVToolNix incluso no Windows:** os dois pacotes do Windows (instalador de 131 MiB / 137 MB, zip portátil de 221 MiB / 231 MB) trazem o MKVToolNix 104.0 junto com Git e Git LFS. No Linux, o aplicativo usa o MKVToolNix do sistema. Configure a pasta e **Tarefas simultâneas** em **Arquivo › Configurações › Conversão › Mux**.
+- **Fila de mux e CLI:** **Exibir › Painéis › Fila de mux** sobrevive a reinicializações e oferece **Fazer mux de tudo**, **Fazer mux dos alterados**, **Limpar concluídos**, **Tentar novamente** e **Mostrar registro**. Na linha de comando, `hikarisub mux` aceita `--all`, `--changed`, `--dry-run`, `--export-recipe` e `--import-mtxcfg`. Veja [Linha de comando](/pt/docs/reference/command-line#mux).
+- **Painel e editor de Capítulos:** o painel **Capítulos** (**Exibir › Painéis › Capítulos**) e **Editar capítulos…** gerenciam edições, reprodução ordenada, aninhamento, tempos, nomes por idioma, **Renumerar nomes…**, **Deslocar tempos…** e **Encaixar nos quadros**.
+- **Fontes de MKV na prévia e na coleta:** fontes anexadas dentro de um MKV são usadas na pré-visualização das legendas (inclusive ao abrir ou importar uma faixa de legendas de um MKV sem o vídeo, e ao compilar ou fazer mux de um `.hss` salvo), e **Coletar fontes** / **Verificar fontes** mostram quais fontes vêm do vídeo.
+
+#### Texturas procedurais nos efeitos de nós [#procedural-textures-in-node-effects]
+
+- **Nós de Texturas:** os efeitos de nós ganharam a categoria **Texturas** com **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Texture levels** e **Trace**, para padrões procedurais determinísticos e desenhos vetorizados em pixels do script, com amostras de textura ao vivo, leitura de tamanho e controles no painel Nó, além das predefinições integradas **Noise fill** e **Striped text** em **De uma predefinição**.
+
+#### Decodificação de vídeo e renderizadores de legendas [#video-decoding-and-subtitle-renderers]
+
+- **Decodificação por hardware:** a reprodução de vídeo decodifica na placa de vídeo por padrão e recorre ao processador se necessário, registrando o motivo no painel Registro. Até aqui isso foi testado apenas em NVIDIA no Linux (os testes em Intel, AMD e Windows continuam). Desative em **Arquivo › Configurações › Vídeo › Decodificação › Decodificar vídeo com a placa de vídeo** (*Reproduz vídeos grandes com mais fluidez. Desative se a imagem ficar errada ou ausente. Aplica na próxima abertura do vídeo.*).
+- **VSFilterMod e troca de renderizador:** os pacotes de Windows e Linux incluem `vsfiltermod_textsub` (do fork do VSFilterMod mantido pelo HikariSub) ao lado do `libass` para scripts que precisam de tags do VSFilterMod. Troque em **Arquivo › Configurações › Vídeo › Legendas no vídeo › Filtro de exibição de legendas** ou alterne na hora com **Vídeo › Próximo renderizador de legendas** (que atualiza o quadro pausado imediatamente). O VSFilterMod continua sendo o renderizador mais lento; acelerá-lo fica para um próximo lançamento.
+- **Redimensionar o painel de vídeo com a roda do mouse:** **Arquivo › Configurações › Vídeo › Exibição › Roda do mouse no vídeo** inclui **Redimensiona o painel de vídeo** e **Redimensiona o painel de vídeo (invertido)**.
+
+#### Várias janelas principais e arraste de painéis [#several-main-windows-and-panel-dragging]
+
+- **Várias janelas principais:** arraste uma aba para outra janela ou para fora para criar uma nova, ou clique com o botão direito na aba para **Mover aba para nova janela** e **Mover aba para janela**. Janelas fechadas continuam fechadas ao reiniciar.
+- **Arrastar painéis para as bordas da janela:** arraste qualquer painel pelo cabeçalho até a faixa externa da janela (ocupando toda a altura ou largura), para outra posição do layout ou para dentro de outro painel como aba.
+
+#### Plugins [#plugins]
+
+- **Plugins no painel lateral:** **Automação › Plugins** abre o painel encaixável **Plugins** na barra lateral direita, com barra de título, menu **⋯** (**Mais opções**) e quatro abas: **Instalados**, **Loja**, **Atualizações** e **Desativados**. Painéis de plugins exibem título e ícone próprios em **Exibir › Painéis** e na paleta de comandos mesmo antes da primeira abertura.
+- **Tipo de linha e origem de inclusão na API v1:** `lines.list`, `lines.get` e `lines.find` informam o tipo da linha (`kind`) e o arquivo incluído (`includedFrom`), permitindo que plugins diferenciem linhas de karaokê, incluídas e geradas.
+- **Git e pull requests via plugins:** plugins podem ler e modificar repositórios Git e pull requests com duas novas permissões, `vcs.write` e `hosts`, sempre pedindo confirmação antes de enviar ou perder qualquer dado. A permissão existente `vcs.read` agora cobre também status, alterações e histórico (`vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`).
+- **Temas de cores e ícones de plugins:** plugins podem fornecer temas de cores e ícones, que também aparecem em [Primeiros passos](/pt/docs/get-started/getting-started-window#look). **Salvar uma cópia como plugin de tema…** salva o tema exibido como plugin.
+- **Ferramentas de IA vindas de plugins:** o painel Agente pode usar ferramentas de IA fornecidas por plugins.
+
+#### Abertura, encerramento e edição [#opening-quitting-and-editing]
+
+- **Arquivos lentos abrem em segundo plano:** arquivos lentos carregam fora da thread da interface em uma aba que avisa o andamento, sem travar outros arquivos abertos em seguida.
+- **Cada Projeto guarda suas abas:** fechar o aplicativo preserva as abas abertas de cada Projeto, e **Reabrir últimas abas** traz de volta vídeo e layout.
+- **Trabalho não salvo sobrevive a logoff e desligamento:** encerrar por logoff ou desligamento grava todos os arquivos não salvos, com o que foi digitado por último, em Salvamentos automáticos. Na próxima abertura aparece *Há cópias não salvas de antes.*
+- **Dica no minimapa da Grade:** passar o mouse sobre o minimapa da Grade mostra o número da linha e os tempos sob o ponteiro.
+- **Foco no typesetting em tela cheia:** <kbd>F6</kbd> move o foco entre os painéis no typesetting em tela cheia.
+- **Fontes Noto inclusas para a interface:** **Noto Sans**, **Noto Sans Mono** e **Noto Sans Thai Looped** vêm incluídas como fontes padrão e de reserva da interface e da Grade (`program.font` e `grid.font` usam **Noto Sans** por padrão), corrigindo glifos tailandeses ausentes no Windows.
+- **Seleção da direita para a esquerda:** a seleção em textos em árabe e hebraico marca corretamente as letras selecionadas.
+
+#### Desempenho [#performance]
+
+Medido no Linux (GTX 1070 Ti) contra a última versão em Qt usando entrada real de mouse e teclado alternadamente nos dois aplicativos (medianas):
+
+| Ação | Último Qt | 0.1.0-beta.8 | Fator |
+| --- | --- | --- | --- |
+| Iniciar vazio | 0,96 s | 0,45 s | 2,1× |
+| Iniciar com 50.000 / 200.000 linhas | 1,51 / 2,67 s | 0,57 / 0,94 s | 2,7× / 2,8× |
+| Salvar (50.000 linhas) | 299 ms | 13 ms | 24× |
+| Digitar uma letra (50.000 linhas) | 24,9 ms | 4,5 ms | 5,5× |
+| Tecla até quadro de vídeo (50.000 linhas) | 60 ms | 15,9 ms | 3,8× |
+| Próxima linha na Grade (50.000 linhas) | 60 ms | 4,9 ms | 12× |
+| Trocar de aba (50.000 linhas cada) | 177 ms | 27 ms | 6,5× |
+| Avançar um quadro (1080p / 4K) | 33 / 97 ms | 5,7 / 8,6 ms | 5,8× / 11× |
+| Substituir tudo (45.000 linhas) | 507 ms | 155 ms | 3,3× |
+| Macro em 50.000 linhas | 1.012 ms | 320 ms | 3,2× |
+| Modelo de karaokê | 52 ms | 26 ms | 2,0× |
+| Abrir Configurações pela primeira vez | 864 ms | 49 ms | 18× |
+| Reprodução 1080p com legendas pesadas (tempo de CPU por quadro) | 8,8 ms | 14,5 ms | 0,61× |
+
+A reprodução 1080p com legendas pesadas continua exibindo todos os quadros a 24 fps, mas consome mais CPU por quadro (`14,5 ms` vs `8,8 ms`) porque a `0.1.0-beta.8` decodificava o vídeo MPEG-4 no processador enquanto a compilação Qt usava a placa de vídeo.
+
+O uso de memória caiu em todas as cargas: `284 MB` vs `437 MB` vazio, `425 MB` vs `674 MB` com 50.000 linhas, `767 MB` vs `1.202 MB` com 200.000 linhas e `780 MB` vs `1.231 MB` reproduzindo vídeo 4K. A digitação em `.hss` fica próxima de `.ass`: `9,1 ms` vs `8,8 ms` em 500 linhas e `17,0 ms` vs `15,9 ms` em 50.000 linhas.
+
+### Limitações na 0.1.0-beta.8 [#limits-in-010-beta8]
+
+- **IA e blocos `[template]`:** blocos `[template]` em um `.hss` ainda não são escritos pelas ferramentas de IA.
+- **Criação de plugins por IA:** a IA não cria mais novos plugins nesta versão; ela ainda pode instalar um arquivo de plugin fornecido por você.
+- **Agentes externos em cópias portáteis no Windows:** no Windows, se a pasta do usuário do HikariSub ficar fora da pasta da conta do usuário (por exemplo, uma cópia portátil em `D:\Tools`), agentes externos como o Codex não conseguem iniciar; o painel Agente explica o motivo. Uma instalação normal funciona sem problemas.
+- **Proxies de mídia:** proxies de mídia que exigem autenticação do Windows não são suportados na `0.1.0-beta.8`.
+- **Contas e sincronização:** contas e sincronização não estão presentes na `0.1.0-beta.8`.
+- **Velocidade do VSFilterMod:** `vsfiltermod_textsub` vem incluído no Windows e no Linux para scripts com tags do VSFilterMod, mas continua mais lento que o `libass`.
+
+### Vindo da 0.1.0-beta.6 [#coming-from-010-beta6]
+
+A `0.1.0-beta.7` foi a primeira versão em Rust e não estava pronta para uso diário; a recomendação era permanecer na `0.1.0-beta.6`. Em relação à `0.1.0-beta.6`, a `0.1.0-beta.8` reúne o aplicativo nativo completo em Rust e GPUI com todos os recursos acima:
+
+- **Rust e GPUI nativos, sem runtime Qt nem QML:** os mesmos painéis, atalhos, formatos de arquivo, scripts Lua de Automação e Hikari API v1, reconstruídos sem dependências de Qt ou QML.
+- **Sem tela de abertura:** o HikariSub abre direto na janela principal no Windows e no Linux.
+- **Abertura em segundo plano para legendas grandes:** arquivos grandes abrem em uma aba **Carregando…** fora da thread da interface, com aviso de progresso e **Cancelar**.
+- **Ajuste do painel de vídeo e backend FFMS2:** **Arquivo › Configurações › Vídeo › Exibição › Sempre ajustar o painel de vídeo ao vídeo**, ações de rolagem **Redimensiona o painel de vídeo** e **Redimensiona o painel de vídeo (invertido)**, e FFMS2 como único backend de vídeo com decodificação AV1 integrada via `dav1d`.
+- **Plugins WebAssembly em sandbox no painel lateral:** plugins de código migraram do LuaJIT para módulos do WebAssembly Component Model, gerenciados pelo painel **Plugins** na barra lateral direita. Lua continua sendo a linguagem dos scripts de Automação e dos nós de efeitos de nós.
+- **Pacote Flatpak no Linux:** lançamentos Linux trazem um pacote `.flatpak` (`io.github.altqx.HikariSub`, 115 MiB / 120 MB) junto aos pacotes `.deb` (146 MiB / 154 MB), AppImage (158 MiB / 166 MB), `.rpm` (160 MiB / 168 MB) e `.tar.gz` (172 MiB / 180 MB).
+
+## 0.1.0-beta.7 [#010-beta7]
+
+Publicado em 2026-12-14. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.7)
+
+*Tudo abaixo já está incluído na 0.1.0-beta.8.*
+
+A `0.1.0-beta.7` foi a primeira versão em Rust e não estava pronta para uso diário; a orientação era continuar na `0.1.0-beta.6` e atualizar direto para a `0.1.0-beta.8` assim que saísse.
+
+### Apresentando [#introducing]
+
+#### Reescrita nativa em Rust e GPUI [#native-rust-and-gpui-rewrite]
+
+- **Reescrito em Rust e GPUI:** a base em C++, Qt 6 e QML do HikariSub foi substituída por um aplicativo nativo em Rust e GPUI, mantendo os mesmos painéis, atalhos, formatos de arquivo, Automação em Lua, plugins e Hikari API v1.
+- **Sem dependências de runtime Qt ou QML:** os números de benchmark publicados inicialmente para a `0.1.0-beta.7` foram removidos por não serem confiáveis; os benchmarks finais medidos estão publicados na `0.1.0-beta.8`.
+
+#### Abertura em segundo plano e ajuste do painel de vídeo [#background-opening-and-video-panel-sizing]
+
+- **Arquivos grandes de legendas abrem em segundo plano:** abrir um script grande abre imediatamente uma aba provisória **Carregando…** enquanto lê e analisa fora da thread da interface. Após 300 ms, surge um aviso de progresso com o tamanho do arquivo e o botão **Cancelar** (fechar a aba também cancela a abertura). Veja [Abertura](/pt/docs/basics/files-and-formats#opening).
+- **Ajustar o painel de vídeo e redimensionar com a roda do mouse:** **Arquivo › Configurações › Vídeo › Exibição › Sempre ajustar o painel de vídeo ao vídeo** ajusta o painel de vídeo encaixado à proporção do vídeo, e as ações da roda do mouse passaram a incluir **Redimensiona a caixa de vídeo** e **Redimensiona a caixa de vídeo (invertido)**. Veja [Zoom e deslocamento](/pt/docs/basics/video#zoom-and-pan).
+
+#### Plugins e empacotamento [#plugins-and-packaging]
+
+- **Painel Plugins na barra lateral direita:** **Automação › Plugins** passou a abrir o painel encaixável **Plugins** na barra lateral direita (de ferramentas) em vez de uma janela separada, com link **Configurações…** para **Arquivo › Configurações › Plugins** e o aviso **Integrado desde …** para plugins cujos recursos passaram a fazer parte do HikariSub. Painéis de plugins também podem declarar ícones monocromáticos próprios para abas da barra lateral, abas encaixadas e cabeçalhos flutuantes. Veja [Gerenciando plugins](/pt/docs/plugins/using-plugins#managing-plugins).
+- **Plugins migrados de LuaJIT para Rust e WebAssembly:** plugins de código passaram a rodar como módulos WebAssembly Component Model em sandbox (`wasm32-wasip2`, Wasmtime 48 LTS, WIT `hikari:plugin@1.0.0`, `"wasm": "plugin.wasm"`) com o SDK Rust `hikari-plugin-api` e o executor headless `hikari-plugin-host --test-plugin`. A Hikari API segue na v1 (`api.call`), manifestos ganharam o campo opcional `"hikari"` para versão estável mínima, e plugins de confiança total continuam em WebAssembly ganhando painéis web personalizados (`entry` `.html`) e permissões mais amplas. Veja [Escreva seu primeiro plugin](/pt/docs/plugins/write-your-first-plugin).
+- **Pacote Flatpak no Linux:** os lançamentos Linux passaram a incluir um pacote `.flatpak` de arquivo único (`io.github.altqx.HikariSub`) ao lado de AppImage, `.deb`, `.rpm` e `.tar.gz`, compilado contra AlmaLinux 9 (`glibc 2.34`). Painéis personalizados de plugins de confiança total no Linux usam o complemento opcional de WebView (`libhikari_webview.so`). Veja [Linux](/pt/docs/get-started/install#linux).
+
+### Novidades e melhorias [#new-and-improved]
+
+#### Configurações e interface [#settings-and-interface]
+
+- **Todas as configurações ativas revisadas para aplicação imediata:** as configurações passam a valer na hora, sem reiniciar; as cinco opções ligadas à abertura de mídia que aguardam o próximo vídeo ou áudio estão sinalizadas. Veja [Quando as alterações se aplicam](/pt/docs/customize/settings#when-changes-apply).
+- **Tradução em Fluent:** as traduções da interface do HikariSub migraram de arquivos `.ts` do Qt para Fluent (`.ftl`) nos cinco idiomas (inglês, coreano, polonês, tâmil e tailandês).
+- **Molduras de painel e estados vazios uniformes:** espaçamentos, cabeçalhos e estados vazios ficaram padronizados em todos os painéis.
+- **Grupos estreitos de abas mantêm ações ocultas acessíveis:** quando um grupo de abas estreito oculta a barra de ferramentas de um painel, o menu **⋯** dele lista aqueles botões. Veja [Grupos estreitos de abas](/pt/docs/customize/layouts#narrow-groups-of-tabs).
+- **Agrupamento no menu Layout:** o menu **Layout** agora agrupa os layouts juntos, seguidos das ações de gerenciamento.
+- **Formulários do painel Nó:** rótulos de campos dos cartões são traduzidos, opções fixas usam controles segmentados e listas maiores usam menu suspenso agrupado e pesquisável. Veja [O painel Nó](/pt/docs/karaoke/node-effects#the-node-panel).
+- **Limite do painel Registro:** o Registro mantém as últimas 10.000 linhas com IDs estáveis e contadores coerentes com as linhas mantidas.
+
+#### Otimizações na beta.7 [#optimisations-in-beta7]
+
+- **Seções compartilhadas no desfazer:** o histórico de desfazer compartilha seções inalteradas do script em vez de copiar tudo a cada edição.
+- **Edição e temporização mais rápidas em scripts grandes:** digitar no Editor de linha, Deslocar tempos, Pós-processador de temporização e Reamostrar resolução fazem menos trabalho em scripts grandes e listas longas de quadros-chave.
+- **Automação e ferramentas visuais mais rápidas:** análise de tags ASS, cache de padrões `re` em Lua, BezierToText, limite de atualização de progresso de macros Lua (50 ms), cache de medição de texto para Texto em caminho e efeitos e cache de ícones reduzem engasgos em scripts grandes.
+- **IA, plugins e inicialização no Linux mais rápidos:** Traduzir e Reescrever em arquivo inteiro aplicam resultados em lotes sem travar a janela, a descoberta de agentes externos de IA roda em cache fora da thread da interface, a listagem de problemas de plugins e leitura de catálogos/habilidades trabalham menos, e o Linux consulta o portal de esquema de cores da área de trabalho em segundo plano sem atrasar a abertura.
+
+### Alterado e removido [#changed-and-removed]
+
+- **Runtime de plugins LuaJIT e programa-como-plugin removidos:** LuaJIT não é mais o runtime de hospedagem de plugins (plugins Lua antigos não rodam na 0.1.0-beta.7), e pacotes JSON-RPC independentes de programa-como-plugin (`"main": {"program": ...}`) foram removidos. Lua continua sendo a linguagem dos [scripts de Automação](/pt/docs/automation/running-scripts) e de nós de efeitos de nós de plugins (`contributes.nodes`), e programas externos incluídos (`contributes.programs`, servidores de linguagem e servidores MCP) continuam suportados.
+- **FFMS2 é o único backend de vídeo:** o backend DirectShow no Windows foi removido. A decodificação AV1 por software vem integrada ao FFMS2 via `dav1d` no Linux e no Windows. Veja [Formatos](/pt/docs/basics/video#formats).
+- **Renderização de legendas com libass na beta.7:** as opções legadas de renderização VSFilterMod e CSRI não estavam presentes na 0.1.0-beta.7. Veja [Legendas no vídeo](/pt/docs/basics/video#subtitles-on-the-video).
+- **Duas opções inúteis de Decodificação de vídeo removidas:** `video.ffms2Seeking` e `video.gpuConversion`, que não tinham efeito, foram retiradas.
+- **Sem lançador com tela de abertura no Windows:** `HikariSub.exe` abre a janela principal diretamente.
+- **`settings.get` e `settings.set` na API v1:** pedir ou alterar um ID de configuração legado apenas de importação que o HikariSub não expõe agora retorna `not_found`, em vez de responder sucesso sem fazer nada.
+
+### Correções [#fixed]
+
+- **Servidor de som inacessível no Linux:** um servidor de áudio fora do ar não trava mais Configurações, Primeiros passos nem o encerramento.
+- **Auxiliar de mídia ausente:** abrir um vídeo sem o auxiliar de mídia agora mostra um erro em vez de fechar inesperadamente.
+- **Vídeos com o mesmo nome em pastas diferentes** agora mantêm índices e caches de áudio separados.
+- **Redefinir tudo** agora também redefine **Ocultar tags**, **Mostrar a linha como estava**, **Mostrar quadros do vídeo em vez de tempos** e colunas ocultas da Grade nas janelas abertas.
+- **Alterações de configuração vindas de Redefinir, plugins ou edição manual** agora aplicam ao vivo para ortografia, fonte da interface, **Comprimento do nome da aba**, **Mostrar o original** no Modo de tradução e ocultar um Projeto do Discord.
+- **Dicionários ortográficos** agora listam cada dicionário com sua região em Configurações e mantêm o escolhido quando dois compartilham o mesmo idioma.
+- **Formato de exportação, timecodes recentes e opções de atualização:** Exportar abre no formato escolhido em **Seu**, timecodes recentes persistem entre reinicializações e o verificador de atualizações respeita toda mudança nas opções de atualização.
+- **Cancelar um turno de agente ACP** bem no momento em que termina agora marca o turno como cancelado, não concluído.
+
+## 0.1.0-beta.6 [#010-beta6]
+
+Publicado em 2026-12-04. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.6)
+
+### Apresentando [#introducing-1]
+
+#### Um visual mais calmo [#a-quieter-look]
+
+- **Abas de documentos na barra de título:** as abas ficam na mesma linha dos menus na barra de título, eliminando uma barra da janela. Veja [Layouts](/pt/docs/customize/layouts).
+- **Nova página inicial:** busque arquivos, projetos e comandos pelo topo, comece por quatro blocos de ação, retome o trabalho em um único cartão **Continuar** e alterne **Recentes** entre arquivos e Projetos. Novidades, plugins e o cartão de IA ficam à direita. Veja [A página inicial](/pt/docs/get-started/tour#the-home-page).
+- **Novo assistente de Primeiros passos:** lista de etapas navegável, temas e ícones de plugins em Aparência, seis cartões de layout incluindo typesetting em tela cheia, etapa de IA que mantém a IA desligada até ser ativada, Discord em Atualizações e privacidade e um resumo final antes de concluir. Veja [Janela de primeiros passos](/pt/docs/get-started/getting-started-window).
+
+#### Uma única janela de Configurações [#one-settings-window]
+
+- **Configurações em uma só janela, com aplicação imediata:** sem botões OK, Cancelar ou Aplicar. A busca encontra opções pelo nome, descrição ou ID, e **Filtrar** restringe a lista às opções alteradas ou às de um plugin. Cada linha alterada exibe um ponto, um botão de redefinir e um menu **⋯** com **Copiar link**; **Redefinir página…** e **Redefinir tudo…** pedem confirmação antes. **Arquivo › Configurações › Atalhos** lista os comandos em ordem fixa: primeiro os da barra de menus, menu por menu, depois os demais agrupados por tarefa. Veja [Configurações](/pt/docs/customize/settings).
+- **Seu e do Projeto:** a aba **Seu** guarda suas configurações e, dentro de um Projeto, a aba **Projeto** guarda as definições do Projeto com as mesmas páginas. Opções definidas pelo Projeto mostram essa indicação na aba Seu. A camada "Minhas" passou a se chamar "Seu" em todo o aplicativo. Veja [Seu e Projeto](/pt/docs/customize/settings#yours-and-project).
+- **Seu arquivo de configurações:** **Abrir arquivo de configurações** abre `settings.toml`, e alterações feitas lá aparecem na janela na hora. Links `hikarisub://settings/…` abrem a janela direto na configuração indicada. Veja [Links de configuração](/pt/docs/customize/settings#setting-links).
+- **Configurações de plugins** ficam em **Arquivo › Configurações › Plugins**, uma página por plugin. Um plugin pode ter campos de texto multilinha, listas editáveis item por item e segredos exibidos como pontos e guardados no chaveiro do sistema. Um Projeto pode definir opções de plugin na aba **Projeto**. Veja [Configurações de plugins](/pt/docs/customize/settings#plugin-settings).
+
+#### Typesetting em tela cheia [#typesetting-in-full-screen]
+
+- **Tela cheia simples:** a imagem fica acima de uma faixa preta, para nada cobrir o quadro. A faixa mostra o tempo, barra de progresso com quadros-chave marcados, a linha atual e os botões de quadro, reproduzir e parar. Ela some 2 segundos depois que o ponteiro para durante a reprodução; o menu de contexto e **Arquivo › Configurações › Vídeo › Tela cheia** definem onde ela fica e quando aparece. Quadros que não puderam ser decodificados exibem o aviso sobre a imagem. Veja [Tela cheia](/pt/docs/basics/video#full-screen).
+- **Typesetting em tela cheia:** **Typeset** na faixa, ou **Exibir › Typesetting em tela cheia**, posiciona as ferramentas visuais ao lado da imagem: ferramentas por nome à esquerda, campos da ferramenta à direita e a linha ativa editável abaixo do quadro. Editar formas e Editar tags abrem ao lado do vídeo, e o **?** de cada ferramenta abre o guia correspondente. Veja [Typesetting em tela cheia](/pt/docs/basics/video#full-screen-typesetting).
+- **Avançar linha por linha:** no painel Estilos e no typesetting em tela cheia, <kbd>Enter</kbd> aplica o estilo à linha ativa e avança para a próxima, como no Assistente de estilos do Aegisub. Veja [Escolhendo um estilo](/pt/docs/basics/video#choosing-a-style).
+
+#### A paleta de comandos [#the-command-palette]
+
+- **Paleta de comandos e Abertura rápida:** execute qualquer comando pelo nome (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), abra um arquivo recente ou do Projeto (<kbd>Ctrl</kbd>+<kbd>P</kbd>) ou salte para uma linha, tempo, estilo ou painel na mesma caixa no topo da janela. Macros que não podem rodar na seleção atual aparecem esmaecidas com o motivo, igual ao menu Automação. Veja [Paleta de comandos e Abertura rápida](/pt/docs/basics/command-palette).
+- **A mesma caixa em outros lugares:** escolher faixa de áudio ou legendas de um MKV e renomear uma conversa do agente ou grafo de efeitos de nós usam a mesma caixa: digite para filtrar, <kbd>Esc</kbd> para cancelar. Veja [A mesma caixa em outros lugares](/pt/docs/basics/command-palette#the-same-box-elsewhere).
+
+#### Antes de exportar [#before-export]
+
+- **Etapas antes da exportação:** **Arquivo › Exportar como…** pode executar etapas em uma cópia antes de gravar, como os filtros de exportação do Aegisub: aplicar modelos de karaokê, transformar taxa de quadros, remover tags, trocar estilos desconhecidos por Default ou rodar filtros de scripts. Salve a sequência como receita pessoal ou do Projeto, ou use a lista que o Aegisub guarda no arquivo. Se uma etapa falhar, a exportação para sem gravar nada. Veja [Antes de exportar](/pt/docs/basics/export#before-export).
+
+#### Arquivos em outras codificações [#files-in-other-encodings]
+
+- **Arquivos que não são UTF-8:** uma faixa informa a codificação detectada, e **Arquivo › Reabrir com codificação…** relê o arquivo em qualquer uma de 17 codificações. Salvar grava em UTF-8. Veja [Arquivos que não são UTF-8](/pt/docs/basics/files-and-formats#files-that-arent-utf-8).
+- **Exportar em outra codificação:** SRT, YouTube SBV, texto simples, MicroDVD, MPL2 e TMPlayer podem ser gravados em outra codificação, e o HikariSub pergunta antes se algum caractere não couber. Veja [Codificação](/pt/docs/basics/export#encoding).
+- **Importar texto:** **Arquivo › Importar texto…** transforma um roteiro em texto simples, uma linha por entrada (como `Ana: Olá`), em linhas sem temporização após a última linha do arquivo aberto ou em um arquivo novo, com prévia ao ajustar as opções. Veja [Importando texto](/pt/docs/basics/files-and-formats#importing-text).
+
+#### Plugins [#plugins-1]
+
+- **Menus, barra de status e atalhos:** plugins podem adicionar itens aos menus do HikariSub, à barra de status e atalhos padrão. Clique com o botão direito na barra de status para ocultar um item. Um atalho padrão limpo permanece limpo. Veja [Executando comandos de um plugin](/pt/docs/plugins/using-plugins#running-a-plugins-commands).
+- **Listas e perguntas:** um plugin pode pedir para escolher de uma lista ou digitar um valor, na mesma caixa da paleta de comandos, mas apenas em resposta a uma ação sua. Veja [Listas e perguntas](/pt/docs/plugins/using-plugins#lists-and-questions).
+- **Estilos, predefinições e mais via plugins:** plugins podem trazer catálogos de estilos, predefinições de karaokê, grafos de efeitos de nós, dicionários ortográficos e layouts sem código algum. Eles são somente leitura, podem ser copiados para edição e saem quando o plugin é desativado. Veja [Estilos, predefinições e mais de plugins](/pt/docs/plugins/using-plugins#styles-presets-and-more-from-plugins).
+- **Formatos de legendas de plugins:** formatos de plugins aparecem em **Exportar como** e **Salvar como**, e seus leitores abrem arquivos que os nativos não suportam. Veja [Formatos de legendas de plugins](/pt/docs/plugins/using-plugins#subtitle-formats-from-plugins).
+- **Programas:** um plugin pode ser um programa em qualquer linguagem dentro de sua própria sandbox e pode fazer o HikariSub baixar programas verificados por tamanho e SHA-256. Nada é baixado enquanto **Permitir que plugins se conectem à internet** estiver desativada. Veja [Programas](/pt/docs/plugins/using-plugins#programs).
+- **Servidores de linguagem de plugins:** um servidor de linguagem de plugin analisa o texto enquanto você edita. Seus apontamentos aparecem no painel Problemas e no Editor de linha, com correções rápidas em <kbd>Alt</kbd>+<kbd>Enter</kbd>, e suas sugestões e dicas ao passar o mouse somam-se às do Editor de linha. Veja [Servidores de linguagem](/pt/docs/plugins/using-plugins#language-servers).
+- **Ferramentas de IA de plugins:** um plugin pode expor seus comandos como ferramentas para o agente de IA, que pede confirmação segundo o modo da conversa até você confiar nas marcações do plugin nos detalhes dele. Veja [Ferramentas de IA](/pt/docs/plugins/using-plugins#ai-tools).
+- **Servidores MCP de plugins** aparecem em **Arquivo › Configurações › IA**, identificados pelo plugin, e começam desativados. Veja [Servidores MCP](/pt/docs/plugins/using-plugins#mcp-servers).
+- **Temas e ícones de plugins:** temas de cores de plugins aparecem em **Arquivo › Configurações › Aparência**, e um tema de ícones adiciona a seção **Ícones** ali. Um plugin pode usar ícones próprios nos seus comandos e itens da barra de status. Veja [Temas e ícones de plugins](/pt/docs/plugins/using-plugins#themes-and-icons-from-plugins).
+- **Para autores de plugins:** carregue um plugin direto da pasta com **Instalar plugin em desenvolvimento…**; ele recarrega sempre que os arquivos mudam e mantém seus próprios dados. Veja [Trabalhando no local](/pt/docs/plugins/write-your-first-plugin#work-on-it-in-place). `hikarisub --test-plugin` executa os testes de um plugin sem abrir janela, em uma pasta descartável, pronto para CI. Veja [Testando](/pt/docs/plugins/write-your-first-plugin#test-it). Plugins também podem sugerir texto, explicá-lo e apontar problemas no Editor de linha, com tipagem para Lua e TypeScript e um exemplo em TypeScript.
+
+### Novidades e melhorias [#new-and-improved-1]
+
+#### Aparência e painéis [#look-and-panels]
+
+- **Conjunto de ícones redesenhado.** Todos os ícones do HikariSub foram redesenhados para combinar com o visual mais calmo: traço fino uniforme alinhado ao texto dos menus, cantos arredondados como os botões ao lado e um único formato de seta no lugar dos vários tamanhos anteriores. A cor de destaque continua indicando o que a ação modifica, e os ícones ficam nítidos em 100 % e 200 %. O indicador de ocupado também mudou para um anel fino com arco na cor de destaque que acompanha o tema, inclusive em alto contraste.
+- **Grupos estreitos de abas:** todas as abas continuam clicáveis. A barra de ferramentas de um painel aparece inteira ou se oculta por completo, e as barras de Estilos, Texto original, Corretor ortográfico, Grade e Referência encolhem primeiro para um formato compacto. Layouts que passaram do espaço disponível voltam a caber. Botões segmentados dão a cada opção a largura da maior, sem cortar rótulos, e **Em** em **Editar › Selecionar linhas…** virou uma lista suspensa. Veja [Grupos estreitos de abas](/pt/docs/customize/layouts#narrow-groups-of-tabs).
+- **O painel Histórico:** **Exibir › Painéis › Histórico** lista cada passo de desfazer com nome, linha ativa e alcance (como *linha 46* ou *6 linhas*). Clique em qualquer passo para voltar a ele; **Editar › Histórico** abre o painel. Veja [Salvamento](/pt/docs/basics/files-and-formats#saving).
+- **A barra de status** adotou o novo visual, e a escala e proporção do vídeo foram para a dica do item **Vídeo**.
+- **Telas menores:** o Gerenciador de estilos e **Remover tags** cabem em telas pequenas, e **Remover tags** exibe as tags em 4 colunas.
+- **Barras de progresso em temas de alto contraste** deixam uma folga onde o preenchimento termina para destacar melhor o trecho concluído.
+
+#### IA [#ai]
+
+- **A IA começa desativada na instalação limpa,** sem baixar nem iniciar nada até ser ligada. Ao ativá-la, o componente de IA instala na hora. Se já havia um provedor ou o componente instalado, a IA permanece ativa. Veja [Ativando a IA](/pt/docs/ai/settings#turning-ai-on).
+- **O seletor de modelos:** o botão de modelo do painel Agente abre uma lista pesquisável agrupada por agente e provedor, com os modelos recentes no topo, e **Arquivo › Configurações › IA** usa a mesma lista. Modelos ainda indisponíveis dizem o motivo, e clicar na linha (como **Adicionar chave da Anthropic…**) abre **Arquivo › Configurações › IA** direto naquele provedor ou agente. Os modelos de um provedor aparecem assim que ele é adicionado ou conectado. Veja [Escolhendo um modelo](/pt/docs/ai/agent#choosing-a-model).
+- **Seu status do Discord continua só seu:** alterar o texto do Discord entrou na lista de sempre-perguntar do agente, e o agente não tem ferramenta para isso. Apenas um plugin autorizado por você pode defini-lo. Veja [A lista de sempre perguntar](/pt/docs/ai/agent#the-always-ask-list).
+- **O estado do componente de IA** aparece em **Arquivo › Configurações › IA**, com **Instalar** e **Tentar novamente**. Veja [Componentes de IA](/pt/docs/ai/settings#ai-components).
+- **Sugerir sinônimos:** **Ações de IA › Sugerir sinônimos** no Editor de linha propõe até 8 palavras para a palavra sob o cursor e substitui apenas essa palavra ao escolher. Veja [Sugerindo sinônimos](/pt/docs/ai/inline-actions#suggesting-synonyms).
+
+#### Grade e Editor de linha [#grid-and-line-editor]
+
+- **Limites de leitura:** defina alerta e erro de CPS, caracteres por linha e número de linhas em **Arquivo › Configurações › Grade › Contagem**. A célula CPS da Grade varia do tom de alerta ao de erro como no Aegisub, e cada arquivo pode guardar seus próprios limites em **Legendas › Propriedades do script**. Veja [Limites de leitura](/pt/docs/basics/grid#reading-limits).
+- **Problemas:** o painel Notas de QC passou a se chamar **Problemas**, listando linhas acima dos limites de leitura e apontamentos de plugins ao lado das notas de QC. Filtre por gravidade ou origem e rode correções rápidas pelo menu da linha ou com **Correção rápida** (<kbd>Alt</kbd>+<kbd>Enter</kbd>). No Editor de linha, um sublinhado ondulado marca onde há um problema de plugin. Veja [Problemas](/pt/docs/checking/qc-notes#problems) e [problemas no Editor de linha](/pt/docs/basics/line-editor#problems).
+- **Sugestões enquanto você digita:** sugestões de plugins se juntam à lista de tags em um só menu, aberto ao digitar `\`, um caractere do plugin ou **Acionar preenchimento** (<kbd>Ctrl</kbd>+<kbd>Espaço</kbd>). Passar o mouse sobre o texto mostra o que o plugin informa sobre ele. Veja [O texto](/pt/docs/basics/line-editor#the-text).
+- **Filtrar a Grade enquanto digita:** o cabeçalho da Grade ganhou um campo de filtro que mostra só as linhas cujo texto, ator, efeito ou estilo contém o termo digitado, sem alterar o arquivo. Veja [Ocultando linhas](/pt/docs/basics/grid#hiding-lines).
+- **Mover linhas para cima e para baixo:** **Mover linhas para cima** e **Mover linhas para baixo** (<kbd>Alt</kbd>+<kbd>Seta cima</kbd> e <kbd>Alt</kbd>+<kbd>Seta baixo</kbd>), no menu de contexto da Grade, deslocam as linhas selecionadas uma posição, como no Aegisub. Grupos de linhas movem-se inteiros. Veja [Criando e removendo linhas](/pt/docs/basics/grid#making-and-removing-lines).
+- **Excluir texto, manter tags** apaga as palavras das linhas selecionadas preservando tags, comentários e desenhos, como no Aegisub. Veja [Criando e removendo linhas](/pt/docs/basics/grid#making-and-removing-lines).
+- **Tags na Grade:** **Exibir › Tags na grade ›** mostra as tags, troca por um símbolo ou oculta, e o atalho **Alternar tags na grade** percorre os três modos. Veja [Tags na Grade](/pt/docs/basics/grid#tags-in-the-grid).
+- **Linhas no quadro atual:** a Grade colore as linhas visíveis no quadro atual do vídeo e marca suas posições na barra de rolagem, como o Aegisub. **Exibir › Marcar linhas no quadro atual** desativa. Veja [Linhas no quadro atual](/pt/docs/basics/grid#lines-on-the-current-frame).
+- **Dividir e juntar como no Aegisub:** **Dividir aqui** no menu de contexto do Editor de linha divide a linha no cursor estimando os tempos, mantendo os tempos ou no quadro do vídeo. **Dividir › Por sílabas de karaokê** cria uma linha por sílaba, e **Juntar › Como karaokê** reúne linhas em uma linha de karaokê com cada linha virando uma sílaba. As linhas novas preservam as tags ativas. Veja [Dividir aqui](/pt/docs/basics/line-editor#split-here) e [Sílabas de karaokê](/pt/docs/basics/grid#karaoke-syllables).
+- **A linha como estava:** o menu de contexto do Editor de linha traz **Reverter a linha**, **Inserir a linha como estava** e **Mostrar a linha como estava**, equivalentes a Revert, Insert Original e Show Original do Aegisub. Veja [A linha como estava](/pt/docs/basics/line-editor#the-line-as-it-was).
+- **Paradas de snippet:** um snippet vindo de plugin ou servidor de linguagem seleciona o primeiro campo. <kbd>Tab</kbd> salta para a próxima parada, <kbd>Shift</kbd>+<kbd>Tab</kbd> volta e <kbd>Esc</kbd> encerra o snippet. Veja [Paradas de snippet](/pt/docs/basics/line-editor#snippet-stops).
+- **Dois comandos renomeados:** **Ocultar linhas selecionadas (filtro)** passou a se chamar **O filtro oculta as linhas selecionadas**, e o comando pontual virou **Ocultar linhas selecionadas agora**. Os atalhos foram mantidos. Veja [Ocultando linhas](/pt/docs/basics/grid#hiding-lines).
+- **O Corretor ortográfico** mostra o idioma e o progresso no cabeçalho, resume o que foi alterado ao terminar com **Verificar novamente** e destaca a palavra atual na Grade e no Editor de linha. Veja [Ortografia](/pt/docs/checking/spelling).
+- **Modo de tradução:** o Editor de linha mostra **Editor de linha · Tradução**, e o Original fica somente leitura no painel Texto original. Linhas sem tradução aparecem em itálico esmaecido, e o cabeçalho da Grade conta quantas linhas já foram traduzidas. Veja [Modo de tradução](/pt/docs/translation/translation-mode).
+- **A lista de tags** começa na primeira tag, com o botão ⋯ ao lado. Veja [O texto](/pt/docs/basics/line-editor#the-text).
+- **Selecionar linhas:** **Interseção com a seleção** mantém apenas as linhas selecionadas que correspondem, e **Correspondência** oferece **Contém**, **Correspondência exata** ou **Expressões regulares**. Veja [Selecionando linhas](/pt/docs/basics/find-and-replace#selecting-lines).
+
+#### Vídeo [#video]
+
+- **Uma única linha de controles do vídeo:** sob a barra de progresso, os botões de quadro, **Reproduzir linha** e **Parar**, o tempo, *quadro N / total* e o zoom ocupam uma só linha. O tempo mostra um marcador quando está em um quadro-chave, e passar o mouse informa a distância até a linha ativa. **Arquivo anterior** e **Próximo arquivo** foram para o menu Vídeo e para o menu de contexto da imagem, mantendo os atalhos <kbd>,</kbd> e <kbd>.</kbd>. Veja [O painel](/pt/docs/basics/video#the-panel).
+- **Ir para:** clique no tempo ou pressione <kbd>Ctrl</kbd>+<kbd>G</kbd> e digite um tempo, quadro ou salto como `+5s` ou `-12f`. Veja [Saltando para um tempo ou quadro](/pt/docs/basics/video#jumping-to-a-time-or-frame).
+- **Níveis de zoom:** o seletor sob o vídeo e **Vídeo › Nível de zoom ›** oferecem **Ajustar ao painel**, 50 %, 100 %, 200 %, **1:1 pixels do dispositivo**, além de **Aproximar** e **Afastar** (<kbd>Ctrl</kbd>+<kbd>Num +</kbd> e <kbd>Ctrl</kbd>+<kbd>Num −</kbd>). Veja [Zoom e deslocamento](/pt/docs/basics/video#zoom-and-pan).
+- **Limites de legendas:** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Seta esquerda</kbd> e <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Seta direita</kbd> avançam e recuam o vídeo pelo início e fim da linha ativa até a linha seguinte, como no Aegisub. A barra de progresso recebe foco pelo teclado com <kbd>Tab</kbd>. **Importar configurações…** traz os atalhos do Aegisub para Ir para, níveis de zoom e limites. Veja [Reproduzindo e navegando](/pt/docs/basics/video#playing-and-moving).
+- **A pergunta sobre resolução** virou uma janela com prévia sobre o vídeo para cada opção: **Reamostrar**, **Manter como está**, **Reamostrar e esticar** e **Alterar apenas o tamanho**. Também permite definir a resolução de layout na mesma etapa. Veja [Um vídeo de outro tamanho](/pt/docs/basics/video#a-video-of-another-size).
+
+#### Áudio e temporização [#audio-and-timing]
+
+- **Curva de frequência:** o espectro pode usar curva **Linear**, **Fala** ou **Logarítmica**, no menu **»** da barra de áudio ou em **Arquivo › Configurações › Áudio › Exibição**. Veja [O que o visor mostra](/pt/docs/basics/audio#what-the-display-shows).
+- **Salvar áudio das linhas selecionadas…** grava o áudio das linhas em WAV pelos menus **Áudio** e da Grade. Arquivos com áudio de ruído do Aegisub abrem como ruído, não silêncio. Veja [Abrindo áudio](/pt/docs/basics/audio#opening-audio).
+- **O pós-processador de temporização** pode unir linhas que se sobrepõem até um limite definido. Veja [Pós-processador de temporização](/pt/docs/basics/timing#timing-postprocessor).
+- **Mais comandos de temporização:** **Legendas › Auxiliares de temporização › Encaixar na cena** ajusta linhas aos quadros-chave da cena. Os comandos de deslocamento funcionam sem vídeo, em passos de 10 ms. **Alongar e deslocar as seguintes** e **Encurtar e deslocar as seguintes** movem também as linhas abaixo. **Aplicar e usar duração padrão na próxima linha** aplica a **Duração padrão da linha**. **Vídeo › Salvar quadros-chave…** e **Fechar quadros-chave** são novos, e **Atalhos de temporização funcionam em todos os painéis** leva as teclas do painel Áudio para o Vídeo e o Editor de linha. Veja [Auxiliares de temporização](/pt/docs/basics/timing#timing-helpers).
+
+#### Typesetting [#typesetting]
+
+- **Alças com nome:** passar o mouse sobre a alça de uma ferramenta visual no vídeo mostra o nome dela. A dica da ferramenta acompanha o modo atual. Veja [Ferramentas visuais](/pt/docs/typesetting/visual-tools).
+- **Desenho à mão livre:** Recorte vetorial e Desenho vetorial ganharam o modo **Mão livre**: segure o botão e desenhe para gerar curvas Bézier suaves. **Suavização** controla o quanto a curva acompanha o traço. Veja [Mão livre e segmentos](/pt/docs/typesetting/visual-tools#freehand-and-segments).
+- **Menu por segmento:** clique com o botão direito em um segmento de recorte ou desenho para **Transformar em curva**, **Transformar em reta**, **Inserir ponto aqui** ou **Excluir segmento**. Veja [Mão livre e segmentos](/pt/docs/typesetting/visual-tools#freehand-and-segments).
+
+#### Karaokê [#karaoke]
+
+- **Barra de sílabas:** no modo karaokê, uma fileira de blocos sobre a forma de onda mostra as sílabas com largura proporcional ao tempo. A sílaba atual fica destacada, as já tocadas escurecem e clicar seleciona uma sílaba. Na Grade, as linhas geradas por uma execução recolhem em uma única linha. Veja [Na forma de onda](/pt/docs/karaoke/split-and-join#on-the-waveform).
+- **O Editor de modelos** traz a lista de modelos ao lado do editor e **Aplicar modelos** no cabeçalho. Execuções com problemas terminam e listam os avisos. Veja [O Editor de modelos](/pt/docs/karaoke/template-editor).
+
+#### Efeitos de nós [#node-effects]
+
+- **O painel Nó em formato de formulário:** arraste um número ou digite o valor, veja unidade e faixa e volte ao padrão com **Redefinir para o padrão**. Selecione vários nós do mesmo tipo para editar juntos. Pontos têm **Escolher no vídeo**, e campos conectados mostram sua origem. Veja [O painel Nó](/pt/docs/karaoke/node-effects#the-node-panel).
+- **Um único popup Adicionar** com filtros de categoria, prévia e snippets. **Salvar na biblioteca ›** guarda um grafo no Projeto ou para você, e **Gerenciar biblioteca…** lista todos. Grafos de plugins também entram como snippets. Excluir nós ou um grafo mostra um aviso com **Desfazer**. Veja [Efeitos de nós](/pt/docs/karaoke/node-effects).
+- **Selecionar, mover e copiar:** arraste uma caixa em volta de nós, navegue com o botão do meio ou <kbd>Espaço</kbd>, e copie, recorte, cole e duplique nós. O cabeçalho tem botões de zoom e **⋯ › Minimapa** exibe o grafo inteiro. Os atalhos ficam em **Arquivo › Configurações › Atalhos › Grafo de nós**, e <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> abre efeitos de nós. Veja [Selecionando e navegando](/pt/docs/karaoke/node-effects#selecting-and-moving-around).
+- **Cartões mais limpos** ajustam a largura à maior linha, e os fios assumem a cor do dado que transportam.
+- **Confiança Lua:** uma faixa abaixo do cabeçalho informa *Este arquivo executa código Lua com suas permissões.*, com **Prévia** e **Detalhes**, no grafo e no Editor de modelos. Veja [Confiança Lua](/pt/docs/karaoke/node-effects#lua-trust).
+- **Fios e menus na tela:** passe o mouse sobre um fio para ver um **+** que insere um nó ali, ou solte um nó sobre o fio. Clique em um fio para selecionar e pressione <kbd>Delete</kbd> para desconectar. Clique com o botão direito em um nó, fio, porta ou fundo para o menu, com **Renomear…** (<kbd>F2</kbd>) no cartão, **Desconectar tudo**, **Conectar a…** e **Inserir nó aqui…**. Veja [Menus de contexto](/pt/docs/karaoke/node-effects#right-click-menus).
+- **Sobre este nó:** <kbd>F1</kbd> em um nó integrado selecionado abre sua seção na referência de nós do guia. Veja [Sobre este nó](/pt/docs/karaoke/node-effects#about-this-node).
+- **Escolher em quais linhas o grafo roda:** **Linhas de origem** traz uma caixa de marcação em cada linha, com filtros, **Selecionar todas**, **Limpar** e **Usar seleção da Grade**, guardando as marcações no arquivo. **Aplicar** atua nas linhas marcadas, a barra de modo mostra o total (como **Origens: 24 linhas escolhidas**), e a seta ao lado de Aplicar traz **Aplicar à linha no cursor**. Veja [Linhas de origem](/pt/docs/karaoke/node-effects#source-lines).
+- **Molduras, ignorar nó e valores no cartão:** agrupe nós em uma moldura com título que se move com eles (<kbd>Ctrl</kbd>+<kbd>J</kbd>) e dobre fios em pontos de redirecionamento com clique duplo no fio. Clique com o botão direito em uma entrada e escolha **Mostrar no nó** para editar o valor direto no cartão. <kbd>B</kbd> ignora (bypass) os nós selecionados deixando passar a entrada com borda tracejada, e <kbd>H</kbd> recolhe o cartão à barra de título. Veja [Molduras, ignorar nó e valores no cartão](/pt/docs/karaoke/node-effects#on-the-canvas).
+- **Modo mais espaçoso:** o modo de efeitos de nós ganhou arranjo próprio com o painel Nó em altura total e uma barra mais compacta com contador e lista de problemas. **Aplicar** roda em segundo plano, com progresso e **Parar**. Veja [Prévia e Aplicar](/pt/docs/karaoke/node-effects#preview-and-apply).
+- **Calculate** recebeu 18 operações novas (clamp, map range, snap, raiz quadrada, log, ângulo, distância, ondas, easing e outras) e exibe só as entradas usadas pela operação. Veja [Calculate](/pt/docs/karaoke/node-effects#node-math-calculate).
+- **Random e Particles definem o alcance de compartilhamento:** um valor para o grafo inteiro, por linha, por unidade ou por peça, como antes. O painel Nó nomeia cada escopo, com **Nova semente** e a semente do grafo ao lado do campo **Semente**. Tempos de linhas geradas arredondam uma vez para centésimos, como o gerador de modelos de karaokê, e um desenho retangular vira um recorte retangular simples. Veja [Random](/pt/docs/karaoke/node-effects#node-math-random).
+- **Comparar com a origem:** durante a prévia de efeitos de nós no vídeo, pressione <kbd>\\</kbd> ou clique no selo de prévia para alternar entre o resultado do grafo e a linha original. Um toque curto alterna; segurar mostra a origem até soltar. O selo indica qual está na tela. Veja [Prévia e Aplicar](/pt/docs/karaoke/node-effects#preview-and-apply).
+- **Todas as tags, cada uma com seu editor:** o nó Tag cobre o restante das tags ASS (`\kt`, `\fe`, `\pbo`, `\a`, `\fr`, `\c` e `\fade` de sete valores), cada tipo com editor apropriado: lista de fontes para `\fn`, seletor de estilos para `\r`, sete campos para o fade completo. O novo nó **Several tags** reúne uma lista de tags, e qualquer linha pode virar porta de entrada. Veja [Tag](/pt/docs/karaoke/node-effects#node-tags-tag).
+- **Uma linha feita de várias peças:** o nó **Build** junta as peças produzidas por um grafo (sílabas, letras ou partículas) em uma só linha. Cada peça conhece início e fim no intervalo, e Build tem escopo e semente próprios para compartilhar um valor aleatório no Build ou sortear por peça. Dentro de Build, **Move** tem modo **Peças**: cada peça percorre um caminho de pontos ou uma expressão Lua (aguardando a confiança Lua do arquivo). Grafos com Build também exportam, inclusive peças de Move em caminho ou expressão Lua em arquivos confiáveis. Veja [Uma linha de várias peças](/pt/docs/karaoke/node-effects#build).
+- **Áudio mais suave, posicionamento relativo e alertas:** **Audio peaks** pode ser suavizado em uma janela de milissegundos ou quadros (com vídeo aberto) e lido no trecho, início, meio ou fim de cada unidade. **Array** e **Move** ganharam **Relativo**, com **Rotação** e **Escala**, para posicionar em relação a cada unidade. Alertas como falta de áudio mantêm a prévia rodando e Aplicar ativo; apenas erros travam Aplicar, e o indicador de problemas e a borda do cartão tomam a cor do problema mais grave. Veja [Audio peaks](/pt/docs/karaoke/node-effects#audio-peaks).
+- **Manter e ler tags da origem:** **For each** ganhou **Manter tags**, preservando tags de bloco e inline da linha de origem, com o efeito prevalecendo onde definir a mesma tag. O novo nó **Source tags** entrega cores, alfas, posição, origem, tamanho, escala, rotação e alinhamento de cada unidade a partir dessas tags ou do estilo da linha. Veja [Source tags](/pt/docs/karaoke/node-effects#node-units-source_tags).
+- **Mais exportações como linhas de modelo:** **Exportar como linhas de modelo** agora cobre Random e Particles com contagem fixa fora de Build, as novas operações de Calculate, todos os tipos de Tag, Several tags e recortes retangulares. As linhas de modelo produzem o mesmo resultado do motor de nós no gerador do HikariSub e no Aegisub 3.2.2. Veja [Exportando como linhas de modelo](/pt/docs/karaoke/node-effects#exporting-as-template-lines).
+
+#### Arquivos e fontes [#files-and-fonts]
+
+- **Reamostrar vídeo com letterbox e corte:** **Legendas › Reamostrar legendas…** ganhou **Letterbox** e **Corte**, ou margens digitadas, para manter placas alinhadas ao alvo. Também pode converter a matriz YCbCr ajustando as cores para preservar a aparência. Veja [Resolução](/pt/docs/basics/files-and-formats#resolution).
+- **Matriz diferente ao abrir:** quando a matriz YCbCr do vídeo difere da das legendas, a pergunta também oferece converter as cores em um único passo de desfazer. Veja [Resolução](/pt/docs/basics/files-and-formats#resolution).
+- **Anexos:** **Legendas › Anexos…** lista fontes e gráficos embutidos em um ASS, permitindo anexar, extrair e remover. Fontes anexadas são usadas na renderização. Veja [Anexos](/pt/docs/typesetting/fonts#attachments).
+- **Anexar às legendas:** **Coletar fontes**, o novo nome do Coletor de fontes, pode anexar ao próprio arquivo todas as fontes usadas em um único passo de desfazer. Veja [Anexando às legendas](/pt/docs/typesetting/fonts#attaching-to-the-subtitles).
+- **Prévia de estilo sobre o vídeo:** com um vídeo aberto, a prévia do Gerenciador de estilos desenha o estilo direto no quadro, no alinhamento e margens configurados. O Gerenciador de estilos também exibe progresso enquanto lê as fontes do sistema. Veja [Estilos](/pt/docs/basics/styles).
+- **Vincular fontes a uma pasta:** **Coletar fontes** pode criar links para os arquivos de fonte em uma pasta em vez de copiar, evitando duplicar fontes na pasta de uma série. Veja [Vinculando fontes](/pt/docs/typesetting/fonts#linking-fonts).
+- **O que o Aegisub guarda no arquivo:** salvar um ASS grava caminhos de vídeo, áudio, timecodes e quadros-chave, zoom, quadro atual e linha ativa como o Aegisub, para abrir com a mesma mídia lá. Veja [Salvamento](/pt/docs/basics/files-and-formats#saving).
+- **Mais em Propriedades do script:** **Limites de leitura** e **Mais** com **Ponto de sincronia** e **Detalhes de atualização**. Veja [Propriedades do arquivo](/pt/docs/basics/files-and-formats#the-files-properties).
+- **Salvamentos anteriores:** cada salvamento que sobrescreve um arquivo guarda a versão anterior na pasta de recuperação, e **Arquivo › Abrir salvamento automático…** abre qualquer uma delas como cópia não salva. **Arquivo › Configurações › Geral › Salvamento › Cópias de backup mantidas** define quantas guardar (3 por padrão). Veja [Salvamentos anteriores](/pt/docs/basics/files-and-formats#earlier-saves).
+- **Estilos para novos arquivos:** **Arquivo › Configurações › Propriedades do script › Arquivos › Estilos para novos arquivos** define o catálogo inicial de **Arquivo › Novo**, e cada Projeto pode escolher o seu. Veja [Catálogos](/pt/docs/basics/styles#catalogues).
+- **Salvar automaticamente a cada** define o intervalo após uma alteração, de 5 segundos a 1 hora. **Arquivo › Abrir vídeo…** lista 18 formatos de vídeo, incluindo `.y4m`, `.flv` e `.mpg`, e **Próximo arquivo** / **Arquivo anterior** reconhecem todos eles. Veja [Abrindo um vídeo](/pt/docs/basics/video#opening-a-video).
+
+#### Atalhos e Discord [#shortcuts-and-discord]
+
+- **Atalhos do Aegisub:** **Importar configurações…** importa atalhos do Aegisub 3.1 ou posterior e lista os comandos do Aegisub que ainda não existem no HikariSub. Veja [Atalhos do Aegisub](/pt/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
+- **Presença no Discord do seu jeito:** escolha o que mostrar, escreva duas linhas personalizadas com marcadores, marque como inativo ou limpe após um tempo e configure por Projeto em **Arquivo › Configurações › Atualizações e privacidade › Discord**. Veja [Presença no Discord](/pt/docs/help/what-is-sent#discord-presence).
+
+#### Plugins [#plugins-2]
+
+- **Plugins no seu idioma:** título, descrição e menus de um plugin podem acompanhar o idioma do HikariSub, assim como nome, resumo, descrição, legendas de capturas e motivos de permissão na Loja quando traduzidos. Veja [Traduções](/pt/docs/plugins/write-your-first-plugin#translations) e [Da loja](/pt/docs/plugins/using-plugins#from-the-marketplace).
+- **Snippets de plugins:** plugins podem adicionar snippets de tags à lista do Editor de linha, após as tags integradas. Veja [Escreva seu primeiro plugin](/pt/docs/plugins/write-your-first-plugin).
+- **Criar um tema a partir de outro:** **Salvar uma cópia como plugin de tema…** no gerenciador de plugins salva o tema exibido como plugin novo e o carrega em modo de desenvolvimento para personalizar. Veja [Pacotes somente de dados](/pt/docs/plugins/write-your-first-plugin#data-only-packages).
+- **Plugins podem rodar por mais tempo e em segundo plano:** um comando de plugin que passa de 10 segundos não é mais encerrado automaticamente; um cartão avisa que ele segue trabalhando e oferece **Parar**. Plugins cuja instalação informa *Trabalha em segundo plano enquanto o HikariSub está aberto* iniciam com o app e podem rodar em temporizador, e a barra de status conta os plugins ativos, cada um com **Parar**. O limite de memória por plugin é de 2 GB. Veja [Segurança e limites](/pt/docs/plugins/using-plugins#safety-and-limits).
+
+#### Automação [#automation]
+
+- **Macros indisponíveis ficam esmaecidas** ao abrir o menu Automação, explicando o motivo abaixo do item, e macros que se declaram ativas recebem marca de seleção, como no Aegisub. Veja [Macros que não podem rodar aqui](/pt/docs/automation/running-scripts#macros-that-cant-run-here).
+- **Pontos de desfazer:** macros que chamam `aegisub.set_undo_point` criam um passo de desfazer por ponto, como no Aegisub. Veja [Pontos de desfazer](/pt/docs/automation/writing-scripts#undo-points).
+- **MoonScript 0.7.0 e Aegisub-Motion 1.1.2** vêm inclusos no HikariSub.
+
+#### Inicialização e travamentos [#start-up-and-freezes]
+
+- **Inicialização mais rápida:** a maior espera na abertura caiu de cerca de 1,8 s para 1,2 s. Menus que não precisam existir logo de cara só são construídos depois que a janela aparece ou na primeira abertura, e a primeira abertura após instalar ou atualizar não pré-constrói os painéis. A janela principal é montada em etapas curtas durante a tela de abertura e aparece pronta.
+- **Relatórios de travamento indicam se o HikariSub estava busy, starved ou blocked,** e uma sessão não envia mais relatório para todo travamento seguido. Veja [Travamentos](/pt/docs/help/reporting-problems#freezes).
+
+### Correções [#fixed-1]
+
+- **O HikariSub não trava mais ao salvar o layout de painéis ou salvamentos automáticos** em disco ocupado.
+- **Arrastar a borda interna de uma barra lateral mantém a nova largura** ao soltar; antes voltava ao tamanho anterior.
+- **Em grupos estreitos de abas, a barra de ferramentas do painel não cobre mais as outras abas;** ela oculta quando não cabe e todas as abas continuam clicáveis.
+- **Uma primeira abertura lenta no Windows** não relata mais que o HikariSub parou de responder nem gera relatório de travamento.
+- **No Windows, alterações em Configurações não se perdem mais** quando outro programa segura `settings.toml` no instante do salvamento.
+- **No Windows, pastas excluídas enquanto estavam abertas no Explorador** não permanecem mais listadas.
+- **Em arquivos sem resolução de script, as linhas ficam onde os reprodutores as desenham.** O HikariSub usava antes uma grade 1280 × 720 enquanto reprodutores usam 384 × 288, podendo posicionar texto fora da tela. Agora, ferramentas que criam ou movem linhas posicionadas gravam no arquivo a resolução usada pelos reprodutores no mesmo passo de desfazer. Scripts que consultam a resolução recebem esse tamanho, e cancelar ou falhar o script não deixa o valor gravado. Veja [Um arquivo sem resolução](/pt/docs/basics/files-and-formats#a-file-without-a-resolution).
+- **No Windows, Restaurar tira da tela cheia uma janela que ocupava todo o monitor.** Com a barra de título do HikariSub, a janela continuava como maximizada e exibia **Restaurar**.
+- **Arquivo › Configurações › Atalhos não omite mais os últimos comandos** sem atalho.
+- **Arquivo › Configurações › IA voltou a exibir a linha Habilidades,** com suas habilidades e as integradas.
+- **Com duas janelas abertas, Coletar fontes verifica a aba da janela ativa,** e clicar em um item leva àquela linha na janela certa. Antes podia coletar fontes de outra aba.
+- **A prévia de efeitos de nós atualiza a cada edição,** mostra a linha de origem ao reabrir o editor por **Exibir** e explica quando está vazia. Desfazer logo após editar o valor de um nó não perde mais a edição.
+- **No Editor de modelos, um único Desfazer logo após digitar desfaz o que foi digitado;** antes a edição pendente podia sobrescrever o Desfazer.
+- **Escala e Posição:** no modo retângulo de Escala, arrastar dentro do retângulo original não move mais o retângulo de destino; em Posição e Movimento, clicar perto do canto superior esquerdo não arrasta mais a linha auxiliar oculta.
+
+## 0.1.0-beta.5 [#010-beta5]
+
+Publicado em 2026-11-17. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5)
+
+Lançamento de correção para a 0.1.0-beta.4.
+
+<Callout type="warn" title="Se a 0.1.0-beta.4 fechar inesperadamente ao iniciar">
+  A 0.1.0-beta.4 fecha antes de conseguir verificar atualizações; baixe a 0.1.0-beta.5 em [Instalar](/pt/docs/get-started/install) e instale do mesmo modo que instalou a 0.1.0-beta.4. Suas configurações e Projetos são mantidos. As [notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5) também explicam como iniciar a 0.1.0-beta.4 uma vez sem atualizar.
+</Callout>
+
+### Correções [#fixed-2]
+
+- **O HikariSub não fecha mais ao iniciar depois de atualizar da 0.1.0-beta.3.** As notas de Novidades da 0.1.0-beta.4 acionavam um bug no renderizador do Qt 6.12, causando falha a cada abertura.
+
+## 0.1.0-beta.4 [#010-beta4]
+
+Publicado em 2026-11-17. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.4)
+
+### Apresentando [#introducing-2]
+
+#### Projetos e o Explorador [#projects-and-the-explorer]
+
+- **Projetos:** abra uma pasta como Projeto com **Arquivo › Abrir pasta…**, na página inicial, arrastando a pasta, via `hikarisub <folder>` ou por **Abrir com o HikariSub** em uma pasta no Explorador do Windows. O Projeto guarda na pasta `.hikari` o que uma série compartilha: configurações (exibidas na aba **Projeto** em **Arquivo › Configurações**), fontes, palavras do dicionário, catálogos de estilos e fontes, layouts, predefinições, scripts, opções de plugins e chaves de IA. Quem abre a pasta recebe as mesmas fontes, termos e ferramentas, enquanto suas opções pessoais continuam suas. Veja [Projetos](/pt/docs/basics/files-and-formats#projects) e [Camadas de projeto](/pt/docs/basics/project-tiers).
+- **O Explorador:** o painel **Explorador**, em **Exibir › Explorador**, exibe a pasta do Projeto para abrir, renomear, mandar para a lixeira ou criar arquivos de legendas. Ele abre junto com o Projeto, deixando os arquivos do episódio ou da série a um clique. Veja [o Explorador](/pt/docs/basics/projects#the-explorer).
+- **Projetos confiáveis:** pastas de Projeto que trazem scripts ou configurações de plugins pedem confirmação antes (**Confiar na pasta** ou **Agora não**). Até lá, o painel Automação e o gerenciador de plugins exibem um cadeado. Veja [Scripts de projeto](/pt/docs/basics/files-and-formats#project-scripts).
+
+#### Barras laterais [#side-bars]
+
+- **Barras laterais:** barras laterais no estilo VS Code mantêm as ferramentas nas bordas da janela: à esquerda, a barra de IA com Agente e Revisão; à direita, a barra de ferramentas com Explorador, Localizar, Deslocar tempos, Pós-processador de temporização, Estilos e Notas de QC. Mova qualquer painel de ferramentas para uma barra lateral pelo menu **⋯**, alterne pela barra de título, menu **Exibir** ou <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd>, e inverta os lados com **Exibir › Trocar barras laterais**. Na primeira abertura, painéis encaixados à direita da Grade migram uma vez para as barras laterais. Janelas mais estreitas que 2140 px abrem só com a barra de ferramentas, e os painéis padrão seguem cabendo em telas de 1280×800 e 1366×768. Veja [Barras laterais](/pt/docs/customize/layouts#side-bars).
+
+#### Várias janelas [#several-windows]
+
+- **Mais de uma janela:** arraste uma aba para fora da fileira de abas para abrir uma nova janela, ou para a fileira de outra janela, ou use **Mover aba para nova janela** e **Mover aba para janela ›**. Cada janela tem abas, painéis, layout, vídeo e áudio independentes, e avisos de uma aba aparecem na janela dela. <kbd>Alt</kbd>+<kbd>F4</kbd> passou a executar **Fechar janela**, perguntando só sobre as alterações daquela janela, e sessões restauram todas as janelas. Veja [Janelas](/pt/docs/customize/layouts#windows) e [Fechando janelas](/pt/docs/customize/layouts#closing-windows).
+
+#### Hikari AI e agentes [#hikari-ai-and-agents]
+
+- **Painel Agente e painel Revisão:** peça ao agente de IA do HikariSub para trabalhar nas legendas em conversas, usando um provedor adicionado por você ou Claude Code, Codex ou um agente ACP como OpenCode ou Antigravity já instalados no computador. Toda edição aguarda no **painel Revisão**, na Grade e no Editor de linha até você clicar em **Manter** ou **Desfazer**. Cada conversa tem modo Manual, Automático ou Acesso total; ações arriscadas sempre perguntam em qualquer modo, e há limites de gasto por conversa e por dia. O botão de modelo mostra o modelo da próxima mensagem e lista também modelos do Claude Code, Codex e agentes ACP. Veja [O painel Agente](/pt/docs/ai/agent) e [Revisando alterações de IA](/pt/docs/ai/review).
+- **O que o agente faz:** temporiza karaokê, faz typesetting de placas com as ferramentas do HikariSub, monta efeitos de nós, marca quadros-chave, escreve e executa scripts Lua e plugins, pesquisa na web, usa ferramentas de servidores MCP e divide tarefas em subagentes. Executar um script ou instalar um plugin sempre pede confirmação, em qualquer modo. Em um Projeto, ele lê arquivos do Projeto e `AGENTS.md`, e alterações de arquivos também aguardam **Manter**. Veja [O painel Agente](/pt/docs/ai/agent).
+- **Habilidades:** instruções reutilizáveis para tipos de tarefa que o agente carrega quando o pedido combina. Três vêm integradas (typesetting, translation e karaoke-templater), e você ou um Projeto podem adicionar outras. Veja [Habilidades](/pt/docs/ai/skills).
+- **Ações inline de IA e Traduzir:** **Ações de IA ›** nos menus de contexto da Grade e do Editor de linha executa uma tarefa pontual nas linhas escolhidas, sem abrir conversa no painel Agente: **Reescrever…**, **Encurtar para 15 CPS**, **Corrigir ortografia e gramática**, **Traduzir para** e suas próprias ações. Traduzir usa tradutor e revisor, respeita nomes e termos de `GLOSSARY.md` e `CHARACTERS.md` do Honya e, no Modo de tradução, marca como Não confirmada as linhas reprovadas pelo revisor. Veja [Ações inline](/pt/docs/ai/inline-actions) e [Traduzindo](/pt/docs/ai/inline-actions#translating).
+- **Conecte seu próprio agente:** **Arquivo › Configurações › IA › MCP › Permitir que agentes externos editem pelo MCP** permite que Claude Code, Codex ou outro agente seu leia e edite arquivos abertos, com alterações passando pelo painel Revisão. **Copiar configuração** copia o trecho pronto. Veja [Conectar Claude Code ou Codex](/pt/docs/ai/connect-an-agent).
+- **Configurações e privacidade de IA:** **Arquivo › Configurações › IA** reúne provedores, agentes externos, servidores MCP, habilidades e ações inline, e mantém o componente de IA atualizado; se faltar o componente, **Obter o componente de IA** no painel Agente faz o download mostrando o progresso. A IA nunca vê arquivos recentes nem configurações de privacidade, e o painel Agente é traduzido para coreano, polonês, tâmil e tailandês. Veja [Configurações de IA](/pt/docs/ai/settings) e [O que é enviado](/pt/docs/help/what-is-sent#ai).
+
+#### Efeitos de nós [#node-effects-1]
+
+- **Efeitos de nós:** crie efeitos de karaokê como um grafo de nós em uma tela própria: **Exibir › Efeitos de nós**, ou o botão ao lado do seletor de layout. A linha atual atualiza na prévia do vídeo a cada mudança, nada é gravado até clicar em **Aplicar**, e todas as dez predefinições de karaokê vêm em grafos. Os nós cobrem texto para desenho, combinação de desenhos, destaques, inline-fx, picos de áudio, tiras, cópias e partículas, com exportação para linhas de modelo karaOK ou Aegisub 3.2.2. O layout Efeitos de nós coloca o painel Nó abaixo do Grafo. Veja [Efeitos de nós](/pt/docs/karaoke/node-effects).
+- **Grafos de typesetting:** efeitos de nós rodam também em linhas comuns. Selecione linhas, abra **Legendas › Grafo de typesetting…** e escolha entre dez grafos prontos, como Tremor, Máquina de escrever ou Aberração cromática; a linha original fica preservada como comentário. Veja [Grafos de typesetting](/pt/docs/karaoke/node-effects#typesetting-graphs).
+
+#### Automação e ferramentas nativas [#automation-and-native-tools]
+
+- **Gerador de modelos de karaokê integrado, com karaOK:** o HikariSub executa o Karaoke Templater nativamente, gerando as mesmas linhas de antes, e também modelos escritos para o karaOK. Inclui dez predefinições karaOK e `ln.kara`, a biblioteca de modelos do karaOK criada por logarithm com petzku, e o Editor de modelos exibe e alterna a **Linguagem de modelo** do arquivo. O suporte a tailandês é de Jibrill. Veja [Modelos karaOK](/pt/docs/karaoke/templater#karaok-templates) e [A biblioteca ln.kara](/pt/docs/karaoke/templater#the-lnkara-library).
+- **Rastreamento de movimento e perspectiva:** **Vídeo › Rastreamento** faz o trabalho do Aegisub-Motion: **Aplicar dados de movimento…** move as linhas selecionadas com keyframes de After Effects vindos do Mocha ou Blender, e **Reverter dados de movimento** desfaz. **Aplicar dados Power-Pin…** aplica Power-Pin quadro a quadro, e **Vídeo › Rastrear cor…** e **Localizar fade…** acompanham cores ou fades no vídeo. Veja [Rastreamento de movimento](/pt/docs/typesetting/motion-tracking) e [Rastreamento de perspectiva](/pt/docs/typesetting/perspective#perspective-tracking).
+- **Ferramentas nativas de typesetting:** o que antes dependia de scripts agora é nativo, com prévia e um único passo de desfazer. As ferramentas visuais **Gradiente** e **Texto em caminho**, **Pathfinder** e **Deslocamento** para desenhos, **Legendas › Camadas de desfoque e brilho…**, **Remover tags…** e **Interpolar entre linhas…** fazem nativamente o trabalho dos scripts populares. Veja [Gradientes](/pt/docs/typesetting/visual-tools#gradients), [Camadas de desfoque e brilho](/pt/docs/typesetting/visual-tools#blur-and-glow-layers) e [Removendo tags](/pt/docs/basics/grid#removing-tags).
+- **Notas de QC:** **Legendas › Notas de QC** abre um painel para apontamentos de revisão salvos no próprio arquivo de legendas, no mesmo local usado pelo Aegisub. Cada nota tem tempo, seção e caixa **Concluída**, e a Grade destaca a linha marcada. Importa notas do Note Browser (arch1t3cht) e do mpvQC, e exporta para o Note Browser. Veja [Notas de QC](/pt/docs/checking/qc-notes).
+- **Exportar para outros formatos:** **Arquivo › Exportar como…** grava cópias em SubRip (SRT), WebVTT, YouTube SBV, texto simples, MicroDVD, MPL2, TMPlayer, TTML (IMSC1), DFXP ou texto temporizado do YouTube (srv3), sem alterar o arquivo em edição. Um relatório aponta cada linha que perdeu algo não suportado pelo formato. Veja [Exportação](/pt/docs/basics/export).
+
+#### Plugins [#plugins-3]
+
+- **Plugins:** **Automação › Plugins** instala plugins, exibe permissões e assinatura e permite ligar ou desligar cada um. Plugins podem adicionar comandos, painéis, diálogos e nós de efeitos; plugins comuns rodam em sandbox do sistema operacional e pedem permissão antes de ler pastas. Plugins de confiança total rodam fora da sandbox. Veja [Usando plugins](/pt/docs/plugins/using-plugins).
+- **Loja de plugins:** a aba **Loja** do gerenciador lista plugins da loja do HikariSub com busca e categorias, e o botão **Instalar no HikariSub** no site da loja abre o aplicativo direto no plugin. Plugins da loja atualizam sozinhos, e atualizações que pedem mais permissões aguardam **Revisar…**. Veja [Da loja](/pt/docs/plugins/using-plugins#from-the-marketplace).
+- **Plugins oficiais do HikariSub:** [Cadeias de macros](/pt/docs/plugins/using-plugins#macro-chains) grava comandos e macros de Automação em cadeia e executa tudo em um só passo de desfazer. [Gerador de quadros-chave](/pt/docs/plugins/using-plugins#keyframe-generator) detecta cortes de cena no vídeo aberto em segundo plano (com cancelamento) e aplica como quadros-chave ou salva arquivo no formato do Aegisub. [Marcas de linha do Git](/pt/docs/plugins/using-plugins#git-line-marks) marca linhas adicionadas, alteradas ou removidas desde uma branch, tag ou commit do Git. A janela Plugins e o site da loja identificam esses plugins como **Por HikariSub**.
+- **Para autores de plugins:** [Escreva seu primeiro plugin](/pt/docs/plugins/write-your-first-plugin) cria um plugin em três etapas, e a [referência da Hikari API](/pt/docs/plugins/api-reference) lista cada operação, evento e tipo. Plugins podem rodar tarefas longas, agrupar passos em um único desfazer, marcar linhas da Grade, chamar macros, ler quadros e quadros-chave do vídeo, ler a pasta do Projeto e, com `vcs.read`, ler o Git. Veja [Tarefas longas](/pt/docs/plugins/write-your-first-plugin#long-jobs).
+
+#### Também novo [#also-new]
+
+- **Presença no Discord:** o HikariSub pode exibir o que você faz no status do Discord. Vem desativada por padrão, e o nome do arquivo só aparece se você ligar essa opção também. Veja [Presença no Discord](/pt/docs/help/what-is-sent#discord-presence).
+- **Sugestão de estrela no GitHub:** depois de algum tempo de uso real, um aviso discreto sugere dar estrela ao HikariSub no GitHub. Aparece no máximo duas vezes na vida e nunca mais após clicar em **Dar estrela no GitHub**. Veja [Sugestão de estrela no GitHub](/pt/docs/help/what-is-sent#star-on-github-suggestion).
+
+### Novidades e melhorias [#new-and-improved-2]
+
+#### Menus e atalhos [#menus-and-shortcuts]
+
+- **Menus da Grade e do Editor de linha:** o menu de contexto da Grade passou a ter sete grupos e no máximo dois níveis. Um novo submenu **Typesetting ›** reúne **Camadas de desfoque e brilho…**, **Criar camadas com os últimos valores**, **Grafo de typesetting…**, **Interpolar entre linhas…**, **Posição para margens** e **Margens para posição**. **Ações de IA ›** ganhou grupo próprio, e **Adicionar nota de QC…** ficou com os itens de visualização, deixando **Excluir texto** e **Excluir linhas** no final. **Converter dobras do Aegisub em grupos de linhas** só aparece quando o arquivo contém dobras do Aegisub e também está em **Legendas**. Itens desabilitados explicam o motivo (por exemplo, **Interpolar entre linhas…** pede três linhas selecionadas). No Editor de linha, a opção passou a **Verificar ortografia ao digitar**, e adicionar palavra informa o dicionário: **Adicionar “…” ao dicionário do projeto** ou **ao meu dicionário**. **Alinhar e distribuir ›** traz títulos **Alinhar** e **Distribuir** com rótulos mais diretos, como **Bordas esquerdas** e **Horizontalmente**. Veja [O menu de contexto](/pt/docs/basics/grid#the-right-click-menu).
+- **Menus de vídeo, áudio e efeitos de nós:** no menu de contexto do vídeo, **Tela cheia em ›** lista todos os monitores (inclusive o primeiro) e marca o atual quando em tela cheia. **Abertos recentemente ›** não exibe mais títulos vazios e some quando não há recentes, **Alterar proporção…** ganhou reticências e tempos de capítulos perderam os colchetes. Comandos de reprodução de áudio adotaram o mesmo nome nos menus, dicas de botões e **Arquivo › Configurações › Atalhos** (como **Reproduzir antes do marcador**, **Reproduzir os primeiros 500 ms** e **Reproduzir 500 ms após o fim**). **Personalizar o painel de áudio** deixou de listar atalhos nos itens de mostrar/ocultar. Nos efeitos de nós, o botão de menu do grafo é **⋯** (**Mais opções**), **Da biblioteca** perdeu as reticências, **De uma predefinição ›** agrupa em *Para linhas de karaokê* e *Para linhas selecionadas*, e os itens de **Exportar como linhas de modelo** exportam direto. Veja [O menu de contexto](/pt/docs/basics/video#the-right-click-menu) e [A barra de modo](/pt/docs/karaoke/node-effects#the-mode-bar).
+- **Menus do Explorador, Notas de QC e barra de abas:** o menu de contexto do Explorador foi agrupado com **Mover para a lixeira…** no final, e seu menu **⋯** concentra **Novo arquivo de legendas**, **Atualizar**, **Agrupar por nome** e **Mostrar todos os arquivos** para continuar acessível em painéis estreitos. O menu **⋯** de Notas de QC mostra **Importar notas da área de transferência…** e **Excluir todas as notas…** (separado, pedindo confirmação com **Excluir todas**), e o painel vazio oferece **Importar da área de transferência**. Clicar com o botão direito no espaço vazio da barra de abas não mostra mais **Mover aba para nova janela** nem **Mover aba para janela ›**. **Gerenciar layouts** perdeu as reticências. Veja [O menu de contexto](/pt/docs/basics/projects#the-right-click-menu) e [Removendo notas](/pt/docs/checking/qc-notes#removing-notes).
+- **Predefinições e menus ⋯:** em **⋯ › Predefinições** de scripts de Automação, assim como em Deslocar tempos e no Pós-processador de temporização, **Excluir predefinição** agora fica por último após um separador. A dica de todo botão **⋯** agora diz **Mais opções**. Veja [Respostas e predefinições](/pt/docs/automation/running-scripts#answers-and-presets).
+- **A barra de menus:** os menus foram reorganizados com nomes mais claros. Em **Arquivo**: **Abrir legendas…**, **Fechar aba**, **Salvar tradução…**, **Nomear novos arquivos pelo vídeo** (agora caixa de seleção) e **Excluir salvamentos automáticos antigos…**. **Última sessão ›** tem **Carregar sessão de arquivo…** e **Salvar sessão em arquivo…**, e a opção *Ao iniciar* traz três escolhas: **Não carregar a última sessão**, **Perguntar** e **Carregar a última sessão**. Em **Editar**: **Selecionar linhas…** e **Revisão › Mostrar no painel Revisão**. Em **Legendas**: itens de **Auxiliares de temporização ›** como **Encaixar início no quadro-chave anterior**, **Mover início um quadro antes**, **Estender a linha anterior até este início** e **Aceitar a sugestão do assistente de temporização**, além de **Notas de QC**. **Converter dobras do Aegisub em grupos de linhas** vem logo após **Definir FPS ›** e fica esmaecida com *Nenhuma dobra do Aegisub neste arquivo* quando não há nenhuma. Em **Vídeo**: **Abrir timecodes…**, **Salvar timecodes…**, **Definir início pelo vídeo**, **Ir para o quadro anterior**, **Ir para o próximo quadro**, **Detalhes do vídeo** e **Rastreamento › Aplicar dados Power-Pin…** e **Copiar dados Power-Pin das linhas**. **Tela cheia** e **Alterar proporção…** entraram no menu, **Fluxos ›** virou **Faixa de áudio ›**, e **Capítulos ›** mostra o tempo de cada capítulo marcando o atual. Em **Áudio**: **Abrir áudio…**, **Definir marcador de áudio para o tempo do vídeo** e **Aplicar seleção de áudio e encerrar a linha anterior ali**. Em **Automação**: o novo **Executar a última macro novamente** aceita atalho, **Repetir última execução** mostra o nome da macro e **Plugins** perdeu as reticências. Em **Exibir**: **Barra lateral esquerda**, **Barra lateral direita**, **Explorador** e **Registro** viraram caixas de seleção, **Restaurar layout anterior** foi para **Layout ›** e **Ocultar tags** virou **Ocultar tags na Grade**. Em **Ajuda**: **Relatar um problema…**. **Arquivo › Configurações › Atalhos** usa os mesmos nomes. Veja [O menu Automação](/pt/docs/automation/running-scripts#the-automation-menu) e [Auxiliares de temporização](/pt/docs/basics/timing#timing-helpers).
+- **Menus da Grade mais organizados:** o menu de contexto agrupa comandos em submenus **Inserir**, **Colar especial**, **Juntar**, **Dividir** e **Tornar tempos contínuos**, mostra quantas linhas **Duplicar** e **Excluir** afetam e termina com **Excluir**. Clique com o botão direito nos nomes das colunas para escolher quais exibir. Veja [O menu de contexto](/pt/docs/basics/grid#the-right-click-menu).
+- **Menus de vídeo e áudio mais limpos:** o menu de contexto do vídeo agrupa a exportação de quadros em **Exportar quadro ›** e reserva os itens de tela cheia para o modo tela cheia; o menu de estouro do painel Áudio virou **»**. Veja [O menu de contexto](/pt/docs/basics/video#the-right-click-menu).
+- **Menus de painel, aba e estilo mais limpos:** o menu **⋯** de cada painel termina com **Flutuar** ou **Encaixar** e depois **Fechar**, e o menu da aba ganhou **Fechar outras abas**, **Fechar abas à direita**, **Mostrar na pasta** e **Copiar caminho**. Veja [Abas](/pt/docs/basics/files-and-formats#tabs).
+- **Um menu único para todos os campos de texto:** Desfazer, Refazer, Recortar, Copiar, Colar, Excluir e Selecionar tudo, cada um igual ao seu atalho, inclusive em campos de tempo, numéricos e listas suspensas editáveis.
+- **Abra qualquer menu de contexto pelo teclado** com <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd>, inclusive em botões de tags e grupos de linhas. Veja [Menus de contexto](/pt/docs/get-started/tour#right-click-menus).
+- **Menus mostram o atalho atual de cada comando** e acompanham alterações em **Arquivo › Configurações › Atalhos**.
+- **Menus da barra de título são montados na primeira abertura,** reduzindo o trabalho ao abrir a janela sem afetar atalhos nem comandos.
+- **Definir FPS e Importar legendas de MKV entraram na barra de menus,** em **Legendas › Definir FPS** e **Arquivo › Importar legendas de MKV…**. **Colar texto de tradução** passou a **Colar tradução de um arquivo…**, e **Janela de deslocamento de diálogos** virou **Correspondência de tradução…**.
+- **Configurações usa "Atalhos", não "Teclas de atalho":** **Hotkeys** virou **Atalhos**, **Grade de legendas** virou **Grade** e **Propriedades das legendas** virou **Propriedades do script**, com nomes de atalhos iguais aos dos menus (como **Reproduzir ou pausar**). Seus atalhos foram preservados. Veja [Atalhos](/pt/docs/customize/hotkeys).
+- **Grafia consistente em inglês britânico na interface original (“catalogue” e “capitalisation”)**, como **Gerenciar catálogos de fontes**. Veja [Fontes](/pt/docs/typesetting/fonts).
+
+#### Grade e Editor de linha [#grid-and-line-editor-1]
+
+- **Um único painel Localizar:** o painel Busca e suas abas Localizar, Substituir e Em arquivos foram unificados em um só painel **Localizar**, com **Buscar em** para este documento, documentos abertos ou uma **Pasta**. Um contador exibe *3 de 12* enquanto você digita, e **Editar › Localizar anterior** (<kbd>Shift</kbd>+<kbd>F3</kbd>) volta. Veja [Localizar e substituir](/pt/docs/basics/find-and-replace).
+- **Comandos de posição e alinhamento:** o menu da Grade ganhou **Alterar alinhamento mantendo posição ›**, **Alinhar e distribuir ›**, **Posição para margens** e **Margens para posição**, além de comandos **Alternar** que percorrem valores de `\blur`, `\bord`, `\shad`, `\alpha`, `\an` e `\fsp`. Veja [Posição e alinhamento](/pt/docs/basics/grid#position-and-alignment).
+- **Quebras de linha, maiúsculas/minúsculas e alternativas de diálogo:** **Quebras de linha ›**, **Alterar maiúsculas/minúsculas ›** e **Trocar alternativas de diálogo** entraram nos menus de texto da Grade e do Editor de linha, preservam tags e ocupam um único passo de desfazer. Veja [Quebras de linha, maiúsculas e alternativas de diálogo](/pt/docs/basics/grid#line-breaks-case-and-dialogue-alternatives).
+- **Mais divisões e linhas sobrepostas:** **Dividir ›** ganhou **Nos blocos de tags** e **A cada N quadros ou segundos…**, mantendo placas rotacionadas no lugar. **Editar › Selecionar linhas…** ganhou **Linhas sobrepostas**. Veja [Juntando e dividindo](/pt/docs/basics/grid#joining-and-splitting).
+- **Dividir em quadros fixa animações:** cada quadro recebe os valores alcançados por `\t`, `\fad` e `\move` naquele instante. **Dividir › Fixar animações** desativa isso. Veja [Fixando animações](/pt/docs/basics/grid#baking-animations).
+- **Grupos de linhas dentro de grupos:** **Criar grupo de linhas** dentro de um grupo cria um subgrupo, com expansão independente por nível. Arquivos com dobras do Aegisub do arch1t3cht oferecem **Converter em grupos de linhas**. Veja [Grupos dentro de grupos](/pt/docs/basics/grid#groups-inside-groups).
+- **Ordenar linhas por texto:** **Editar › Ordenar todas as linhas** e **Ordenar linhas selecionadas** ganharam **Texto** e **Texto sem tags**. Veja [Ordenação](/pt/docs/basics/grid#sorting).
+- **Novidades do Editor de linha do Aegisub 3.5:** **Editar › Inserir espaço rígido** insere `\h` no cursor, <kbd>Shift</kbd>+<kbd>Enter</kbd> pode inserir `\n` e campos de tempo vão até 99:59:59.99. Quando o Editor de linha estreita, os campos quebram em mais linhas sem esconder nenhum. Veja [O Editor de linha](/pt/docs/basics/line-editor#the-text).
+- **Digitação aplicada automaticamente no layout Karaokê:** o Editor de linha aplica o texto 300 ms após parar de digitar, agrupando cada rajada em um único passo de desfazer. Veja [Aplicação automática ao digitar](/pt/docs/customize/layouts#typing-applies-itself).
+
+#### Estilos, fontes e arquivos [#styles-fonts-and-files]
+
+- **Tipo de borda e direção de texto nos estilos:** a caixa **Caixa opaca** do Gerenciador de estilos virou a seleção **Tipo de borda**, incluindo **Caixa opaca por linha (libass)**, e **Codificação de texto** ganhou **-1 - Detectar direção do texto (libass)** para árabe e hebraico. Scripts leem e gravam `borderstyle` como 1, 3 ou 4, como no Aegisub. Veja [Editando um estilo](/pt/docs/basics/styles#editing-a-style).
+- **Busca digitando nos seletores de fonte:** **Família** no Gerenciador de estilos e **Arquivo › Configurações › Aparência › Fonte do programa** filtram as fontes conforme você digita, com digitação restaurada no Linux. Veja [Editando um estilo](/pt/docs/basics/styles#editing-a-style).
+- **Coletor de fontes pergunta antes de sobrescrever** em pastas que já têm parte das fontes: **Substituir**, **Manter existentes** ou **Cancelar**. Veja [Copiando e compactando](/pt/docs/typesetting/fonts#copying-and-zipping).
+- **Salvar como converte para ASS:** **Legendas › Conversão** saiu; escolha ASS em **Arquivo › Salvar como…**, e o HikariSub lista o que mudará e pede confirmação. Atalhos dos comandos antigos de conversão são removidos com aviso. Veja [Salvando como ASS](/pt/docs/basics/files-and-formats#saving-as-ass).
+- **Abrir texto temporizado do YouTube:** **Arquivo › Abrir legendas…** abre `.ytt` e `.srv3` como um novo ASS, convertidos como faz o YTSubConverter. Veja [Texto temporizado do YouTube (srv3)](/pt/docs/basics/export#youtube-timed-text-srv3).
+- **Importar letras:** **Arquivo › Importar letras…** transforma arquivos LRC, TTML e KRC (Kugou) ou QRC (QQ Music) já decodificados em linhas temporizadas por palavra com `\k`. O HikariSub não descriptografa KRC nem QRC. Veja [Importando letras](/pt/docs/basics/files-and-formats#importing-lyrics).
+- **Créditos gravados ao salvar:** todo salvamento manual pode preencher os créditos definidos em **Arquivo › Configurações › Propriedades do script › Créditos** nas propriedades do ASS, com a opção **Perguntar antes de alterar ao salvar**. Veja [Preenchendo créditos ao salvar](/pt/docs/basics/files-and-formats#filling-in-the-credits-on-save).
+- **Mais informações salvas junto às legendas:** o plano envolvente da ferramenta Perspectiva, a origem de cada linha gerada por modelo de karaokê, a ordem dos trechos no Modo de tradução e os pulos do Temporizador de kanji sobrevivem ao reabrir o arquivo e a passar pelo Aegisub 3.4 ou posterior. Veja [O plano envolvente](/pt/docs/typesetting/perspective#the-surrounding-plane).
+- **Reamostragem mantém placas com rotação 3D proporcionais:** **Legendas › Reamostrar legendas…** ganhou **Ajustar rotações 3D** (ativada por padrão) e deixou de sobrescrever `LayoutResX` e `LayoutResY`. Veja [Resolução](/pt/docs/basics/files-and-formats#resolution).
+
+#### Temporização e áudio [#timing-and-audio]
+
+- **Deslocar tempos e Pós-processador de temporização em dois painéis,** abertos em **Legendas › Deslocar tempos…** e **Legendas › Pós-processador de temporização…**, cada um com predefinições próprias e prévia das linhas afetadas. Perfis antigos de Deslocar tempos viraram predefinições. Veja [Deslocar tempos](/pt/docs/basics/timing#shift-times).
+- **Auxiliares e assistente de temporização:** **Legendas › Auxiliares de temporização** encaixa em quadros-chave, adiciona ou remove antecipação e prolongamento, desloca por um quadro e estende vizinhas. A aba **Assistente** do Pós-processador percorre as linhas sugerindo tempos e explicando o porquê. Veja [Auxiliares de temporização](/pt/docs/basics/timing#timing-helpers) e [O assistente](/pt/docs/basics/timing#the-assistant).
+- **Visor de áudio do Aegisub 3.5:** o quadro do vídeo pausado e o anterior aparecem sombreados no visor de áudio, e **Encaixar nos quadros-chave** também encaixa no meio de ambos os quadros. **Ir para o início da seleção** e **Ir para o fim da seleção** entraram no menu **»** do painel Áudio. Veja [O painel Áudio](/pt/docs/basics/audio#what-the-display-shows).
+- **Vídeo › Deslocar por quadros até o vídeo:** quatro comandos movem linhas por quadros inteiros para a linha ativa começar ou terminar no quadro exibido. Veja [Pelo vídeo](/pt/docs/basics/timing#from-the-video).
+- **Vídeo › Centralizar tempos nos quadros** alinha inícios e fins das linhas selecionadas ao centro dos respectivos quadros. Veja [Centralizando tempos nos quadros](/pt/docs/basics/timing#centring-times-within-frames).
+- **Áudio › Aplicar seleção de áudio e encerrar a linha anterior ali** aplica a seleção de áudio à linha ativa e termina a anterior no mesmo ponto, em um só passo de desfazer. Veja [Pelo áudio](/pt/docs/basics/timing#from-the-audio).
+- **Definir início e Definir fim pelo vídeo mantêm vizinhas coladas:** linhas que terminavam onde a selecionada começava (ou começavam onde ela terminava) acompanham o movimento.
+- **Reproduzir em mono:** **Arquivo › Configurações › Áudio › Reprodução › Reproduzir em mono** soma a reprodução do painel Áudio em um único canal. Veja [Configurações](/pt/docs/basics/audio#settings).
+
+#### Vídeo [#video-1]
+
+- **WebM, VP8, VP9 e AV1:** vídeos WebM abrem com vídeo VP8, VP9 ou AV1 e áudio Vorbis ou Opus. AV1 reproduz apenas com decodificador AV1 por hardware; sem ele, os quadros ainda aparecem pausados. Veja [Formatos](/pt/docs/basics/video#formats).
+- **Zoom e deslocamento do vídeo como no Aegisub 3.5:** <kbd>Ctrl</kbd>+roda aplica zoom no ponto do cursor, <kbd>Shift</kbd>+roda e arraste com o botão do meio movem a imagem, e a roda sozinha não dá mais zoom por padrão. **Arquivo › Configurações › Vídeo › Exibição › Zoom e deslocamento** traz de volta o zoom com recorte do HikariSub legado. Veja [Zoom e deslocamento](/pt/docs/basics/video#zoom-and-pan).
+- **Arquivos de timecodes:** **Vídeo › Abrir timecodes…** carrega arquivos v1, v2 ou v4, e **Salvar timecodes…** grava v2. Cada aba mantém o seu, e arquivos ASS guardam a referência como no Aegisub. Veja [Timecodes](/pt/docs/basics/video#timecodes).
+- **Alinhar ao vídeo:** **Vídeo › Alinhar ao vídeo…** temporiza a linha ativa aos quadros em que o ponto clicado mantém a mesma cor, como no Aegisub. Veja [Alinhando ao vídeo](/pt/docs/basics/video#aligning-to-the-video).
+- **Vídeo do Aegisub 3.5:** abrir um vídeo pergunta sobre matriz YCbCr e resolução de layout e alerta para HDR ou ampla gama de cores; **Vídeo › Detalhes do vídeo**, **Recarregar vídeo**, **Recarregar áudio** e exportação de quadro apenas com legendas são novidades. Vídeos fictícios aceitam taxas de quadros fracionárias. Veja [Abrindo um vídeo](/pt/docs/basics/video#opening-a-video).
+- **O backend de vídeo e áudio carrega sob demanda:** o HikariSub abre sem ele e só o carrega na primeira abertura de vídeo ou áudio, o que pode deixar essa primeira ação cerca de um segundo mais longa. Veja [Dispositivo de saída](/pt/docs/basics/audio#output-device).
+
+#### Painéis e layouts [#panels-and-layouts]
+
+- **Painéis abrem onde ficam fáceis de achar:** um painel sem lugar fixo no layout agora abre em uma coluna à direita da Grade, e outros painéis abertos depois entram nessa coluna como abas. Painéis com posição própria a mantêm, e layouts salvos anteriormente não mudam. Veja [Onde um painel abre](/pt/docs/customize/layouts#where-a-panel-opens).
+- **Travar o layout:** **Exibir › Layout › Travar layout**, também no seletor de layout e no menu **⋯** de cada painel, mantém todos os painéis fixos no lugar enquanto ainda permite redimensioná-los pelas bordas. Veja [Travando o layout](/pt/docs/customize/layouts#locking-the-layout).
+- **Redimensionar dois painéis de uma vez:** arraste o encontro das divisórias entre painéis para mover todas as linhas que se cruzam ali. Painéis flutuantes agora redimensionam por todas as bordas e cantos. Veja [Movendo painéis](/pt/docs/customize/layouts#moving-panels).
+- **Arrastar painel flutuante de volta por qualquer ponto do cabeçalho:** no Linux, segurar o título ou o espaço vazio do cabeçalho de um painel flutuante permite arrastá-lo e encaixá-lo onde soltar, como no Windows. Veja [Painéis flutuantes](/pt/docs/customize/layouts#floating-panels).
+- **A janela volta do jeito que você deixou:** fechar, carregar a última sessão ou recuperar após falha restaura posição, tamanho, ordem das abas e aba ativa. No Wayland, apenas tamanho e estado maximizado retornam. Veja [Sessões](/pt/docs/basics/files-and-formats#sessions).
+
+#### Automação [#automation-1]
+
+- **Redefinição única da pasta de automação:** a 0.1.0-beta.4 move as pastas antigas `automation` e `config` para `automation-backup-<date>` na pasta do usuário, porque versões integradas substituíram o gerador de modelos de karaokê e vários scripts; nada é excluído. Uma janela lista o que mudou de lugar e pode reinstalar os scripts gerenciados pelo DependencyControl. Veja [A redefinição da pasta de automação](/pt/docs/automation/user-folder#the-automation-folder-reset).
+- **Scripts escritos para o Aegisub:** scripts recebem a API Lua do Aegisub 3.5.1 com as adições do fork do arch1t3cht, rodando scripts do Aegisub sem mudanças, inclusive com DependencyControl. Veja [Scripts escritos para o Aegisub](/pt/docs/automation/running-scripts#scripts-written-for-aegisub).
+- **Scripts baseados na ILL carregam:** scripts da ILL e derivados como phos.RemoveTags e autoclip agora carregam no Linux e no Windows usando a biblioteca nativa Clipper2 incluída no HikariSub. Instale a ILL normalmente. Veja [Scripts escritos para o Aegisub](/pt/docs/automation/running-scripts#scripts-written-for-aegisub).
+- **Macros em arquivos grandes:** macros agora processam legendas de até cerca de 64 MB (antes paravam perto de 8 MB) e aplicam alterações muito mais rápido em arquivos grandes. Veja [Executando uma macro](/pt/docs/automation/running-scripts#running-a-macro).
+- **karaskel e aegisub.util mais rápidos:** scripts que usam `karaskel` ou os auxiliares de cor e texto de `aegisub.util` rodam mais rápido mantendo os mesmos resultados. Veja [Módulos](/pt/docs/automation/writing-scripts#modules).
+- **Modelos de linha nomeados rodam sempre na mesma ordem:** primeiro os sem nome, depois os nomeados na ordem em que cada nome aparece pela primeira vez. Veja [Modelos de linha nomeados](/pt/docs/karaoke/templater#named-line-templates).
+
+#### Tailandês e tradução [#thai-and-translation]
+
+- **Sinais diacríticos do tailandês permanecem nas letras:** `template char` no gerador de modelos e **Dividir › Em caracteres** na Grade mantêm vogais e marcas de tom tailandesas, acentos combinantes e sequências de emoji juntos à letra base, dividindo `กินน้ำ` em `กิ`, `น` e `น้ำ`. Suporte a tailandês por Jibrill. Veja [Caracteres](/pt/docs/karaoke/templater#characters).
+- **Divisão automática de karaokê divide tailandês:** cada agrupamento de caracteres tailandeses vira uma sílaba; **Arquivo › Configurações › Áudio › Karaokê › Dividir tailandês em agrupamentos de caracteres** desativa. Suporte a tailandês por Jibrill. Veja [Divisão automática](/pt/docs/karaoke/split-and-join#auto-split).
+- **Tailandês em scripts de Automação:** **Espaçamento de letras para agrupamentos posicionados…** transforma `\fsp` em uma linha posicionada por agrupamento, **Bezier Curve Imposition** mantém marcas combinantes com sua letra, e scripts podem usar `unicode.graphemes`. Suporte a tailandês por Jibrill. Veja [Executando uma macro](/pt/docs/automation/running-scripts#running-a-macro).
+
+#### Configurações [#settings]
+
+- **Pastas confiáveis movidas para Geral:** **Arquivo › Configurações › Automação › Pastas de scripts confiáveis** virou **Arquivo › Configurações › Geral › Pastas confiáveis**, mantendo as mesmas pastas. Uma pasta confiável abrange suas subpastas. Veja [Scripts citados por um arquivo de legendas](/pt/docs/automation/running-scripts#scripts-a-subtitle-file-names).
+- **Importar configurações da versão anterior foi para Configurações › Geral**, em uma nova seção **Versão anterior** com **Reverter a última importação…** e **Importar atalhos da versão anterior…**. Veja [Migrando do legado](/pt/docs/get-started/moving-from-legacy#importing-your-settings).
+
+#### Atualizações e privacidade [#updates-and-privacy]
+
+- **Versões beta ou release candidate agora oferecem o próximo beta por padrão.** **Somente versões estáveis** começa desmarcada em pré-lançamentos e marcada em versões estáveis, cumprindo exatamente o que diz em cada compilação. Veja [Atualizações](/pt/docs/get-started/install#updates).
+- **Lançamentos assinados:** cada lançamento assina `SHA256SUMS` e o arquivo de atualização com a chave do HikariSub (minisign), e o atualizador só instala lançamentos assinados. [Verificando um download](/pt/docs/get-started/install#checking-a-download) traz a chave e os comandos manuais.
+- **Dados de uso e relatórios de falha passam pelo proxy próprio do HikariSub** em `i.hikarisub.org`, que encaminha ao PostHog Cloud EU sem manter logs nem repassar seu endereço IP. Veja [Para onde os dados vão](/pt/docs/help/what-is-sent#where-it-goes).
+
+### Correções [#fixed-3]
+
+- **Telas pequenas:** em 1280×800 e 1366×768, painéis abertos pela primeira vez continuam dentro da janela. Referência, Corretor ortográfico e Registro abrem como abas de um grupo inferior, e painéis que não cabem juntam-se ao grupo mais próximo em vez de empurrar outros para fora. O Corretor ortográfico empilha os botões abaixo da palavra quando estreito, e o filtro do Registro encolhe. Veja [Onde um painel abre](/pt/docs/customize/layouts#where-a-panel-opens).
+- **Redefinir este layout e escolher um layout salvo voltam painéis flutuantes à posição original do layout.** Antes, o Editor de linha podia voltar mais alto e o painel Áudio mais baixo. Veja [Escolhendo um layout](/pt/docs/customize/layouts#choosing-a-layout).
+- **No Windows, comandos de dividir, alinhar e manipular texto em linhas com fontes anexadas posicionam as partes no local original.**
+- **Clicar com o botão direito no texto do Editor de linha move o cursor para o ponteiro, salvo ao clicar dentro da seleção, garantindo sugestões ortográficas da palavra clicada.** Veja [Ortografia](/pt/docs/checking/spelling).
+- **Um clique simples na margem esquerda do texto do Editor de linha não seleciona mais a linha inteira,** levando o cursor para o início dela. Clique duplo segue selecionando a palavra, e triplo a linha.
+- **Navegar menus pelo teclado não salta mais para o item sob um ponteiro de mouse parado.**
+- **O modo Esticar de Reamostrar legendas deixa o texto mais alto, não mais largo, quando a altura cresce mais que a largura.** Antes alargava nos dois casos. Veja [Resolução](/pt/docs/basics/files-and-formats#resolution).
+- **Faixas de legendas comprimidas em arquivos MKV agora importam como texto,** em vez de bytes ilegíveis.
+- **O Temporizador de kanji pula todo tipo de espaço:** comum, largura total, inseparável, tabulações, `\h` e quebras de linha, preservando esses espaços na linha escrita. Veja [Espaços](/pt/docs/karaoke/kanji-timer#spaces).
+- **Diálogos e popovers não exibem mais texto escuro nos temas Escuro e Alto contraste escuro quando abrem sem foco.** Veja [Temas](/pt/docs/customize/themes).
+- **Sair pela página inicial sem abrir nada não apaga mais a última sessão.** O botão **Restaurar** da página inicial continua oferecendo a sessão, mesmo após recusar a restauração depois de uma falha. Veja [Sessões](/pt/docs/basics/files-and-formats#sessions).
+- **Macros Lua e o gerador de modelos de karaokê recebem tempos de sílaba relativos à linha quando a linha não tem tags de karaokê, como no Aegisub.** Antes recebiam tempos absolutos.
+
+## 0.1.0-beta.3 [#010-beta3]
+
+Publicado em 2026-10-31. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.3)
+
+<Callout type="warn" title="Correção de segurança: atualize">
+  As versões 0.1.0-beta.1 e 0.1.0-beta.2 têm uma falha de segurança na forma como scripts são carregados: um arquivo de legendas pode fazer o HikariSub carregar e executar scripts de Automação sem perguntar, e um arquivo na sua pasta `include` pode substituir módulos Lua internos do HikariSub. A 0.1.0-beta.3 corrige o problema, então atualize se usa um beta anterior. Veja os detalhes no aviso [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+### Segurança [#security]
+
+- **Scripts citados por um arquivo de legendas pedem permissão antes de carregar.** A pergunta mostra o caminho completo de cada script, permitindo carregar, recusar ou confiar sempre na pasta. Veja [Executando scripts](/pt/docs/automation/running-scripts#scripts-a-subtitle-file-names).
+- **Módulos Lua próprios do HikariSub sempre carregam da cópia incluída no aplicativo,** impedindo que arquivos com o mesmo nome em outro lugar os substituam. Veja [Módulos](/pt/docs/automation/writing-scripts#modules).
+
+### Correções [#fixed-4]
+
+- **Fim do travamento na primeira abertura no Windows.** Primeiros passos confundia os dicionários integrados do HikariSub com configurações antigas para importar e os copiava travando a janela.
+- **Salvar no Windows não falha mais quando outro programa está lendo o arquivo.** Antivírus, indexador de busca ou pré-visualização podiam bloquear o arquivo por instantes. O HikariSub agora tenta novamente por até 3 segundos; se ainda falhar, avisa que o arquivo no disco não foi alterado. Veja [Salvamento](/pt/docs/basics/files-and-formats#saving).
+- **O áudio continua tocando se o dispositivo de saída for desconectado.** A reprodução muda para o padrão do sistema em vez de ficar muda. Veja [Dispositivo de saída](/pt/docs/basics/audio#output-device).
+- **Leitores de tela leem o menu ⋯ de um painel na ordem em que ele aparece.** Antes os itens do próprio painel eram lidos após Mover painel…, Desencaixar e Fechar.
+- **Relatórios de falha de compilações Linux voltaram a ter símbolos,** permitindo rastrear falhas até a linha exata.
+
+### Novidades e melhorias [#new-and-improved-3]
+
+- **Tela de abertura no Windows durante a inicialização,** com a arte "Hikari sunrise" nos modos claro e escuro. Veja [Instalar](/pt/docs/get-started/install#starting-hikarisub).
+- **Barra de tela cheia no menu de contexto do vídeo:** Automática, Sempre ou Nunca, pelo painel Vídeo ou em tela cheia. Veja [Tela cheia](/pt/docs/basics/video#full-screen).
+- **Mais ícones** em menus e barras de ferramentas, dando ícones próprios a comandos que antes compartilhavam o mesmo.
+
+## 0.1.0-beta.2 [#010-beta2]
+
+Publicado em 2026-10-31. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.2)
+
+### Correções [#fixed-5]
+
+- Mover o painel de Vídeo não fecha mais o HikariSub inesperadamente, e painéis não somem mais após serem encaixados em outro lugar.
+- Passar o ponteiro sobre um painel dá foco a ele, para que seus atalhos funcionem sem precisar clicar antes.
+- A rolagem com a roda do mouse segue a quantidade de linhas por giro configurada no sistema em todo o aplicativo, inclusive na [Grade](/pt/docs/basics/grid) no Wayland.
+- Em janelas estreitas, menus recolhidos no botão Mais da barra de título mantêm o atalho <kbd>Alt</kbd>+letra.
+- Nomes de fonte contendo `%` não ficam mais corrompidos.
+
+### Novidades e melhorias [#new-and-improved-4]
+
+- A [Grade](/pt/docs/basics/grid) ganhou barra de rolagem e colunas redimensionáveis.
+- [Erros de ortografia](/pt/docs/checking/spelling) recebem sublinhado ondulado vermelho no Editor de linha, na Grade e no Editor de modelos.
+- Selecionar tudo em 50.000 linhas ficou cerca de cinco vezes mais rápido.
+- Leitores de tela anunciam quando um grupo recolhido ou o menu ⋯ de um painel está aberto.
+- Qt 6.12 e KDDockWidgets 2.5.1. Layouts salvos na beta.1 são preservados.
+- Relatórios de falha e travamento registram onde cada módulo do HikariSub foi carregado. Veja [O que é enviado](/pt/docs/help/what-is-sent#crash-and-freeze-reports).
+
+## 0.1.0-beta.1 [#010-beta1]
+
+Publicado em 2026-10-30. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.1)
+
+Primeiro beta do novo HikariSub, reconstruído em Qt 6. O [tour](/pt/docs/get-started/tour) apresenta a janela. Se você vem da versão 0.0.x, leia [Migrando do legado](/pt/docs/get-started/moving-from-legacy).

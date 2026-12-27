@@ -1,0 +1,72 @@
+---
+title: "Habilidades"
+description: "Adicione instruções em texto reutilizáveis para o agente de IA na sua pasta do usuário ou em um projeto."
+---
+
+Habilidades são pastas de instruções que o [agente](/pt/docs/ai/agent) lê quando a sua solicitação corresponde a uma delas. Nove acompanham o HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** e **video-cut-mux-burn**. É possível criar habilidades pessoais na pasta do usuário, e projetos podem compartilhar as próprias habilidades.
+
+Toda conversa enxerga o nome e a descrição de cada habilidade. O agente carrega as instruções quando uma tarefa corresponde à descrição e lê arquivos auxiliares na pasta apenas quando precisa deles.
+
+Habilidades são texto puro. Elas não executam código nem concedem permissões: ações tomadas após ler uma habilidade continuam sujeitas ao [modo](/pt/docs/ai/agent#modes) da conversa. Quando **Desativar todos os recursos de IA** está marcado, nenhuma habilidade é carregada.
+
+Conversas executadas no [Claude Code, Codex ou em um agente ACP](/pt/docs/ai/agent#agents-on-this-computer) recebem as mesmas habilidades que conversas de provedores, incluindo habilidades do projeto. Agentes MCP externos só enxergam habilidades se você autorizar: veja [Agentes fora do HikariSub](#agents-outside-hikarisub).
+
+## Adicionar suas próprias habilidades [#adding-your-own]
+
+Crie uma pasta contendo um arquivo `SKILL.md` em `ai/skills` dentro da [pasta do usuário](/pt/docs/automation/user-folder#whats-in-it). As habilidades seguem o formato [Agent Skills](https://agentskills.io/specification), então habilidades feitas para outros agentes também funcionam aqui.
+
+```md
+---
+name: sign-colours
+description: Matching sign colours to the video. Use it when the user asks to colour a sign like the one on screen.
+---
+
+# Sign colours
+
+1. Take the colour from the frame under the sign.
+2. …
+```
+
+- `name` precisa coincidir com o nome da pasta: letras minúsculas, dígitos e hifens, até 64 caracteres.
+- `description` explica o que a habilidade cobre e quando usá-la, em até 1.024 caracteres. O agente escolhe habilidades olhando apenas para a descrição.
+- Arquivos extras na pasta (como `references/terms.md`) são lidos como texto puro sob demanda; nada em uma habilidade é executado.
+
+Habilidades novas ou editadas passam a valer na próxima conversa. Habilidades inválidas — como uma sem descrição — são ignoradas.
+
+## Habilidades de um projeto [#a-projects-skills]
+
+Um [projeto](/pt/docs/basics/files-and-formats#projects) pode guardar habilidades compartilhadas em `.hikari/skills` usando o mesmo formato.
+
+Uma conversa usa as habilidades do projeto da janela onde começou e mantém esse projeto mesmo se for reaberta em outra janela; conversas iniciadas sem projeto não recebem nenhuma. Habilidades de projeto carregam mesmo que a pasta não seja confiável, pois são somente texto e não concedem permissões. O HikariSub identifica quais habilidades vêm do projeto e quais são suas, lembrando o agente acima de cada habilidade de que ela serve apenas como orientação. Se `.hikari` ou `.hikari/skills` for um link simbólico, as habilidades do projeto são ignoradas.
+
+## Qual habilidade prevalece [#which-one-wins]
+
+Quando duas habilidades têm o mesmo nome, a precedência é: projeto, depois suas, depois integradas. Uma habilidade de prioridade maior oculta a de mesmo nome abaixo dela:
+
+- Uma habilidade pessoal com nome de habilidade integrada a substitui, permitindo personalizar uma habilidade integrada copiando-a para a sua pasta.
+- Uma habilidade do projeto substitui tanto a sua quanto a integrada.
+- Uma habilidade inválida nunca substitui uma válida.
+
+## Em Configurações [#in-settings]
+
+**Arquivo › Configurações › IA › Habilidades** lista as habilidades ativas para as conversas daquela janela (na aba **Seu** em janelas com projeto). A lista é somente leitura.
+
+- As habilidades aparecem agrupadas em **Este projeto** (`.hikari/skills`, quando há um projeto aberto), **Seu** (`ai/skills`) e **Integradas**, cada uma com um selo **Projeto**, **Seu** ou **Integrada**, a descrição e a contagem de arquivos.
+- Habilidades substituídas continuam listadas, riscadas, com *Substituída pela habilidade do projeto.* ou *Substituída pela sua habilidade.*
+- Habilidades inválidas mostram um aviso e o motivo, como *Falta uma descrição em SKILL.md.*, com o total de habilidades ignoradas abaixo da lista.
+- Habilidades que ultrapassam o limite de arquivos mostram quantos arquivos estão disponíveis.
+- **Abrir pasta** abre `ai/skills` (criando a pasta se necessário), e **Abrir pasta do projeto** faz o mesmo para `.hikari/skills`. Somente você grava ali, nunca a IA.
+- **Ler pastas novamente** atualiza a lista; ela também atualiza sempre que a página é aberta.
+- **Sobre habilidades** abre esta página.
+
+## Agentes fora do HikariSub [#agents-outside-hikarisub]
+
+Agentes [conectados por MCP](/pt/docs/ai/connect-an-agent) não veem habilidades por padrão. Marque **Arquivo › Configurações › IA › MCP › Permitir que leiam suas habilidades** (visível quando **Permitir que agentes fora do HikariSub editem via MCP** está ativado) para expor suas habilidades, as nove integradas e as do projeto da janela ativa via métodos MCP SEP-2640 (`skills/list`, `skills/get` e `skill://<name>/<path>`, com fallback para `read_skill`). Habilidades também não concedem permissões a agentes externos.
+
+## Limites [#limits]
+
+Por pasta, o HikariSub carrega até 100 habilidades, até 100 arquivos por habilidade, com profundidade máxima de quatro subpastas e até 256 KiB por arquivo. Arquivos ocultos, pastas ocultas e links simbólicos são ignorados para que nenhuma habilidade alcance fora da própria pasta. Quando uma habilidade tem mais de 100 arquivos, ficam os primeiros em ordem alfabética e `SKILL.md` entra sempre, garantindo resultado idêntico no Linux e no Windows.
+
+## O que é enviado [#what-is-sent]
+
+O nome e a descrição de cada habilidade acompanham toda solicitação da conversa; os arquivos da habilidade só são enviados quando o agente os lê. Veja [O que é enviado](/pt/docs/help/what-is-sent#ai).

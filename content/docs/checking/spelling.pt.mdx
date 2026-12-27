@@ -1,0 +1,124 @@
+---
+title: "Ortografia"
+description: "Verifique a ortografia ao digitar ou no painel Corretor ortográfico, adicione dicionários Hunspell e gerencie o dicionário pessoal."
+---
+
+import spellcheckerLight from './images/spellchecker-light.webp';
+import spellcheckerDark from './images/spellchecker-dark.webp';
+import addedWordsLight from './images/added-words-light.webp';
+import addedWordsDark from './images/added-words-dark.webp';
+
+O HikariSub destaca palavras com erro ortográfico com fundo colorido no [Editor de linha](/pt/docs/basics/line-editor) e na [grade de legendas](/pt/docs/basics/grid) enquanto o texto é digitado. Para revisar o arquivo inteiro palavra por palavra, abra o painel **Corretor ortográfico**.
+
+Apenas o texto falado é verificado; tags ASS em `{…}`, desenhos e números são ignorados. Chaves `{` ou `}` soltas e colchetes não fechados também são marcados.
+
+## O painel Corretor ortográfico [#the-spellchecker-panel]
+
+Abra o painel em **Legendas › Verificar ortografia** ou **Exibir › Painéis › Corretor ortográfico**. Ele se encaixa abaixo da grade e inicia a verificação na hora.
+
+Ao lado da aba do painel, o cabeçalho traz os botões **Ortografia** e **Gramática** (para alternar entre verificação ortográfica e [gramatical](/pt/docs/checking/grammar#checking-the-whole-file)), o seletor de idioma do dicionário (trocá-lo altera o idioma principal e reinicia a verificação) e o progresso, como *Linha 12 de 40 · 3 encontrados até agora*. Em grupos de abas estreitos, o contador de progresso aparece antes do seletor de idioma.
+
+<figure>
+  <ThemedImage
+    light={spellcheckerLight}
+    dark={spellcheckerDark}
+    alt="A grade de legendas com a linha 4, Hello tehm good text, selecionada e tehm destacado. Abaixo, o painel Corretor ortográfico com Ortografia ativa ao lado de Gramática mostra tehm na Linha 4 com seu contexto, Substituir por preenchido com text, a lista de sugestões e os botões Substituir, Substituir tudo, Ignorar, Ignorar tudo e Adicionar ao dicionário"
+    width={1280}
+    height={409}
+    className="rounded-lg border"
+  />
+  <figcaption>O Corretor ortográfico em uma palavra com erro na linha 4.</figcaption>
+</figure>
+
+A verificação percorre o arquivo da linha ativa até o final; selecione a linha 1 antes para revisar desde o início. Cada palavra apontada ganha destaque na grade e no editor de linha sobre a marcação habitual. O painel exibe a palavra e o número da linha, até 40 caracteres de contexto de cada lado (cortados em palavras inteiras com `…`), o campo **Substituir por** preenchido com a primeira sugestão e a lista de sugestões.
+
+Clique em uma sugestão para copiá-la para **Substituir por**, ou dê clique duplo para substituir imediatamente:
+
+| Botão | Função |
+| --- | --- |
+| **Substituir** | Troca esta ocorrência pelo valor de **Substituir por** (<kbd>Enter</kbd> no campo faz o mesmo) |
+| **Substituir tudo** | Troca a palavra no arquivo inteiro, preservando maiúsculas e minúsculas de cada ocorrência |
+| **Ignorar** | Pula apenas esta ocorrência |
+| **Ignorar tudo** | Pula a palavra em todo o arquivo até a verificação reiniciar |
+| **Adicionar ao dicionário** | Adiciona a palavra ao [dicionário pessoal](#your-personal-dictionary) |
+
+Cada botão avança para a próxima palavra com erro. **Ignorar tudo** e **Substituir tudo** ignoram diferenças entre maiúsculas e minúsculas.
+
+**Substituir** e **Substituir tudo** podem ser desfeitos com <kbd>Ctrl</kbd>+<kbd>Z</kbd>, contando **Substituir tudo** como uma única etapa de desfazer. Se a substituição não puder rodar (por exemplo, enquanto uma macro estiver usando o arquivo), um aviso explica o motivo.
+
+Quando não restam erros, o painel mostra *Nenhum outro erro ortográfico* e um resumo como *3 linhas verificadas · 1 palavra substituída, 1 ignorada*. **Verificar novamente** reinicia a partir da linha ativa. Fechar o painel, trocar de layout, entrar no modo de efeitos de nós ou fechar a janela flutuante encerra a verificação; ao reabrir, ela recomeça do zero e esquece as palavras ignoradas.
+
+Quando a verificação não pode rodar, o painel indica o motivo:
+
+- **Sem dicionário:** *Nenhum dicionário encontrado para English (US).* **Escolher um idioma…** abre a configuração de [dicionários](#dictionaries), e **Detalhes** mostra a pasta onde o HikariSub procura arquivos `.dic` e `.aff`.
+- **Verificação desativada:** *A verificação ortográfica está desativada.* **Abrir Configurações…** abre a opção para reativá-la.
+
+No Modo de tradução, a verificação e as substituições atuam sobre a Tradução em vez do original.
+
+### Opções [#options]
+
+O menu **⋯** do painel traz duas opções válidas apenas para a sessão atual (elas são redefinidas ao fechar o HikariSub): **Ignorar comentários** pula linhas de comentário, e **Ignorar palavras em maiúsculas** pula palavras escritas inteiramente em caixa alta.
+
+## No Editor de linha [#in-the-line-editor]
+
+Clique com o botão direito em uma palavra marcada no Editor de linha para ver:
+
+- Sugestões de substituição no topo.
+- **Adicionar “…” ao dicionário** (ou, em uma janela de projeto, **Adicionar “…” ao dicionário do projeto** e **Adicionar “…” ao meu dicionário**; veja [Níveis de projeto](/pt/docs/basics/project-tiers#dictionary-words)).
+- **Verificar ortografia ao digitar** na parte inferior para ativar ou desativar a verificação ortográfica.
+
+Quando a [verificação gramatical](/pt/docs/checking/grammar#in-the-line-editor) marca o mesmo trecho, o menu de contexto mostra o apontamento gramatical.
+
+Com **Mostrar sugestões com clique duplo** ativado, dar clique duplo em uma palavra marcada abre a lista **Sugestões de correção**. Clique em uma sugestão ou pressione <kbd>Enter</kbd> para substituir a palavra, ou <kbd>Esc</kbd> para fechar a lista.
+
+## Dicionários [#dictionaries]
+
+O HikariSub usa dicionários Hunspell, compostos por um par de arquivos `.dic` e `.aff` (como `en_US.dic` e `en_US.aff`). Todos os pacotes de Windows e Linux vêm com inglês (EUA), coreano, polonês, tâmil e tailandês.
+
+Todos os dicionários instalados atuam juntos, divididos por sistema de escrita: hangul vai para o coreano, tâmil para o tâmil, tailandês para o tailandês e alfabeto latino para inglês e polonês. Uma palavra só é marcada se nenhum dicionário daquele sistema de escrita a aceitar, evitando falsos positivos em linhas bilíngues. Palavras em sistemas de escrita sem dicionário instalado (como cirílico sem um dicionário russo) não são marcadas.
+
+Para adicionar um idioma, coloque os arquivos `.dic` e `.aff` na pasta `dictionaries` dentro da [pasta do usuário](/pt/docs/automation/user-folder) (**Ajuda › Abrir pasta do usuário**). O idioma aparece na hora em **Arquivo › Configurações › Ortografia e gramática › Ortografia** e passa a verificar após reiniciar ou mudar o idioma principal. Os dicionários integrados também são copiados para lá; o HikariSub consulta primeiro a pasta do usuário e depois a pasta `Dictionary` do programa. Os dicionários do LibreOffice usam o mesmo formato.
+
+Um [plugin](/pt/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) também pode fornecer dicionários. Eles aparecem na lista de idiomas com o nome do plugin entre parênteses depois dos dicionários do usuário e dos integrados, nunca substituem um idioma já instalado e somem quando o plugin é desativado ou desinstalado.
+
+**Idioma principal** (em **Arquivo › Configurações › Ortografia e gramática › Ortografia** ou na etapa Edição de [Primeiros passos](/pt/docs/get-started/getting-started-window#editing)) define de qual idioma vêm as primeiras sugestões; outros dicionários do mesmo alfabeto aparecem em seguida. Alterar o idioma principal refaz a verificação imediatamente.
+
+| Configuração | Função | Padrão |
+| --- | --- | --- |
+| **Verificar ortografia** | Marca palavras com erro no Editor de linha e na grade | Ativado |
+| **Idioma principal** | Idioma cujas sugestões aparecem primeiro | English (US) |
+| **Mostrar sugestões com clique duplo** | Abre sugestões ao dar clique duplo em uma palavra marcada | Desativado |
+
+Em sistemas em polonês, o idioma principal padrão é polonês. Perfis atualizados de versões anteriores e configurações [importadas da versão anterior](/pt/docs/get-started/moving-from-legacy) mantêm o dicionário anterior como idioma principal.
+
+Se nenhum dicionário for encontrado, o HikariSub desativa **Verificar ortografia** e exibe um aviso com o caminho da pasta verificada. O painel Corretor ortográfico mostra então **Detalhes** junto de **Escolher um idioma…** se houver outros dicionários, ou **Abrir Configurações…** se nenhum estiver instalado (e apenas **Abrir Configurações…** quando a verificação estiver desligada).
+
+## Seu dicionário pessoal [#your-personal-dictionary]
+
+As palavras adicionadas vão para um único dicionário pessoal compartilhado entre idiomas, `UserDic.udic`, dentro de `dictionaries` na pasta do usuário, impedindo que nomes próprios, lugares e termos inventados voltem a ser marcados.
+
+Em uma janela de projeto, **Adicionar ao dicionário** pode salvar a palavra no dicionário do projeto, valendo apenas para as janelas daquele projeto. Veja [Níveis de projeto](/pt/docs/basics/project-tiers#dictionary-words).
+
+<figure>
+  <ThemedImage
+    light={addedWordsLight}
+    dark={addedWordsDark}
+    alt="Janela Palavras adicionadas ao dicionário: um campo Filtrar, uma lista com a palavra Mei marcada e os botões Remover e Fechar"
+    width={348}
+    height={332}
+    className="rounded-lg border"
+  />
+  <figcaption>A janela Palavras adicionadas ao dicionário.</figcaption>
+</figure>
+
+Para remover palavras, abra **⋯ › Palavras adicionadas ao dicionário…** no painel Corretor ortográfico. Use **Filtrar** para reduzir a lista, marque as palavras desejadas e clique no botão de remoção (como **Remover 2 palavras**). A exclusão é imediata, fecha a janela e não pode ser desfeita.
+
+## Atalhos [#keys]
+
+**Verificar ortografia** não tem atalho padrão. Defina um em **Arquivo › Configurações › Atalhos**; veja [Atalhos](/pt/docs/customize/hotkeys).
+
+| Atalho | Função |
+| --- | --- |
+| <kbd>Enter</kbd> em **Substituir por** | Substituir |
+| <kbd>Tab</kbd> | Avança para além da lista de sugestões |
+| <kbd>F1</kbd> | Abre esta página no modo Ortografia, ou [Gramática](/pt/docs/checking/grammar) no modo Gramática |

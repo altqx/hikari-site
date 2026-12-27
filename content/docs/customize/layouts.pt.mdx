@@ -1,0 +1,262 @@
+---
+title: "Layouts"
+description: "Organize painéis, alterne entre layouts integrados, salve os seus próprios e use barras laterais ou várias janelas."
+---
+
+import layoutsLightAv1 from './images/layouts-light-av1.mp4';
+import layoutsLightH264 from './images/layouts-light-h264.mp4';
+import layoutsDarkAv1 from './images/layouts-dark-av1.mp4';
+import layoutsDarkH264 from './images/layouts-dark-h264.mp4';
+import layoutsStillLight from './images/layouts-still-light.webp';
+import layoutsStillDark from './images/layouts-still-dark.webp';
+import menuLight from './images/layout-menu-light.webp';
+import menuDark from './images/layout-menu-dark.webp';
+import manageLight from './images/manage-layouts-light.webp';
+import karaokeLight from './images/karaoke-layout-light.webp';
+import karaokeDark from './images/karaoke-layout-dark.webp';
+import manageDark from './images/manage-layouts-dark.webp';
+import viewMenuLight from './images/view-menu-light.webp';
+import viewMenuDark from './images/view-menu-dark.webp';
+
+A janela é composta por painéis: Vídeo, Áudio, Editor de linha, Grade de legendas e outros. Dá para movê-los, empilhá-los em abas, deixá-los flutuando em janelas separadas ou fechá-los. Um layout é uma disposição salva desses painéis. Fora do layout, cada borda lateral da janela traz uma [barra lateral](#side-bars) para os painéis de IA e de ferramentas.
+
+Cada aba do documento guarda seu próprio layout, permitindo manter um arquivo em tradução e outro em temporização lado a lado com disposições diferentes. Mover painéis nunca altera as legendas nem cria etapas no histórico de desfazer.
+
+As abas abertas ficam na barra de título, logo após os menus e o botão de layout, economizando uma linha exclusiva para abas. Em janelas estreitas, os menus se recolhem em **Mais menus** antes que as abas fiquem sem espaço.
+
+## Layouts integrados [#the-built-in-layouts]
+
+<ThemedClip
+  light={{ av1: layoutsLightAv1, h264: layoutsLightH264, poster: layoutsStillLight }}
+  dark={{ av1: layoutsDarkAv1, h264: layoutsDarkH264, poster: layoutsStillDark }}
+  width={1000}
+  height={600}
+  label="A mesma janela exibindo Sprite Fright alternando pelo botão de layout na barra de título entre os layouts Edição, Temporização, Tradução, Typesetting e Karaokê"
+/>
+
+- **Edição** (padrão): Vídeo e Áudio lado a lado, Editor de linha abaixo do Áudio e Grade na parte inferior.
+- **Temporização**: igual a Edição, sem o painel de Vídeo.
+- **Tradução**: igual a Edição, sem o painel de Áudio. Ao escolhê-lo, o HikariSub pergunta se deve ativar o Modo de tradução para o arquivo.
+- **Typesetting**: Vídeo grande em destaque, com o Editor de linha ao lado de uma Grade compacta na parte inferior.
+- **Karaokê**: Vídeo ao lado do [Editor de modelos](/pt/docs/karaoke/template-editor), com o Editor de linha em uma aba atrás dele. O painel de Áudio ocupa toda a largura da janela logo abaixo, dando espaço completo à forma de onda das sílabas, acima de uma Grade compacta. Escolher este layout ativa o modo karaokê e recolhe linhas geradas na grade.
+
+Trocar de layout mantém o tamanho da janela, altera apenas a aba atual e não mexe nas [barras laterais](#side-bars). O [Pós-processador de temporização](/pt/docs/basics/timing#timing-postprocessor) e Estilos começam na barra lateral de ferramentas; se forem removidos dela, Temporização posiciona o Pós-processador ao lado do Áudio, e Typesetting coloca Estilos ao lado do Vídeo.
+
+### Modo karaokê e recolhimento [#karaoke-mode-and-folding]
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Layout Karaokê: vídeo no canto superior esquerdo, Editor de modelos à direita com o Editor de linha como aba atrás dele, painel de Áudio em modo karaokê por toda a largura com as sílabas da linha ativa e Grade compacta na parte inferior com a linha 36 ativa"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>Layout Karaokê. Legendas: Jibrill.</figcaption>
+</figure>
+
+Escolher o layout Karaokê não exibe perguntas nem altera o arquivo. Ele ativa o [modo karaokê](/pt/docs/karaoke/split-and-join#turning-karaoke-mode-on) do painel de Áudio e a opção [Recolher linhas geradas](/pt/docs/basics/grid#folding-generated-lines) na grade. Qualquer layout salvo a partir do Karaokê faz o mesmo.
+
+Ao trocar para outro layout depois, o HikariSub desativa apenas o que o Karaokê ativou. Se o modo karaokê ou o recolhimento já estavam ativos antes, ou foram alternados manualmente durante o uso do layout Karaokê, permanecem como ficaram.
+
+O seletor **Linha | Karaokê** e **Recolher linhas geradas** funcionam em qualquer layout. Trocar de aba, abrir um arquivo e usar **Redefinir este layout** mantêm ambos inalterados.
+
+### Digitação aplicada automaticamente [#typing-applies-itself]
+
+No layout Karaokê, o Editor de linha aplica o que for digitado sem precisar pressionar <kbd>Enter</kbd>:
+
+- O texto é aplicado 300 ms após a última tecla, ou imediatamente quando o campo perde o foco, garantindo que clicar na barra de karaokê ou na grade use sempre o texto exibido.
+- A grade, a barra de karaokê e o vídeo atualizam a cada aplicação.
+- Uma sequência contínua de digitação conta como uma única etapa de desfazer. Pausas maiores que cerca de um segundo iniciam uma nova etapa, assim como trocar de linha, pressionar <kbd>Enter</kbd>, desfazer ou salvar. Enquanto a sequência não for aplicada, <kbd>Ctrl</kbd>+<kbd>Z</kbd> no campo desfaz tecla por tecla.
+
+Esse comportamento vale para o campo de texto e para o campo Tradução no Modo de tradução. Ele fica sempre ativo no layout Karaokê e não possui opção para desligar. Em todos os outros layouts, o editor mantém um [rascunho](/pt/docs/basics/line-editor#applying-changes) até pressionar <kbd>Enter</kbd> ou selecionar outra linha.
+
+## Escolher um layout [#choosing-a-layout]
+
+O botão de layout na barra de título, depois dos menus, mostra o layout atual da aba. Clique nele ou abra **Exibir › Layout**:
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Menu de layout aberto sob o botão da barra de título exibindo Review with video: Edição, Temporização, Tradução, Typesetting e Karaokê, dois layouts salvos chamados Subtitles only e Review with video (marcado), e depois Salvar layout como…, Redefinir este layout, Restaurar layout anterior, Gerenciar layouts e Bloquear layout"
+    width={700}
+    height={400}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu de layout, com dois layouts salvos.</figcaption>
+</figure>
+
+O menu lista os layouts integrados, os layouts salvos e os [layouts de plugins](#layouts-from-plugins), seguidos por:
+
+- **Salvar layout como…**: salva a disposição atual da aba com um nome
+- **Redefinir este layout**: restaura o layout da aba, desfazendo movimentações de painéis feitas depois
+- **Gerenciar layouts**: renomeia ou exclui layouts salvos
+
+Pelo teclado, pressione <kbd>Alt</kbd> ou <kbd>F10</kbd> para ir aos menus e use as setas para chegar ao botão de layout.
+
+## Salvar o seu próprio layout [#saving-your-own]
+
+Organize os painéis como preferir, escolha **Salvar layout como…** e digite um nome de até 64 caracteres. Usar um nome já existente substitui esse layout; a janela avisa e o botão muda para **Substituir**. Nomes de layouts integrados não podem ser reutilizados.
+
+Um layout salvo é um retrato da disposição naquele momento, portanto mover painéis depois não o modifica até que seja salvo de novo. Layouts salvos ficam disponíveis em todas as abas.
+
+Quando uma pasta estiver aberta como projeto, os layouts salvos do projeto aparecem acima dos seus: veja [Camadas de projeto](/pt/docs/basics/project-tiers#font-catalogues-layouts-shapes-and-tags).
+
+<figure>
+  <ThemedImage
+    light={manageLight}
+    dark={manageDark}
+    alt="Janela Gerenciar layouts listando Subtitles only e Review with video, com botões de renomear e excluir na linha selecionada"
+    width={380}
+    height={308}
+    className="rounded-lg border"
+  />
+  <figcaption>Gerenciar layouts.</figcaption>
+</figure>
+
+Em **Gerenciar layouts**, clique no lápis, pressione <kbd>F2</kbd> ou dê um clique duplo para renomear um layout (<kbd>Enter</kbd> salva, <kbd>Esc</kbd> cancela). Clique na lixeira ou pressione <kbd>Delete</kbd> para removê-lo após confirmação. As abas que usam um layout excluído mantêm a disposição atual dos painéis.
+
+### Layouts de plugins [#layouts-from-plugins]
+
+Um [plugin](/pt/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) pode trazer layouts próprios. Eles aparecem em **Exibir › Layout**, no menu de layout da barra de título e em **Gerenciar layouts** depois dos seus, cada um identificado pelo nome do plugin entre colchetes e pelo ícone de plugins. **Gerenciar layouts** agrupa esses itens sob o título de cada plugin.
+
+Escolher um layout de plugin funciona como qualquer layout salvo, e **Redefinir este layout** volta para ele. Layouts de plugins são somente leitura e não podem ser renomeados, excluídos nem movidos para um projeto; em **Gerenciar layouts**, a nota informa *Fornecido por um plugin e somente leitura. Use Salvar layout como… para criar sua própria cópia.* Se um dos seus layouts salvos tiver o mesmo nome de um layout de plugin, o seu tem prioridade. Desativar ou desinstalar o plugin remove seus layouts dos menus.
+
+## Mover painéis [#moving-panels]
+
+- Arraste o cabeçalho de um painel para movê-lo. Um destaque mostra onde ele vai cair: sobre o cabeçalho ou o centro de outro painel para empilhá-lo em aba, perto de uma borda para dividir aquele painel, ou na faixa externa da janela para ocupar toda a altura ou largura. Solte fora dessas áreas para deixá-lo flutuando. Também é possível arrastar um painel para outra janela aberta ou para a borda dela: veja [Arrastar painéis entre janelas](/pt/docs/customize/windows#dragging-panels-between-windows).
+- Dê clique duplo no cabeçalho de um painel para flutuá-lo ou para encaixar novamente um painel flutuante.
+- Arraste a divisória entre dois painéis para redimensioná-los, ou dê clique duplo nela para dividir o espaço igualmente.
+- Arraste um encontro em T ou em cruz de divisórias para redimensionar nas duas direções ao mesmo tempo. O ponteiro muda para o cursor de mover, e todas as bordas conectadas se movem juntas até algum painel atingir o tamanho mínimo.
+
+### Grupos de abas estreitos [#narrow-groups-of-tabs]
+
+Em um grupo de abas estreito, todas as abas continuam clicáveis reduzindo proporcionalmente a largura das abas inativas. A barra de ferramentas ao lado das abas aparece por inteiro ou se oculta por completo. Os painéis Estilos, Texto original, Corretor ortográfico, Grade e Referência recolhem primeiro sua barra de ferramentas para uma forma compacta e só a ocultam quando nem ela couber; esses botões continuam acessíveis no menu **⋯** do grupo de abas até o grupo ficar mais largo.
+
+### Painéis flutuantes [#floating-panels]
+
+Para encaixar de volta um painel flutuante no Windows ou Linux, arraste qualquer ponto do cabeçalho dele, exceto o botão **⋯**. Um destaque indica onde ele será encaixado. No Wayland, o painel flutuante sai do caminho durante o arrasto para permitir soltá-lo sobre o painel logo abaixo.
+
+No Windows e no X11, a janela acompanha o ponteiro; soltá-la fora de um destaque deixa o painel flutuando naquela posição. O atalho de mover janelas do ambiente gráfico (como <kbd>Super</kbd>+arrasto no Hyprland) continua funcionando para encaixar ou organizar em mosaico. Dê clique duplo no cabeçalho para encaixar o painel, clique com o botão direito para abrir o menu dele e arraste qualquer uma das quatro bordas ou cantos para redimensioná-lo.
+
+O botão **⋯** de cada painel (ou clicar com o botão direito no cabeçalho) abre o menu dele:
+
+- Opções próprias do painel, quando houver
+- **Mover painel…**
+- **Mover aba para a esquerda** e **Mover aba para a direita**, quando empilhado com outras abas
+- **Flutuar**, ou **Encaixar** para um painel flutuante
+- **Bloquear layout**: veja [Bloquear o layout](#locking-the-layout)
+- **Sobre** e o nome do plugin, no caso de um [painel de plugin](/pt/docs/plugins/using-plugins#plugin-panels)
+- **Fechar**
+
+Fechar um painel apenas o oculta. **Exibir › Painéis** lista todos os painéis, incluindo [painéis de plugins](/pt/docs/plugins/using-plugins#plugin-panels) após os nativos do HikariSub, com **Mostrar**, **Flutuar** ou **Encaixar** e **Fechar**. Os layouts lembram a posição dos painéis de plugins.
+
+### Bloquear o layout [#locking-the-layout]
+
+**Exibir › Layout › Bloquear layout** (também presente no menu de layout e no menu **⋯** de cada painel) trava todos os painéis no lugar. Não é possível arrastar, flutuar, encaixar novamente, fechar nem reordenar painéis, embora o redimensionamento pelas divisórias continue liberado. Predefinições integradas, layouts salvos, **Redefinir este layout**, **Exibir › Redefinir barras laterais** e as opções de mover ou fechar no menu do painel ficam desabilitados enquanto o bloqueio estiver ativo.
+
+Encaixe os painéis flutuantes primeiro; **Bloquear layout** fica desabilitado se houver algum painel flutuando. A primeira tentativa bloqueada de arrasto exibe *O layout está bloqueado* com o botão **Desbloquear**. Comandos que abrem painéis, como Localizar, continuam exibindo o painel no local onde está encaixado. O estado de bloqueio é salvo com a aba, com a sessão, com o layout gravado no arquivo de legendas e com os layouts salvos.
+
+### Onde cada painel abre [#where-a-panel-opens]
+
+Um painel atribuído a uma [barra lateral](#side-bars) abre nela e a revela caso esteja oculta. Os demais painéis voltam ao último lugar que ocuparam no layout da aba. Um painel sem posição salva abre em um local previsível, em vez de flutuar ou ficar escondido:
+
+- **Referência**, **Corretor ortográfico** e **Registro** abrem na parte inferior da janela, compartilhando um grupo de abas quando mais de um estiver aberto. Se **Referência** abrir primeiro, aparece abaixo da grade.
+- **Estilos**, **Editor de modelos**, **Texto original** e **Pós-processador de temporização** abrem cada um em seu local padrão (o Pós-processador ao lado do Áudio).
+- **Deslocar tempos**, **Localizar** e **Automação** abrem em uma coluna à direita da grade, dividindo abas ali enquanto a grade mantém a borda esquerda e cede largura primeiro. Se a grade estiver fechada ou flutuando, essa coluna acompanha a borda direita da janela.
+
+Deslocar tempos e Localizar começam na barra lateral de ferramentas e só usam a coluna à direita se forem movidos para fora dela. Os layouts integrados não reservam espaço para Deslocar tempos, Localizar ou Automação, então **Redefinir este layout** torna a fechá-los; layouts salvos permanecem como foram gravados.
+
+Em telas pequenas, abrir um painel pela primeira vez o adiciona como aba no painel mais próximo para evitar empurrar os outros para fora da janela.
+
+### Pelo teclado [#from-the-keyboard]
+
+**Exibir › Mover painel…** move o painel em foco. Escolha um destino (**Agrupar em aba com**, **À esquerda de**, **Acima de**, **À direita de**, **Abaixo de**, **Flutuar**, **Barra lateral esquerda** ou **Barra lateral direita**) e um painel de referência, e clique em **Mover**. **Redimensionar** ajusta largura e altura em pixels. A caixa de diálogo continua aberta para reposicionar vários painéis em sequência.
+
+<kbd>F6</kbd> e <kbd>Shift</kbd>+<kbd>F6</kbd> avançam e voltam pelos painéis, da barra lateral esquerda passando pela área principal até a barra lateral direita.
+
+## Barras laterais [#side-bars]
+
+Cada janela tem uma barra lateral na borda esquerda e outra na direita, fora do layout da aba:
+
+- **Barra lateral de IA** (à esquerda por padrão): abriga os painéis [Agente](/pt/docs/ai/agent) e [Revisão](/pt/docs/ai/review#the-review-panel).
+- **Barra lateral de ferramentas** (à direita por padrão): abriga o [Explorador](/pt/docs/basics/projects#the-explorer), Localizar, Deslocar tempos, Pós-processador de temporização, Estilos e [Problemas](/pt/docs/checking/qc-notes) (incluindo notas de QC). Sem um projeto aberto, ela começa em Localizar.
+
+Cada barra lateral exibe um painel por vez abaixo de uma faixa de ícones. Passe o ponteiro sobre um ícone para ver o nome do painel, clique para abri-lo ou clique no ícone do painel ativo para ocultar a barra lateral.
+
+- Alterne uma barra lateral pelo botão dela na barra de título, em **Exibir › Barra lateral esquerda** ou **Exibir › Barra lateral direita**. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> alterna a barra lateral esquerda; a direita não tem atalho padrão. Abrir um painel dentro de uma barra lateral oculta exibe a barra automaticamente.
+- Arraste a borda interna de uma barra lateral para redimensioná-la. Ela começa com cerca de 320 px; arrastar para menos de 240 px oculta a barra preservando a largura anterior.
+- **Exibir › Trocar barras laterais** inverte as bordas, os painéis e as larguras entre as duas. **Arquivo › Configurações › Aparência › Janela › Barra lateral de IA** define a mesma opção (**Esquerda** ou **Direita**). Idiomas de interface da direita para a esquerda espelham ambas, colocando a barra lateral de IA à direita.
+- **Exibir › Redefinir barras laterais** restaura os painéis e larguras padrão.
+
+**Barra lateral esquerda**, **Barra lateral direita** e **Trocar barras laterais** podem receber atalhos em **Arquivo › Configurações › Atalhos**. <kbd>Ctrl</kbd>+<kbd>B</kbd> continua sendo **Negrito**.
+
+<figure>
+  <ThemedImage
+    light={viewMenuLight}
+    dark={viewMenuDark}
+    alt="Menu Exibir: Paleta de comandos… (Ctrl+Shift+P); Layout; Barra lateral esquerda (Ctrl+Alt+B) e Barra lateral direita, ambas desmarcadas, Trocar barras laterais e Redefinir barras laterais; Painéis e Mover painel…; Explorador e Registro, desmarcados; Efeitos de nós (Ctrl+Shift+E) e Typesetting em tela cheia com a nota Abra um vídeo primeiro, ambos desmarcados; em seguida Tags na grade, Marcar linhas no quadro atual marcado e Ocultar tags no editor de linha desmarcado"
+    width={274}
+    height={454}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu Exibir, com as duas barras laterais ocultas.</figcaption>
+</figure>
+
+### Mover painéis para uma barra lateral [#moving-panels-into-a-side-bar]
+
+Qualquer painel, exceto Grade, Vídeo, Áudio e Editor de linha, pode ficar em qualquer barra lateral, incluindo painéis de IA e [painéis de plugins](/pt/docs/plugins/using-plugins#plugin-panels).
+
+- O menu **⋯** de um painel oferece **Mover para a barra lateral esquerda** e **Mover para a barra lateral direita**. Dentro de uma barra lateral, ele oferece **Remover da barra lateral**, **Mover para a esquerda na barra lateral** e **Mover para a direita na barra lateral**.
+- **Mover painel…** inclui **Barra lateral esquerda** e **Barra lateral direita**.
+- Arraste um ícone ao longo da faixa para reordená-lo, ou para a faixa da outra barra lateral para transferi-lo. Arrastar diretamente entre uma barra lateral e a área central de encaixe ainda não é suportado.
+- **Flutuar** destaca o painel da barra lateral para sua própria janela, e **Encaixar** devolve o painel à barra lateral.
+- **Fechar** remove o ícone do painel da faixa, fazendo com que ele volte a abrir no layout principal na próxima vez.
+
+Uma barra lateral vazia exibe *Arraste um painel para cá*. Quando **Arquivo › Configurações › IA › Recursos de IA › Desativar todos os recursos de IA** está marcado, uma barra lateral de IA vazia fica oculta e seu botão de alternância fica desabilitado.
+
+### As barras laterais pertencem à janela [#side-bars-belong-to-the-window]
+
+Cada janela é dona das próprias barras laterais, portanto alternar abas, trocar de layout ou executar **Redefinir este layout** não as altera. Qualquer painel aberto por um layout continua abrindo na barra lateral em que estiver. O HikariSub salva imediatamente as mudanças nas barras laterais na [sessão](/pt/docs/basics/files-and-formats#sessions), e novas janelas abrem com a configuração mais recente.
+
+Ao atualizar de uma versão anterior, os painéis antes encaixados à direita da grade passam automaticamente para as barras laterais uma única vez: os de IA à esquerda e as ferramentas à direita. Os layouts salvos não mudam. Nessa primeira abertura, as duas barras laterais abrem juntas apenas em janelas com pelo menos 2140 px de largura; janelas mais estreitas abrem só com a barra lateral de ferramentas. Em telas estreitas demais para comportar as duas barras ao lado da área principal, abrir uma oculta a outra.
+
+## Janelas [#windows]
+
+É possível abrir várias janelas do HikariSub ao mesmo tempo, como uma por monitor. Cada janela tem abas, barra de menus, painéis, layout e [barras laterais](#side-bars) próprios. Veja o guia completo em [Janelas](/pt/docs/customize/windows).
+
+### Mover uma aba para outra janela [#moving-a-tab-to-another-window]
+
+Arraste uma aba para fora da barra de título para abrir uma nova janela, arraste-a para a barra de abas de outra janela, ou clique com o botão direito nela e escolha **Mover aba para nova janela** ou **Mover aba para janela ›**. Mover a última aba fecha a janela de origem. Veja [Mover uma aba para outra janela](/pt/docs/customize/windows#moving-a-tab-to-another-window).
+
+### O que cada janela tem [#what-each-window-has]
+
+Cada janela controla suas abas, [projeto](/pt/docs/basics/files-and-formats#projects), barra de menus, layout, [barras laterais](#side-bars), editor de linha, barra de status, vídeo e áudio; apenas uma janela reproduz por vez. Configurações, atalhos, layouts salvos, arquivos recentes, Automação, Registro, Gerenciador de estilos e a referência de comparação são compartilhados. Veja [O que cada janela tem](/pt/docs/customize/windows#what-each-window-has).
+
+### Fechar janelas [#closing-windows]
+
+Feche uma janela pelo × da barra de título, em **Arquivo › Fechar janela** ou com <kbd>Alt</kbd>+<kbd>F4</kbd>. Isso fecha somente aquela janela e pergunta apenas sobre as alterações não salvas dela; fechar a última janela encerra o HikariSub. **Arquivo › Sair** reúne as alterações não salvas de todas as janelas em uma única lista e fecha todas elas. Veja [Fechar janelas](/pt/docs/customize/windows#closing-windows).
+
+### Quando um monitor é desconectado [#when-a-monitor-is-unplugged]
+
+No Windows e no X11, uma janela que estava em um monitor desconectado é movida para a tela com a qual tiver maior sobreposição, ou para a tela principal se não sobrepor nenhuma. Veja [Quando um monitor é desconectado](/pt/docs/customize/windows#when-a-monitor-is-unplugged).
+
+### Janelas em uma sessão [#windows-in-a-session]
+
+Uma [sessão](/pt/docs/basics/files-and-formats#sessions) salva o tamanho, a ordem das abas, a aba ativa e o estado maximizado de cada janela (além da posição no Windows e no X11). Veja [Janelas em uma sessão](/pt/docs/customize/windows#windows-in-a-session).
+
+## Layouts nos seus arquivos [#layouts-in-your-files]
+
+Ao salvar um arquivo ASS, o HikariSub grava o layout da aba em uma seção `[Hikari]` ignorada por outros programas, restaurando os painéis quando o arquivo for reaberto. Alterar o layout sozinho não marca o arquivo como modificado; o próximo salvamento grava o layout.
+
+Desmarque **Arquivo › Configurações › Propriedades do script › Salvar o layout de painéis nos arquivos de legendas** para parar de gravar seções `[Hikari]`. SRT e outros formatos simples guardam o layout apenas na sessão.
+
+Uma nova aba copia o layout da aba atual, ou abre em Tradução se o arquivo estiver no Modo de tradução.
+
+## Se não for possível restaurar um layout [#if-a-layout-cant-be-restored]
+
+O HikariSub salva o layout continuamente durante o uso. Se um layout falhar ao carregar na inicialização — por exemplo, após uma atualização —, o HikariSub abre o layout Edição, exibe um aviso e preserva o arquivo anterior. **Exibir › Layout › Restaurar layout anterior** volta ao layout salvo antes do último.
+
+<PageCredits commons />

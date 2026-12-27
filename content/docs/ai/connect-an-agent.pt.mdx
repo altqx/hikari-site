@@ -1,0 +1,115 @@
+---
+title: "Conectar Claude Code ou Codex"
+description: "Conecte o Claude Code, o Codex ou outro agente MCP para ler e editar seus arquivos de legendas abertos pelo HikariSub."
+---
+
+O HikariSub pode expor seus arquivos abertos a um agente de IA externo, como Claude Code ou Codex, usando o Model Context Protocol (MCP `2026-07-28`, com retrocompatibilidade para `2025-11-25`, `2025-06-18`, `2025-03-26` e `2024-11-05`). O agente lê os arquivos abertos e aplica edições que aguardam no [painel Revisão](/pt/docs/ai/review) até serem mantidas ou desfeitas.
+
+O agente externo usa a própria conta de IA; o servidor MCP do HikariSub não exige nenhum provedor configurado dentro do HikariSub.
+
+## Antes de começar [#before-you-start]
+
+- O HikariSub precisa estar aberto com os arquivos que o agente vai inspecionar.
+- A IA precisa estar ativada (ela começa desligada em instalações novas: veja [Ativar a IA](/pt/docs/ai/settings#turning-ai-on)). Quando **Desativar todos os recursos de IA** estiver marcado em **Arquivo › Configurações › IA**, a seção MCP desaparece e o servidor para.
+- O componente de IA do HikariSub precisa estar instalado. Ativar a IA baixa esse componente; se ele ainda faltar (por exemplo, após uma falha de download), habilitar o servidor MCP oferece baixá-lo. Não é necessário configurar um provedor de IA.
+
+## Ativar o servidor MCP [#turning-on-the-mcp-server]
+
+Abra **Arquivo › Configurações › IA** e marque **Permitir que agentes fora do HikariSub editem via MCP** em **MCP**. A opção começa desmarcada; ao marcá-la, o HikariSub passa a escutar localmente neste computador na hora.
+
+Se o componente de IA ainda não estiver instalado, um aviso informa *O MCP precisa do componente de IA, baixado uma única vez* junto com o tamanho, e a caixa fica desmarcada até clicar em **Baixar**. Clicar em **Cancelar** mantém o servidor desligado (*O MCP continua desativado. Ele precisa do componente de IA.*); falhas de download mostram o erro no mesmo lugar.
+
+Depois de ativado, quatro controles aparecem abaixo: **Também escutar em http://127.0.0.1**, **Permitir que leiam suas habilidades**, **Copiar configuração** e **Redefinir token**. **Permitir que leiam suas habilidades** (desativado por padrão) permite que agentes conectados listem e leiam suas [habilidades](/pt/docs/ai/skills#agents-outside-hikarisub).
+
+A lista **Servidores MCP** na mesma seção funciona no sentido contrário, dando ao painel Agente integrado do HikariSub acesso a servidores MCP externos: veja [Servidores MCP](/pt/docs/ai/agent#mcp-servers).
+
+## Conectar o Claude Code [#connecting-claude-code]
+
+1. Em **MCP**, escolha **Copiar configuração › Comando do Claude Code** (*Copiado. Execute no terminal.*).
+2. Execute o comando copiado no terminal (usando o caminho do binário ou AppImage do HikariSub):
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. Inicie o Claude Code. Ele executa `hikarisub --mcp` para conectar à janela aberta do HikariSub.
+
+## Conectar o Codex [#connecting-codex]
+
+1. Escolha **Copiar configuração › config.toml do Codex** (*Copiado. Cole nas configurações do agente.*).
+2. Cole o bloco no `config.toml` do Codex:
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. Inicie o Codex.
+
+## Outros agentes [#other-agents]
+
+Qualquer cliente MCP via stdio pode chamar o caminho do executável do HikariSub com `--mcp`.
+
+Para um agente que se conecta por HTTP:
+
+1. Marque **Também escutar em http://127.0.0.1**. A linha exibe a porta local, como `http://127.0.0.1:41234`, reutilizada pelo HikariSub entre reinicializações a menos que outro programa a ocupe.
+2. Escolha **Copiar configuração › JSON com endereço e token** (*Contém seu token; mantenha-o privado.*, desabilitado enquanto a escuta HTTP estiver desligada) e cole nas configurações do agente.
+
+O JSON inclui um token Bearer que dá acesso de edição aos arquivos abertos pelo HikariSub. Mantenha-o privado e fora de arquivos compartilhados; o endpoint aceita conexões apenas deste computador e somente com esse token.
+
+Cada cliente Streamable HTTP recebe uma sessão isolada pelo cabeçalho `Mcp-Session-Id`. Enviar `DELETE` com esse cabeçalho encerra a sessão.
+
+### Perfis e grupos de ferramentas [#tool-profiles-and-groups]
+
+O servidor MCP do HikariSub usa por padrão **divulgação progressiva de ferramentas** (perfil `progressive`) para manter a lista inicial abaixo de 4.500 tokens. As ferramentas principais (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` e `document_script`) mais `search_tools` carregam de início. Quando o agente chama `search_tools`, o HikariSub ativa os grupos especializados correspondentes (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) e envia `notifications/tools/list_changed`.
+
+Você pode escolher um perfil ou pré-ativar até 32 grupos por conexão:
+
+- Via `--mcp` (stdio): passe `--mcp-profile <progressive|code-mode|full>` e `--mcp-groups <grupos-separados-por-virgula>`, ou defina `HIKARI_MCP_PROFILE` e `HIKARI_MCP_GROUPS`.
+- Via Streamable HTTP: adicione `?profile=progressive|code-mode|full` e/ou `?groups=fonts,typeset` à URL do endpoint.
+
+| Perfil | Ferramentas iniciais |
+| --- | --- |
+| `progressive` *(padrão)* | Ferramentas principais de documento, linhas, estilos e informações, `document_script` e `search_tools`; grupos especializados carregam sob demanda |
+| `code-mode` | Conjunto compacto para fluxos via script (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info` e `files_read`) |
+| `full` | Todas as ferramentas disponíveis desde o início |
+
+### Se o token vazar [#if-the-token-leaks]
+
+Clique em **Redefinir token** ao lado de **Copiar configuração**. O HikariSub gera um novo token na hora (*Novo token salvo.*), desconecta todos os agentes ativos e invalida o token anterior.
+
+- Agentes que iniciam `hikarisub --mcp` (como Claude Code e Codex) passam a usar o novo token na próxima inicialização.
+- Agentes HTTP configurados com JSON ficam desconectados até que você copie **Copiar configuração › JSON com endereço e token** de novo e atualize as configurações deles.
+
+## O que o agente pode fazer [#what-the-agent-can-do]
+
+- **Ler** qualquer arquivo aberto (linhas, estilos e propriedades do script), as [ferramentas de IA](#the-agents-tools) do HikariSub e repositórios Git (status, diffs de linhas, commits e histórico de linhas, omitindo arquivos excluídos da IA).
+- **Editar** somente aplicando edições de legendas em arquivos abertos. O HikariSub recusa todas as demais solicitações de escrita, incluindo alterações em repositórios Git e pull requests. As edições entram imediatamente e aguardam no [painel Revisão](/pt/docs/ai/review) em um turno com o nome do agente, como *Claude Code*, com cada conexão recebendo seus próprios turnos.
+
+O HikariSub não exibe um indicador separado para agentes MCP conectados; você acompanha o trabalho deles pelas edições em Revisão.
+
+### Ferramentas, recursos, prompts, habilidades e tarefas do agente [#the-agents-tools]
+
+- **Ferramentas com anotações e saída estruturada:** o agente tem acesso às 170 operações HA1 do HikariSub (linhas, estilos, fontes, `document_script` em sandbox, `hss.check`/`hss.patch`, temporização/áudio/quadros-chave/alinhamento, QC/ortografia/gramática/MeCab/comparação, typesetting visual/conta-gotas/caixa delimitadora/perspectiva/rastreamento de movimento/`node.trace_image`, projeto/reamostragem/exportação/controle de versão semântico de ASS e ferramentas de mídia/mux/gravação/clipes) com anotações MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) e respostas `outputSchema` / `structuredContent`. Em `progressive`, grupos especializados carregam via `search_tools`. [Ferramentas de IA](/pt/docs/plugins/using-plugins#ai-tools) somente leitura de plugins cujas marcações você marcou como confiáveis também são expostas; ferramentas de escrita de plugins nunca são expostas.
+- **Recursos `hikari://` ao vivo:**
+  - Área de trabalho e estado ativo: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
+  - Documentos abertos: `hikari://documents`, `hikari://documents/<id>` e `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
+  - Clipes temporários confinados: `hikari://clips/<id>`
+  - Especificações integradas de recursos (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
+- **Habilidades SEP-2640 (`skills/list`, `skills/get`, `skill://<name>/<path>`):** com **Permitir que leiam suas habilidades** marcado, clientes MCP podem listar e ler as nove habilidades integradas do HikariSub (incluindo `episode-swarm`), suas habilidades pessoais e as habilidades do projeto por métodos SEP-2640 e URIs `skill://` (com fallback para `read_skill`). Habilidades são somente texto e não concedem permissões.
+- **Prompts (`prompts/list`, `prompts/get`):** quatro fluxos integrados: `inspect-document` (*Inspecionar documento*), `typeset-sign` (*Fazer typesetting de placa*), `qc-scene` (*QC de cena*) e `translate-lines` (*Traduzir linhas*).
+- **Tarefas assíncronas e conteúdo rico:** clientes podem enviar `task: {}` em `tools/call` para MCP Tasks assíncronas (`io.modelcontextprotocol/tasks`), como `media.extract_audio`, `media.burn_clip`, `mux.cut` e `mux.run`. Resultados de ferramentas aceitam itens `audio` e `resource_link` além de texto e imagens.
+
+## Se o agente não conseguir conectar [#if-the-agent-cant-connect]
+
+O agente imprime a mensagem devolvida por `hikarisub --mcp`:
+
+- *O HikariSub não está em execução com o servidor MCP ativado. Inicie o HikariSub, ative o servidor MCP em Configurações > IA e conecte novamente.* Confirme que o HikariSub está aberto, que a opção de MCP está marcada e que **Desativar todos os recursos de IA** está desmarcada.
+- *O componente de IA do HikariSub não está instalado; instale-o em Configurações > IA.* Abra **Arquivo › Configurações › IA** e clique em **Instalar** em **Componentes de IA**, ou desmarque e marque novamente **Permitir que agentes fora do HikariSub editem via MCP** para iniciar o download.
+
+## Desativar o servidor [#turning-it-off]
+
+Desmarque **Permitir que agentes fora do HikariSub editem via MCP** para interromper a escuta e desconectar imediatamente todos os agentes ativos. **Desativar todos os recursos de IA** também encerra o servidor.
+
+Veja [O que é enviado](/pt/docs/help/what-is-sent#ai) para saber o que o servidor MCP compartilha e o que permanece local.

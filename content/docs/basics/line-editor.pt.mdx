@@ -1,0 +1,164 @@
+---
+title: "Editor de linha"
+description: "Edite texto, tags, tempos, estilo e demais campos da linha ativa e aplique suas alterações."
+---
+
+import editorLight from './images/line-editor-light.webp';
+import editorDark from './images/line-editor-dark.webp';
+
+O Editor de linha exibe a linha ativa — aquela selecionada na [grade](/pt/docs/basics/grid). De cima para baixo: a faixa de botões de tags, o campo de texto e os campos da linha.
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="O Editor de linha: botões de tags, o texto da linha com tags coloridas, os campos Início, Fim, Duração, Estilo, Comentário, Camada, Ator, Efeito e Margens, além dos campos de .hss Falante, Status, Forçada e Descrição sonora"
+    width={819}
+    height={280}
+    className="rounded-lg border"
+  />
+  <figcaption>O Editor de linha.</figcaption>
+</figure>
+
+## Aplicar alterações [#applying-changes]
+
+O que se digita permanece como rascunho até ser aplicado. O vídeo mostra a alteração na hora e a grade marca a linha com um triângulo, mas o arquivo e o histórico de desfazer só mudam quando o rascunho é aplicado.
+
+| Atalho | Ação |
+| --- | --- |
+| <kbd>Enter</kbd> | Aplica e avança para a próxima linha. Na última linha, adiciona uma nova linha vazia de 5 segundos logo abaixo |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Aplica e permanece na mesma linha |
+| <kbd>Esc</kbd> | Descarta o rascunho. Ao navegar pelos [pontos de um snippet](#snippet-stops), o primeiro <kbd>Esc</kbd> sai do snippet e o segundo descarta o rascunho |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Insere uma quebra de linha, `\N`. Com **Arquivo › Configurações › Editor de linha › Edição › Shift+Enter insere quebra suave (\n)** ativado, insere `\n` |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Espaço</kbd> | Insere um espaço rígido, `\h`, assim como **Editar › Inserir espaço rígido** |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Desfaz primeiro a digitação atual e depois etapas anteriores |
+
+Selecionar outra linha também aplica o rascunho. Com várias linhas selecionadas na grade, aplicar grava todos os campos alterados em todas elas em uma única etapa de desfazer.
+
+No layout Karaokê não existe rascunho para confirmar: o texto digitado é [aplicado automaticamente](/pt/docs/customize/layouts#typing-applies-itself), 300 ms após parar de digitar.
+
+Se o fim estiver antes do início, ou se uma margem estiver fora de 0 a 9999, nada é aplicado: uma mensagem sob o texto explica o motivo e o foco permanece na linha. Em arquivos `.hss`, linhas vindas de um arquivo incluído (*Esta linha vem de um arquivo incluído e não pode ser alterada aqui.*) ou pertencentes a um bloco de karaokê (*Esta linha pertence a um bloco de karaokê e não pode ser alterada aqui.*) não podem ser editadas aqui.
+
+## O texto [#the-text]
+
+O campo de texto destaca tags ASS com cores distintas para chaves, nomes de tags e valores. Uma linha de comentário cujo Efeito começa com `template`, `mixin` ou `code` recebe coloração de código de [modelo](/pt/docs/karaoke/template-editor). Em desenhos vetoriais e em `\clip` ou `\iclip` desenhados com pontos, as coordenadas X e Y alternam entre duas cores, reiniciando após cada letra de comando.
+
+Digite `\` dentro de um bloco `{…}` para abrir a lista de tags, ou pressione <kbd>Ctrl</kbd>+<kbd>Espaço</kbd> (**Acionar autocompletar**) com o cursor logo após uma tag. <kbd>Seta para cima</kbd> e <kbd>Seta para baixo</kbd> navegam, <kbd>Enter</kbd> insere a tag e <kbd>Esc</kbd> fecha a lista. O botão **⋯** ao lado do primeiro item (**Mais opções**) traz **Mostrar descrição**, **Mostrar todas as tags** e **Mostrar tags VSFilterMod** — também acessíveis clicando com o botão direito na lista ou pressionando <kbd>Menu</kbd> com ela aberta. A [referência de tags ASS](/pt/docs/reference/ass-tags) explica cada uma.
+
+Um [plugin](/pt/docs/plugins/using-plugins) pode oferecer sugestões próprias, que entram na mesma lista abaixo das tags com o nome do plugin ao lado, podendo disparar em um caractere próprio. Parar o ponteiro sobre o texto por meio segundo exibe a anotação do plugin no formato *texto · plugin*. Sem plugins, a lista contém apenas tags.
+
+### Pontos de snippet [#snippet-stops]
+
+Algumas sugestões de plugins são snippets: uma tag com valores para preencher, como os dois tempos de um fade. Ao escolher uma, ela entra com os valores preenchidos e o primeiro selecionado, pronto para sobrescrever. <kbd>Tab</kbd> salta para o próximo valor e <kbd>Shift</kbd>+<kbd>Tab</kbd> volta. Quando um valor aparece repetido, a digitação atualiza os dois locais ao mesmo tempo. <kbd>Esc</kbd>, clicar fora do snippet ou sair do campo encerra o modo, devolvendo ao <kbd>Tab</kbd> a navegação entre campos.
+
+Palavras com erro ortográfico recebem destaque colorido no fundo. Clique com o botão direito para ver sugestões ou adicionar a palavra ao dicionário, ou posicione o cursor sobre ela e pressione <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd>. Cada dicionário instalado verifica as palavras do respectivo sistema de escrita, então linhas multilíngues funcionam bem. Com a [verificação gramatical](/pt/docs/checking/grammar) ligada, apontamentos gramaticais recebem sublinhado ondulado azul, e o menu de contexto traz a explicação e sugestões do Harper. Comentários não são verificados. **Verificar ortografia ao digitar**, no fim do menu de contexto do texto, liga ou desliga a checagem ortográfica.
+
+### Problemas [#problems]
+
+Um plugin pode sinalizar problemas no texto com sublinhado ondulado na cor da gravidade; passar o ponteiro por cima exibe a mensagem e o plugin responsável. <kbd>Alt</kbd>+<kbd>Enter</kbd> (**Correção rápida**) aplica a correção para o problema sob o cursor — ou lista as opções quando há mais de uma, indicando a origem de cada uma. Cada correção gera uma única etapa de desfazer. Quando não há correção no ponto do cursor, um aviso mostra *Nenhum problema sob o cursor tem correção rápida.*
+
+O painel **Problemas** — o mesmo que reúne as [notas de QC](/pt/docs/checking/qc-notes) — lista todos os problemas por linha na ordem do arquivo, junto das notas de QC. Use **Todos** e **Todas as origens** para filtrar por gravidade e origem. Escolher um item seleciona a linha e posiciona o vídeo no início dela; <kbd>Alt</kbd>+<kbd>Enter</kbd> oferece ali as correções daquele item.
+
+O HikariSub detecta problemas de limite de leitura sob a origem **Leitura**: linhas acima do aviso ou erro de CPS (como *Lê a 22 CPS; o limite é 15.*), linhas mais longas que o limite de caracteres ou com quebras demais. Como valem para a linha toda, aparecem no painel Problemas em vez de sublinhados. Comentários são ignorados. Desative em **Mostrar problemas de limite de leitura** sob **Arquivo › Configurações › Grade › Contagem**; veja [Limites de leitura](/pt/docs/basics/grid#reading-limits).
+
+### Mais opções no menu de contexto [#more-in-the-right-click-menu]
+
+Clique com o botão direito no texto para acessar [Remover tags…](/pt/docs/basics/grid#removing-tags), logo abaixo de **Trocar alternativas de diálogo**, removendo as tags escolhidas das linhas selecionadas ou do arquivo inteiro.
+
+**Exibir › Ocultar tags no editor de linha** oculta as tags para deixar apenas o texto visível. Nesse modo não é permitido digitar chaves ou barras invertidas, e edições que alterariam uma tag são recusadas com um aviso: reexiba as tags para editá-las.
+
+O menu de contexto do texto também inclui **Quebras de linha ›**, **Alterar maiúsculas/minúsculas ›** e **Trocar alternativas de diálogo**, atuando sobre as linhas selecionadas assim como na [grade](/pt/docs/basics/grid#line-breaks-case-and-dialogue-alternatives).
+
+### A linha como estava [#the-line-as-it-was]
+
+O HikariSub guarda uma cópia do texto e da tradução tal como estavam quando a linha se tornou ativa. Trocar para outra linha atualiza essa cópia; digitar, aplicar ou desfazer, não. Três comandos perto do fim do menu de contexto usam essa cópia:
+
+- **Reverter a linha** restaura texto e tradução ao estado inicial em uma única etapa de desfazer, mantendo tempos, estilo e demais campos intactos. Se nada mudou, a barra de status avisa *Nada para reverter: a linha está como estava.*
+- **Inserir a linha como estava** cola o texto antigo do campo na posição do cursor, substituindo a seleção.
+- **Mostrar a linha como estava** exibe um quadro discreto acima do texto (e acima da tradução) com o conteúdo original e as mudanças feitas desde então. Vem desligado por padrão; também fica em **Arquivo › Configurações › Editor de linha › Exibição › Mostrar a linha como estava**.
+
+### Dividir aqui [#split-here]
+
+**Dividir aqui ›**, no menu de contexto do texto, parte a linha ativa em duas no ponto do cursor. A primeira linha fica com o texto anterior ao cursor e uma nova linha logo abaixo recebe o restante, herdando todas as tags ativas naquele ponto para manter a mesma aparência. O submenu escolhe como dividir os tempos:
+
+- **Estimar tempos** reparte o tempo proporcionalmente à quantidade de caracteres visíveis de cada metade. Atalho: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>.
+- **Manter tempos** dá a ambas as metades os tempos originais da linha.
+- **No quadro do vídeo** termina a primeira metade e inicia a segunda no quadro atual do vídeo.
+
+A divisão cria uma única etapa de desfazer. Se uma das metades ficaria sem texto, nada acontece e a barra de status informa *Nada para dividir: as duas metades precisam de texto.*
+
+### Fantasma [#phantom]
+
+**Fantasma ›**, no menu de contexto do texto, mantém fixa uma parte da linha ativa enquanto o texto ao redor muda. Selecione o trecho desejado — ou coloque `{}` antes e depois dele — e escolha **Manter início alinhado** ou **Manter fim alinhado**. Cada linha interna entre quebras `\N` recebe uma cópia invisível de preenchimento, ocultada com `\alpha&HFF&`, em uma única etapa do histórico.
+
+## Botões de tags [#tag-buttons]
+
+| Botão | Atalho | Insere |
+| --- | --- | --- |
+| **Negrito** | <kbd>Ctrl</kbd>+<kbd>B</kbd> | `\b1` |
+| **Itálico** | <kbd>Ctrl</kbd>+<kbd>I</kbd> | `\i1` |
+| **Sublinhado** | | `\u1` |
+| **Tachado** | | `\s1` |
+| **Escolher fonte…** | | `\fn` e `\fs`, pelo seletor de fontes |
+| **Cor primária**, **Cor secundária para karaokê**, **Cor da borda**, **Cor da sombra** | | `\1c` a `\4c` |
+| **Posição do texto** | | `\an1` a `\an9` |
+
+Com texto selecionado, o botão aplica a tag apenas à seleção e restaura o estilo logo depois. Em SRT, os botões de formatação inserem `<b>`, `<i>`, `<u>` e `<s>`.
+
+Os botões de cor abrem um seletor junto ao botão, com conta-gotas para capturar cores direto do vídeo. Clique com o botão direito no botão para abrir direto no conta-gotas. As mudanças aparecem em tempo real; <kbd>Esc</kbd> cancela.
+
+**Posição do texto** abre uma grade 3 × 3 no mesmo arranjo do teclado numérico. Escolha com o mouse, as setas ou as teclas de 1 a 9.
+
+Quando o painel fica estreito, grupos de botões são recolhidos em um menu **Mais**.
+
+### Botões personalizados [#your-own-buttons]
+
+**+** cria até 20 botões próprios: escolha nome ou ícone, informe a tag (como `\blur2`) e o modo de inserção (**Tag inserida no cursor**, **Inserir tag no início do texto** ou **Texto simples**). Clique com o botão direito em um botão para editar, mover ou remover. Pelo teclado, <kbd>Tab</kbd> chega aos botões e <kbd>Menu</kbd> abre o menu do botão. Eles também aparecem em **Arquivo › Configurações › Editor de linha › Botões de tags**.
+
+Qualquer botão pode receber um atalho: faça <kbd>Shift</kbd>+clique nele para definir.
+
+## Contadores [#counters]
+
+No fim da faixa, **Quebras** exibe a contagem de caracteres de cada linha interna comparada ao limite por linha, e **CPS** mostra os caracteres por segundo frente ao limite de aviso. **Quebras** muda para a cor de aviso quando uma linha excede o comprimento ou há quebras demais. **CPS** muda para a cor de aviso ao passar do nível de aviso e para a cor de perigo no nível de erro. Tags e desenhos ficam de fora; em linhas de karaokê `.hss`, leituras de furigana também não entram na conta.
+
+Os limites padrão são 43 caracteres por linha, 2 linhas, aviso de 15 CPS e erro de 30 CPS. Altere em **Arquivo › Configurações › Grade › Contagem**. Cada arquivo pode ter limites próprios em **Propriedades do script › Limites de leitura**, substituindo os padrões. Veja [Limites de leitura](/pt/docs/basics/grid#reading-limits).
+
+## Os campos [#the-fields]
+
+| Campo | Função |
+| --- | --- |
+| **Início**, **Fim**, **Duração** | Os tempos da linha. Alterar a Duração ajusta o Fim |
+| **Estilo** | O estilo da linha. O ícone de lápis ao lado abre a edição desse [estilo](/pt/docs/basics/styles) |
+| **Comentário** | Mantém a linha no arquivo sem exibi-la no vídeo |
+| **Camada** | Camadas maiores são desenhadas sobre camadas menores |
+| **Ator** | Rótulo de quem fala. Não altera a aparência da linha |
+| **Efeito** | Marca linhas para modelos de karaokê e alguns efeitos |
+| **Margens** | Margem esquerda, direita e vertical. O valor 0 usa a margem do estilo, exibida em cinza |
+
+Ator e Efeito sugerem valores já presentes no arquivo. Escolher um valor da lista, trocar o estilo ou marcar Comentário aplica imediatamente.
+
+Em arquivos `.hss`, o inspetor acrescenta a linha **Detalhes da linha** com **Falante** (vazio usa o ator), **Status** (*Rascunho*, *Traduzida*, *Editada*, *Revisada* ou *Final*), **Forçada** (exibida mesmo com legendas desligadas) e **Descrição sonora** (identifica descrições de sons para espectadores com deficiência auditiva).
+
+SRT e outros formatos simples possuem apenas tempos, deixando os demais campos esmaecidos.
+
+Quando o painel estreita, os campos se distribuem em mais linhas (até quatro) em vez de criar barra de rolagem, e o painel para de encolher no ponto mínimo em que todos cabem. Textos longos rolam dentro da própria caixa.
+
+### Tempos [#times]
+
+Digite um novo tempo por cima do atual: cada dígito substitui o seguinte, pulando os dois-pontos. O campo vai até 99:59:59.99; tempos maiores já existentes no arquivo abrem e salvam intactos, mudando apenas se o campo for editado. Sobre um campo, a roda do mouse ajusta a parte sob o ponteiro; arrastar segurando o botão direito ajusta mais rápido. Campos alterados com o mouse exibem a cor de aviso até serem aplicados. Veja mais em [Temporização](/pt/docs/basics/timing#in-the-line-editor).
+
+O menu **⋯** do painel alterna entre **Mostrar tempos** e **Mostrar quadros**. **Arquivo › Configurações › Editor de linha › Mostrar quadros de vídeo em vez de tempos** exibe números de quadro tanto aqui quanto na grade.
+
+## Atalhos [#keys]
+
+| Atalho | Ação |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> | Insere o tempo do início da linha até o quadro atual do vídeo, em milissegundos |
+| <kbd>Ctrl</kbd>+<kbd>.</kbd> | Insere o tempo do quadro atual do vídeo até o fim da linha |
+| <kbd>Tab</kbd> | Avança para o próximo campo; nunca insere tabulação. Dentro de um [snippet](#snippet-stops), vai para o próximo valor, e <kbd>Shift</kbd>+<kbd>Tab</kbd> volta |
+| <kbd>Espaço</kbd> | Digita espaço no texto. Fora do campo de texto, reproduz e pausa o vídeo |
+| <kbd>Shift</kbd>+<kbd>Delete</kbd> | Recorta o texto selecionado |
+
+A [referência de atalhos](/pt/docs/reference/hotkeys#line-editor) lista todos os atalhos do Editor de linha, incluindo os do Modo de tradução.
+
+<PageCredits commons />

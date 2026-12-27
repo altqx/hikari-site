@@ -1,0 +1,189 @@
+---
+title: "Gramática"
+description: "Verifique a gramática em inglês com o Harper ao digitar ou no arquivo inteiro, aplique correções e escolha quais grupos de regras executar."
+---
+
+import menuLight from './images/grammar-menu-light.webp';
+import menuDark from './images/grammar-menu-dark.webp';
+import panelLight from './images/grammar-panel-light.webp';
+import panelDark from './images/grammar-panel-dark.webp';
+import toastLight from './images/grammar-toast-light.webp';
+import toastDark from './images/grammar-toast-dark.webp';
+import settingsLight from './images/grammar-settings-light.webp';
+import settingsDark from './images/grammar-settings-dark.webp';
+
+O HikariSub verifica a gramática em inglês usando o [Harper](https://github.com/Automattic/harper). Ele detecta erros como *a apple*, *I has* ou *their going*, além de frases prolixas, maiúsculas indevidas e problemas de pontuação. O [Editor de linha](/pt/docs/basics/line-editor) sublinha os apontamentos conforme o texto é digitado, e o painel **Corretor ortográfico** percorre o arquivo inteiro.
+
+A verificação gramatical vem desativada por padrão e oferece suporte a inglês dos Estados Unidos, Reino Unido, Canadá e Austrália. A ortografia usa dicionários separados; veja [Ortografia](/pt/docs/checking/spelling) e [Ortografia e gramática juntas](#spelling-and-grammar-together).
+
+## Harper [#harper]
+
+O Harper acompanha todos os pacotes do HikariSub, sem exigir instalação extra. Enquanto a verificação gramatical está ativada, o HikariSub executa `harper-ls` localmente e envia o texto por um pipe na própria máquina. Nada sai do computador.
+
+**Ajuda › Créditos** lista o Harper e sua licença Apache 2.0.
+
+## Ativar [#turning-it-on]
+
+Escolha uma variante em **Arquivo › Configurações › Ortografia e gramática › Gramática › Verificação gramatical**: **English (US)**, **English (UK)**, **English (Canada)** ou **English (Australia)**. **Desativado** desliga o recurso e encerra o `harper-ls`. A mudança vale na hora.
+
+A [janela de primeiros passos](/pt/docs/get-started/getting-started-window#editing) oferece a mesma opção na etapa **Edição**, em **Ortografia**, salva ao clicar em **Concluir**.
+
+## No Editor de linha [#in-the-line-editor]
+
+Com a verificação gramatical ativada, o Editor de linha analisa o texto 300 ms após uma pausa na digitação e traça um sublinhado ondulado azul sob cada apontamento. No Modo de tradução, a verificação analisa a Tradução em vez do original.
+
+Clique com o botão direito em uma palavra sublinhada para ver o que o Harper encontrou:
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Texto no Editor de linha com sublinhados ondulados sob Their, tomorow e has. O menu de contexto em a exibe Incorrect indefinite article, Gramática · Diversos, a sugestão an e Ignorar esta regra (Desativa Diversos), seguido por Desfazer, Refazer, Recortar, Copiar, Colar, Excluir e Selecionar tudo, opções de linha e Verificar ortografia ao digitar marcado"
+    width={591}
+    height={630}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu em um apontamento: mensagem do Harper, grupo de regras, sugestão e Ignorar esta regra.</figcaption>
+</figure>
+
+O topo do menu exibe:
+
+- A mensagem do Harper, com o grupo de regras abaixo (como *Gramática · Diversos*). Trechos citados pelo Harper aparecem entre aspas.
+- Sugestões em negrito. Clicar em uma delas aplica a correção em uma única etapa de desfazer (*Corrigindo erros gramaticais no campo de texto*) sem mexer nas tags ASS.
+- **Ignorar esta regra**, que desativa o grupo de regras inteiro daquele apontamento; veja [Ignorar esta regra](#ignore-this-rule).
+- **Adicionar “…” ao dicionário** para palavras com erro ortográfico, ou **Adicionar “…” ao dicionário do projeto** e **Adicionar “…” ao meu dicionário** em uma janela de projeto. Esse item aparece apenas quando **Verificar ortografia** está desativado e o Harper cuida da ortografia.
+
+Os itens padrão do menu aparecem abaixo. Onde não houver apontamento, o menu comum é exibido.
+
+A grade de legendas não destaca apontamentos gramaticais.
+
+## Verificar o arquivo inteiro [#checking-the-whole-file]
+
+Abra o painel **Corretor ortográfico** em **Legendas › Verificar ortografia** ou **Exibir › Painéis › Corretor ortográfico** e mude o cabeçalho para **Gramática** (**Ortografia** volta à verificação ortográfica). Se a verificação gramatical estiver desativada, o painel avisa e oferece **Configurações de gramática…**.
+
+<figure>
+  <ThemedImage
+    light={panelLight}
+    dark={panelDark}
+    alt="Painel Corretor ortográfico no modo Gramática: Linha 1 de 9, 10 encontrados até agora; Their na Linha 1, Pronomes e posse; Did you mean they're?; trecho com Their destacado; Substituir por preenchido com They're; lista de sugestões com They're; e os botões Substituir, Ignorar, Ignorar esta regra e Adicionar ao dicionário desativado"
+    width={1280}
+    height={202}
+    className="rounded-lg border"
+  />
+  <figcaption>O Corretor ortográfico no modo Gramática, no primeiro de dez apontamentos.</figcaption>
+</figure>
+
+A varredura roda em segundo plano a partir da linha ativa, dando a volta até a linha anterior, enquanto exibe **Verificando · linha … de …**, uma barra de progresso e **Cancelar**. O primeiro apontamento aparece assim que fica pronto, permitindo corrigir linhas enquanto o restante do arquivo termina de ser analisado.
+
+Para cada apontamento, o HikariSub seleciona a linha na grade e destaca o trecho no Editor de linha. O painel mostra a mensagem do Harper, o número da linha e o grupo de regras, até 40 caracteres de contexto sem tags de cada lado (cortados em palavras inteiras com `…`), um campo **Substituir por** preenchido com a primeira sugestão e a lista de sugestões:
+
+| Botão | Função |
+| --- | --- |
+| **Substituir** | Troca o trecho pelo conteúdo de **Substituir por** em uma etapa de desfazer |
+| **Ignorar** | Pula este apontamento |
+| **Ignorar esta regra** | Desativa o grupo de regras do apontamento e pula todos os demais desse grupo |
+| **Adicionar ao dicionário** | Adiciona a palavra ao dicionário e pula os apontamentos restantes dela (somente para erros ortográficos) |
+
+Cada botão avança para o próximo apontamento. Ao concluir, o painel mostra *Nenhum outro apontamento gramatical* e o total de linhas verificadas. **Verificar novamente** reinicia a partir da linha ativa.
+
+Linhas de comentário, modelo e código são ignoradas.
+
+## Ignorar esta regra [#ignore-this-rule]
+
+O Harper reúne 961 regras em 15 categorias. **Ignorar esta regra**, no menu do Editor de linha ou no painel, desativa o grupo de regras inteiro do apontamento e salva a alteração imediatamente.
+
+<figure>
+  <ThemedImage
+    light={toastLight}
+    dark={toastDark}
+    alt="Aviso informativo: Diversos desativado. A verificação gramatical não usa mais estas 51 regras. Reative-as em Configurações › Ortografia e gramática. Abaixo, os botões Desfazer e Configurações de gramática…"
+    width={380}
+    height={119}
+    className="rounded-lg border"
+  />
+  <figcaption>O aviso exibido após escolher Ignorar esta regra.</figcaption>
+</figure>
+
+Um aviso informa o grupo desativado e a quantidade de regras, com **Desfazer** para reativá-lo e **Configurações de gramática…** para abrir **Arquivo › Configurações › Ortografia e gramática**. Como os demais avisos, ele desaparece após 5 segundos; o texto continua no [Registro](/pt/docs/help/troubleshooting#the-log-panel), sem os botões.
+
+## Configurações [#settings]
+
+**Arquivo › Configurações › Ortografia e gramática** reúne **Ortografia** (veja [Ortografia](/pt/docs/checking/spelling#dictionaries)), **Gramática** e **Grupos de regras**.
+
+<figure>
+  <ThemedImage
+    light={settingsLight}
+    dark={settingsDark}
+    alt="Janela Configurações em Ortografia e gramática: seção Ortografia com Verificar ortografia, Idioma principal e Mostrar sugestões com clique duplo; seção Gramática com Verificação gramatical definida para English (US); e os primeiros Grupos de regras (Nomes próprios com 26 regras, Siglas com 27, Compostos fechados com 73 e Correções de expressões com 94), todos marcados com descrição"
+    width={960}
+    height={900}
+    className="rounded-lg border"
+  />
+  <figcaption>Arquivo › Configurações › Ortografia e gramática.</figcaption>
+</figure>
+
+| Configuração | Função | Padrão |
+| --- | --- | --- |
+| **Verificação gramatical** | Desativado, ou a variante de inglês a verificar | Desativado |
+| **Grupos de regras** | Um controle para cada um dos 15 grupos do Harper, com a contagem de regras | Todos ativados |
+
+| Grupo | O que verifica |
+| --- | --- |
+| **Nomes próprios** | Nomes de lugares, organizações e produtos mantêm a capitalização padrão |
+| **Siglas** | Abreviações e siglas usam o formato esperado de maiúsculas e pontuação |
+| **Compostos fechados** | Palavras compostas escritas juntas em vez de separadas |
+| **Correções de expressões** | Erros comuns em expressões com uma forma padrão preferida |
+| **Maiúsculas e minúsculas** | Pronomes pessoais, títulos, marcas e outros textos sensíveis a maiúsculas e minúsculas |
+| **Pontuação e espaçamento** | Sinais de pontuação, apóstrofos, aspas, vírgulas e espaços |
+| **Números e unidades** | Números, datas, horários, décadas e unidades de medida |
+| **Pronomes e posse** | Pronomes, contrações, possessivos e sua concordância |
+| **Compostos e hifenização** | Termos compostos que devem ser escritos separados, juntos ou com hífen |
+| **Ortografia** | Erros ortográficos e formas incorretas de palavras |
+| **Estilo e redundância** | Frases prolixas, repetitivas ou fracas que podem ficar mais diretas |
+| **Gramática e concordância** | Concordância, artigos, preposições, conjugações verbais e estrutura de frase |
+| **Escolha de palavras e uso** | Formulação mais natural ou padrão para expressões compreensíveis |
+| **Regionalismos e dialeto** | Expressões que podem não combinar com a variante de inglês escolhida |
+| **Diversos** | Outras regras não listadas acima |
+
+Cada chave ativa apenas as regras que o próprio Harper mantém ligadas por padrão; algumas continuam desligadas no Harper. Enquanto **Verificação gramatical** está em Desativado, as chaves ficam esmaecidas, mas guardam o estado anterior.
+
+A regra de capitalização de início de frase do Harper fica sempre desativada, pois linhas de legenda costumam continuar uma frase no meio. **Maiúsculas e minúsculas** controla apenas as demais regras desse grupo.
+
+## Ortografia e gramática juntas [#spelling-and-grammar-together]
+
+- Com **Verificar ortografia** ativado, o Harper deixa a ortografia a cargo dos dicionários Hunspell para evitar alertas duplicados. Erros ortográficos mantêm o fundo destacado, e apontamentos gramaticais recebem sublinhado azul.
+- Com **Verificar ortografia** desativado, o Harper verifica a ortografia pelo grupo **Ortografia**, sublinhando erros e oferecendo **Adicionar “…” ao dicionário** no menu de contexto.
+- **Adicionar ao dicionário** grava a palavra no [dicionário pessoal](/pt/docs/checking/spelling#your-personal-dictionary), ou no [dicionário do projeto](/pt/docs/basics/project-tiers#dictionary-words) em uma janela de projeto, e o Harper reconhece inclusões e remoções na hora.
+- Quando um apontamento gramatical e um erro ortográfico se sobrepõem, o menu de contexto exibe o apontamento gramatical.
+
+## O que é verificado [#what-is-checked]
+
+O Harper analisa apenas texto falado:
+
+- Tags ASS entre `{…}` (incluindo tags de karaokê) são removidas antes da análise, de modo que `ha{\k20}ru` é lido como *haru*.
+- `\N`, `\n` e `\h` são tratados como espaços, permitindo verificar linhas quebradas como uma única frase.
+- Desenhos são ignorados.
+- Em arquivos SRT, tags `<…>` são removidas. Em arquivos TMPlayer, MicroDVD e MPL2, blocos `{…}` são removidos e `|` funciona como espaço.
+
+Como as tags são retiradas antes da análise, as substituições se encaixam em torno das tags existentes sem mudar sua ordem. Linhas com mais de 4096 caracteres são ignoradas.
+
+## Desempenho [#speed]
+
+Nada fica em execução enquanto a verificação gramatical está desativada. O `harper-ls` inicia na primeira verificação depois de ativado, levando cerca de meio segundo para carregar o dicionário e usando aproximadamente 150 MB de memória enquanto roda. Alterar opções de gramática ou alternar **Verificar ortografia** reinicia o `harper-ls`, repetindo essa breve pausa inicial.
+
+A verificação do arquivo inteiro processa linhas em lotes pequenos para manter a janela responsiva e fazer **Cancelar** parar imediatamente.
+
+## Quando algo dá errado [#when-something-goes-wrong]
+
+| Problema | O que fazer |
+| --- | --- |
+| Nenhum sublinhado aparece | Confira se **Verificação gramatical** não está desativada e se a linha não é um comentário. No Modo de tradução, apenas a Tradução é verificada |
+| Muitos apontamentos do mesmo tipo | Clique com o botão direito em um deles e escolha **Ignorar esta regra**, ou desative o grupo em **Arquivo › Configurações › Ortografia e gramática › Grupos de regras** |
+| O Harper marca nomes ou palavras inventadas | Ative **Verificar ortografia** para que o dicionário cuide da ortografia, ou adicione as palavras ao dicionário |
+| Um aviso de **Verificação gramatical** diz "O verificador gramatical (harper-ls) parou" | O `harper-ls` encerrou ou falhou ao iniciar. A próxima verificação reinicia o processo, e o aviso não se repete até uma verificação concluir. Se continuar parando, [relate o problema](/pt/docs/help/reporting-problems#report-an-issue) com a mensagem |
+| O painel diz "O verificador gramatical parou." | A varredura do arquivo parou junto. Clique em **Verificar novamente** |
+| O painel diz "Outro arquivo está aberto no editor." | Trocar de aba interrompe a varredura. Volte para a aba e clique em **Verificar novamente** |
+| A substituição diz "A linha foi alterada desde que foi verificada." | A linha foi editada após a varredura. Clique em **Verificar novamente** |
+| A substituição diz "Não é possível substituir o texto aqui." | O apontamento encosta em um desenho ou tag malformada, ou a substituição contém caracteres de tag. Edite a linha manualmente |
+
+Pressione <kbd>F1</kbd> no painel Corretor ortográfico para abrir esta página no modo Gramática, ou [Ortografia](/pt/docs/checking/spelling) no modo Ortografia.
