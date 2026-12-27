@@ -5,6 +5,23 @@ description: "Riwayat rilis HikariSub 0.1, dimulai dari yang terbaru."
 
 Rilis diurutkan dari yang terbaru. Untuk unduhan saat ini, lihat [Pemasangan](/id/docs/get-started/install).
 
+## 0.1.0-rc.4 [#010-rc4]
+
+Diterbitkan 2026-12-27. [Catatan rilis](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
+
+### Baru di 0.1.0-rc.4 [#new-in-010-rc4]
+
+#### Pemutaran 120 fps yang mulus tanpa pembatasan latar belakang [#smooth-120-fps-playback-and-no-background-throttling]
+
+- **Tanpa pembatasan fokus atau latar belakang:** menghapus `inactive_frame_interval`, `low_power_frame_interval`, dan `thermal_frame_interval` pada jendela utama maupun layar penuh agar pemutaran tetap mulus saat jendela lain aktif atau ketika sistem berada di bawah sinyal hemat daya dan termal. Detak vsync FPS tinggi di Wayland (`> 55 fps`) kini terus berjalan alih-alih turun ke pewaktu coba ulang 60 Hz.
+- **PTS mikrodetik dan sinkronisasi 120 fps yang mulus:** pelacakan PTS per bingkai dengan presisi mikrodetik menghindari bingkai terlewat akibat pembulatan milidetik pada layar laju penyegaran tinggi. Pelacakan jam utama audio kini berjalan dalam mikrodetik dengan penyesuaian jam bertahap (selisih antara `2 ms` hingga `15 ms` disesuaikan halus maksimal `1.5 ms` per detak; lompatan langsung hanya terjadi di atas `15 ms`), penarikan mundur audio kecil (`<= 250 ms`) tidak lagi mengosongkan dekoder baca-muka, dan rentang lompatan baca-muka melebar dari `48` menjadi `120` bingkai dengan percobaan ulang peminjaman buffer yang lebih cepat.
+- **Beban gambar ulang lebih rendah:** bingkai yang sudah diunggah ke GPU tidak lagi masuk ke kumpulan pelepasan gambar CPU, sementara panel video dan audio melewati gambar ulang yang tidak perlu saat bingkai aktif atau piksel kursor yang dibulatkan tidak berpindah.
+
+#### Pemotongan audio tepat di batas rentang dan audio Linux berlatensi rendah [#exact-span-audio-cutoffs-and-low-latency-linux-audio]
+
+- **Pemotongan rentang terbatas yang tepat:** pemutaran berbatas seperti **Putar baris** dan **Putar pilihan** meneruskan batas akhir rentang langsung ke pemutar audio dan memeriksa jam pemutaran dalam mikrodetik sehingga audio berhenti rapi tepat di batas rentang, tidak lagi tersisa melewati akhir baris.
+- **Keluaran ALSA Linux berlatensi rendah:** aliran audio ALSA (termasuk plugin ALSA PipeWire dan PulseAudio) menegosiasikan buffer target ~10 ms (`(rate / 100).clamp(128, 1024)` bingkai) dan kembali dengan mulus ke ukuran buffer bawaan bila perangkat menolaknya.
+
 ## 0.1.0-rc.3 [#010-rc3]
 
 Diterbitkan 2026-12-27. [Catatan rilis](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.3)

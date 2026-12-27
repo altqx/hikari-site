@@ -5,6 +5,23 @@ description: "Historia wydań HikariSub 0.1 od najnowszych."
 
 Wydania są ułożone od najnowszego. Bieżące pliki do pobrania znajdziesz na stronie [Instalacja](/pl/docs/get-started/install).
 
+## 0.1.0-rc.4 [#010-rc4]
+
+Wydano 2026-12-27. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
+
+### Nowości w 0.1.0-rc.4 [#new-in-010-rc4]
+
+#### Płynne odtwarzanie 120 fps i brak ograniczania w tle [#smooth-120-fps-playback-and-no-background-throttling]
+
+- **Brak ograniczania bez fokusu i w tle:** wyczyszczono `inactive_frame_interval`, `low_power_frame_interval` i `thermal_frame_interval` w oknie głównym oraz pełnoekranowym, dzięki czemu odtwarzanie pozostaje płynne, gdy fokus ma inne okno albo system sygnalizuje tryb oszczędzania energii lub ograniczenia termiczne. Na Waylandzie przy wysokim klatkażu (`> 55 fps`) takty vsync działają teraz w sposób ciągły, zamiast spadać do zegara ponowień 60 Hz.
+- **Mikrosekundowe PTS i płynna synchronizacja 120 fps:** dokładne śledzenie PTS każdej klatki w mikrosekundach zapobiega gubieniu klatek wynikającemu z zaokrąglania do milisekund przy wysokim odświeżaniu. Śledzenie głównego zegara audio działa teraz w mikrosekundach z płynnym dociąganiem (rozjazdy między `2 ms` a `15 ms` są korygowane o maksymalnie `1,5 ms` na takt; skokowe wyrównanie następuje dopiero powyżej `15 ms`), drobne cofnięcia audio (`<= 250 ms`) nie opróżniają już dekodera z wyprzedzeniem, a pomijanie klatek z wyprzedzeniem rozszerzono z `48` do `120` klatek przy szybszych ponowieniach wypożyczania buforów.
+- **Mniejszy narzut przerysowywania:** klatki wysłane na GPU nie trafiają już do puli zwalniania obrazów na CPU, a panele wideo i audio pomijają zbędne przerysowania, gdy bieżąca klatka lub zaokrąglona pozycja kursora w pikselach nie uległa zmianie.
+
+#### Dokładne odcinanie dźwięku na granicy zakresu i niskoopóźnieniowe audio na Linuksie [#exact-span-audio-cutoffs-and-low-latency-linux-audio]
+
+- **Dokładne odcinanie na granicy zakresu:** odtwarzanie ograniczonego zakresu, takie jak **Odtwórz linijkę** i **Odtwórz zaznaczenie**, przekazuje koniec zakresu bezpośrednio do odtwarzania audio i sprawdza zegar w mikrosekundach, dzięki czemu dźwięk zatrzymuje się dokładnie na granicy zakresu, a nie wybrzmiewa poza końcem linijki.
+- **Niskoopóźnieniowe wyjście ALSA na Linuksie:** strumienie audio ALSA (w tym wtyczki ALSA dla PipeWire i PulseAudio) negocjują docelowy bufor ~10 ms (`(rate / 100).clamp(128, 1024)` klatek) i bez problemu wracają do domyślnego rozmiaru bufora, gdy urządzenie go odrzuci.
+
 ## 0.1.0-rc.3 [#010-rc3]
 
 Wydano 2026-12-27. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.3)

@@ -5,6 +5,23 @@ description: Release history for HikariSub 0.1, newest first.
 
 Releases are listed newest first. For the current downloads, see [Install](/en/docs/get-started/install).
 
+## 0.1.0-rc.4
+
+Published 2026-12-27. [Release notes](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
+
+### New in 0.1.0-rc.4
+
+#### Smooth 120 fps playback and no background throttling
+
+- **No focus or background throttling:** cleared `inactive_frame_interval`, `low_power_frame_interval` and `thermal_frame_interval` on main and fullscreen windows so playback stays smooth when another window has focus or under low-power and thermal hints. Wayland high-FPS (`> 55 fps`) vsync ticks now keep moving instead of falling back to a 60 Hz retry timer.
+- **Microsecond PTS and smooth 120 fps sync:** exact microsecond per-frame PTS tracking avoids millisecond-rounding frame drops at high refresh rates. Audio master tracking now runs in microseconds with smooth clock slewing (drifts between `2 ms` and `15 ms` slew at up to `1.5 ms` per tick; snaps occur only above `15 ms`), small audio pullbacks (`<= 250 ms`) no longer flush the lookahead decoder, and lookahead skipping widens from `48` to `120` frames with faster buffer loan retries.
+- **Lower redraw overhead:** GPU-uploaded frames stay out of the CPU picture retirement pool, and the video and audio panels skip redundant redraws when the current frame or rounded cursor pixel hasn't moved.
+
+#### Exact span audio cutoffs and low-latency Linux audio
+
+- **Exact bounded-span cutoffs:** bounded playback such as **Play line** and **Play selection** passes the span end directly to audio playback and checks the playback clock in microseconds so audio stops cleanly at the span boundary instead of trailing past the end of a line.
+- **Low-latency Linux ALSA output:** ALSA audio streams (including PipeWire and PulseAudio ALSA plugins) negotiate a ~10 ms target buffer (`(rate / 100).clamp(128, 1024)` frames) and fall back cleanly to the default buffer size when a device declines it.
+
 ## 0.1.0-rc.3
 
 Published 2026-12-27. [Release notes](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.3)
