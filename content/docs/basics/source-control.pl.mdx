@@ -1,0 +1,248 @@
+---
+title: "Kontrola wersji"
+description: "Korzystaj z Gita bezpośrednio w HikariSub: porównuj i scalaj napisy linijka po linijce, zarządzaj gałęziami i schowkami oraz przeglądaj pull i merge requesty na GitHubie, GitLabie i Forgejo."
+---
+
+Panele **Kontrola wersji** i **Pull requesty** obsługują Gita bezpośrednio w HikariSub: otwierają repozytoria dla projektu lub otwartych zakładek, porównują i scalają pliki napisów linijka po linijce, oznaczają zmienione linijki na Liście napisów, zarządzają gałęziami i schowkami oraz łączą się z GitHubem, GitLabem i Forgejo (w tym instancjami self-hosted).
+
+## Otwieranie paneli [#opening-the-panels]
+
+Otwórz **Kontrolę wersji** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>) albo **Pull requesty** z menu **Widok › Panele**. Oba panele startują na [pasku bocznym narzędzi](/pl/docs/customize/layouts#side-bars) po prawej stronie, ze znacznikami liczby zmienionych plików i przeglądów czekających na ciebie.
+
+Pasek stanu pokazuje ponadto bieżącą gałąź (kliknięcie uruchamia **Przełącz gałąź…**), liczniki zmian względem zdalnej gałęzi (`↓do tyłu ↑do przodu`, z menu **Pobierz**, **Wypchnij** i **Pobierz zdalne**) oraz pull lub merge request powiązany z bieżącą gałęzią.
+
+## Zatwierdzanie zmian [#committing]
+
+Codzienna praca w repozytorium wygląda tak:
+
+1. Zapisz otwarte pliki napisów (jeśli coś jest niezapisane przy kliknięciu **Zatwierdź wszystko**, HikariSub najpierw zapyta o zapis).
+2. Przejrzyj pliki w sekcji **Zmiany** i opcjonalnie przygotuj wybrane pliki akcją **Przygotuj** (lub <kbd>Space</kbd>).
+3. Wpisz opis w polu **Wiadomość commita** i naciśnij **Zatwierdź** (albo <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), a następnie kliknij **Wypchnij** w nagłówku panelu (lub wybierz **Zatwierdź i wypchnij** ze strzałki obok **Zatwierdź**).
+
+Jeśli masz skonfigurowanego dostawcę AI, przycisk w polu wiadomości (**Napisz wiadomość commita**) przygotuje propozycję opisu na podstawie zmienionych plików z pominięciem plików ukrytych przed AI.
+
+- Gdy część plików jest przygotowana, przycisk nosi nazwę **Zatwierdź** i zatwierdza wyłącznie przygotowane zmiany.
+- Gdy nic nie jest przygotowane, a sekcja **Zmiany** nie jest pusta, przycisk zmienia nazwę na **Zatwierdź wszystko** — proponuje zapis niezapisanych dokumentów, przygotowuje wszystko oprócz wideo i audio i tworzy commit.
+- Podczas scalania dozwolona jest pusta wiadomość, by Git użył domyślnego opisu scalania.
+- Podczas rebase przycisk nosi nazwę **Kontynuuj rebase**.
+- Jeśli Git nie ma jeszcze skonfigurowanego imienia i adresu e-mail, przed utworzeniem commita pojawia się okno **Kto zatwierdza?** (**Nazwa**, **E-mail** i **Zapisz i kontynuuj**).
+
+Strzałka obok przycisku (**Więcej opcji zatwierdzania**) oferuje **Zatwierdź i wypchnij** oraz **Popraw ostatni commit**. Te same polecenia oraz **Cofnij ostatni commit…** znajdziesz w menu **⋯** panelu.
+
+## Otwieranie, tworzenie lub klonowanie repozytorium [#opening-starting-or-cloning-a-repository]
+
+HikariSub wykrywa repozytoria Git w dwóch miejscach:
+
+- **Otwarte zakładki:** folder każdego zapisanego pliku przeszukiwany jest w górę w poszukiwaniu folderu lub pliku `.git`.
+- **Otwarty folder projektu:** przy otwartym projekcie HikariSub przeszukuje jego wnętrze (do sześciu poziomów w głąb, łącznie z zagnieżdżonymi repozytoriami i submodułami) oraz w górę, jeśli sam folder nie jest repozytorium.
+
+Gdy w oknie otwartych jest kilka repozytoriów, przełącznik w nagłówku panelu pozwala między nimi wybierać. Każde repozytorium ma własny szkic wiadomości commita współdzielony między oknami, które je pokazują.
+
+Jeśli repozytorium obejmuje cały katalog domowy albo cały dysk, HikariSub nie otwiera go automatycznie — panel wyświetla informację z przyciskiem **Otwórz to repozytorium**, żebyś mógł zrobić to świadomie.
+
+Gdy repozytorium jeszcze nie istnieje:
+
+- Bez otwartego projektu panel wyświetla **Otwórz folder…**.
+- W projekcie otwartym w zaufanym folderze panel oferuje **Utwórz repozytorium**. Kliknięcie wyświetla potwierdzenie z listą startowych wpisów `.gitignore` (rozszerzenia wideo i audio, `*.lwi`, `*.ffindex`, `/.hikari/project.local.toml` oraz `/.hikari/credentials.toml`) oraz przyciskami **Utwórz**, **Utwórz bez .gitignore** i **Anuluj**.
+- **Klonuj repozytorium…** (z kafelka **Klonuj repozytorium…** na stronie startowej po zalogowaniu na [konto HikariSub](/pl/docs/customize/accounts), z **Plik › Klonuj repozytorium…**, menu **⋯** panelu albo Palety poleceń) pobiera repozytorium z serwera Git i otwiera je jako projekt. Możesz wkleić adres `https://`, `ssh://` lub `git@`, albo wybrać pozycję z listy **Twoje repozytoria GitHub** (z polem **Filtruj repozytoria…** i **Odśwież**) lub z podłączonego serwisu Git. Aby przeglądać i klonować swoje prywatne repozytoria GitHub bez pełnego logowania do hosta Kontroli wersji, użyj **Uwzględnij prywatne repozytoria…** (łączy aplikację GitHub **HikariSub Repository Reader** w trybie tylko do odczytu w **Plik › Ustawienia › Konto › Klonowanie z GitHuba**).
+
+Jeśli repozytorium leży w niezaufanym folderze, HikariSub odczytuje je bezpiecznie, ale blokuje modyfikacje do momentu zaufania folderowi; zobacz [Zaufanie folderowi](#folder-trust).
+
+## Przeglądanie zmian [#viewing-changes]
+
+Panel grupuje pliki w trzech zwijanych sekcjach:
+
+- **Konflikty scalania** (widoczna, gdy scalanie lub rebase napotkało konflikty),
+- **Przygotowane zmiany**,
+- **Zmiany** (nieprzygotowane modyfikacje oraz nowe, nieśledzone pliki).
+
+Plik mający jednocześnie przygotowane i nieprzygotowane edycje pojawia się w obu sekcjach, ale w sumie liczony jest raz. Każdy wiersz pokazuje literę statusu z podpowiedzią:
+
+| Litera | Znaczenie |
+| --- | --- |
+| `M` | **zmodyfikowany** |
+| `A` | **dodany** |
+| `U` | **nowy** (nieśledzony) |
+| `D` | **usunięty** |
+| `R` | **zmieniona nazwa** |
+| `C` | **w konflikcie** |
+
+Kliknij plik prawym przyciskiem lub najedź na wiersz, aby użyć akcji:
+
+- **Otwórz zmiany** (lub **Rozwiąż konflikty** dla plików w konflikcie) otwiera zakładkę **Zmiany** albo **Scalanie** z widokiem linijka po linijce.
+- **Otwórz plik** otwiera napisy, wideo, audio, klatki kluczowe lub kody czasowe w HikariSub, a inne typy plików w menedżerze plików.
+- **Przygotuj** / **Cofnij przygotowanie** przenosi plik między **Zmianami** a **Przygotowanymi zmianami**. To samo robi <kbd>Space</kbd> na zaznaczonym wierszu.
+- **Oznacz jako rozwiązany** pojawia się przy plikach z konfliktami: zapisuje otwarte zmiany w tym pliku, ostrzega, jeśli zostały znaczniki konfliktu lub wersja tylko jednej strony (*Oznaczyć jako rozwiązany?* › **Oznacz mimo to**), i dodaje plik do przygotowanych.
+- **Odrzuć…** cofa nieprzygotowane zmiany (zobacz [Odrzucanie, schowek i cofanie](#discard-stash-and-undo)). Niedostępne dla submodułów.
+- **Dodaj do .gitignore** pojawia się przy nowych, nieśledzonych plikach i dopisuje ich dokładną ścieżkę do `.gitignore`.
+- **Kopiuj ścieżkę**, **Otwórz w menedżerze plików** oraz **Pokaż w Eksploratorze** (gdy plik leży wewnątrz otwartego projektu).
+
+Nagłówek **Zmiany** zawiera też **Przygotuj wszystko** i **Odrzuć wszystko…**, a **Przygotowane zmiany** — **Cofnij przygotowanie wszystkiego**.
+
+### Przeglądanie zmian linijka po linijce [#viewing-changes-by-line]
+
+Wybierz **Otwórz zmiany**, aby otworzyć zakładkę `<plik> · Zmiany`. Pozwala przełączać porównanie między **Na dysku ↔ przygotowane**, **Przygotowane ↔ ostatni commit** oraz **Commit … ↔ jego rodzic**.
+
+- Przełącznik **Pokazuj zmiany jako** wybiera widok **Linijki** albo **Surowy tekst** (w układzie **W jednej kolumnie** lub **Obok siebie**).
+- W widoku **Linijki** pliki `.ass` i `.hss` pokazują kolumny **Początek**, **Koniec**, **Styl**, **Aktor**, **Efekt**, **Warstwa**, **Marginesy** i **Tekst**, ze zwiniętymi odcinkami bez zmian (np. *12 niezmienionych linijek*). Wygenerowane linijki w `.hss` podają swoje źródło (*Wygenerowana linijka, utworzona z linijki N*).
+- Przechodź między zmianami skrótami **Poprzednia zmiana** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd>) i **Następna zmiana** (<kbd>Alt</kbd>+<kbd>F5</kbd>).
+- Przygotowuj, cofaj przygotowanie lub odrzucaj pojedyncze linijki i fragmenty akcjami **Przygotuj tę linijkę** / **Przygotuj tę zmianę**, **Cofnij przygotowanie tej linijki** / **Cofnij przygotowanie tej zmiany** oraz **Odrzuć tę linijkę…** / **Odrzuć tę zmianę…**.
+
+### Znaczniki na Liście napisów, porównywanie wierszy i historia linijki [#grid-marks-compare-rows-and-line-history]
+
+Gdy w **Plik › Ustawienia › Kontrola wersji › Lista napisów** włączona jest opcja **Oznacz zmienione linijki**, Lista napisów oznacza linijki zmienione od ostatniego commita (lub innego commita wybranego przez **Porównaj wiersze z…**: **Ostatni commit (HEAD)** albo **Ostatnie commity**).
+
+Przy włączonej opcji **Pokazuj, kto ostatnio zmienił linijkę** najechanie wskaźnikiem na numer wiersza wyświetla autora i czas ostatniej zmiany. Polecenie **Historia linijki…** na aktywnej linijce pokazuje jej dzieje we wcześniejszych commitach (oraz konwersje z innego formatu) wraz ze znacznikami **Zweryfikowany** dla podpisanych commitów.
+
+## Gałęzie, tagi i scalanie [#branches-tags-and-merging]
+
+Pod listami plików znajdują się dwie domyślnie zwinięte sekcje: **Gałęzie** (zawierająca także zwinięte **Gałęzie zdalne** i **Tagi**) oraz **Schowki**. Bieżąca gałąź jest pogrubiona, a gałęzie ze zdalnym odpowiednikiem pokazują `↓do tyłu ↑do przodu` albo *zdalna usunięta*.
+
+Kliknij prawym przyciskiem gałąź, gałąź zdalną lub tag, aby wybrać:
+
+- **Przełącz na** (także dwuklik lub <kbd>Enter</kbd> na gałęzi lokalnej lub zdalnej),
+- **Nowa gałąź stąd…**,
+- **Scal z bieżącą gałęzią…** (pyta o potwierdzenie: *Scalić … z …?*),
+- **Zmień nazwę…** i **Usuń…** (tylko lokalne gałęzie; usunięcie gałęzi z niescalonymi commitami wymaga drugiego potwierdzenia przyciskiem **Usuń mimo to**).
+
+Nagłówek **Gałęzie** i menu **⋯** panelu zawierają też **Nowa gałąź…**. Nazwy gałęzi są sprawdzane na bieżąco według reguł Gita z podpowiedzią, gdy nazwa jest niedozwolona lub zajęta.
+
+Przy opuszczaniu odłączonego HEAD zawierającego commity nienależące do żadnej gałęzi HikariSub ostrzega (*Zachować te commity?*) i pozwala najpierw utworzyć gałąź albo wybrać **Opuść bez nich**.
+
+### Rozwiązywanie konfliktów scalania [#resolving-merge-conflicts]
+
+Gdy scalanie lub rebase zatrzyma się z powodu konfliktów, baner nad polem wiadomości podaje liczbę plików z konfliktami oraz przycisk **Przerwij scalanie…** lub **Przerwij rebase…**.
+
+Pliki z konfliktami trafiają do sekcji **Konflikty scalania**. Wybierz **Rozwiąż konflikty** (lub naciśnij <kbd>Enter</kbd>), aby otworzyć zakładkę `<plik> · Scalanie`:
+
+- Filtruj widok między **Konflikty** a **Wszystkie zmiany** i przechodź kolejno przyciskami **Poprzedni konflikt** i **Następny konflikt** (lub **Poprzednia zmiana** i **Następna zmiana**).
+- Każdy konflikt pokazuje wersje **Baza**, **Twoje** i **Ich** (albo **Odłożone zmiany** dla konfliktu schowka) z przyciskami **Wybierz Twoje**, **Wybierz ich**, **Wybierz oba** oraz **Edytuj…** (**Scalony tekst** › **Użyj tego tekstu**).
+- **Otwórz jako tekst** pozwala edytować surowy plik (z porównaniem *Na dysku, ze znacznikami konfliktu ↔ przed scalaniem*).
+- Po rozstrzygnięciu wszystkich konfliktów (*Wszystkie konflikty rozwiązane*) kliknij **Zakończ**, aby zapisać scalony plik i dodać go do przygotowanych. Zamknięcie zakładki z niezapisanymi wyborami pyta o potwierdzenie (*Zamknij scalanie*).
+
+Jeśli jedna ze stron usunęła plik, użyj **Oznacz jako rozwiązany** w panelu, aby pozostawić go usuniętym. Po rozwiązaniu wszystkich konfliktów zatwierdź commit, by domknąć scalanie, albo kliknij **Kontynuuj rebase**, by dokończyć rebase.
+
+## Pull requesty i merge requesty [#pull-requests-and-merge-requests]
+
+Otwórz panel **Pull requesty** w **Widok › Panele › Pull requesty**. W repozytoriach GitLab etykiety w panelu i menu **⋯** zmieniają się na *merge request* (**Utwórz merge request…**, **Otwórz merge request**; sam tytuł dokowanego panelu pozostaje **Pull requesty**).
+
+- **Filtruj według tytułu, autora lub #** przeszukuje otwarte zgłoszenia.
+- Sekcje dzielą wpisy na **Ta gałąź**, **Oczekujące na Twój przegląd**, **Twoje** i **Wszystkie otwarte**, z przyciskiem **Pokaż więcej** do wczytania kolejnych.
+- Etykiety pokazują stan (**Otwarty**, **Szkic**, **Scalony**, **Zamknięty**), liczbę zatwierdzeń i stan testów (**Testy przeszły**, **Testy nie powiodły się**, **Trwają testy**).
+- Nowe zgłoszenie utworzysz przez **Utwórz pull request…** / **Opublikuj gałąź i utwórz pull request…** (na GitLabie odpowiedniki z *merge request*), ustawiając **Tytuł**, **Opis**, **Gałąź bazową** i opcję **Szkic**.
+
+Kliknięcie wpisu otwiera jego zakładkę z trzema sekcjami: **Rozmowa**, **Pliki** i **Testy**:
+
+- **Rozmowa:** czytanie opisów i komentarzy, odpowiadanie, dodawanie komentarzy, **Przełącz na gałąź**, **Scal** (**Commit scalający**, **Połącz w jeden commit i scal** lub **Rebase i scal**), **Oznacz jako gotowy do przeglądu** / **Przekształć w szkic** oraz **Zamknij…**.
+- **Pliki:** przegląd zmian linijka po linijce, dodawanie komentarzy w linijkach (**Skomentuj tę linijkę**), rozpoczynanie i wysyłanie przeglądu (**Komentarz**, **Zatwierdź** lub **Poproś o zmiany**), **Rozwiąż** / **Otwórz ponownie** wątki oraz **Zastosuj sugestię** do otwartego dokumentu bez jego zapisywania. Aktywne wątki przeglądu oznaczają swoje linijki na Liście napisów.
+- **Przejrzyj z AI:** tworzy szkice komentarzy lokalnie (**Szkic · AI**), nie wysyłając niczego, dopóki ich nie przejrzysz i nie zatwierdzisz.
+- **Testy:** podgląd statusów i czasu trwania testów, otwieranie logów (**Otwórz log**) i **Uruchom ponownie nieudane**.
+
+Jeśli pojawią się nowe commity, gdy masz niewysłane komentarze, HikariSub utrzymuje widok bez zmian (*Dostępne są nowe commity. Wyślij lub odrzuć oczekujące komentarze, aby je wczytać.*) i po wyczyszczeniu komentarzy udostępnia przycisk **Pokaż je**.
+
+## Łączenie z GitHubem, GitLabem i Forgejo [#connecting-github-gitlab-and-forgejo]
+
+Logowaniami do serwisów Git zarządzasz w **Plik › Ustawienia › Konta** (sekcja **Serwisy Git**). HikariSub obsługuje **GitHub**, **GitLab** i **Forgejo** (w tym **Codeberg** i serwery zgodne z **Gitea**).
+
+- Kliknij **Zaloguj się…** obok serwisu, aby zalogować się przez **Użyj kodu** (kod urządzenia), **Zaloguj się w przeglądarce** lub **Użyj tokenu**.
+- **Połącz kolejny serwis…** (albo **Połącz z tym serwerem…** w panelu **Pull requesty**) dodaje instancję self-hosted. HikariSub sam rozpoznaje typ serwera; jeśli nie potrafi, wybierz **Rodzaj serwisu** i wpisz jego **Adres API**.
+- Dane logowania przechowywane są w systemowym pęku kluczy albo tylko w pamięci, jeśli zaznaczysz **Pozostań zalogowany do zamknięcia HikariSub**. Klonowanie, pobieranie, wypychanie i pull requesty korzystają z nich automatycznie.
+- Token serwera wysyłany jest wyłącznie na jego własny adres API oraz do Gita przez HTTPS pod dokładnie tym samym hostem i portem.
+
+Logowania do serwisów Git w **Plik › Ustawienia › Konta** są oddzielne od opcjonalnego [konta HikariSub](/pl/docs/customize/accounts) w **Plik › Ustawienia › Konto**. Aplikacja GitHub **HikariSub Repository Reader** w **Plik › Ustawienia › Konto › Klonowanie z GitHuba** (uprawnienia tylko do odczytu `Contents: read`, `Metadata: read`) służy do przeglądania i klonowania prywatnych repozytoriów GitHub; zatwierdzanie, wypychanie, pobieranie i pull requesty korzystają z logowania Kontroli wersji w **Plik › Ustawienia › Konta**.
+
+### Synchronizacja ze zdalnymi repozytoriami [#syncing-with-remotes]
+
+Użyj **Pobierz** i **Wypchnij** (albo **Opublikuj gałąź**, gdy gałąź nie ma zdalnego odpowiednika, lub **Opublikuj w…**, gdy repozytorium nie ma jeszcze zdalnego adresu) z nagłówka panelu, **Pobierz**, **Wypchnij** i **Pobierz zdalne** z menu na pasku stanu oraz **Pobierz zdalne**, **Pobierz (rebase)**, **Zatwierdź i wypchnij** i **Opublikuj w…** z menu **⋯** panelu (dostępnych także w Palecie poleceń).
+
+Gdy wypchnięcie na gałąź inną niż domyślna zostanie odrzucone z powodu nowszych commitów na serwerze, okno **Odrzucono wypchnięcie** proponuje **Pobierz, a potem wypchnij** oraz **Wymuś wypchnięcie (with lease)…**. Wymuszone wypchnięcie na gałąź domyślną jest zablokowane. Gdy Git prosi o dane logowania HTTPS lub SSH, HikariSub wyświetla okno logowania albo zaufania kluczowi hosta (w tym **Zaufaj temu hostowi** przy pierwszym połączeniu SSH oraz komunikat o dotknięciu klucza sprzętowego).
+
+## Dostępność Gita i Git LFS [#git-and-git-lfs-availability]
+
+Kontrola wersji korzysta z wiersza poleceń `git` i wymaga **Gita 2.34 lub nowszego** (odkładanie samych przygotowanych zmian do schowka wymaga Gita 2.35 lub nowszego).
+
+- **Windows:** zarówno instalator (136 MiB / 142,5 MB), jak i wersja przenośna ZIP (229 MiB / 240,2 MB) zawierają **MinGit** (`2.56.1.windows.2`) oraz **Git LFS** (`3.8.1`) w folderze `git/` obok `HikariSub.exe`, więc osobna instalacja nie jest potrzebna.
+- **Linux:** HikariSub używa polecenia `git` ze zmiennej `PATH`. Zainstaluj je przez menedżer pakietów swojej dystrybucji (oraz `git-lfs`, jeśli chcesz śledzić duże pliki w Git LFS).
+
+Jeśli brakuje Gita lub jego wersja jest starsza niż 2.34, panel informuje o tym z trzema przyciskami:
+
+- **Jak zainstalować Git** otwiera stronę instalacji Gita dla twojego systemu.
+- **Wybierz git…** pozwala ręcznie wskazać plik wykonywalny `git`; ścieżka zapisuje się w **Plik › Ustawienia › Kontrola wersji › Program Git** i zaczyna działać od razu.
+- **Sprawdź ponownie** ponownie sprawdza system.
+
+### Sterowniki scalania i porównywania Gita [#git-merge-and-diff-drivers]
+
+Wybierz **Scalaj napisy przez HikariSub…** z menu **⋯** panelu, aby skonfigurować Gita do scalania i porównywania plików `.ass` i `.hss` linijka po linijce także w terminalu. HikariSub dopisuje definicje sterowników do `.git/config` oraz odpowiednie reguły do `.gitattributes` w osobnym commicie (wyłączając przy okazji konwersję końców wiersza dla tych plików). Jeśli `.gitattributes` ma już niezatwierdzone edycje, pozostaje niezatwierdzony do twojego przeglądu.
+
+Gdy repozytorium ma już w `.gitattributes` wpisy dla sterowników HikariSub, ale nie są one jeszcze skonfigurowane w twoim klonie, panel wyświetla komunikat z przyciskiem **Skonfiguruj**.
+
+W pakiecie Flatpak Git nie może uruchomić HikariSub, więc konfiguracja informuje o tym ograniczeniu.
+
+### Duże pliki i multimedia [#large-files-and-media]
+
+**Przygotuj wszystko** i **Zatwierdź wszystko** pomijają pliki wideo i audio (w sekcji **Zmiany** widać przy nich dopisek o pominięciu). Jeśli naprawdę chcesz zacommitować plik multimedialny, przygotuj go osobno. Gdy nic innego się nie zmieniło, przycisk zatwierdzania wyświetla odpowiednie ostrzeżenie.
+
+Przy zatwierdzaniu przygotowanego pliku większego niż **50 MB** (plik Git LFS liczy się jako swój wskaźnik) HikariSub pyta przed utworzeniem commita:
+
+- **Dodaj do .gitignore** (gdy wszystkie wskazane pliki są nowe),
+- **Śledź przez Git LFS** (gdy dostępny jest `git-lfs`; w razie potrzeby uruchamia `git lfs install --local`, dodaje regułę do `.gitattributes` i ponownie przygotowuje plik),
+- **Zatwierdź mimo to**,
+- **Anuluj**.
+
+## Zaufanie folderowi [#folder-trust]
+
+Dla repozytorium w niezaufanym folderze HikariSub nadal pokazuje status, gałęzie, tagi i schowki, ale odczytuje je z wyłączonymi hakami Gita, filtrami, pagerami, pomocnikami poświadczeń i protokołami sieciowymi. Operacje modyfikujące repozytorium lub łączące się z serwerem czekają na zaufanie.
+
+Baner u góry wyświetla ostrzeżenie wraz z przyciskiem **Zaufaj folderowi**. Jeśli ufasz folderowi zawierającemu wiele podfolderów, HikariSub pyta dodatkowo o potwierdzenie, ponieważ Git uruchamia haki i filtry dla wszystkiego wewnątrz zaufanego folderu. Listę zaufanych folderów znajdziesz w **Plik › Ustawienia › Ogólne › Zaufane foldery**.
+
+## Odrzucanie, schowek i cofanie [#discard-stash-and-undo]
+
+Wszystkie operacje destrukcyjne proszą o potwierdzenie z domyślnym przyciskiem **Anuluj**, aby przypadkowe naciśnięcie <kbd>Enter</kbd> ich nie uruchomiło.
+
+- **Odrzuć…** (oraz **Odrzuć wszystko…** albo <kbd>Delete</kbd> na nieprzygotowanym wierszu) przywraca śledzone pliki do stanu z indeksu Gita, a nowe, nieśledzone pliki przenosi do kosza systemowego. Najpierw przenoszone są pliki do kosza, więc w razie niepowodzenia wszystko pozostaje nietknięte. Nieśledzone elementy stojące w miejscu śledzonego pliku również trafiają do kosza — z wyjątkiem zagnieżdżonego repozytorium Git, które zostaje nienaruszone i wymienione w komunikacie błędu. Odrzucanie nie jest dostępne dla submodułów.
+- **Schowek** (w menu **⋯** panelu) oferuje **Odłóż zmiany**, **Odłóż przygotowane zmiany**, **Zastosuj najnowszy** i **Zastosuj i usuń najnowszy**. Kliknięcie prawym przyciskiem wpisu pod **Schowki** daje **Pokaż zmiany**, **Zastosuj**, **Zastosuj i usuń** oraz **Usuń…**. **Odłóż zmiany** odmawia działania, jeśli nieśledzony plik stoi w miejscu śledzonego. Przy przywracaniu schowka HikariSub odtwarza stan przygotowania tam, gdzie nadal pasuje; w przeciwnym razie informuje, że przygotowane zmiany wróciły jako nieprzygotowane.
+- **Przełączanie gałęzi, scalanie albo tworzenie gałęzi z niezapisanymi dokumentami:** HikariSub proponuje **Zapisz i kontynuuj**, **Odłóż do schowka i kontynuuj** (zapisuje, odkłada niezatwierdzoną pracę jako *HikariSub: odłożone zmiany*, wykonuje operację i przywraca schowek) albo **Anuluj**. Jeśli przywrócenie schowka wywoła konflikty, pozostaje on jako najnowszy schowek z ostrzeżeniem.
+- **Cofnij ostatni commit…** (w menu **⋯**) wykonuje miękki reset (`--soft`), więc zmiany z commita zostają przygotowane. Potrafi też cofnąć pierwszy commit w repozytorium, jeśli gałąź jest aktywna, a commit nie ma rodzica. Gdy commit został już wypchnięty na zdalną gałąź, potwierdzenie ostrzega, że jego zmiana będzie wymagać wymuszonego wypchnięcia.
+- **Przerwij scalanie…** i **Przerwij rebase…** przywracają pliki do stanu sprzed operacji i odmawiają działania, gdy nieśledzony plik stoi w miejscu śledzonego.
+
+Jeśli przerwany Git zostawił nieaktualny plik `index.lock`, HikariSub oferuje **Usuń blokadę** po upewnieniu się, że nie działa żadne polecenie Git uruchomione przez aplikację.
+
+Przy zamykaniu programu lub restarcie po aktualizacji HikariSub czeka na zakończenie trwających operacji zapisu Gita, aby bezpiecznie przywrócić odłożone zmiany.
+
+## Ustawienia [#settings]
+
+Otwórz **Plik › Ustawienia › Kontrola wersji**:
+
+| Sekcja | Ustawienie | Domyślnie | Działanie |
+| --- | --- | --- | --- |
+| **Git** | **Program Git** | Puste | Ścieżka do pliku wykonywalnego `git`. Puste pole używa Gita wykrytego w systemie; wyświetla wykrytą wersję i **Wybierz git…** |
+| **Pobieranie zdalne** | **Pobieraj zdalne automatycznie** | Wył. | Sprawdza nowe commity co 5 minut i po powrocie do okna HikariSub. Nigdy nie prosi o logowanie |
+| **Pull requesty** | **Powiadomienia na pulpicie** | Wył. | Powiadamia o prośbie o przegląd oraz o zakończeniu testów na twojej gałęzi |
+| **Lista napisów** | **Oznacz zmienione linijki** | Wł. | Oznacza linijki zmienione od ostatniego commita |
+| **Lista napisów** | **Pokazuj, kto ostatnio zmienił linijkę** | Wł. | Najechanie na numer wiersza pokazuje autora i commit |
+
+Logowania do serwisów Git znajdują się osobno w **Plik › Ustawienia › Konta**, a zaufane repozytoria w **Plik › Ustawienia › Ogólne › Zaufane foldery**.
+
+## Menu panelu i klawiatura [#panel-menu-and-keyboard]
+
+Menu **⋯** panelu **Kontrola wersji** zawiera:
+
+- **Pobierz zdalne**, **Pobierz (rebase)**, **Zatwierdź i wypchnij**, **Opublikuj w…** (gdy dostępne) oraz **Utwórz pull request…** (**Utwórz merge request…** na GitLabie),
+- **Popraw ostatni commit** i **Cofnij ostatni commit…**,
+- **Nowa gałąź…**, **Schowek** (**Odłóż zmiany**, **Odłóż przygotowane zmiany**, **Zastosuj najnowszy**, **Zastosuj i usuń najnowszy**), **Odrzuć wszystko…** oraz **Scalaj napisy przez HikariSub…**,
+- **Odśwież**, **Klonuj repozytorium…**, **Otwórz w menedżerze plików** oraz **Otwórz w przeglądarce**,
+- **Ustawienia…** (otwiera **Plik › Ustawienia › Kontrola wersji**).
+
+Na liście repozytorium:
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Poruszanie się między wierszami |
+| <kbd>←</kbd>, <kbd>→</kbd> | Zwijanie i rozwijanie nagłówka sekcji |
+| <kbd>Enter</kbd> | Rozwijanie/zwijanie nagłówka, otwarcie pliku (lub zakładki Scalanie przy konflikcie) albo przełączenie gałęzi |
+| <kbd>Space</kbd> | Przygotowanie, cofnięcie przygotowania albo oznaczenie konfliktu jako rozwiązanego |
+| <kbd>Delete</kbd> | Odrzucenie zmian na nieprzygotowanym pliku |
+| <kbd>Menu</kbd> lub <kbd>Shift</kbd>+<kbd>F10</kbd> | Otwarcie menu wiersza |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Zatwierdzenie z pola wiadomości |
+
+Jeśli system nie może obserwować folderu repozytorium pod kątem zmian, panel wyświetla stosowną informację z przyciskiem **Odśwież** i odświeża się sam przy każdym powrocie fokusu do okna.

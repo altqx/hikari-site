@@ -1,0 +1,726 @@
+---
+title: "Co nowego"
+description: "Historia wydań HikariSub 0.1 od najnowszych."
+---
+
+Wydania są ułożone od najnowszego. Bieżące pliki do pobrania znajdziesz na stronie [Instalacja](/pl/docs/get-started/install).
+
+## 0.1.0-rc.1 [#010-rc1]
+
+Wydano 2026-12-27. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.1)
+
+### Nowości w 0.1.0-rc.1 [#new-in-010-rc1]
+
+#### Pakiety dla Windows ARM64 i Linux ARM64 [#windows-arm64-and-linux-arm64-packages]
+
+- **Windows ARM64:** natywny instalator (`HikariSub-0.1.0-rc.1-windows-arm64-setup.exe`) i wersja przenośna zip (`HikariSub-0.1.0-rc.1-windows-arm64.zip`) dla Windows 11 ARM64 (kompilacja 22000 lub nowsza) oraz natywny komponent AI `windows-arm64`. Dołączony MKVToolNix działa pod emulacją Prism w Windows 11.
+- **Linux ARM64 (`aarch64`):** natywne pakiety AppImage, Flatpak, `.deb` (`arm64`), `.rpm` (`aarch64`), `.tar.gz` oraz komponent AI `linux-arm64` zbudowane dla glibc 2.34 lub nowszego. Zobacz [Instalacja](/pl/docs/get-started/install).
+
+#### Pełna lokalizacja w pięciu językach [#complete-localisation-across-five-languages]
+
+- **100% pokrycia we wszystkich pięciu językach:** angielski (`en`), koreański (`ko-KR`), polski (`pl`), tamilski (`ta`) i tajski (`th-TH`) obejmują wszystkie 60 katalogów Fluent (12 471 identyfikatorów komunikatów) bez nieprzetłumaczonych wpisów.
+- **Natychmiastowa zmiana języka wszędzie:** AI, muksowanie do MKV, teksty paneli i selektor modeli AI reagują od razu na zmianę opcji **Język interfejsu**.
+
+#### Renderery napisów i kształtowanie pism złożonych [#subtitle-renderers-and-complex-script-shaping]
+
+- **`altqx/libass` (`0.17.5-altqx-e5752864`):** zsynchronizowany z główną gałęzią upstream `libass` oraz pakietem optymalizacji 10WH, z dodaną osłoną kerningu GPOS zgodną z Uniscribe dla tajskiego i innych pism złożonych oraz flagą `HB_BUFFER_FLAG_DO_NOT_INSERT_DOTTED_CIRCLE`.
+- **`altqx/VSFilterMod` (`v1.4.0-hikari.5`):** dołączony na wszystkich czterech platformach (`Windows x64`, `Windows ARM64`, `Linux x86_64`, `Linux aarch64`) ze statycznie zlinkowanym HarfBuzz `15.2.0` do kształtowania pism złożonych (tajskie znaki tonalne i SARA AM, arabski, dewanagari, hebrajski i inne), podniesionym limitem FreeType `emPixels` (`65535`) oraz minimalnym wymogiem `glibc 2.34` na Linuksie.
+
+#### Szlify interfejsu i `libhss` [#ui-polish-and-libhss]
+
+- **Okrągły awatar na pasku tytułu i spójność interfejsu:** zalogowane konta wyświetlają na pasku tytułu okrągły awatar z GitHuba (lub inicjały, z kropką ostrzegawczą, gdy synchronizacja wymaga uwagi), a odstępy i układy w oknach dialogowych oraz panelach zostały dopracowane.
+- **Publiczna skrzynka `libhss`:** parser i kompilator formatu `.hss` z HikariSub opublikowano jako bibliotekę [`libhss` `0.1.0`](https://github.com/altqx/libhss) na licencji MIT w serwisie crates.io.
+
+#### Wydajność względem 0.1.0-beta.8 i 0.1.0-beta.9 [#performance-vs-010-beta8-and-010-beta9]
+
+Pomiary na Linuksie (`GTX 1070 Ti`, spokojne okno pomiarowe):
+
+| Obciążenie | Wynik | Zmiana |
+| --- | --- | --- |
+| Odtwarzanie 1080p MPEG-4 z ciężkim ASS | **13,75 ms/klatkę** (0 zgubionych klatek) | **−32,8%** vs `beta.8`, **−3,5%** vs `beta.9` |
+| Przewijanie Listy napisów (50 000 linijek) | — | **−8,5%** vs `beta.9` |
+| Przesuwanie po ścieżce audio | — | **−7,8%** vs `beta.9` |
+| Bezczynność CPU | **0,3%** jednego rdzenia | — |
+
+Dalsze prace nad atlasem napisów R8 na GPU oraz częściowym przerysowywaniem w GPUI są kontynuowane w kolejnym wydaniu.
+
+## 0.1.0-beta.9 [#010-beta9]
+
+Wydano 2026-12-26. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.9)
+
+### Nowości w 0.1.0-beta.9 [#new-in-010-beta9]
+
+#### Opcjonalne konta HikariSub, synchronizacja, Style w chmurze i klonowanie z GitHuba [#optional-hikarisub-accounts-sync-cloud-styles-and-github-cloning]
+
+- **Opcjonalne logowanie przez GitHub:** zaloguj się przyciskiem **Zaloguj się** na pasku tytułu albo w **Plik › Ustawienia › Konto** (`accounts.hikarisub.org`, wyłącznie odczyt profilu GitHub `read:user`, a token GitHuba jest od razu usuwany na serwerze). Wszystko nadal działa offline bez konta, konta nie zawierają funkcji AI i nigdy nie są powiązane z danymi o użytkowaniu ani raportami awarii (oczyszczanie raportów usuwa prefiksy tokenów konta i GitHuba). Tokeny sesji pozostają w nieromingowym lokalnym magazynie poświadczeń na każdym komputerze. Zobacz [Konta i synchronizacja](/pl/docs/customize/accounts).
+- **Szyfrowana synchronizacja ustawień z historią 20 wersji:** dobrowolna synchronizacja obejmująca **Ustawienia**, **Skróty**, **Układy**, **Osobistą bibliotekę wycinków i węzłów**, **Presety karaoke i szablonów**, **Osobiste katalogi stylów** oraz **Wtyczki (listę, stan włączenia i nietajne ustawienia)**. Dane są szyfrowane w spoczynku na serwerze metodą kopertową `AES-256-GCM` (nie jest to szyfrowanie end-to-end). **Historia synchronizacji** przechowuje do 20 ostatnich wersji każdego rodzaju z podglądem i przyciskiem **Przywróć tę wersję**, a okno **Porównaj konflikt synchronizacji** pozwala rozstrzygać konflikty wpis po wpisie. Sekrety, lokalne ścieżki, ustawienia sprzętowe, ustawienia AI, zaufane foldery i ostatnie sesje nigdy nie są synchronizowane.
+- **Style w chmurze (do 100):** nowa warstwa **Chmura** w [Menedżerze stylów](/pl/docs/basics/styles#cloud-styles) przechowuje do 100 stylów między komputerami (z zapisem nazw czcionek bez wysyłania plików czcionek oraz lokalną pamięcią podręczną tylko do odczytu offline).
+- **Synchronizacja wtyczek z zatwierdzaniem na każdym komputerze:** zsynchronizowane wtyczki z Katalogu nigdy nie instalują się po cichu. Czekają w sekcji **Oczekujące na zatwierdzenie (zsynchronizowane)** w [panelu Wtyczki](/pl/docs/plugins/using-plugins#syncing-plugins-across-computers) na sprawdzenie podpisu i uprawnień (**Przejrzyj i zainstaluj…** albo **Pomiń**), natomiast wtyczki zainstalowane lokalnie z pliku widnieją na liście tylko do odczytu **Z innego komputera (zainstalowane z pliku)**.
+- **Klonowanie repozytoriów z GitHuba:** klonuj repozytoria przez **Klonuj repozytorium…** na Stronie głównej (po zalogowaniu), w **Plik › Klonuj repozytorium…** albo w **Kontroli wersji**, z listą **Twoje repozytoria GitHub**, filtrowaniem oraz opcjonalną aplikacją GitHub tylko do odczytu **HikariSub Repository Reader** w **Plik › Ustawienia › Konto › Klonowanie z GitHuba** (`Contents: read`, `Metadata: read`) dla repozytoriów prywatnych. Zatwierdzanie zmian, push i pull pozostają w Kontroli wersji pod **Plik › Ustawienia › Konta**.
+- **Eksport i usuwanie:** przyciski **Pobierz moje dane…** i **Usuń moje konto…** znajdują się w **Plik › Ustawienia › Konto › Twoje dane i prywatność**.
+
+#### Efekty węzłowe: wektoryzacja obrazów [#node-effects-image-tracing]
+
+- **Węzeł tekstury `Image` (`textures.image`):** wczytaj obraz rastrowy (PNG, JPEG, WebP, GIF lub BMP) obok skryptu i połącz go z węzłami **Texture levels**, **Trace**, **Sample**, **Mix** lub **Adjust**, aby zwektoryzować go do przenośnych rysunków wektorowych ASS mieszczących się w limicie 256 KB na linijkę — z parametrami **Scale**, **Channel** (**Luminance**, **Alpha**, **Red**, **Green**, **Blue**) i **Repeat** (**Once**, **Tile**). Ścieżki pozostają względne wobec folderu projektu lub dokumentu (do 64 MB, 8192 px na bok, 16 mln pikseli) i odświeżają się automatycznie po zmianie obrazu na dysku. Zobacz [Tekstury proceduralne i wektoryzacja obrazów](/pl/docs/karaoke/procedural-textures#image).
+
+#### Przebudowany panel AI, interfejs Swarm, MCP `2026-07-28` i narzędzia AI dla studia [#redesigned-ai-panel-swarm-ui-mcp-2026-07-28-and-studio-ai-tools]
+
+- **Adaptacyjny panel AI dopasowany do doku i szyna wątków:** panel Agent dostosowuje się do szerokości w trybach **Kompaktowy** (poniżej 480 px, wysuwana szuflada), **Podzielony** (480–839 px, boczna szyna wątków) i **Studio** (od 840 px wzwyż, układ 3-panelowy z przełączanym inspektorem **Kontekst**). Wirtualizowana szyna wątków dodaje filtry **Wszystkie** / **Działające** / **Wymagają uwagi** / **Przypięte** / **Zarchiwizowane**, typy wątków (**Czat**, **Honya**, **Typeset**, **Swarm**), grupy odcinków i projektów (**Automatycznie grupuj odcinki**), wyszukiwanie pełnotekstowe w tle (Unicode/CJK/tajski/koreański/łaciński) oraz niedestrukcyjne **Rozwidlenie wątku** oparte na Thread Store v2. Zobacz [Panel Agent](/pl/docs/ai/agent#threads).
+- **Rozbudowana oś czasu, cofanie punktów kontrolnych i karty wizualnego QC:** przyrostowe strumieniowanie Markdown z przyciskiem **Kopiuj** na blokach kodu, zwijane sekcje myślenia (*Myślał przez…*), grupowane serie wywołań odczytu/inspekcji (*Sprawdzono N elementów*), klikalne pigułki znaczników czasu (`04:12.40`) i linijek (`L142`), stronicowany dok **Oczekujące akcje** nad polem wpisywania, 3-zakresowe **Cofnij punkt kontrolny** pod podwójnym <kbd>Esc</kbd> lub `/rewind` (**Napisy i czat**, **Tylko napisy**, **Rozwidl wątek tutaj**), śródliniowe różnice słowo po słowie z selektywnym **Zachowaj** / **Cofnij**, osadzone **Porównanie klatek** (**Przed** / **Po** / **Podział**), karty **Wypalony klip podglądu** (`hikari://clips/<id>`) oraz rozwijane karty **Zbiorcza edycja kodu** z **Atomowym cofaniem**.
+- **Rozbudowane pole wpisywania, tryby pracy i selektor modeli:** 11 wzmianek domenowych `@` (`@lines`, `@selection`, `@style`, `@hss`, `@frame`, `@video`, `@audio`, `@glossary`, `@skill`, `@thread`, `@tab`), załączanie obrazów przez przeciąganie lub schowek z szacowaną liczbą tokenów, segmentowy pasek budżetu kontekstu z przyciskiem **Kompaktuj**, trwała wieloelementowa kolejka dalszych poleceń (<kbd>Enter</kbd> kolejkuje, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> przekierowuje, plus `/workflow`, `/rewind`, `/fork`, `/clear-queue`), **Tryb pracy** (**Pytaj**, **Edytuj**, **Planuj**, **Honya**, **Swarm**) oddzielony od polityki uprawnień oraz odświeżony selektor modeli ze znacznikami możliwości **Obraz** / **Wideo+Audio** / **Rozumowanie** / **Szybki** i ustawieniem **Poziom rozumowania** (**Niski**, **Średni**, **Wysoki**).
+- **Podświetlenie Śledź AI na żywo:** przełącznik **Śledź AI** biernie śledzi to, co agent ogląda lub edytuje w panelach Wideo, Lista napisów, Audio, Edytor węzłów i Style (maksymalnie 4 Hz, bez odbierania fokusu i z natychmiastowym ustąpieniem przy Twojej interakcji).
+- **Środowisko `$swarm`, umiejętność `episode-swarm` i widok Swarm:** skoordynowane roje wielu agentów na wspólnej tablicy z monotonicznym `#seq` i bezkosztowym wybudzaniem przez `@wzmianki`, przełączaniem modelu dla poszczególnych agentów w locie, typowanymi dzierżawami zapisu `SwarmScope` (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`), automatycznym rebasowaniem rozłącznych poprawek, monitorem przestojów, wbudowaną umiejętnością SEP-2640 **`episode-swarm`** (z rolami `glossary-bible`, `honya-translator`, `tlc-editor`, `typesetter`, `karaoke-kfx`, `qc-verifier`, `muxer` i `monitor`) oraz segmentowym przełącznikiem **Widok Swarm** (**Wątek** / **Przegląd** / **Tablica**, <kbd>Ctrl</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd>) ze sterowaniem **Grupami prac** (**Wstrzymaj**, **Wznów**, **Kieruj**, **Model**, **Sprawdź**, **Zakończ**, **Awaryjne zatrzymanie wszystkich**), przełączaną szufladą **Biblia Honya** z blokowaniem konfliktów jednym kliknięciem (**Zablokuj**), **Osią czasu wizualnego QC** (**Przejdź** / **Zatwierdź** / **Poproś o poprawkę**) i wirtualizowaną **Wspólną tablicą**. Zobacz [Roje i widok Swarm](/pl/docs/ai/agent#swarms-and-the-swarm-view).
+- **Multimodalne surowe wideo i audio:** `gpt-6.3-astra` bada klipy przez agentowe `video_read`, Gemini (2.5 / 3.x / 4.x) otrzymuje natywne wideo i audio (`inlineData` poniżej 20 MiB oraz strumieniowanie przez File API przez izolowany przekaźnik hosta), OpenRouter kieruje się zadeklarowanymi `input_modalities`, a Claude i modele bez wideo otrzymują ograniczony pasek klatek PNG ze znacznikami czasu oraz `audio_peaks`.
+- **MCP `2026-07-28`, zasoby `hikari://`, specyfikacje i 9 umiejętności SEP-2640:** zaktualizowany serwer MCP (`2026-07-28`, wstecznie zgodny do `2024-11-05`) ze stopniowym ujawnianiem narzędzi (domyślny profil `progressive` ≤ 4500 tokenów + `search_tools` i `notifications/tools/list_changed` w 15 wyspecjalizowanych grupach), `?profile=progressive|code-mode|full` / `?groups=…` (`--mcp-profile`, `--mcp-groups`), izolacją sesji `Mcp-Session-Id`, adnotacjami narzędzi, `outputSchema`/`structuredContent`, wbudowanymi `prompts/*`, MCP Tasks (`io.modelcontextprotocol/tasks`), żywymi zasobami `hikari://` (obszar roboczy, dokument, media, czcionki, klipy), sześcioma wbudowanymi dokumentami `hikari://spec/*` oraz **dziewięcioma wbudowanymi umiejętnościami SEP-2640** (`skills/list`, `skills/get`, `skill://<name>/<path>`). Zobacz [Połącz Claude Code lub Codex](/pl/docs/ai/connect-an-agent) oraz [Umiejętności](/pl/docs/ai/skills).
+- **Kontekstowe Szybkie akcje AI (`Ctrl+K`) i zsynchronizowane przepływy Studio:** naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> na Liście napisów lub w Edytorze linijki (albo wybierz **Zapytaj AI o zaznaczenie…** w menu kontekstowym Listy napisów), aby otworzyć pływające okienko **Szybkie akcje AI** z dołączonym `@selection` i pozycją głowicy (<kbd>Enter</kbd> do **Aktywnego wątku**, <kbd>Shift</kbd>+<kbd>Enter</kbd> do **Nowego wątku pobocznego**, sześć presetów od **Przetłumacz zaznaczenie** po **Własna instrukcja…**). Pusty stan panelu Agent oraz polecenia `/run <slug>` i `/workflows` dodają pięć wbudowanych **Przepływów Studio** (w tym **Pełny rój Honya i typesettingu dla odcinka**) oraz własne szablony **Projektowe** (`.hikari/workflows/<slug>.json`) i **Zsynchronizowane użytkownika** (`presets/ai-workflows/<slug>.json`), synchronizowane w kategorii **Presety** (`ai-workflows`) po usunięciu sekretów i lokalnych ścieżek. Zobacz [Szybkie akcje AI](/pl/docs/ai/agent#quick-ai-actions) oraz [Przepływy Studio](/pl/docs/ai/agent#studio-workflows).
+- **Narzędzia AI dla studia (170 operacji HA1):**
+  - **Code Mode i `.hss`:** izolowane bez dostępu do I/O `document_script` (`doc`/`tags`/`time`/`log`, `dry_run`, atomowe cofanie w Przeglądzie) oraz `hss.check`/`hss.patch`.
+  - **Czcionki:** `fonts.list`, `fonts.audit`, `fonts.check_coverage`, `fonts.search`, `fonts.collect`, `fonts.attach` (SFNT `fvar` + atomowe cofanie w Przeglądzie) oraz `hikari://fonts/active`.
+  - **Wideo/audio/muksowanie/klipy:** `media.inspect`, `media.extract_audio` (WAV/MP3/Opus), dwusilnikowe `media.burn_clip` (szybkie FFmpeg `libass` albo dokładne potokowane BGRA `libass`/`VSFilterMod`), `mux.plan`/`mux.cut`/`mux.run` oraz tymczasowy magazyn `ClipStore` (`hikari://clips/<id>`, `clips.list`/`read`/`delete`).
+  - **Timing i dopasowanie:** `audio.silence_segments`, rozszerzone `video.keyframes`/`audio.peaks`, `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead`, `align.run`.
+  - **QC, pisownia, gramatyka, japoński i porównywanie:** `qc.audit`, `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab), `document.compare`.
+  - **Typesetting wizualny i wektoryzacja:** `visual.sample_frame_color`, `visual.measure_text_bbox`, `visual.solve_perspective`, `motion.inspect`, `motion.apply_tracking`, `node.trace_image`.
+  - **Obszar roboczy, przeskalowywanie, eksport i semantyczna kontrola wersji ASS:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` oraz izolowane `vcs.status`/`vcs.diff`/`vcs.stage`/`vcs.commit`.
+
+#### Renderowanie, odtwarzanie, edytor i wydajność [#rendering-playback-editor-and-performance]
+
+- **Deterministyczne nakładanie się napisów:** przewijanie w przód i w tył, edycja albo ponowne wczytywanie wewnątrz długich łańcuchów nakładających się niepozycjonowanych linijek zachowuje teraz dokładnie taką samą kolejność piętrowania jak przy odtwarzaniu od początku (zarówno dla `.ass`, jak i `.hss`).
+- **Kształtowanie prefiksu na Liście napisów:** Lista napisów kształtuje tylko widoczny początek bardzo długich linijek, dzięki czemu przewijanie i edycja skryptów z dużymi rysunkami wektorowymi lub gęstym karaoke pozostają płynne.
+- **Sprzętowe dekodowanie wideo:** NVDEC obsługuje teraz odtwarzanie MPEG-4 na Linuksie, a odtwarzacz automatycznie ponawia próbę użycia dekodera sprzętowego przy kolejnym uruchomieniu odtwarzania po przejściowym zawieszeniu dekodera (`Stop::NoAnswer`).
+- **Buforowanie paneli i Audio, dirty-rect libass i optymalizacje pamięci:** zachowywane buforowanie paneli, pasków bocznych i ramki okna, buforowanie przebiegu fali, osi czasu i elementów panelu Audio, bezkopiowe kompozytowanie dirty-rect RGBA8 z `libass`, mniejsze struktury linijek w pamięci, szybszy diff Myersa, wstępne filtrowanie sprawdzania pisowni oraz monitor presji pamięci systemu obniżają czas klatki i zużycie RAM.
+- **Zmiana rozmiaru pasków bocznych przy Stronie głównej:** paski boczne i otwarte panele obok zakładki Strona główna można teraz zwężać i poszerzać, gdy Strona główna jest aktywna.
+- **VSFilterMod `v1.4.0-hikari.3`:** pakiety dla Windowsa i Linuksa zawierają [VSFilterMod `v1.4.0-hikari.3`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.3) z filtrem DirectShow bez MFC dla Windowsa (`NV12`/`P010`/`P016` zweryfikowane na Windows 11 x64 w MPC-HC 2.8.7 i MPC-BE 1.9.3 dla zewnętrznych `.ass` z gradientami `\1vc` oraz osadzonych ścieżek MKV), optymalizacjami szybkości i pamięci FreeType oraz minimalnym ABI Linuksa `glibc 2.34` / `GLIBCXX_3.4.29`.
+- **Pakiety wydania:** instalator Windows (`136 MiB` / `142,5 MB`) i wersja przenośna zip (`229 MiB` / `240,2 MB`); Linux Flatpak (`121 MiB` / `127,1 MB`), `.deb` (`154 MiB` / `161,1 MB`), AppImage (`166 MiB` / `174,2 MB`), `.rpm` (`168 MiB` / `176,3 MB`) i `.tar.gz` (`180 MiB` / `188,6 MB`). Wszystkie 16 plików wydania jest podpisanych kluczem minisign.
+
+#### Wydajność i pamięć względem 0.1.0-beta.8 [#performance-and-memory-vs-010-beta8]
+
+Pomiary na Linuksie (`GTX 1070 Ti`, bezekranowe `gamescope` 1280×720@60, spokojne okno pomiarowe w porównaniu z `0.1.0-beta.8`):
+
+| Obciążenie | 0.1.0-beta.8 | 0.1.0-beta.9 | Zmiana |
+| --- | --- | --- | --- |
+| Odtwarzanie 1080p MPEG-4 z ciężkimi napisami (24 pary ASS) | 19,67 ms/klatkę | **12,98 ms/klatkę** | **−34,0%** (1,51× szybciej) |
+| Czyste zamknięcie | 1315 ms | **364 ms** | **−72,3%** |
+| Otwarcie skryptu 200 000 linijek | 267 ms | **250 ms** | **−6,4%** |
+| Krok Cofnij (50 000 linijek) | 24,3 ms | **21,5 ms** | **−11,3%** |
+| Pamięć w spoczynku (50 000 linijek) | 402,3 MiB | **385,2 MiB** | **−17,1 MiB** |
+| Szczytowe RSS w cyklu otwórz–edytuj–zamknij | 533,2 MiB | **493,3 MiB** | **−39,9 MiB** |
+| Końcowe PSS w cyklu otwórz–edytuj–zamknij | 427,4 MiB | **416,5 MiB** | **−10,9 MiB** |
+
+Przewijanie Listy napisów i przesuwanie po audio mają zaplanowane dalsze prace nad buforowaniem w kolejnym wydaniu.
+
+## 0.1.0-beta.8 [#010-beta8]
+
+Wydano 2026-12-25. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.8)
+
+<Callout>
+Możesz zaktualizować bezpośrednio z `0.1.0-beta.6` bez instalowania `0.1.0-beta.7`. Istniejące pliki `.ass` nadal otwierają się i zapisują jako `.ass`, natomiast nowe dokumenty zapisują się jako `.hss`.
+</Callout>
+
+### Nowości w 0.1.0-beta.8 [#new-in-010-beta8]
+
+#### `.hss` — własny format napisów HikariSub [#hss-hikarisubs-own-subtitle-format]
+
+- **Nowe dokumenty zapisują się jako `.hss`:** własny czytelny format tekstowy HikariSub przechowuje dołączane pliki, szablony, style i rozdziały w postaci przyjaznej dla Gita i kompiluje się do ASS. Format nowych dokumentów określa **Plik › Ustawienia › Ogólne › Zapisywanie › Zapisuj nowe dokumenty jako**.
+- **`.ass` nadal działa i konwertuje się na żądanie:** otwarcie pliku `.ass` otwiera go i zapisuje jako `.ass` tak jak dotąd. Pasek u góry proponuje **Konwertuj do .hss…** (lub **Nie teraz**), polecenie **Plik › Konwertuj do .hss…** otwiera to samo okno w każdej chwili, a **Plik › Zapisz jako…** pozwala zapisać otwarty `.ass` jako `.hss`. Okno wymienia, co się zmieni i czego nie da się przenieść, może przenieść oryginał `.ass` do kosza, a w zaufanym repozytorium Git potrafi zatwierdzić obie zmiany razem.
+- **Kopia `.ass` obok lub eksport:** włącz **Plik › Ustawienia › Ogólne › Zapisywanie › Zapisuj też plik .ass przy zapisywaniu .hss** dla odtwarzaczy i innych programów albo eksportuj do ASS przez **Plik › Eksportuj jako…**. Z jednego pliku `.hss` można jednocześnie wyeksportować kilka **Wersji** (**Wszystko**, **Tylko linijki wymuszone**, **Bez opisów dźwięków**).
+- **Brakujące dołączone pliki i odświeżanie na żywo:** gdy dołączonego pliku `.hss` nie można znaleźć lub użyć, pasek proponuje **Znajdź plik…** i **Usuń z tego pliku**. Otwarte zakładki odświeżają dołączone pliki na żywo po ich zapisaniu w innej zakładce lub zmianie na dysku; prawy przycisk na dołączonej linijce na Liście napisów oferuje **Otwórz `<plik>`**, a edycja współdzielonego stylu pyta **Tylko w tym pliku** czy **W `<plik>`**.
+- **Sekcja reguł we Właściwościach skryptu:** **Napisy › Właściwości skryptu…** dodaje sekcję **Wygenerowane linijki** pokazującą wersję reguł używaną przez plik `.hss` oraz przycisk **Aktualizuj reguły…**.
+- **Kolumna statusu linijki:** pliki `.hss` udostępniają na Liście napisów kolumnę **Status** (**Szkic**, **Przetłumaczona**, **Zredagowana**, **Sprawdzona**, **Gotowa**).
+- **Kompilacja z wiersza poleceń:** `hikarisub compile <in.hss> -o <out>` kompiluje `.hss` do ASS, SRT, WebVTT, TTML lub srv3 bez otwierania okna. Zobacz [Wiersz poleceń](/pl/docs/reference/command-line#compile).
+
+#### Wygenerowane linijki w `.hss` [#generated-lines-in-hss]
+
+- **Żywe bloki:** bloki `[template]`, `[graph]`, `[effect]` i `[motion]` w pliku `.hss` generują swoje linijki na bieżąco podczas pisania.
+- **Jeden przełącznik na zakładkę:** **Pokaż wygenerowane linijki** (w nagłówku Listy napisów i w **Napisy › Wygenerowane linijki › Pokaż wygenerowane linijki**, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>) przełącza między wygenerowanymi linijkami a linijkami źródłowymi zarówno na obrazie, jak i na Liście napisów.
+- **Zwijane etykiety i ikona podglądu:** etykieta na końcu komórki Tekst linijki źródłowej (np. `52 · template syl`) rozwija wygenerowane z niej linijki, a ikona oka ukrywa je na podglądzie z zachowaniem w eksporcie (*Ukryte na podglądzie; eksport je zachowuje*).
+- **Zmiana lub pominięcie pojedynczej linijki:** **Zmień tylko tę linijkę…** (<kbd>F2</kbd>, albo **Pomiń tylko tę linijkę** po naciśnięciu Delete) zachowuje nadpisanie na jednej wygenerowanej linijce, które podąża za późniejszymi edycjami źródła.
+- **Kopiuj efekt i Wklej efekt:** kopiuj efekt, ruch albo szablony karaoke jednej linijki i wklejaj je na inne zaznaczone linijki z menu **Napisy › Wygenerowane linijki** lub Listy napisów.
+- **Wylosuj ponownie… z ruchomym podglądem:** **Wylosuj ponownie…** pokazuje sześć ruchomych podglądów losowych wariantów bezpośrednio na wideo, z przyciskiem **Kolejne sześć** dla następnej serii.
+- **Galeria Szablony karaoke…:** przeglądaj szablony podglądane na Twojej własnej linijce karaoke z menu kontekstowego Listy napisów lub z Edytora szablonów.
+- **Zegar wolnego źródła:** gdy linijki danego źródła renderują się zbyt wolno do płynnego odtwarzania (*Wolne odtwarzanie*), ikona zegara proponuje szybsze ustawienia z podglądem na żywo przed zastosowaniem.
+- **Utrwal:** **Utrwal** (oraz **Napisy › Wygenerowane linijki › Utrwal wszystko**) zamienia wygenerowane linijki w zwykłe edytowalne linijki.
+- **Problemy i Przenieś razem:** panel **Problemy** wskazuje blok i linijkę każdego błędu oraz oznacza rozdzieloną grupę linijek z akcją **Przenieś razem**.
+- **Pytanie o zaufanie do Lua:** kod Lua w pliku `.hss` uruchamia się dopiero po Twojej zgodzie (*Uruchomić kod Lua tego pliku?*), dla tej konkretnej treści albo dla całego folderu.
+
+#### Kontrola wersji [#source-control]
+
+- **Git wbudowany w aplikację:** nowe panele **Kontrola wersji** i **Pull requesty** w prawym pasku bocznym współpracują z Gitem, GitHubem, GitLabem i Forgejo.
+- **Przegląd i scalanie świadome napisów:** oglądaj zmiany w widoku **Linijki** albo **Surowy tekst**, zatwierdzaj commity, przełączaj gałęzie, zarządzaj **Gałęziami** i **Schowkami**, rozwiązuj **Konflikty scalania** (**Weź swoje**, **Weź ich**, **Weź oba**) i przeglądaj pull requesty lub merge requesty.
+- **Git LFS i wbudowany Git na Windowsie:** **Śledź w Git LFS** obsługuje duże pliki, a **Historia linijki…** pokazuje odznaki **Zweryfikowano** dla podpisanych commitów. Oba pakiety Windows — instalator (131 MiB / 137 MB) i wersja przenośna zip (221 MiB / 231 MB) — zawierają Git (`MinGit`, bez Git Credential Manager) i Git LFS obok MKVToolNix 104.0.
+
+#### Muksowanie do MKV i rozdziały [#mkv-muxing-and-chapters]
+
+- **Muksuj do MKV:** **Plik › Muksuj do MKV…** łączy wideo, napisy, rozdziały, załączniki i używane czcionki w jeden plik MKV bez opuszczania HikariSub — z widokami **Prosty** i **Zaawansowany**, wyszukiwanym wyborem języka ISO 639-1/639-2, oknem **Edytuj rozdziały…** oraz polami Segment / Previous / Next UID. Obsługuje dzielenie pliku wyjściowego (według rozmiaru, czasu trwania, znaczników czasu, klatek lub rozdziałów), dołączanie plików, edycję w miejscu na zweryfikowanej kopii, dodawanie ścieżek z innych plików oraz zapisywanie wielorazowych szablonów w projekcie.
+- **Dołączony MKVToolNix na Windowsie:** oba pakiety Windows (131 MiB / 137 MB instalator, 221 MiB / 231 MB wersja przenośna zip) zawierają MKVToolNix 104.0 obok Gita i Git LFS. Na Linuksie HikariSub korzysta z systemowego MKVToolNix. Folder i opcję **Zadania jednocześnie** ustawisz w **Plik › Ustawienia › Konwersja › Muksowanie**.
+- **Kolejka muksowania i wiersz poleceń:** **Widok › Panele › Kolejka muksowania** przetrwa ponowne uruchomienie i udostępnia akcje **Muksuj wszystko**, **Muksuj zmienione**, **Wyczyść zakończone**, **Ponów** i **Pokaż dziennik**. W wierszu poleceń `hikarisub mux` obsługuje `--all`, `--changed`, `--dry-run`, `--export-recipe` oraz `--import-mtxcfg`. Zobacz [Wiersz poleceń](/pl/docs/reference/command-line#mux).
+- **Panel i edytor Rozdziałów:** panel **Rozdziały** (**Widok › Panele › Rozdziały**) oraz okno **Edytuj rozdziały…** obsługują edycje, odtwarzanie uporządkowane, zagnieżdżanie, czasy, nazwy w wielu językach, **Przenumeruj nazwy…**, **Przesuń czasy…** oraz **Przyklej do klatek**.
+- **Czcionki z MKV na podglądzie i przy zbieraniu:** czcionki załączone w kontenerze MKV działają na podglądzie napisów (także po otwarciu lub zaimportowaniu ścieżki napisów z MKV bez wideo oraz podczas kompilowania i muksowania zapisanego `.hss`), a **Zbierz czcionki** / **Sprawdź czcionki** pokazują, które czcionki pochodzą z pliku wideo.
+
+#### Tekstury proceduralne w efektach węzłowych [#procedural-textures-in-node-effects]
+
+- **Węzły tekstur:** efekty węzłowe zyskały kategorię **Tekstury** z węzłami **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Texture levels** i **Trace** do deterministycznych wzorów proceduralnych i wektoryzowanych rysunków w pikselach skryptu — z próbkami tekstur na żywo, odczytami rozmiaru i kontrolkami w panelu Węzeł oraz wbudowanymi presetami **Noise fill** i **Striped text** w **Z presetu**.
+
+#### Dekodowanie wideo i renderery napisów [#video-decoding-and-subtitle-renderers]
+
+- **Dekodowanie sprzętowe:** odtwarzanie wideo domyślnie dekoduje obraz na karcie graficznej i w razie potrzeby przełącza się na procesor, zapisując przyczynę w Dzienniku. Dotąd przetestowano je wyłącznie na kartach NVIDIA na Linuksie (testy Intel, AMD i Windows wciąż trwają). Wyłączysz je w **Plik › Ustawienia › Wideo › Dekodowanie › Dekoduj wideo za pomocą karty graficznej** (*Płynniej odtwarza duże pliki wideo. Wyłącz, jeśli obraz jest błędny lub znika. Zastosuje się przy ponownym otwarciu wideo.*).
+- **VSFilterMod i przełączanie rendererów:** pakiety Windows i Linux zawierają `vsfiltermod_textsub` (z forka VSFilterMod dla HikariSub) obok `libass` dla skryptów wymagających tagów VSFilterMod. Przełączaj w **Plik › Ustawienia › Wideo › Napisy na wideo › Filtr wyświetlania napisów** albo w locie przez **Wideo › Następny renderer napisów** (natychmiast odświeża wstrzymane wideo). VSFilterMod nadal jest wolniejszym rendererem; jego przyspieszenie zaplanowano na późniejsze wydanie.
+- **Zmiana rozmiaru panelu wideo kółkiem myszy:** **Plik › Ustawienia › Wideo › Widok › Kółko na wideo** dodaje opcje **Zmienia rozmiar panelu wideo** oraz **Zmienia rozmiar panelu wideo (odwrotnie)**.
+
+#### Wiele okien głównych i przeciąganie paneli [#several-main-windows-and-panel-dragging]
+
+- **Wiele okien głównych:** przeciągnij zakładkę do innego okna albo wyciągnij ją na zewnątrz, tworząc nowe okno, lub kliknij zakładkę prawym przyciskiem i wybierz **Przenieś zakładkę do nowego okna** albo **Przenieś zakładkę do okna**. Zamknięte okna pozostają zamknięte po restarcie.
+- **Przeciąganie paneli do krawędzi okna:** chwyć dowolny panel za nagłówek i przeciągnij na zewnętrzną krawędź okna (na pełną wysokość lub szerokość), w inne miejsce układu albo na inny panel jako zakładkę.
+
+#### Wtyczki [#plugins]
+
+- **Wtyczki w panelu bocznym:** **Automatyzacja › Wtyczki** otwiera dokowany panel **Wtyczki** w prawym pasku bocznym z wierszem tytułu, menu **⋯** (**Więcej opcji**) oraz czterema widokami: **Zainstalowane**, **Katalog wtyczek**, **Aktualizacje** i **Wyłączone**. Panele wtyczek pokazują własny tytuł i ikonę w **Widok › Panele** oraz w palecie poleceń jeszcze przed pierwszym otwarciem.
+- **Rodzaj linijki i pochodzenie z dołączenia w API v1:** `lines.list`, `lines.get` i `lines.find` zwracają rodzaj każdej linijki (`kind`) oraz dołączony plik (`includedFrom`), dzięki czemu wtyczki odróżniają linijki karaoke, dołączone i wygenerowane.
+- **Git i pull requesty z poziomu wtyczek:** wtyczki mogą odczytywać i modyfikować repozytoria Git oraz pull requesty dzięki dwóm nowym uprawnieniom `vcs.write` i `hosts`, pytając o zgodę, zanim cokolwiek zostanie wysłane lub utracone. Dotychczasowe uprawnienie `vcs.read` obejmuje teraz także stan, zmiany i historię (`vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`).
+- **Motywy kolorów i ikon z wtyczek:** wtyczki mogą dostarczać motywy kolorów i zestawów ikon widoczne również w [Pierwszych krokach](/pl/docs/get-started/getting-started-window#look). Polecenie **Zapisz kopię jako wtyczkę motywu…** zapisuje bieżący motyw jako wtyczkę.
+- **Narzędzia AI z wtyczek:** panel Agent może korzystać z narzędzi AI udostępnianych przez wtyczki.
+
+#### Otwieranie, zamykanie i edycja [#opening-quitting-and-editing]
+
+- **Wolne pliki otwierają się w tle:** duże pliki otwierają się poza wątkiem interfejsu w zakładce z odpowiednim komunikatem, nie blokując plików otwieranych po nich.
+- **Każdy projekt pamięta swoje zakładki:** zamknięcie zachowuje otwarte zakładki każdego projektu, a **Otwórz ponownie ostatnie zakładki** przywraca ich wideo i układ.
+- **Niezapisana praca przetrwa wylogowanie i wyłączenie komputera:** zamknięcie programu podczas wylogowania lub zamykania systemu zapisuje wszystkie niezapisane pliki wraz z najnowszymi zmianami w Autozapisach. Przy następnym starcie wyświetla się komunikat *Istnieją niezapisane kopie z wcześniejszej pracy.*
+- **Podpowiedź na minimapie Listy napisów:** najechanie kursorem na minimapę Listy napisów pokazuje numer linijki i czasy pod wskaźnikiem.
+- **Fokus w trybie pełnoekranowego typesettingu:** <kbd>F6</kbd> przełącza fokus między panelami na pełnym ekranie.
+- **Dołączone czcionki interfejsu Noto:** **Noto Sans**, **Noto Sans Mono** i **Noto Sans Thai Looped** są dołączone jako domyślne i zapasowe czcionki interfejsu oraz Listy napisów (`program.font` i `grid.font` domyślnie używają **Noto Sans**), co usuwa problem brakujących tajskich glifów na Windowsie.
+- **Zaznaczanie od prawej do lewej:** zaznaczanie tekstu arabskiego i hebrajskiego poprawnie obejmuje wybrane litery.
+
+#### Wydajność [#performance]
+
+Pomiary na Linuksie (GTX 1070 Ti) w porównaniu z ostatnią wersją Qt przy użyciu rzeczywistych zdarzeń myszy i klawiatury wysyłanych naprzemiennie do obu aplikacji (mediany):
+
+| Operacja | Ostatni Qt | 0.1.0-beta.8 | Przyspieszenie |
+| --- | --- | --- | --- |
+| Uruchomienie na pusto | 0,96 s | 0,45 s | 2,1× |
+| Uruchomienie z 50 000 / 200 000 linijek | 1,51 / 2,67 s | 0,57 / 0,94 s | 2,7× / 2,8× |
+| Zapis (50 000 linijek) | 299 ms | 13 ms | 24× |
+| Wpisanie litery (50 000 linijek) | 24,9 ms | 4,5 ms | 5,5× |
+| Od klawisza do klatki wideo (50 000 linijek) | 60 ms | 15,9 ms | 3,8× |
+| Następna linijka na Liście napisów (50 000 linijek) | 60 ms | 4,9 ms | 12× |
+| Przełączenie zakładek (po 50 000 linijek) | 177 ms | 27 ms | 6,5× |
+| Krok o jedną klatkę w przód (1080p / 4K) | 33 / 97 ms | 5,7 / 8,6 ms | 5,8× / 11× |
+| Zamień wszystko (45 000 linijek) | 507 ms | 155 ms | 3,3× |
+| Makro na 50 000 linijek | 1012 ms | 320 ms | 3,2× |
+| Szablon karaoke | 52 ms | 26 ms | 2,0× |
+| Pierwsze otwarcie Ustawień | 864 ms | 49 ms | 18× |
+| Odtwarzanie 1080p z ciężkimi napisami (czas CPU na klatkę) | 8,8 ms | 14,5 ms | 0,61× |
+
+Odtwarzanie 1080p z ciężkimi napisami wciąż wyświetla każdą klatkę w 24 fps, ale zużywa więcej czasu CPU na klatkę (`14,5 ms` wobec `8,8 ms`), ponieważ `0.1.0-beta.8` dekodowało wideo MPEG-4 na procesorze, tam gdzie kompilacja Qt używała karty graficznej.
+
+Zużycie pamięci spadło w każdym scenariuszu: `284 MB` wobec `437 MB` na pusto, `425 MB` wobec `674 MB` przy 50 000 linijek, `767 MB` wobec `1202 MB` przy 200 000 linijek oraz `780 MB` wobec `1231 MB` przy odtwarzaniu wideo 4K. Pisanie w `.hss` pozostaje blisko `.ass`: `9,1 ms` wobec `8,8 ms` przy 500 linijkach i `17,0 ms` wobec `15,9 ms` przy 50 000 linijek.
+
+### Ograniczenia w 0.1.0-beta.8 [#limits-in-010-beta8]
+
+- **AI i bloki `[template]`:** narzędzia AI nie zapisują jeszcze bloków `[template]` w plikach `.hss`.
+- **Tworzenie wtyczek przez AI:** w tej wersji AI nie może już pisać nowych wtyczek; nadal może zainstalować plik wtyczki przekazany przez użytkownika.
+- **Zewnętrzni agenci w przenośnych kopiach na Windowsie:** na Windowsie, jeśli folder użytkownika HikariSub leży poza folderem konta użytkownika (np. wersja przenośna w `D:\Tools`), zewnętrzni agenci tacy jak Codex nie mogą się uruchomić; panel Agent podaje przyczynę. Zwykła instalacja działa bez przeszkód.
+- **Proxy mediów:** proxy wymagające logowania Windows nie są obsługiwane w `0.1.0-beta.8`.
+- **Konta i synchronizacja:** konta i synchronizacja nie są obecne w `0.1.0-beta.8`.
+- **Szybkość VSFilterMod:** `vsfiltermod_textsub` jest dołączony na Windowsie i Linuksie dla skryptów używających tagów VSFilterMod, ale pozostaje wolniejszy od `libass`.
+
+### Przejście z 0.1.0-beta.6 [#coming-from-010-beta6]
+
+Wersja `0.1.0-beta.7` była pierwszym wydaniem w Ruście i nie nadawała się do codziennej pracy; zalecano pozostanie przy `0.1.0-beta.6`. W porównaniu z `0.1.0-beta.6` wersja `0.1.0-beta.8` przynosi kompletną natywną aplikację Rust i GPUI wraz z opisanymi wyżej nowościami:
+
+- **Natywny Rust i GPUI bez środowiska Qt ani QML:** te same panele, skróty, formaty plików, skrypty Automatyzacji Lua i Hikari API v1, przebudowane bez zależności Qt i QML.
+- **Brak ekranu powitalnego:** HikariSub od razu otwiera główne okno na Windowsie i Linuksie.
+- **Otwieranie dużych plików napisów w tle:** duże pliki otwierają się w zakładce **Wczytywanie…** poza wątkiem interfejsu, z powiadomieniem o postępie i przyciskiem **Anuluj**.
+- **Rozmiar panelu wideo i backend FFMS2:** opcja **Plik › Ustawienia › Wideo › Widok › Zawsze dopasowuj panel wideo do wideo**, akcje kółka **Zmienia rozmiar panelu wideo** i **Zmienia rozmiar panelu wideo (odwrotnie)** oraz FFMS2 jako jedyny backend wideo z wbudowanym dekodowaniem AV1 przez `dav1d`.
+- **Izolowane wtyczki WebAssembly w panelu bocznym:** wtyczki z kodem przeszły z LuaJIT na moduły WebAssembly Component Model, zarządzane z panelu **Wtyczki** w prawym pasku bocznym. Lua pozostaje językiem skryptów Automatyzacji i węzłów efektów węzłowych.
+- **Pakiet Flatpak na Linuksie:** wydania dla Linuksa zawierają paczkę `.flatpak` (`io.github.altqx.HikariSub`, 115 MiB / 120 MB) obok pakietów `.deb` (146 MiB / 154 MB), AppImage (158 MiB / 166 MB), `.rpm` (160 MiB / 168 MB) i `.tar.gz` (172 MiB / 180 MB).
+
+## 0.1.0-beta.7 [#010-beta7]
+
+Wydano 2026-12-14. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.7)
+
+*Wszystko poniższe znajduje się już w wersji 0.1.0-beta.8.*
+
+`0.1.0-beta.7` była pierwszym wydaniem w Ruście i nie była gotowa do codziennego użytku; użytkownikom zalecano pozostać przy `0.1.0-beta.6` i zaktualizować od razu do `0.1.0-beta.8` po jej wydaniu.
+
+### Wprowadzenie [#introducing]
+
+#### Przepisanie na natywny Rust i GPUI [#native-rust-and-gpui-rewrite]
+
+- **Przepisano w Ruście i GPUI:** kod C++, Qt 6 i QML został zastąpiony natywną aplikacją w Ruście i GPUI z zachowaniem tych samych paneli, skrótów, formatów plików, Automatyzacji Lua, wtyczek oraz Hikari API v1.
+- **Brak zależności Qt i QML:** wcześniejsze wyniki benchmarków opublikowane dla `0.1.0-beta.7` usunięto, ponieważ były niemiarodajne; ostateczne zmierzone wyniki opublikowano wraz z `0.1.0-beta.8`.
+
+#### Otwieranie w tle i zmiana rozmiaru panelu wideo [#background-opening-and-video-panel-sizing]
+
+- **Duże pliki napisów otwierają się w tle:** otwarcie dużego skryptu natychmiast tworzy zastępczą zakładkę **Wczytywanie…**, a odczyt i parsowanie odbywają się poza wątkiem interfejsu. Po 300 ms pojawia się powiadomienie z postępem, rozmiarem pliku i przyciskiem **Anuluj** (zamknięcie zakładki także przerywa otwieranie). Zobacz [Otwieranie](/pl/docs/basics/files-and-formats#opening).
+- **Dopasowanie panelu wideo i zmiana jego rozmiaru kółkiem:** **Plik › Ustawienia › Wideo › Widok › Zawsze dopasowuj panel wideo do wideo** dopasowuje zadokowany panel wideo do proporcji filmu, a akcje kółka myszy obejmują **Zmienia rozmiar panelu wideo** oraz **Zmienia rozmiar panelu wideo (odwrotnie)**. Zobacz [Powiększenie i przesuwanie](/pl/docs/basics/video#zoom-and-pan).
+
+#### Wtyczki i pakiety [#plugins-and-packaging]
+
+- **Panel Wtyczki w prawym pasku bocznym:** **Automatyzacja › Wtyczki** otwiera teraz dokowany panel **Wtyczki** w prawym pasku narzędzi zamiast osobnego okna, z linkiem **Ustawienia…** do **Plik › Ustawienia › Wtyczki** oraz informacją **Wbudowane od…** dla wtyczek, których funkcje trafiły do samego HikariSub. Panele wtyczek mogą również definiować własne monochromatyczne ikony dla zakładek pasków bocznych, zakładek doków i nagłówków pływających. Zobacz [Zarządzanie wtyczkami](/pl/docs/plugins/using-plugins#managing-plugins).
+- **Przejście wtyczek z LuaJIT na Rust i WebAssembly:** wtyczki z kodem działają teraz jako izolowane moduły WebAssembly Component Model (`wasm32-wasip2`, Wasmtime 48 LTS, WIT `hikari:plugin@1.0.0`, `"wasm": "plugin.wasm"`) z SDK gościa w Ruście `hikari-plugin-api` oraz bezekranowym środowiskiem testowym `hikari-plugin-host --test-plugin`. Hikari API pozostaje w wersji v1 (`api.call`), manifesty zyskały opcjonalne pole `"hikari"` z minimalną wymaganą wersją stabilną, a wtyczki z pełnym zaufaniem pozostają w WebAssembly, zyskując własne panele webowe (`entry` `.html`) i szersze uprawnienia. Zobacz [Napisz pierwszą wtyczkę](/pl/docs/plugins/write-your-first-plugin).
+- **Pakiet Flatpak na Linuksie:** wydania dla Linuksa obejmują teraz jednoplikową paczkę `.flatpak` (`io.github.altqx.HikariSub`) obok archiwów AppImage, `.deb`, `.rpm` i `.tar.gz`, budowaną pod AlmaLinux 9 (`glibc 2.34`). Własne panele webowe wtyczek z pełnym zaufaniem na Linuksie używają osobnego opcjonalnego dodatku WebView (`libhikari_webview.so`). Zobacz [Linux](/pl/docs/get-started/install#linux).
+
+### Nowości i ulepszenia [#new-and-improved]
+
+#### Ustawienia i interfejs [#settings-and-interface]
+
+- **Przegląd wszystkich aktywnych ustawień pod kątem natychmiastowego stosowania:** ustawienia działają od razu po zmianie bez ponownego uruchamiania; pięć ustawień otwierania mediów, które czekają na kolejne otwarcie audio lub wideo, zostało wyraźnie oznaczonych. Zobacz [Kiedy zmiany zaczynają działać](/pl/docs/customize/settings#when-changes-apply).
+- **Lokalizacja w Fluent:** tłumaczenia interfejsu HikariSub przeszły z plików Qt `.ts` na Fluent (`.ftl`) we wszystkich pięciu językach (angielskim, koreańskim, polskim, tamilskim i tajskim).
+- **Spójne obramowanie paneli i stany puste:** odstępy, nagłówki i widoki puste są teraz jednolite w całej aplikacji.
+- **Wąskie grupy zakładek zachowują dostęp do ukrytych akcji paska narzędzi:** gdy wąska grupa zakładek ukrywa pasek narzędzi panelu, menu **⋯** udostępnia te przyciski. Zobacz [Wąskie grupy zakładek](/pl/docs/customize/layouts#narrow-groups-of-tabs).
+- **Grupowanie menu Układ:** menu **Układ** grupuje teraz układy razem, a poniżej umieszcza akcje zarządzania układami.
+- **Formularze panelu Węzeł:** etykiety pól kart są przetłumaczone, pola o stałym zestawie opcji używają przycisków segmentowych, a dłuższe listy wyboru mają grupowaną listę z wyszukiwaniem. Zobacz [Panel Węzeł](/pl/docs/karaoke/node-effects#the-node-panel).
+- **Limit panelu Dziennik:** Dziennik przechowuje ostatnie 10 000 wierszy ze stabilnymi identyfikatorami wierszy i licznikami zgodnymi z zachowanymi wpisami.
+
+#### Optymalizacje w beta.7 [#optimisations-in-beta7]
+
+- **Współdzielone sekcje historii Cofnij:** historia cofania współdzieli niezmienione sekcje skryptu zamiast kopiować je przy każdej edycji.
+- **Szybsza edycja i timing na dużych skryptach:** pisanie w Edytorze linijki, Przesuwanie czasów, Postprocesor timingu oraz zmiana rozdzielczości (przeskalowywanie) wykonują mniej pracy na dużych plikach i długich listach klatek kluczowych.
+- **Szybsza Automatyzacja i narzędzia wizualne:** parsowanie tagów ASS, buforowane wzorce Lua `re`, BezierToText, ograniczanie częstotliwości postępu makr Lua (50 ms), buforowanie pomiaru tekstu dla Tekstu na ścieżce i efektów oraz buforowanie ikon eliminują przycięcia na dużych skryptach.
+- **Szybsze AI, wtyczki i start na Linuksie:** Tłumaczenie i Przepisywanie AI całego pliku stosują wyniki partiami bez zamrażania okna, wykrywanie zewnętrznych agentów AI jest buforowane poza wątkiem interfejsu, listowanie problemów wtyczek oraz odczyt katalogów i umiejętności wykonują mniej pracy, a Linux odczytuje portal motywu kolorystycznego pulpitu w tle zamiast opóźniać start.
+
+### Zmienione i usunięte [#changed-and-removed]
+
+- **Wycofanie środowiska wtyczek LuaJIT i programów jako wtyczek:** LuaJIT nie jest już środowiskiem uruchomieniowym wtyczek (dotychczasowe wtyczki Lua nie działają w 0.1.0-beta.7), usunięto też samodzielne pakiety program-as-plugin JSON-RPC (`"main": {"program": ...}`). Lua pozostaje językiem [skryptów Automatyzacji](/pl/docs/automation/running-scripts) i węzłów efektów węzłowych z wtyczek (`contributes.nodes`), a dołączane programy zewnętrzne (`contributes.programs`, serwery językowe i serwery MCP) pozostają obsługiwane.
+- **FFMS2 jako jedyny backend wideo:** usunięto backend DirectShow na Windowsie. Programowe dekodowanie AV1 jest wbudowane w FFMS2 przez `dav1d` na Linuksie i Windowsie. Zobacz [Formaty](/pl/docs/basics/video#formats).
+- **Renderowanie napisów przez libass w beta.7:** starsze opcje rendererów VSFilterMod i CSRI nie zostały włączone do 0.1.0-beta.7. Zobacz [Napisy na wideo](/pl/docs/basics/video#subtitles-on-the-video).
+- **Usunięcie dwóch nieużywanych ustawień dekodowania wideo:** zniknęły nieaktywne ustawienia `video.ffms2Seeking` i `video.gpuConversion`.
+- **Brak ekranu startowego na Windowsie:** `HikariSub.exe` otwiera od razu główne okno.
+- **`settings.get` i `settings.set` w API v1:** odczytanie lub zapisanie identyfikatora ustawienia służącego wyłącznie do importu ze starszej wersji, którego HikariSub nie udostępnia, zwraca teraz `not_found` zamiast po cichu raportować sukces.
+
+### Poprawki [#fixed]
+
+- **Nieosiągalny serwer dźwięku na Linuksie:** niedostępny serwer audio nie zawiesza już Ustawień, okna Pierwsze kroki ani zamykania programu.
+- **Brakujący moduł pomocniczy mediów:** otwarcie wideo przy braku modułu mediów wyświetla teraz komunikat o błędzie zamiast powodować awarię.
+- **Pliki wideo o tej samej nazwie w różnych folderach** utrzymują teraz osobne pamięci podręczne indeksów i audio.
+- **Przywróć wszystko** resetuje teraz również **Ukrywaj tagi**, **Pokazuj linijkę sprzed zmian**, **Pokazuj klatki wideo zamiast czasów** oraz ukryte kolumny Listy napisów w otwartych oknach.
+- **Zmiany ustawień z Przywróć, wtyczek i ręcznej edycji** działają teraz od razu dla pisowni, czcionki interfejsu, **Długości nazwy zakładki**, **Pokazuj tekst oryginalny** w trybie tłumaczenia oraz ukrywania projektu w Discordzie.
+- **Słowniki pisowni** pokazują teraz przy każdym słowniku jego region w Ustawieniach i zachowują wybrany słownik, gdy dwa dzielą ten sam język.
+- **Format eksportu, ostatnie kody czasowe i ustawienia aktualizacji:** Eksport zaczyna w formacie wybranym w **Twoje**, ostatnie kody czasowe są zapamiętywane między uruchomieniami, a sprawdzanie aktualizacji od razu uwzględnia każdą zmianę ustawień.
+- **Anulowanie tury agenta ACP** w samej chwili jej kończenia raportuje teraz turę jako anulowaną, a nie ukończoną.
+
+## 0.1.0-beta.6 [#010-beta6]
+
+Wydano 2026-12-04. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.6)
+
+### Wprowadzenie [#introducing-1]
+
+#### Spokojniejszy wygląd [#a-quieter-look]
+
+- **Zakładki dokumentów na pasku tytułu:** zakładki leżą w wierszu paska tytułu obok menu, dzięki czemu okno ma o jeden pasek mniej. Zobacz [Układy](/pl/docs/customize/layouts).
+- **Nowa Strona główna:** wyszukuj pliki, projekty i polecenia od góry, zacznij z czterech kafelków, wznawiaj pracę z jednej karty **Kontynuuj** i przełączaj **Ostatnie** między plikami a projektami. Nowości, wtyczki i karta AI siedzą po prawej stronie. Zobacz [Strona główna](/pl/docs/get-started/tour#the-home-page).
+- **Nowe Pierwsze kroki:** lista kroków, między którymi możesz swobodnie przeskakiwać, motywy i ikony z wtyczek na kroku Wygląd, sześć kart układów w tym typesetting na pełnym ekranie, krok AI utrzymujący AI wyłączone bez Twojej decyzji, Discord na kroku Aktualizacje i prywatność oraz podsumowanie przed zakończeniem. Zobacz [Okno Pierwsze kroki](/pl/docs/get-started/getting-started-window).
+
+#### Jedno okno Ustawień [#one-settings-window]
+
+- **Ustawienia to jedno okno, a każda zmiana działa od razu:** bez przycisków OK, Anuluj czy Zastosuj. Wyszukiwarka znajduje ustawienie po nazwie, opisie lub identyfikatorze, a **Filtruj** zawęża listę do zmienionych ustawień albo opcji wtyczek. Każdy zmodyfikowany wiersz ma kropkę, przycisk resetu oraz menu **⋯** z opcją **Kopiuj link**, a **Przywróć stronę…** i **Przywróć wszystko…** najpierw pytają o potwierdzenie. **Plik › Ustawienia › Skróty** układa polecenia w stałej kolejności: najpierw polecenia paska menu, menu po menu, a potem pozostałe pogrupowane według zadań. Zobacz [Ustawienia](/pl/docs/customize/settings).
+- **Twoje i projektu:** karta **Twoje** przechowuje Twoje ustawienia, a w projekcie karta **Projekt** przechowuje ustawienia projektu w takim samym układzie stron. Wiersz nadpisany przez projekt jest odpowiednio oznaczony na karcie Twoje. Warstwa „Moje” nazywa się teraz wszędzie „Twoje”. Zobacz [Twoje i Projekt](/pl/docs/customize/settings#yours-and-project).
+- **Twój plik ustawień:** **Otwórz plik ustawień** otwiera `settings.toml`, a zapisane tam zmiany od razu pojawiają się w oknie. Linki `hikarisub://settings/…` otwierają okno na konkretnym ustawieniu. Zobacz [Linki do ustawień](/pl/docs/customize/settings#setting-links).
+- **Ustawienia wtyczek** znajdują się w **Plik › Ustawienia › Wtyczki**, po jednej stronie na wtyczkę. Ustawienia wtyczki mogą przyjmować wielowierszowy tekst, listy edytowane element po elemencie oraz sekrety wyświetlane jako kropki i przechowywane w systemowym pęku kluczy. Projekt może nadpisać ustawienia wtyczki na karcie **Projekt**. Zobacz [Ustawienia wtyczek](/pl/docs/customize/settings#plugin-settings).
+
+#### Typesetting na pełnym ekranie [#typesetting-in-full-screen]
+
+- **Prosty pełny ekran:** obraz wideo leży nad czarnym paskiem, więc nic nie zasłania klatki. Pasek zawiera czas, suwak przewijania z zaznaczonymi klatkami kluczowymi, bieżącą linijkę oraz przyciski klatek, odtwarzania i zatrzymania. Chowa się po 2 sekundach bezruchu kursora podczas odtwarzania, a jego menu kontekstowe oraz **Plik › Ustawienia › Wideo › Pełny ekran** określają położenie i zasady wyświetlania. Klatka, której nie da się zdekodować, wyświetla komunikat na obrazie. Zobacz [Pełny ekran](/pl/docs/basics/video#full-screen).
+- **Typesetting na pełnym ekranie:** przycisk **Typeset** na pasku albo **Widok › Typesetting na pełnym ekranie** ustawia narzędzia wizualne obok obrazu: nazwy narzędzi po lewej, pola bieżącego narzędzia po prawej i aktywną linijkę pod obrazem z możliwością edycji. Edycja kształtów i Edycja tagów otwierają się obok obrazu, a przycisk **?** każdego narzędzia otwiera jego przewodnik. Zobacz [Typesetting na pełnym ekranie](/pl/docs/basics/video#full-screen-typesetting).
+- **Przechodzenie przez linijki:** w panelu Style oraz w typesettingu na pełnym ekranie naciśnięcie <kbd>Enter</kbd> nadaje aktywnej linijce styl i przechodzi do następnej linijki, tak jak w Styling Assistant z Aegisuba. Zobacz [Wybór stylu](/pl/docs/basics/video#choosing-a-style).
+
+#### Paleta poleceń [#the-command-palette]
+
+- **Paleta poleceń i Szybkie otwieranie:** uruchamiaj dowolne polecenie po nazwie (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), otwieraj ostatnie pliki lub pliki projektu (<kbd>Ctrl</kbd>+<kbd>P</kbd>) albo skacz do linijki, czasu, stylu lub panelu z jednego pola u góry okna. Makra, których nie da się uruchomić dla bieżącego zaznaczenia, są wyszarzone z podaniem przyczyny, tak jak w menu Automatyzacja. Zobacz [Paleta poleceń i Szybkie otwieranie](/pl/docs/basics/command-palette).
+- **To samo pole w innych miejscach:** wybór ścieżki audio lub napisów z MKV oraz zmiana nazwy wątku agenta lub grafu efektów węzłowych korzystają z tego samego pola: pisz, aby filtrować, <kbd>Esc</kbd>, aby anulować. Zobacz [To samo pole gdzie indziej](/pl/docs/basics/command-palette#the-same-box-elsewhere).
+
+#### Przed eksportem [#before-export]
+
+- **Kroki przed eksportem:** **Plik › Eksportuj jako…** może uruchomić wybrane kroki na kopii przed zapisem, tak jak filtry eksportu Aegisuba: zastosować szablony karaoke, przekształcić liczbę klatek na sekundę, usunąć tagi, zamienić nieznane style na Default lub uruchomić własne filtry skryptów. Zapisz zestaw kroków jako przepis dla siebie albo dla projektu, lub użyj listy zapisanej w pliku przez Aegisuba. Błąd w którymkolwiek kroku zatrzymuje eksport i nic nie zostaje zapisane. Zobacz [Przed eksportem](/pl/docs/basics/export#before-export).
+
+#### Pliki w innych kodowaniach [#files-in-other-encodings]
+
+- **Pliki inne niż UTF-8:** pasek u góry podaje wykryte kodowanie, a **Plik › Otwórz ponownie z kodowaniem…** wczytuje plik w jednym z 17 kodowań. Zapis odbywa się w UTF-8. Zobacz [Pliki inne niż UTF-8](/pl/docs/basics/files-and-formats#files-that-arent-utf-8).
+- **Eksport w innym kodowaniu:** SRT, YouTube SBV, zwykły tekst, MicroDVD, MPL2 i TMPlayer można zapisać w innym kodowaniu, a HikariSub zapyta przed zapisem, jeśli część znaków się w nim nie mieści. Zobacz [Kodowanie](/pl/docs/basics/export#encoding).
+- **Import tekstu:** **Plik › Importuj tekst…** zamienia tekstowy scenariusz — po jednej linijce w wierszu, np. `Ana: Cześć` — w linijki bez timingu za ostatnią linijką otwartego pliku albo w nowym pliku, z podglądem na żywo przy zmianie opcji. Zobacz [Importowanie tekstu](/pl/docs/basics/files-and-formats#importing-text).
+
+#### Wtyczki [#plugins-1]
+
+- **Menu, pasek stanu i skróty:** wtyczki mogą dodawać pozycje do menu HikariSub, elementy na pasku stanu oraz domyślne skróty klawiszowe. Kliknij pasek stanu prawym przyciskiem, aby ukryć element. Usunięty domyślny skrót pozostaje usunięty. Zobacz [Uruchamianie poleceń wtyczki](/pl/docs/plugins/using-plugins#running-a-plugins-commands).
+- **Listy i pytania:** wtyczka może poprosić o wybór z listy lub wpisanie wartości w tym samym polu co paleta poleceń, ale wyłącznie w odpowiedzi na akcję użytkownika. Zobacz [Listy i pytania](/pl/docs/plugins/using-plugins#lists-and-questions).
+- **Style, presety i inne zasoby z wtyczek:** wtyczki mogą dostarczać katalogi stylów, presety karaoke, grafy efektów węzłowych, słowniki pisowni oraz układy bez żadnego kodu. Są tylko do odczytu, można je skopiować do edycji i znikają po wyłączeniu wtyczki. Zobacz [Style, presety i inne zasoby z wtyczek](/pl/docs/plugins/using-plugins#styles-presets-and-more-from-plugins).
+- **Formaty napisów z wtyczek:** formaty z wtyczek pojawiają się w **Eksportuj jako** i **Zapisz jako**, a ich czytniki otwierają pliki nieobsługiwane przez wbudowane formaty. Zobacz [Formaty napisów z wtyczek](/pl/docs/plugins/using-plugins#subtitle-formats-from-plugins).
+- **Programy:** wtyczka może być programem w dowolnym języku działającym we własnej piaskownicy oraz zlecać HikariSub pobranie programów pomocniczych weryfikowanych rozmiarem i sumą SHA-256. Gdy opcja **Pozwól wtyczkom łączyć się z internetem** jest wyłączona, nic nie jest pobierane. Zobacz [Programy](/pl/docs/plugins/using-plugins#programs).
+- **Serwery językowe z wtyczek:** serwer językowy wtyczki sprawdza tekst podczas edycji. Wykryte problemy trafiają do panelu Problemy i Edytora linijki z szybkimi poprawkami pod <kbd>Alt</kbd>+<kbd>Enter</kbd>, a podpowiedzi i opisy po najechaniu dołączają do podpowiedzi Edytora linijki. Zobacz [Serwery językowe](/pl/docs/plugins/using-plugins#language-servers).
+- **Narzędzia AI z wtyczek:** wtyczka może udostępniać agentowi AI swoje polecenia jako narzędzia, pytające o zgodę zgodnie z trybem wątku, dopóki nie zaufasz oznaczeniom wtyczki w jej szczegółach. Zobacz [Narzędzia AI](/pl/docs/plugins/using-plugins#ai-tools).
+- **Serwery MCP z wtyczek** pojawiają się w **Plik › Ustawienia › AI** z oznaczeniem wtyczki i pozostają wyłączone, dopóki ich nie włączysz. Zobacz [Serwery MCP](/pl/docs/plugins/using-plugins#mcp-servers).
+- **Motywy i ikony z wtyczek:** motywy kolorów z wtyczek trafiają do **Plik › Ustawienia › Wygląd**, a zestaw ikon dodaje tam sekcję **Ikony**. Własne ikony wtyczki mogą wyświetlać się przy jej poleceniach i elementach paska stanu. Zobacz [Motywy i ikony z wtyczek](/pl/docs/plugins/using-plugins#themes-and-icons-from-plugins).
+- **Dla autorów wtyczek:** wczytaj wtyczkę bezpośrednio z jej folderu przez **Zainstaluj wtyczkę deweloperską…**. Przeładowuje się po każdej zmianie plików i trzyma własne dane. Zobacz [Praca na miejscu](/pl/docs/plugins/write-your-first-plugin#work-on-it-in-place). Polecenie `hikarisub --test-plugin` uruchamia testy wtyczki bez okna w tymczasowym folderze użytkownika, dzięki czemu działają w CI. Zobacz [Testowanie](/pl/docs/plugins/write-your-first-plugin#test-it). Wtyczki mogą też podpowiadać tekst, objaśniać go i zgłaszać problemy w Edytorze linijki; dostępne są definicje typów dla Lua i TypeScript wraz z przykładem w TypeScript.
+
+### Nowości i ulepszenia [#new-and-improved-1]
+
+#### Wygląd i panele [#look-and-panels]
+
+- **Odrysowany zestaw ikon.** Każda ikona w HikariSub została narysowana od nowa pod spokojny wygląd: jednakowa cienka linia współgrająca z tekstem menu, zaokrąglone narożniki pasujące do przycisków i jeden kształt grotu strzałki zamiast wielu rozmiarów. Kolor akcentu nadal wyróżnia to, na co działa akcja, a ikony pozostają ostre przy 100% i 200%. Nowy jest także wskaźnik zajętości: cienki pierścień z łukiem w kolorze akcentu, dostosowany również do motywów wysokiego kontrastu.
+- **Wąskie grupy zakładek:** każda zakładka pozostaje klikalna. Pasek narzędzi panelu pokazuje się w całości albo wcale, a paski paneli Style, Tekst oryginalny, Sprawdzanie pisowni, Lista napisów i Odniesienie najpierw zwijają się do mniejszej postaci. Układy, które przerosły swój obszar, znów się w nim mieszczą. Przyciski segmentowe nadają każdej opcji szerokość najdłuższej, więc żadna etykieta nie jest ucinana, a pole **W** w **Edycja › Zaznacz linijki…** jest teraz listą rozwijaną. Zobacz [Wąskie grupy zakładek](/pl/docs/customize/layouts#narrow-groups-of-tabs).
+- **Panel Historia:** **Widok › Panele › Historia** wyświetla kolejne kroki cofania wraz z nazwą, aktywną linijką i zakresem zmian (np. *linijka 46* lub *6 linijek*). Kliknięcie kroku cofa do tego punktu; otwiera go również **Edycja › Historia**. Zobacz [Zapisywanie](/pl/docs/basics/files-and-formats#saving).
+- **Pasek stanu** otrzymał nowy spokojny wygląd, a skala i proporcje wideo przeniosły się do podpowiedzi elementu **Wideo**.
+- **Mniejsze ekrany:** Menedżer stylów i okno **Usuń tagi** mieszczą się na mniejszych ekranach, a **Usuń tagi** wyświetla tagi w 4 kolumnach.
+- **Paski postępu w motywach wysokiego kontrastu** zostawiają wyraźną przerwę na końcu wypełnienia, aby wykonana część wyraźnie się odcinała.
+
+#### AI [#ai]
+
+- **AI jest wyłączone przy pierwszej instalacji HikariSub** i nic z nim związanego nie pobiera się ani nie uruchamia, dopóki go nie włączysz. Włączenie od razu instaluje komponent AI. Jeśli miałeś już dostawcę albo komponent AI, funkcja pozostaje włączona. Zobacz [Włączanie AI](/pl/docs/ai/settings#turning-ai-on).
+- **Selektor modeli:** przycisk modelu w panelu Agent otwiera listę z wyszukiwaniem, pogrupowaną według agentów i dostawców, z ostatnio używanymi modelami na górze; z tej samej listy korzysta **Plik › Ustawienia › AI**. Niedostępny jeszcze model wyjaśnia przyczynę, a jego wiersz — na przykład **Dodaj klucz dla Anthropic…** — otwiera **Plik › Ustawienia › AI** w odpowiednim miejscu. Modele dostawcy pojawiają się od razu po jego dodaniu lub zalogowaniu. Zobacz [Wybór modelu](/pl/docs/ai/agent#choosing-a-model).
+- **Twój status na Discordzie należy do Ciebie:** zmiana jego tekstu znajduje się na liście czynności zawsze wymagających potwierdzenia, a agent nie ma do tego narzędzia. Może go ustawić wyłącznie wtyczka, której na to zezwolisz. Zobacz [Lista zawsze wymagających zgody](/pl/docs/ai/agent#the-always-ask-list).
+- **Stan komponentu AI** widnieje w **Plik › Ustawienia › AI** z przyciskami **Zainstaluj** i **Ponów**. Zobacz [Komponenty AI](/pl/docs/ai/settings#ai-components).
+- **Zaproponuj synonimy:** **Akcje AI › Zaproponuj synonimy** w Edytorze linijki podpowiada do 8 słów dla wyrazu pod kursorem, a wybór zastępuje wyłącznie ten wyraz. Zobacz [Proponowanie synonimów](/pl/docs/ai/inline-actions#suggesting-synonyms).
+
+#### Lista napisów i Edytor linijki [#grid-and-line-editor]
+
+- **Limity czytania:** ustaw próg ostrzeżenia i błędu CPS, liczbę znaków w wierszu oraz liczbę wierszy w **Plik › Ustawienia › Lista napisów › Liczenie**. Komórka CPS na Liście napisów cieniuje się od ostrzeżenia do błędu, tak jak w Aegisubie, a plik może mieć własne limity w **Napisy › Właściwości skryptu**. Zobacz [Limity czytania](/pl/docs/basics/grid#reading-limits).
+- **Problemy:** panel Notatki QC nosi teraz nazwę **Problemy** i oprócz notatek QC pokazuje linijki przekraczające limity czytania oraz uwagi z wtyczek. Filtruj według wagi lub źródła i stosuj szybkie poprawki z menu wiersza lub skrótem **Szybka poprawka** (<kbd>Alt</kbd>+<kbd>Enter</kbd>). W Edytorze linijki falista linia oznacza miejsce problemu zgłoszonego przez wtyczkę. Zobacz [Problemy](/pl/docs/checking/qc-notes#problems) oraz [Problemy w Edytorze linijki](/pl/docs/basics/line-editor#problems).
+- **Podpowiedzi podczas pisania:** podpowiedzi wtyczek dołączają do listy tagów w jednej liście otwieranej znakiem `\`, znakiem zdefiniowanym przez wtyczkę albo skrótem **Wywołaj uzupełnianie** (<kbd>Ctrl</kbd>+<kbd>Space</kbd>). Najechanie na tekst pokazuje objaśnienie od wtyczki. Zobacz [Pole tekstu](/pl/docs/basics/line-editor#the-text).
+- **Filtrowanie Listy napisów podczas pisania:** w nagłówku Listy napisów znajduje się pole filtra. Pokazuje tylko linijki, których tekst, aktor, efekt lub styl zawierają wpisany ciąg, bez zmiany pliku. Zobacz [Ukrywanie linijek](/pl/docs/basics/grid#hiding-lines).
+- **Przesuwanie linijek w górę i w dół:** **Przesuń linijki w górę** i **Przesuń linijki w dół** (<kbd>Alt</kbd>+<kbd>Strzałka w górę</kbd> i <kbd>Alt</kbd>+<kbd>Strzałka w dół</kbd>) w menu kontekstowym Listy napisów przesuwają zaznaczone linijki o jeden wiersz, tak jak w Aegisubie. Grupa linijek przesuwa się w całości. Zobacz [Dodawanie i usuwanie linijek](/pl/docs/basics/grid#making-and-removing-lines).
+- **Usuń tekst, zachowaj tagi** usuwa słowa w zaznaczonych linijkach, zostawiając tagi, komentarze i rysunki, tak jak w Aegisubie. Zobacz [Dodawanie i usuwanie linijek](/pl/docs/basics/grid#making-and-removing-lines).
+- **Tagi na liście napisów:** **Widok › Tagi na liście napisów ›** wyświetla tagi, zastępuje je symbolem albo ukrywa, a skrót **Przełącz wyświetlanie tagów na liście napisów** przechodzi przez te trzy tryby. Zobacz [Tagi na liście napisów](/pl/docs/basics/grid#tags-in-the-grid).
+- **Linijki na bieżącej klatce:** Lista napisów podbarwia linijki widoczne na aktualnej klatce wideo i zaznacza je na pasku przewijania, tak jak w Aegisubie. Opcja **Widok › Oznaczaj linijki na bieżącej klatce** pozwala to wyłączyć. Zobacz [Linijki na bieżącej klatce](/pl/docs/basics/grid#lines-on-the-current-frame).
+- **Dzielenie i łączenie jak w Aegisubie:** **Podziel tutaj** w menu kontekstowym Edytora linijki dzieli linijkę w miejscu kursora z szacowaniem czasów, zachowaniem czasów albo w miejscu klatki wideo. **Podziel › Według sylab karaoke** tworzy osobną linijkę z każdej sylaby, a **Połącz › Jako karaoke** łączy linijki w jedną linijkę karaoke (każda linijka jako sylaba). Nowe linijki zachowują aktywne tagi. Zobacz [Podziel tutaj](/pl/docs/basics/line-editor#split-here) oraz [Sylaby karaoke](/pl/docs/basics/grid#karaoke-syllables).
+- **Linijka sprzed zmian:** menu kontekstowe Edytora linijki zawiera **Przywróć linijkę**, **Wstaw linijkę sprzed zmian** i **Pokazuj linijkę sprzed zmian**, odpowiadające poleceniom Revert, Insert Original i Show Original z Aegisuba. Zobacz [Linijka sprzed zmian](/pl/docs/basics/line-editor#the-line-as-it-was).
+- **Punkty zatrzymania w wycinkach:** wycinek z wtyczki lub serwera językowego zaznacza swoją pierwszą wartość. <kbd>Tab</kbd> przechodzi do kolejnego punktu, <kbd>Shift</kbd>+<kbd>Tab</kbd> wraca, a <kbd>Esc</kbd> opuszcza wycinek. Zobacz [Punkty zatrzymania w wycinkach](/pl/docs/basics/line-editor#snippet-stops).
+- **Zmiana nazw dwóch poleceń:** dawne „Ukryj zaznaczone linijki (filtr)” to teraz **Filtr ukrywa zaznaczone linijki**, a jednorazowe polecenie nazywa się **Ukryj teraz zaznaczone linijki**. Ich skróty pozostały bez zmian. Zobacz [Ukrywanie linijek](/pl/docs/basics/grid#hiding-lines).
+- **Sprawdzanie pisowni** pokazuje w nagłówku język i postęp, podsumowuje zmiany po zakończeniu z przyciskiem **Sprawdź ponownie** oraz podświetla bieżące słowo na Liście napisów i w Edytorze linijki. Zobacz [Pisownia](/pl/docs/checking/spelling).
+- **Tryb tłumaczenia:** nagłówek Edytora linijki wyświetla **Edytor linijki · Tłumaczenie**, a oryginał jest tylko do odczytu w panelu Tekst oryginalny. Nieprzetłumaczone linijki wyświetlane są wygaszoną kursywą, a nagłówek Listy napisów zlicza przetłumaczone linijki. Zobacz [Tryb tłumaczenia](/pl/docs/translation/translation-mode).
+- **Lista tagów** zaczyna od pierwszego tagu, z przyciskiem ⋯ obok niego. Zobacz [Pole tekstu](/pl/docs/basics/line-editor#the-text).
+- **Zaznacz linijki:** opcja **Część wspólna z zaznaczeniem** pozostawia zaznaczone linijki spełniające warunek, a **Dopasowanie** obsługuje **Zawiera**, **Dokładne dopasowanie** oraz **Wyrażenia regularne**. Zobacz [Zaznaczanie linijek](/pl/docs/basics/find-and-replace#selecting-lines).
+
+#### Wideo [#video]
+
+- **Jeden wiersz kontrolek wideo:** pod paskiem postępu w jednym wierszu mieszczą się przyciski klatek, **Odtwórz linijkę** i **Zatrzymaj**, czas, *klatka N / łącznie* oraz powiększenie. Czas wyświetla znacznik na klatce kluczowej, a po najechaniu pokazuje odległość klatki od aktywnej linijki. **Poprzedni plik** i **Następny plik** przeniosły się do menu Wideo i menu kontekstowego obrazu, zachowując skróty <kbd>,</kbd> i <kbd>.</kbd>. Zobacz [Panel Wideo](/pl/docs/basics/video#the-panel).
+- **Przejdź do:** kliknij czas albo naciśnij <kbd>Ctrl</kbd>+<kbd>G</kbd> i wpisz czas, numer klatki albo przesunięcie, np. `+5s` czy `-12f`. Zobacz [Przechodzenie do czasu lub klatki](/pl/docs/basics/video#jumping-to-a-time-or-frame).
+- **Poziomy powiększenia:** menu powiększenia pod wideo oraz **Wideo › Poziom powiększenia ›** oferują **Dopasuj do panelu**, 50%, 100%, 200%, **Piksele urządzenia 1:1** oraz **Powiększ** i **Pomniejsz** (<kbd>Ctrl</kbd>+<kbd>Num +</kbd> i <kbd>Ctrl</kbd>+<kbd>Num −</kbd>). Zobacz [Powiększenie i przesuwanie](/pl/docs/basics/video#zoom-and-pan).
+- **Granice napisów:** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Strzałka w lewo</kbd> i <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Strzałka w prawo</kbd> przesuwają wideo przez początek i koniec aktywnej linijki oraz dalej do kolejnej linijki, tak jak w Aegisubie. Pasek postępu przyjmuje fokus klawiatury po <kbd>Tab</kbd>. **Importuj ustawienia…** przenosi skróty Aegisuba dla Przejdź do, poziomów powiększenia i granic napisów. Zobacz [Odtwarzanie i nawigacja](/pl/docs/basics/video#playing-and-moving).
+- **Pytanie o rozdzielczość** jest teraz oknem z podglądem na wideo dla każdej odpowiedzi: **Przeskaluj**, **Zostaw bez zmian**, **Przeskaluj i rozciągnij** oraz **Zmień tylko rozmiar**. W tym samym kroku można też ustawić rozdzielczość układu. Zobacz [Wideo o innym rozmiarze](/pl/docs/basics/video#a-video-of-another-size).
+
+#### Audio i timing [#audio-and-timing]
+
+- **Krzywa częstotliwości:** spektrum może korzystać ze skali **Liniowej**, **Mowy** albo **Logarytmicznej**, dostępnych w menu **»** paska audio lub w **Plik › Ustawienia › Audio › Wyświetlanie**. Zobacz [Co pokazuje widok audio](/pl/docs/basics/audio#what-the-display-shows).
+- **Zapisz audio zaznaczonych linijek…** zapisuje ich dźwięk do pliku WAV z menu **Audio** i Listy napisów. Plik odwołujący się do szumu audio z Aegisuba otwiera się jako szum, a nie cisza. Zobacz [Otwieranie audio](/pl/docs/basics/audio#opening-audio).
+- **Postprocesor timingu** potrafi łączyć linijki nachodzące na siebie w zadanym progu czasu. Zobacz [Postprocesor timingu](/pl/docs/basics/timing#timing-postprocessor).
+- **Więcej poleceń timingu:** **Napisy › Pomocniki timingu › Przyklej do sceny** dopasowuje czasy linijek do klatek kluczowych otaczających ich scenę. Polecenia przesuwania działają bez wideo w krokach po 10 ms. **Wydłuż i przesuń następne** oraz **Skróć i przesuń następne** przesuwają również kolejne linijki. **Zatwierdź i użyj domyślnego timingu dla następnej linijki** nadaje jej **Domyślny czas trwania linijki**. Dodano **Wideo › Zapisz klatki kluczowe…** i **Zamknij klatki kluczowe**, a opcja **Skróty timingu działają w każdym panelu** udostępnia skróty panelu Audio również w Wideo i Edytorze linijki. Zobacz [Pomocniki timingu](/pl/docs/basics/timing#timing-helpers).
+
+#### Typesetting [#typesetting]
+
+- **Uchwyty mają nazwy:** najechanie na uchwyt narzędzia wizualnego na wideo pokazuje jego nazwę w podpowiedzi. Podpowiedź narzędzia zmienia się wraz z jego trybem. Zobacz [Narzędzia wizualne](/pl/docs/typesetting/visual-tools).
+- **Rysowanie odręczne:** Wycinek wektorowy i Rysunek wektorowy zyskały tryb **Odręczny**: przytrzymaj przycisk myszy i rysuj, a pociągnięcie zamieni się w gładkie krzywe Béziera. Parametr **Wygładzanie** określa dokładność dopasowania. Zobacz [Rysowanie odręczne i segmenty](/pl/docs/typesetting/visual-tools#freehand-and-segments).
+- **Menu dla każdego segmentu:** kliknij prawym przyciskiem odcinek wycinka lub rysunku, aby wybrać **Zamień na krzywą**, **Zamień na prostą**, **Wstaw punkt tutaj** lub **Usuń segment**. Zobacz [Rysowanie odręczne i segmenty](/pl/docs/typesetting/visual-tools#freehand-and-segments).
+
+#### Karaoke [#karaoke]
+
+- **Pasek sylab:** w trybie karaoke rząd pól nad przebiegiem fali pokazuje sylaby o szerokości odpowiadającej ich czasowi. Bieżąca sylaba jest podświetlona, odtworzone przygasają, a kliknięcie zaznacza sylabę. Na Liście napisów wygenerowane linijki z jednego uruchomienia zwijają się w jeden wiersz. Zobacz [Na przebiegu fali](/pl/docs/karaoke/split-and-join#on-the-waveform).
+- **Edytor szablonów** wyświetla listę szablonów obok edytora oraz przycisk **Zastosuj szablony** w nagłówku. Uruchomienie z problemami dobiega końca i prezentuje ich listę. Zobacz [Edytor szablonów](/pl/docs/karaoke/template-editor).
+
+#### Efekty węzłowe [#node-effects]
+
+- **Panel Węzeł jako formularz:** przeciągnij wartość liczbową albo ją wpisz, sprawdzaj jej jednostkę i zakres i wracaj do wartości domyślnej opcją **Przywróć domyślne**. Zaznacz kilka węzłów tego samego typu, aby edytować je jednocześnie. Punkty mają przycisk **Wskaż na wideo**, a podłączone pole pokazuje nazwę swojego źródła. Zobacz [Panel Węzeł](/pl/docs/karaoke/node-effects#the-node-panel).
+- **Jedno okienko Dodaj** z etykietami kategorii, podglądem i wycinkami. **Zapisz w bibliotece ›** zachowuje graf dla projektu albo dla Ciebie, a **Zarządzaj biblioteką…** pokazuje ich listę. Grafy z wtyczek są również dostępne jako wycinki. Usunięcie węzłów lub grafu pokazuje powiadomienie z opcją **Cofnij**. Zobacz [Efekty węzłowe](/pl/docs/karaoke/node-effects).
+- **Zaznaczanie, przesuwanie i kopiowanie:** zaznaczaj węzły ramką, przesuwaj widok środkowym przyciskiem lub klawiszem <kbd>Space</kbd>, kopiuj, wycinaj, wklejaj i duplikuj węzły. Nagłówek zawiera przyciski powiększenia, a **⋯ › Minimapa** pokazuje cały graf. Skróty znajdują się w **Plik › Ustawienia › Skróty › Graf węzłów**, a <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> otwiera efekty węzłowe. Zobacz [Zaznaczanie i nawigacja](/pl/docs/karaoke/node-effects#selecting-and-moving-around).
+- **Spokojniejsze karty** dopasowują szerokość do najdłuższego wiersza, a przewody przyjmują kolor typu przesyłanych danych.
+- **Zaufanie do Lua:** pasek pod nagłówkiem informuje *Ten plik uruchamia kod Lua z Twoimi uprawnieniami.* z przyciskami **Podgląd** i **Szczegóły** zarówno w grafie, jak i w Edytorze szablonów. Zobacz [Zaufanie do Lua](/pl/docs/karaoke/node-effects#lua-trust).
+- **Przewody i menu na płótnie:** najedź na przewód, aby zobaczyć **+** wstawiający w niego węzeł, albo upuść węzeł prosto na przewód. Kliknij przewód, aby go zaznaczyć, a <kbd>Delete</kbd> go rozłączy. Kliknij prawym przyciskiem węzeł, przewód, port lub płótno, aby otworzyć menu kontekstowe z opcjami **Zmień nazwę…** (<kbd>F2</kbd>) na karcie, **Rozłącz wszystko**, **Połącz z…** i **Wstaw węzeł tutaj…**. Zobacz [Menu kontekstowe](/pl/docs/karaoke/node-effects#right-click-menus).
+- **Informacje o węźle:** <kbd>F1</kbd> na zaznaczonym wbudowanym węźle otwiera jego opis w nowym spisie węzłów w przewodniku. Zobacz [O tym węźle](/pl/docs/karaoke/node-effects#about-this-node).
+- **Wybór linijek, na których działa graf:** **Linijki źródłowe** mają pole wyboru przy każdej linijce, filtry oraz przyciski **Wybierz wszystkie**, **Wyczyść** i **Użyj zaznaczenia Listy napisów**, a zaznaczenia zapisują się w pliku. **Zastosuj** działa na zaznaczonych linijkach, pasek trybu podaje ich liczbę (np. **Źródła: 24 wybrane linijki**), a strzałka obok Zastosuj udostępnia **Zastosuj do linijki przy głowicy**. Zobacz [Linijki źródłowe](/pl/docs/karaoke/node-effects#source-lines).
+- **Ramki, pomijanie i wartości na karcie:** grupuj węzły w zatytułowanej ramce poruszającej się razem z nimi (<kbd>Ctrl</kbd>+<kbd>J</kbd>) i prowadź przewody przez punkty załamania (kliknij dwukrotnie przewód, aby dodać). Kliknij prawym przyciskiem wejście i wybierz **Pokaż na węźle**, aby edytować jego wartość bezpośrednio na karcie. <kbd>B</kbd> pomija zaznaczone węzły (przepuszczają wejście dalej, przygaszone z przerywaną krawędzią), a <kbd>H</kbd> zwija kartę do samego paska tytułu. Zobacz [Ramki, pomijanie i wartości na karcie](/pl/docs/karaoke/node-effects#on-the-canvas).
+- **Przestronniejszy tryb:** tryb efektów węzłowych ma własny układ okna z panelem Węzeł na pełną wysokość i smuklejszym paskiem trybu z licznikiem i listą problemów. **Zastosuj** działa w tle, pokazując postęp i przycisk **Zatrzymaj**. Zobacz [Podgląd i Zastosuj](/pl/docs/karaoke/node-effects#preview-and-apply).
+- **Węzeł Calculate** zyskał 18 nowych operacji (clamp, map range, snap, pierwiastek kwadratowy, logarytm, kąt, odległość, fale, funkcje wygładzania i inne) i pokazuje tylko wejścia potrzebne bieżącej operacji. Zobacz [Calculate](/pl/docs/karaoke/node-effects#node-math-calculate).
+- **Random i Particles określają zakres współdzielenia wartości:** jedna wartość na cały graf, jedna na linijkę, jedna na jednostkę albo jedna na fragment, jak wcześniej. Panel Węzeł nazywa każdy zakres, a obok pola **Ziarno** widnieją **Nowe ziarno** i ziarno grafu. Czasy wygenerowanych linijek zaokrąglane są raz do setnych sekundy, tak jak w templaterze karaoke, a rysunek prostokąta staje się prostym wycinkiem prostokątnym. Zobacz [Random](/pl/docs/karaoke/node-effects#node-math-random).
+- **Porównanie ze źródłem:** podczas podglądu efektów węzłowych na wideo naciśnij <kbd>\\</kbd> lub kliknij odznakę podglądu, aby przełączać między wynikiem grafu a oryginalną linijką źródłową. Krótkie naciśnięcie przełącza, a przytrzymanie pokazuje źródło do chwili puszczenia klawisza. Odznaka wskazuje, który widok oglądasz. Zobacz [Podgląd i Zastosuj](/pl/docs/karaoke/node-effects#preview-and-apply).
+- **Każdy tag z własnym edytorem:** węzeł Tag obsługuje teraz pozostałe tagi nadpisujące (`\kt`, `\fe`, `\pbo`, `\a`, `\fr`, `\c` oraz siedmioparametrowe `\fade`), a każdy typ ma dedykowany edytor: listę czcionek dla `\fn`, wybór stylu dla `\r`, siedem pól dla pełnego zanikania. Nowy węzeł **Several tags** mieści listę tagów, a każdy wiersz można wystawić jako port wejściowy. Zobacz [Tag](/pl/docs/karaoke/node-effects#node-tags-tag).
+- **Jedna linijka z wielu fragmentów:** węzeł **Build** zbiera fragmenty wytworzone przez graf — sylaby, litery czy cząstki — w jedną linijkę. Każdy fragment zna swój początek i koniec w obrębie przedziału, a Build ma własny zakres i ziarno, więc wartość losowa może być wspólna dla całego Builda albo osobna dla każdego fragmentu. Wewnątrz Builda węzeł **Move** ma tryb **Pieces**: każdy fragment porusza się wzdłuż ścieżki punktów albo wyrażenia ścieżki w Lua (wymagającego zaufania Lua dla pliku). Grafy z Build również się eksportują, łącznie ze ścieżkami i wyrażeniami Lua w zaufanych plikach. Zobacz [Jedna linijka z wielu fragmentów](/pl/docs/karaoke/node-effects#build).
+- **Gładsze audio, położenie względne i ostrzeżenia:** **Audio peaks** można wygładzać w oknie podanym w milisekundach lub (przy otwartym wideo) w klatkach oraz odczytywać z przedziału, początku, środka lub końca każdej jednostki. **Array** i **Move** zyskały opcję **Relative** z parametrami **Rotation** i **Scale** do rozmieszczania względem każdej jednostki. Ostrzeżenie — na przykład brak audio — nie zatrzymuje podglądu ani przycisku Zastosuj; blokuje go dopiero błąd, a pigułka problemów i obramowanie karty przyjmują kolor najpoważniejszego problemu. Zobacz [Audio peaks](/pl/docs/karaoke/node-effects#audio-peaks).
+- **Zachowywanie i odczyt tagów źródła:** **For each** ma opcję **Keep tags**, dzięki której każda jednostka zachowuje tagi nadpisujące i śródliniowe z linijki źródłowej, a gdy efekt ustawia ten sam tag, wygrywa efekt. Nowy węzeł **Source tags** zwraca kolory, przezroczystości, pozycję, punkt obrotu, rozmiar, skalę, obrót i wyrównanie jednostki z tych tagów albo ze stylu linijki. Zobacz [Source tags](/pl/docs/karaoke/node-effects#node-units-source_tags).
+- **Szerszy eksport jako linijki szablonów:** **Eksportuj jako linijki szablonów** obsługuje teraz Random i Particles o stałej liczbie poza Buildem, nowe operacje Calculate, wszystkie typy Tag, Several tags oraz wycinki prostokątne. Wygenerowane linijki szablonów tworzą dokładnie taki sam wynik jak silnik węzłowy, zarówno w templaterze HikariSub, jak i w Aegisubie 3.2.2. Zobacz [Eksportowanie jako linijki szablonów](/pl/docs/karaoke/node-effects#exporting-as-template-lines).
+
+#### Pliki i czcionki [#files-and-fonts]
+
+- **Przeskalowywanie wideo z pasami lub przycięciem:** **Napisy › Przeskaluj napisy…** oferuje tryby **Pasy (Letterbox)** i **Przycięcie (Crop)** albo ręczne krawędzie, dzięki czemu napisy ekranowe pozostają dokładnie tam, gdzie powinny. Potrafi także zmienić macierz YCbCr z przeliczeniem kolorów, aby wyglądały identycznie. Zobacz [Rozdzielczość](/pl/docs/basics/files-and-formats#resolution).
+- **Inna macierz przy otwarciu:** gdy macierz YCbCr wideo różni się od macierzy napisów, okno dialogowe proponuje również konwersję kolorów jako jeden krok Cofnij. Zobacz [Rozdzielczość](/pl/docs/basics/files-and-formats#resolution).
+- **Załączniki:** **Napisy › Załączniki…** wyświetla czcionki i grafiki osadzone w pliku ASS oraz pozwala je załączać, wyodrębniać i usuwać. Załączone czcionki są używane przy renderowaniu napisów. Zobacz [Załączniki](/pl/docs/typesetting/fonts#attachments).
+- **Dołączanie do napisów:** **Zbierz czcionki** (nowa nazwa Zbieracza czcionek) potrafi osadzić wszystkie używane przez plik czcionki bezpośrednio w samym pliku napisów w jednym kroku Cofnij. Zobacz [Dołączanie do napisów](/pl/docs/typesetting/fonts#attaching-to-the-subtitles).
+- **Podgląd stylu na wideo:** przy otwartym wideo podgląd w Menedżerze stylów rysuje styl bezpośrednio na klatce z uwzględnieniem wyrównania i marginesów. Menedżer stylów pokazuje też postęp podczas wczytywania czcionek. Zobacz [Style](/pl/docs/basics/styles).
+- **Dowiązywanie czcionek do folderu:** **Zbierz czcionki** potrafi tworzyć dowiązania do plików czcionek zamiast ich kopiowania, więc folder czcionek serii nie trzyma duplikatów. Zobacz [Dowiązywanie czcionek](/pl/docs/typesetting/fonts#linking-fonts).
+- **Co Aegisub zapisuje w pliku:** zapis pliku ASS zachowuje ścieżki wideo, audio, kodów czasowych i klatek kluczowych, powiększenie, klatkę i aktywną linijkę jak w Aegisubie, dzięki czemu plik otwiera się z tymi samymi mediami w Aegisubie. Zobacz [Zapisywanie](/pl/docs/basics/files-and-formats#saving).
+- **Więcej we Właściwościach skryptu:** **Limity czytania** oraz zakładka **Więcej** z polami **Punkt synchronizacji** i **Szczegóły aktualizacji**. Zobacz [Właściwości pliku](/pl/docs/basics/files-and-formats#the-files-properties).
+- **Wcześniejsze zapisy:** każdy zapis nadpisujący plik zachowuje poprzednią wersję w folderze odzyskiwania, a **Plik › Otwórz autozapis…** otwiera każdą z nich jako niezapisaną kopię. **Plik › Ustawienia › Ogólne › Zapisywanie › Zachowywane kopie zapasowe** ustawia ich liczbę (domyślnie 3). Zobacz [Wcześniejsze zapisy](/pl/docs/basics/files-and-formats#earlier-saves).
+- **Style dla nowych plików:** **Plik › Ustawienia › Właściwości skryptu › Pliki › Style dla nowych plików** wybiera katalog stylów używany przez **Plik › Nowy**, a projekt może ustawić własny. Zobacz [Katalogi](/pl/docs/basics/styles#catalogues).
+- **Autozapis co** ustawia czas po zmianie, po którym uruchamia się autozapis (od 5 sekund do 1 godziny). **Plik › Otwórz wideo…** obsługuje 18 formatów wideo (m.in. `.y4m`, `.flv` i `.mpg`), a **Następny plik** i **Poprzedni plik** uwzględniają każdy z nich. Zobacz [Otwieranie wideo](/pl/docs/basics/video#opening-a-video).
+
+#### Skróty i Discord [#shortcuts-and-discord]
+
+- **Skróty z Aegisuba:** **Importuj ustawienia…** przenosi skróty klawiszowe z Aegisuba 3.1 i nowszych oraz wypisuje polecenia Aegisuba, których HikariSub jeszcze nie ma. Zobacz [Skróty z Aegisuba](/pl/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
+- **Status w Discordzie po Twojemu:** wybieraj wyświetlane elementy, pisz własne dwa wiersze ze znacznikami, przechodź w bezczynność lub czyść status po czasie i dostosowuj widoczność w projekcie w **Plik › Ustawienia › Aktualizacje i prywatność › Discord**. Zobacz [Status w Discordzie](/pl/docs/help/what-is-sent#discord-presence).
+
+#### Wtyczki [#plugins-2]
+
+- **Wtyczki w Twoim języku:** tytuł, opis i pozycje menu wtyczki mogą być tłumaczone na język HikariSub. To samo dotyczy nazw, podsumowań, opisów, podpisów zrzutów ekranu i uzasadnień uprawnień w Katalogu wtyczek. Zobacz [Tłumaczenia](/pl/docs/plugins/write-your-first-plugin#translations) oraz [Z katalogu wtyczek](/pl/docs/plugins/using-plugins#from-the-marketplace).
+- **Wycinki z wtyczek:** wtyczka może dodawać własne wycinki tagów na liście w Edytorze linijki za wbudowanymi tagami. Zobacz [Napisz pierwszą wtyczkę](/pl/docs/plugins/write-your-first-plugin).
+- **Zacznij własny motyw od istniejącego:** opcja **Zapisz kopię jako wtyczkę motywu…** w menedżerze wtyczek zapisuje bieżący motyw kolorystyczny jako nową wtyczkę i wczytuje ją jako wtyczkę deweloperską do dalszej edycji. Zobacz [Pakiety zawierające same dane](/pl/docs/plugins/write-your-first-plugin#data-only-packages).
+- **Wtyczki mogą działać dłużej i w tle:** polecenie wtyczki działające ponad 10 sekund nie jest już przerywane — zamiast tego wyświetla się karta z informacją o pracy i przyciskiem **Zatrzymaj**. Wtyczka, której okno instalacji mówi *Działa w tle, gdy HikariSub jest otwarty*, uruchamia się razem z programem i może działać cyklicznie, a pasek stanu zlicza działające wtyczki z przyciskiem **Zatrzymaj** dla każdej z nich. Wtyczka może wykorzystywać do 2 GB pamięci. Zobacz [Bezpieczeństwo i limity](/pl/docs/plugins/using-plugins#safety-and-limits).
+
+#### Automatyzacja [#automation]
+
+- **Makra niemożliwe do uruchomienia są wyszarzone** po otwarciu menu Automatyzacja, z podaniem przyczyny poniżej wiersza, a makra zgłaszające się jako aktywne otrzymują znacznik wyboru jak w Aegisubie. Zobacz [Makra, których nie można tu uruchomić](/pl/docs/automation/running-scripts#macros-that-cant-run-here).
+- **Punkty cofania:** makra wywołujące `aegisub.set_undo_point` tworzą osobny krok Cofnij dla każdego punktu, tak jak w Aegisubie. Zobacz [Punkty cofania](/pl/docs/automation/writing-scripts#undo-points).
+- **MoonScript 0.7.0 i Aegisub-Motion 1.1.2** są dołączone do HikariSub.
+
+#### Uruchamianie i zawieszenia [#start-up-and-freezes]
+
+- **HikariSub uruchamia się szybciej:** najdłuższe oczekiwanie przy starcie spadło z około 1,8 s do 1,2 s. Menu niepotrzebne od razu tworzą się dopiero po wyświetleniu okna lub przy pierwszym otwarciu, a pierwszy start po instalacji lub aktualizacji nie przygotowuje już paneli na zapas. Główne okno buduje się w krótkich krokach podczas wyświetlania ekranu startowego i pojawia się, gdy jest gotowe.
+- **Raporty zawieszeń wskazują, czy HikariSub był zajęty (busy), zagłodzony (starved) czy zablokowany (blocked),** a jedna sesja nie wysyła już osobnego raportu dla każdego zawieszenia. Zobacz [Zawieszenia](/pl/docs/help/reporting-problems#freezes).
+
+### Poprawki [#fixed-1]
+
+- **HikariSub nie zawiesza się już podczas zapisu układu paneli ani autozapisu** na obciążonym dysku.
+- **Przeciągnięcie wewnętrznej krawędzi paska bocznego zachowuje nową szerokość** po puszczeniu przycisku myszy; wcześniej odskakiwało.
+- **W wąskiej grupie zakładek pasek narzędzi panelu nie zasłania już pozostałych zakładek;** ukrywa się, gdy brakuje miejsca, i każda zakładka pozostaje klikalna.
+- **Wolny pierwszy start na Windowsie** nie zgłasza już braku odpowiedzi HikariSub i nie wysyła raportu zawieszenia.
+- **Na Windowsie zmiana ustawień nie przepada już**, gdy inny program chwilowo trzyma otwarty `settings.toml` w momencie zapisu.
+- **Na Windowsie folder usunięty w czasie, gdy był otwarty w Eksploratorze,** nie pozostaje już na liście.
+- **W pliku bez rozdzielczości skryptu linijki trafiają tam, gdzie wyświetlają je odtwarzacze.** HikariSub umieszczał je wcześniej na siatce 1280 × 720, podczas gdy odtwarzacze rysują taki plik w 384 × 288, więc pozycja mogła wypaść poza ekran. Teraz narzędzie dodające lub przesuwające pozycjonowane linijki zapisuje również rozdzielczość używaną przez odtwarzacze w tym samym kroku Cofnij. Skrypt pytający o rozdzielczość proponuje ten rozmiar, a anulowany lub zakończony błędem skrypt nie zostawia jej ustawionej. Zobacz [Plik bez rozdzielczości](/pl/docs/basics/files-and-formats#a-file-without-a-resolution).
+- **Na Windowsie Przywróć przywraca okno wypełniające ekran do trybu okienkowego.** Przy własnym pasku tytułu HikariSub okno pozostawało w stanie jak zmaksymalizowane, a pasek nadal pokazywał **Przywróć**.
+- **Plik › Ustawienia › Skróty nie pomija już ostatnich poleceń** bez przypisanego skrótu.
+- **Plik › Ustawienia › AI ponownie wyświetla wiersz Umiejętności** z Twoimi i wbudowanymi umiejętnościami.
+- **Przy dwóch otwartych oknach Zbierz czcionki sprawdza zakładkę aktywnego okna,** a wybór wiersza przenosi do tej linijki we właściwym oknie. Wcześniej mogło zbierać czcionki z innej zakładki.
+- **Podgląd efektów węzłowych aktualizuje się po każdej edycji,** pokazuje linijkę źródłową po ponownym otwarciu edytora z menu **Widok** i podaje przyczynę, gdy jest pusty. Cofnij zaraz po zmianie wartości węzła nie traci już edycji.
+- **W Edytorze szablonów pojedyncze Cofnij zaraz po wpisaniu tekstu wycofuje wpisane znaki;** oczekująca edycja potrafiła wcześniej nadpisać Cofnij.
+- **Skalowanie i Pozycjonowanie:** w trybie prostokąta w Skalowaniu przeciąganie wewnątrz oryginalnego prostokąta nie przesuwa już docelowego, a w Pozycjonowaniu i Ruchu kliknięcie blisko lewego górnego rogu nie chwyta już ukrytej linii pomocniczej.
+
+## 0.1.0-beta.5 [#010-beta5]
+
+Wydano 2026-11-17. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5)
+
+Wydanie poprawkowe dla 0.1.0-beta.4.
+
+<Callout type="warn" title="Jeśli 0.1.0-beta.4 ulega awarii przy starcie">
+  Wersja 0.1.0-beta.4 ulega awarii, zanim zdąży sprawdzić aktualizacje, dlatego pobierz 0.1.0-beta.5 ze strony [Instalacja](/pl/docs/get-started/install) i zainstaluj ją w ten sam sposób, w jaki instalowałeś 0.1.0-beta.4. Twoje ustawienia i projekty zostaną zachowane. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5) opisują też, jak jednorazowo uruchomić 0.1.0-beta.4 bez aktualizacji.
+</Callout>
+
+### Poprawki [#fixed-2]
+
+- **HikariSub nie ulega już awarii przy starcie po aktualizacji z 0.1.0-beta.3.** Informacje Co nowego dla 0.1.0-beta.4 wyzwalały błąd w rendererze Qt 6.12, przez co każde uruchomienie kończyło się awarią.
+
+## 0.1.0-beta.4 [#010-beta4]
+
+Wydano 2026-11-17. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.4)
+
+### Wprowadzenie [#introducing-2]
+
+#### Projekty i Eksplorator [#projects-and-the-explorer]
+
+- **Projekty:** otwórz folder jako projekt przez **Plik › Otwórz folder…**, Stronę główną, przeciągnięcie folderu, `hikarisub <folder>` lub **Otwórz w HikariSub** na folderze w Eksploratorze Windows. Projekt przechowuje wspólne zasoby serii w folderze `.hikari`: ustawienia (pokazywane w **Plik › Ustawienia** na osobnej karcie **Projekt**), czcionki, słowa ze słownika, katalogi stylów i czcionek, układy, presety, skrypty, ustawienia wtyczek oraz klucze AI. Każdy, kto otworzy ten folder, korzysta z tych samych czcionek, terminów i narzędzi, podczas gdy Twoje własne ustawienia pozostają Twoje. Zobacz [Projekty](/pl/docs/basics/files-and-formats#projects) i [Warstwy projektu](/pl/docs/basics/project-tiers).
+- **Eksplorator:** panel **Eksplorator** w **Widok › Eksplorator** pokazuje zawartość folderu projektu, gdzie możesz otwierać, zmieniać nazwy, usuwać do kosza lub tworzyć pliki napisów. Otwiera się razem z projektem, więc pliki odcinka albo całej serii są pod ręką. Zobacz [Eksplorator](/pl/docs/basics/projects#the-explorer).
+- **Zaufane projekty:** folder projektu zawierający własne skrypty lub ustawienia wtyczek pyta najpierw o zaufanie przyciskami **Zaufaj folderowi** albo **Nie teraz**. Do czasu zatwierdzenia panel Automatyzacja i menedżer wtyczek wyświetlają kłódkę. Zobacz [Skrypty projektu](/pl/docs/basics/files-and-formats#project-scripts).
+
+#### Paski boczne [#side-bars]
+
+- **Paski boczne:** paski boczne w stylu VS Code trzymają narzędzia przy krawędziach okna: lewy pasek AI mieści panele Agent i Przegląd, a prawy pasek narzędzi mieści Eksplorator, Znajdź, Przesuwanie czasów, Postprocesor timingu, Style i Notatki QC. Dowolny panel narzędziowy przeniesiesz na pasek boczny z jego menu **⋯**, przełączysz paski z paska tytułu, menu **Widok** lub skrótem <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd>, a zamienisz miejscami przez **Widok › Zamień paski boczne**. Przy pierwszym uruchomieniu panele zadokowane na prawo od Listy napisów przenoszą się raz do pasków bocznych. Okna węższe niż 2140 px otwierają na start tylko prawy pasek narzędzi, a przy domyślnych paskach bocznych panele nadal mieszczą się na ekranach 1280×800 i 1366×768. Zobacz [Paski boczne](/pl/docs/customize/layouts#side-bars).
+
+#### Wiele okien [#several-windows]
+
+- **Więcej niż jedno okno:** wyciągnij zakładkę poza pasek zakładek do nowego okna, przeciągnij ją na pasek zakładek innego okna albo użyj **Przenieś zakładkę do nowego okna** i **Przenieś zakładkę do okna ›**. Każde okno ma własne zakładki, panele, układ, wideo i audio, a powiadomienia dotyczące zakładki pojawiają się w jej oknie. Skrót <kbd>Alt</kbd>+<kbd>F4</kbd> uruchamia teraz **Zamknij okno**, pytając wyłącznie o zmiany w tym oknie, a sesje przywracają wszystkie okna. Zobacz [Okna](/pl/docs/customize/layouts#windows) oraz [Zamykanie okien](/pl/docs/customize/layouts#closing-windows).
+
+#### Hikari AI i agenci [#hikari-ai-and-agents]
+
+- **Panel Agent i panel Przegląd:** zlecaj agentowi AI w HikariSub pracę nad napisami w wątkach u dodanego przez Ciebie dostawcy albo przez Claude Code, Codex lub agenta ACP (np. OpenCode czy Antigravity) zainstalowanego lokalnie. Każda edycja czeka w **panelu Przegląd** oraz na Liście napisów i w Edytorze linijki, dopóki jej nie **Zachowasz** lub nie **Cofniesz**. Każdy wątek ma tryb Ręczny, Auto lub Pełny dostęp, ryzykowne akcje pytają o zgodę w każdym trybie, a każdy wątek i dzień mają limit kosztów. Przycisk modelu pokazuje model następnej wiadomości i udostępnia również modele Claude Code, Codex oraz agentów ACP. Zobacz [Panel Agent](/pl/docs/ai/agent) i [Przeglądanie zmian AI](/pl/docs/ai/review).
+- **Co potrafi agent:** układa timing karaoke, robi typesetting napisów ekranowych narzędziami HikariSub, buduje efekty węzłowe, ustawia klatki kluczowe, pisze i uruchamia skrypty Lua oraz wtyczki, przeszukuje sieć, korzysta z narzędzi serwerów MCP i dzieli pracę na podagentów. Uruchomienie skryptu i instalacja wtyczki zawsze pytają o zgodę, niezależnie od trybu. W projekcie agent czyta pliki projektu i `AGENTS.md`, a jego zmiany w plikach również czekają na kliknięcie **Zachowaj**. Zobacz [Panel Agent](/pl/docs/ai/agent).
+- **Umiejętności (Skills):** to instrukcje dla konkretnych zadań, które agent czyta, gdy Twoje polecenie do nich pasuje. HikariSub dostarcza trzy wbudowane umiejętności: typesetting, translation i karaoke-templater; zarówno Ty, jak i projekt możecie dodać własne. Zobacz [Umiejętności](/pl/docs/ai/skills).
+- **Akcje AI w tekście i Tłumacz:** **Akcje AI ›** w menu kontekstowym Listy napisów i Edytora linijki uruchamia pojedyncze zadanie na zaznaczonych linijkach bez otwierania wątku w panelu Agent: **Przepisz…**, **Skróć do 15 CPS**, **Popraw pisownię i gramatykę**, **Przetłumacz na** oraz Twoje własne akcje. Tłumacz uruchamia tłumacza i recenzenta, pilnuje nazw i terminów z plików Honya `GLOSSARY.md` i `CHARACTERS.md`, a w trybie tłumaczenia oznacza linijki niezatwierdzone przez recenzenta jako Niepewne. Zobacz [Akcje w tekście](/pl/docs/ai/inline-actions) i [Tłumaczenie](/pl/docs/ai/inline-actions#translating).
+- **Połącz własnego agenta:** **Plik › Ustawienia › AI › MCP › Pozwól agentom spoza HikariSub edytować przez MCP** umożliwia lokalnie uruchamianym agentom Claude Code, Codex czy innym odczyt i edycję otwartych plików, a ich zmiany także trafiają do panelu Przegląd. **Kopiuj konfigurację** kopiuje gotowe ustawienia dla agenta. Zobacz [Połącz Claude Code lub Codex](/pl/docs/ai/connect-an-agent).
+- **Ustawienia AI i prywatność:** **Plik › Ustawienia › AI** skupia dostawców, zewnętrznych agentów, serwery MCP, umiejętności i akcje w tekście oraz dba o aktualizacje komponentu AI; jeśli go brakuje, przycisk **Pobierz komponent AI** w panelu Agent pobiera go ze wskaźnikiem postępu. AI nigdy nie widzi Twoich ostatnich plików ani ustawień prywatności, a panel Agent jest przetłumaczony na koreański, polski, tamilski i tajski. Zobacz [Ustawienia AI](/pl/docs/ai/settings) oraz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).
+
+#### Efekty węzłowe [#node-effects-1]
+
+- **Efekty węzłowe:** twórz efekty karaoke jako graf węzłów na płótnie w osobnym trybie (**Widok › Efekty węzłowe** lub przycisk obok przełącznika układów). Aktywna linijka podgląda się na wideo po każdej zmianie, nic nie zapisuje się w skrypcie przed kliknięciem **Zastosuj**, a wszystkie dziesięć presetów karaoke jest dostępnych jako grafy. Węzły obejmują zamianę tekstu na rysunki, łączenie rysunków, podświetlenia, inline-fx, szczyty audio, paski, kopie i cząstki, a graf można wyeksportować jako linijki szablonów karaOK albo Aegisub 3.2.2. Układ Efekty węzłowe umieszcza panel Węzeł pod Grafem. Zobacz [Efekty węzłowe](/pl/docs/karaoke/node-effects).
+- **Grafy typesettingu:** efekty węzłowe działają również na zwykłych linijkach. Zaznacz linijki, wybierz **Napisy › Graf typesettingu…** i wskaż jeden z dziesięciu gotowych grafów, takich jak Drżenie, Maszyna do pisania czy Aberracja chromatyczna; oryginalna linijka pozostaje jako komentarz. Zobacz [Grafy typesettingu](/pl/docs/karaoke/node-effects#typesetting-graphs).
+
+#### Automatyzacja i wbudowane narzędzia [#automation-and-native-tools]
+
+- **Wbudowany templater karaoke z obsługą karaOK:** HikariSub uruchamia Karaoke Templater natywnie z tym samym wynikiem co dotychczas oraz obsługuje szablony pisane dla karaOK. Zawiera dziesięć presetów karaOK i bibliotekę szablonów `ln.kara` autorstwa logarithm i petzku, a Edytor szablonów wyświetla i przełącza **Język szablonów** pliku. Obsługę języka tajskiego opracował Jibrill. Zobacz [Szablony karaOK](/pl/docs/karaoke/templater#karaok-templates) oraz [Biblioteka ln.kara](/pl/docs/karaoke/templater#the-lnkara-library).
+- **Śledzenie ruchu i perspektywy:** **Wideo › Śledzenie** zastępuje Aegisub-Motion: **Zastosuj dane ruchu…** porusza zaznaczone linijki na podstawie danych klatek kluczowych After Effects z Mocha lub Blendera, a **Cofnij dane ruchu** przywraca pierwotne położenie. **Zastosuj dane Power-Pin…** nakłada śledzenie Power-Pin klatka po klatce, a **Wideo › Śledź kolor…** i **Znajdź pojawianie i zanikanie…** śledzą kolor lub przenikanie na wideo. Zobacz [Śledzenie ruchu](/pl/docs/typesetting/motion-tracking) i [Śledzenie perspektywy](/pl/docs/typesetting/perspective#perspective-tracking).
+- **Natywne narzędzia typesettingu:** funkcje wymagające dotąd skryptów są teraz wbudowane, z podglądem i pojedynczym krokiem Cofnij. Narzędzia wizualne **Gradient** i **Tekst na ścieżce**, operacje **Pathfinder** i **Offset** dla rysunków, **Napisy › Warstwy rozmycia i poświaty…**, **Usuń tagi…** oraz **Interpoluj między linijkami…** realizują natywnie zadania najpopularniejszych skryptów. Zobacz [Gradienty](/pl/docs/typesetting/visual-tools#gradients), [Warstwy rozmycia i poświaty](/pl/docs/typesetting/visual-tools#blur-and-glow-layers) oraz [Usuwanie tagów](/pl/docs/basics/grid#removing-tags).
+- **Notatki QC:** **Napisy › Notatki QC** otwiera panel na uwagi z korekty zapisywane w samym pliku napisów, dokładnie tam, gdzie trzyma je Aegisub. Każda notatka ma czas, kategorię i pole **Gotowe**, a Lista napisów oznacza odpowiadającą jej linijkę. Obsługuje import z Note Browser arch1t3chta i mpvQC oraz eksport do Note Browser. Zobacz [Notatki QC](/pl/docs/checking/qc-notes).
+- **Eksport do innych formatów:** **Plik › Eksportuj jako…** zapisuje kopię jako SubRip (SRT), WebVTT, YouTube SBV, zwykły tekst, MicroDVD, MPL2, TMPlayer, TTML (IMSC1), DFXP lub YouTube timed text (srv3), nie zmieniając edytowanego pliku. Raport wskazuje linijki, które utraciły cechy nieobsługiwane przez format docelowy. Zobacz [Eksport](/pl/docs/basics/export).
+
+#### Wtyczki [#plugins-3]
+
+- **Wtyczki:** **Automatyzacja › Wtyczki** instaluje wtyczki, pokazuje wymagane uprawnienia i podpisującego oraz pozwala je włączać i wyłączać. Wtyczka może dodawać polecenia, panele, okna dialogowe i węzły efektów węzłowych; zwykłe wtyczki działają w piaskownicy systemu operacyjnego i pytają przed użyciem folderu. Wtyczki z pełnym zaufaniem działają poza piaskownicą. Zobacz [Korzystanie z wtyczek](/pl/docs/plugins/using-plugins).
+- **Katalog wtyczek:** widok **Katalog wtyczek** w menedżerze wtyczek pobiera listę z katalogu HikariSub z wyszukiwarką i kategoriami, a link **Zainstaluj w HikariSub** na stronie katalogu otwiera daną wtyczkę w aplikacji. Wtyczki z katalogu aktualizują się automatycznie, a aktualizacja prosząca o szersze uprawnienia czeka na kliknięcie **Przejrzyj…**. Zobacz [Z katalogu wtyczek](/pl/docs/plugins/using-plugins#from-the-marketplace).
+- **Własne wtyczki HikariSub:** [Łańcuchy makr](/pl/docs/plugins/using-plugins#macro-chains) nagrywają polecenia i makra Automatyzacji w łańcuch uruchamiany jako jeden krok Cofnij. [Generator klatek kluczowych](/pl/docs/plugins/using-plugins#keyframe-generator) wykrywa cięcia scen w otwartym wideo w tle (z możliwością anulowania) i ustawia je jako klatki kluczowe lub zapisuje plik klatek kluczowych Aegisuba. [Znaczniki linijek Git](/pl/docs/plugins/using-plugins#git-line-marks) oznaczają linijki dodane, zmienione lub usunięte od wskazanej gałęzi, tagu lub commita. Okno Wtyczki i strona katalogu oznaczają je jako **Od HikariSub**.
+- **Dla autorów wtyczek:** [Napisz pierwszą wtyczkę](/pl/docs/plugins/write-your-first-plugin) pokazuje budowę wtyczki w trzech krokach, a [Dokumentacja Hikari API](/pl/docs/plugins/api-reference) opisuje wszystkie operacje, zdarzenia i typy. Wtyczki mogą wykonywać długie zadania, grupować operacje w jeden krok Cofnij, oznaczać wiersze Listy napisów, uruchamiać makra, odczytywać klatki wideo i klatki kluczowe, czytać folder projektu oraz — z uprawnieniem `vcs.read` — odczytywać repozytorium Git. Zobacz [Długie zadania](/pl/docs/plugins/write-your-first-plugin#long-jobs).
+
+#### Ponadto nowości [#also-new]
+
+- **Status w Discordzie:** HikariSub potrafi pokazywać w Discordzie, że pracujesz nad napisami. Funkcja jest domyślnie wyłączona, a nazwa pliku wyświetla się tylko po dodatkowym włączeniu. Zobacz [Status w Discordzie](/pl/docs/help/what-is-sent#discord-presence).
+- **Propozycja gwiazdki na GitHubie:** po dłuższym regularnym używaniu dyskretny komunikat może zasugerować przyznanie gwiazdki na GitHubie, co ułatwia innym znalezienie projektu. Wyświetla się najwyżej dwa razy w historii i znika na zawsze po kliknięciu **Daj gwiazdkę na GitHubie**. Zobacz [Propozycja gwiazdki na GitHubie](/pl/docs/help/what-is-sent#star-on-github-suggestion).
+
+### Nowości i ulepszenia [#new-and-improved-2]
+
+#### Menu i skróty [#menus-and-shortcuts]
+
+- **Menu Listy napisów i Edytora linijki:** menu kontekstowe Listy napisów podzielono na siedem grup o maksymalnie dwóch poziomach zagłębienia. Nowe podmenu **Typesetting ›** zbiera **Warstwy rozmycia i poświaty…**, **Zbuduj warstwy z ostatnich wartości**, **Graf typesettingu…**, **Interpoluj między linijkami…**, **Pozycja na marginesy** i **Marginesy na pozycję**. **Akcje AI ›** otrzymały własną grupę, **Dodaj notatkę QC…** trafiło do sekcji widoku, a menu kończą **Usuń tekst** i **Usuń linijki**. **Konwertuj zwinięcia Aegisuba na grupy linijek** pojawia się tylko w plikach ze zwinięciami Aegisuba (także w menu **Napisy**). Wyszarzone pozycje wyjaśniają powód niedostępności, np. **Interpoluj między linijkami…** wymaga trzech zaznaczonych linijek. W Edytorze linijki przełącznik nazywa się **Sprawdzaj pisownię podczas pisania**, a dodawanie słów wskazuje docelowy słownik: **Dodaj „…” do słownika projektu** albo **do mojego słownika**. Podmenu **Wyrównaj i rozmieść ›** ma nagłówki **Wyrównaj** i **Rozmieść** z krótszymi nazwami wierszy, np. **Lewe krawędzie** i **Poziomo**. Zobacz [Menu kontekstowe](/pl/docs/basics/grid#the-right-click-menu).
+- **Menu wideo, audio i efektów węzłowych:** w menu kontekstowym wideo podmenu **Pełny ekran na ›** wymienia wszystkie monitory łącznie z pierwszym i zaznacza bieżący na pełnym ekranie. **Ostatnio otwarte ›** nie pokazuje pustych nagłówków i znika, gdy lista jest pusta, **Zmień proporcje obrazu…** zyskało wielokropek, a czasy rozdziałów nie mają nawiasów. Polecenia odtwarzania audio mają jednakowe nazwy w menu, podpowiedziach i w **Plik › Ustawienia › Skróty**, np. **Odtwórz przed znacznikiem**, **Odtwórz pierwsze 500 ms** i **Odtwórz 500 ms po końcu**. **Dostosuj panel audio** nie wyświetla skrótów dla opcji pokazywania i ukrywania. W efektach węzłowych przycisk menu grafu to **⋯** (**Więcej opcji**), **Z biblioteki** straciło wielokropek, **Z presetu ›** dzieli grafy na *Dla linijek karaoke* i *Dla zaznaczonych linijek*, a opcje **Eksportuj jako linijki szablonów** od razu eksportują. Zobacz [Menu kontekstowe](/pl/docs/basics/video#the-right-click-menu) i [Pasek trybu](/pl/docs/karaoke/node-effects#the-mode-bar).
+- **Menu Eksploratora, Notatek QC i paska zakładek:** menu kontekstowe Eksploratora ułożono w grupy z **Przenieś do kosza…** na końcu, a jego menu **⋯** mieści **Nowy plik napisów**, **Odśwież**, **Grupuj według nazwy** i **Pokaż wszystkie pliki**, dzięki czemu zostają pod ręką w wąskim panelu. Menu **⋯** Notatek QC zawiera **Importuj notatki ze schowka…** oraz wydzielone **Usuń wszystkie notatki…** z potwierdzeniem przyciskiem **Usuń wszystkie**, a pusty panel proponuje **Importuj ze schowka**. Prawy przycisk na pustym obszarze paska zakładek nie proponuje już **Przenieś zakładkę do nowego okna** ani **Przenieś zakładkę do okna ›**. **Zarządzaj układami** straciło wielokropek. Zobacz [Menu kontekstowe](/pl/docs/basics/projects#the-right-click-menu) i [Usuwanie notatek](/pl/docs/checking/qc-notes#removing-notes).
+- **Presety i menu ⋯:** w menu **⋯ › Presety** skryptów Automatyzacji, podobnie jak w Przesuwaniu czasów i Postprocesorze timingu, opcja **Usuń preset** jest teraz ostatnim wierszem za separatorem. Podpowiedź każdego przycisku **⋯** brzmi teraz **Więcej opcji**. Zobacz [Odpowiedzi i presety](/pl/docs/automation/running-scripts#answers-and-presets).
+- **Pasek menu:** przegrupowano menu i ujednolicono nazwy wielu poleceń. W **Plik**: **Otwórz napisy…**, **Zamknij zakładkę**, **Zapisz tłumaczenie…**, **Nazywaj nowe pliki według wideo** (teraz jako pole wyboru) oraz **Usuń stare autozapisy…**. **Ostatnia sesja ›** zawiera **Wczytaj sesję z pliku…** i **Zapisz sesję do pliku…**, a ustawienie *Przy uruchomieniu* oferuje trzy opcje: **Nie wczytuj ostatniej sesji**, **Pytaj** i **Wczytaj ostatnią sesję**. W **Edycja**: **Zaznacz linijki…** i **Przegląd › Pokaż w panelu Przegląd**. W **Napisy**: **Pomocniki timingu ›** (np. **Przyklej początek do poprzedniej klatki kluczowej**, **Przesuń początek o jedną klatkę wcześniej**, **Wydłuż poprzednią linijkę do tego początku** i **Zaakceptuj propozycję asystenta timingu**) oraz **Notatki QC**. **Konwertuj zwinięcia Aegisuba na grupy linijek** znajduje się po **Ustaw FPS ›** i jest wyszarzone z komunikatem *Brak zwinięć Aegisuba w tym pliku*, gdy plik ich nie ma. W **Wideo**: **Otwórz kody czasowe…**, **Zapisz kody czasowe…**, **Ustaw czas początkowy z wideo**, **Przejdź do poprzedniej klatki**, **Przejdź do następnej klatki**, **Szczegóły wideo** oraz **Śledzenie › Zastosuj dane Power-Pin…** i **Kopiuj dane Power-Pin z linijek**. **Pełny ekran** i **Zmień proporcje obrazu…** również trafiły do menu, dawne **Strumienie ›** nazywa się teraz **Ścieżka audio ›**, a **Rozdziały ›** pokazuje czas każdego rozdziału i zaznacza bieżący. W **Audio**: **Otwórz audio…**, **Ustaw znacznik audio na czas wideo** oraz **Zastosuj zaznaczenie audio i zakończ tam poprzednią linijkę**. W **Automatyzacja**: nowe polecenie **Uruchom ostatnie makro ponownie** (można przypisać skrót), **Powtórz ostatnie uruchomienie** podaje nazwę makra, a **Wtyczki** straciło wielokropek. W **Widok**: **Lewy pasek boczny**, **Prawy pasek boczny**, **Eksplorator** i **Dziennik** są polami wyboru, **Przywróć poprzedni układ** trafiło do **Układ ›**, a dawne „Ukryj tagi” to teraz **Ukryj tagi na liście napisów**. W **Pomoc**: **Zgłoś problem…**. **Plik › Ustawienia › Skróty** używa tych samych nazw. Zobacz [Menu Automatyzacja](/pl/docs/automation/running-scripts#the-automation-menu) i [Pomocniki timingu](/pl/docs/basics/timing#timing-helpers).
+- **Uporządkowane menu Listy napisów:** menu kontekstowe grupuje akcje w podmenu **Wstaw**, **Wklej specjalnie**, **Połącz**, **Podziel** oraz **Uczyń czasy ciągłymi**, przy **Duplikuj** i **Usuń** podaje liczbę linijek i kończy się na **Usuń**. Prawy przycisk na nagłówkach kolumn otwiera listę kolumn. Zobacz [Menu kontekstowe](/pl/docs/basics/grid#the-right-click-menu).
+- **Uporządkowane menu wideo i audio:** menu kontekstowe wideo grupuje eksport klatek pod **Eksportuj klatkę ›** i zachowuje opcje pełnoekranowe dla trybu pełnego ekranu, a menu przepełnienia panelu Audio ma symbol **»**. Zobacz [Menu kontekstowe](/pl/docs/basics/video#the-right-click-menu).
+- **Uporządkowane menu paneli, zakładek i stylów:** menu **⋯** każdego panelu kończy się na **Odepnij** lub **Zadokuj**, a następnie **Zamknij**, natomiast menu zakładki dodaje **Zamknij inne zakładki**, **Zamknij zakładki po prawej**, **Pokaż w folderze** i **Kopiuj ścieżkę**. Zobacz [Zakładki](/pl/docs/basics/files-and-formats#tabs).
+- **Jedno menu dla każdego pola tekstowego:** Cofnij, Ponów, Wytnij, Kopiuj, Wklej, Usuń i Zaznacz wszystko działające dokładnie jak odpowiadające im skróty w tym polu — także w polach czasu, liczb i edytowalnych listach rozwijanych.
+- **Otwieranie dowolnego menu kontekstowego z klawiatury** klawiszem <kbd>Menu</kbd> lub <kbd>Shift</kbd>+<kbd>F10</kbd>, również na przyciskach tagów i grupach linijek. Zobacz [Menu kontekstowe](/pl/docs/get-started/tour#right-click-menus).
+- **Menu wyświetlają aktualny skrót każdego polecenia** i na bieżąco odzwierciedlają zmiany w **Plik › Ustawienia › Skróty**.
+- **Menu na pasku tytułu budują się dopiero przy pierwszym otwarciu**, więc przy starcie tworzonych jest mniej elementów okna. Skróty i polecenia działają bez zmian.
+- **Ustaw FPS i Importuj napisy z MKV na pasku menu** w **Napisy › Ustaw FPS** oraz **Plik › Importuj napisy z MKV…**. Dawne „Wklej tekst tłumaczenia” to teraz **Wklej tłumaczenie z pliku…**, a okno dopasowywania dialogów nosi nazwę **Dopasowywanie tłumaczenia…**.
+- **Ujednolicone nazewnictwo w Ustawieniach:** w wersji angielskiej wprowadzono „Shortcuts” zamiast „Hotkeys”, „Grid” zamiast „Subtitle grid” oraz „Script properties” zamiast „Subtitle properties”, a nazwy skrótów odpowiadają pozycjom w menu. Przypisane klawisze zostają bez zmian. Zobacz [Skróty](/pl/docs/customize/hotkeys).
+- **Spójna pisownia brytyjska w interfejsie angielskim** („catalogue” i „capitalisation”). Zobacz [Czcionki](/pl/docs/typesetting/fonts).
+
+#### Lista napisów i Edytor linijki [#grid-and-line-editor-1]
+
+- **Jeden panel Znajdź:** dawny panel Szukaj z kartami Znajdź, Zamień i W plikach został scalony w jeden panel **Znajdź** z opcją **Szukaj w** dla bieżącego dokumentu, otwartych dokumentów lub **Folderu**. Licznik pokazuje na bieżąco np. *3 z 12*, a **Edycja › Znajdź poprzedni** (<kbd>Shift</kbd>+<kbd>F3</kbd>) cofa do poprzedniego dopasowania. Zobacz [Znajdź i zamień](/pl/docs/basics/find-and-replace).
+- **Polecenia pozycji i wyrównania:** menu Listy napisów zawiera **Zmień wyrównanie, zachowaj pozycję ›**, **Wyrównaj i rozmieść ›**, **Pozycja na marginesy** i **Marginesy na pozycję**, a polecenia **Przełącz cyklicznie** przechodzą przez listy wartości `\blur`, `\bord`, `\shad`, `\alpha`, `\an` i `\fsp`. Zobacz [Pozycja i wyrównanie](/pl/docs/basics/grid#position-and-alignment).
+- **Łamanie wierszy, wielkość liter i warianty dialogowe:** **Łamanie wierszy ›**, **Zmień wielkość liter ›** i **Zamień warianty dialogowe** w menu tekstowych Listy napisów i Edytora linijki nie naruszają tagów i tworzą jeden krok Cofnij. Zobacz [Łamanie wierszy, wielkość liter i warianty dialogowe](/pl/docs/basics/grid#line-breaks-case-and-dialogue-alternatives).
+- **Więcej podziałów i nakładające się linijki:** **Podziel ›** dodaje **Na blokach tagów** oraz **Co N klatek lub sekund…**, a dzielenie utrzymuje obrócone napisy ekranowe w miejscu. **Edycja › Zaznacz linijki…** zawiera filtr **Nakładające się linijki**. Zobacz [Łączenie i dzielenie](/pl/docs/basics/grid#joining-and-splitting).
+- **Podział na klatki utrwala animacje:** każda klatkowa linijka dostaje wartości tagów `\t`, `\fad` i `\move` obliczone dla tej klatki. **Podziel › Utrwal animacje** pozwala to wyłączyć. Zobacz [Utrwalanie animacji](/pl/docs/basics/grid#baking-animations).
+- **Grupy linijek wewnątrz grup:** **Utwórz grupę linijek** na linijkach wewnątrz grupy tworzy podgrupę, a każdy poziom zwija się i rozwija osobno. Pliki ze zwinięciami z forka arch1t3chta proponują **Konwertuj na grupy linijek**. Zobacz [Grupy w grupach](/pl/docs/basics/grid#groups-inside-groups).
+- **Sortowanie linijek według tekstu:** **Edycja › Sortuj wszystkie linijki** i **Sortuj zaznaczone linijki** obsługują **Tekst** i **Tekst bez tagów**. Zobacz [Sortowanie](/pl/docs/basics/grid#sorting).
+- **Nowości w Edytorze linijki z Aegisuba 3.5:** **Edycja › Wstaw twardą spację** wstawia `\h` w miejscu kursora, <kbd>Shift</kbd>+<kbd>Enter</kbd> może wstawiać `\n`, a pola czasu sięgają 99:59:59.99. Przy zwężaniu Edytora linijki pola zawijają się w dodatkowe wiersze, pozostając widoczne. Zobacz [Edytor linijki](/pl/docs/basics/line-editor#the-text).
+- **Automatyczne zatwierdzanie w układzie Karaoke:** Edytor linijki zatwierdza tekst po 300 ms od zatrzymania pisania, a każda seria wpisów jest jednym krokiem Cofnij. Zobacz [Automatyczne zatwierdzanie podczas pisania](/pl/docs/customize/layouts#typing-applies-itself).
+
+#### Style, czcionki i pliki [#styles-fonts-and-files]
+
+- **Typ obramowania i kierunek tekstu w stylach:** pole wyboru **Nieprzezroczyste tło** w Menedżerze stylów zastąpiono wyborem **Typ obramowania** z opcją **Nieprzezroczyste tło dla wiersza (libass)**, a **Kodowanie tekstu** zyskało **-1 - Wykryj kierunek tekstu (libass)** dla arabskiego i hebrajskiego. Skrypty odczytują i zapisują `borderstyle` jako 1, 3 lub 4, tak jak w Aegisubie. Zobacz [Edycja stylu](/pl/docs/basics/styles#editing-a-style).
+- **Wyszukiwanie czcionek podczas pisania:** pola **Rodzina** w Menedżerze stylów i **Plik › Ustawienia › Wygląd › Czcionka programu** filtrują czcionki w trakcie pisania; na Linuksie znów można w nich pisać. Zobacz [Edycja stylu](/pl/docs/basics/styles#editing-a-style).
+- **Zbieracz czcionek pyta przed nadpisaniem plików** w folderze, który już zawiera część czcionek: **Zastąp**, **Zachowaj istniejące** lub **Anuluj**. Zobacz [Kopiowanie i pakowanie do zip](/pl/docs/typesetting/fonts#copying-and-zipping).
+- **Zapisz jako konwertuje do ASS:** usunięto menu **Napisy › Konwersja**; wybierz ASS w **Plik › Zapisz jako…**, a HikariSub pokaże listę zmian i poprosi o potwierdzenie. Skróty przypisane do starych poleceń konwersji są usuwane z powiadomieniem. Zobacz [Zapisywanie jako ASS](/pl/docs/basics/files-and-formats#saving-as-ass).
+- **Otwieranie YouTube timed text:** **Plik › Otwórz napisy…** otwiera pliki `.ytt` i `.srv3` jako nowy plik ASS, konwertując je w sposób zgodny z YTSubConverter. Zobacz [YouTube timed text (srv3)](/pl/docs/basics/export#youtube-timed-text-srv3).
+- **Import tekstu piosenki:** **Plik › Importuj tekst piosenki…** zamienia pliki LRC, TTML oraz odszyfrowane Kugou KRC i QQ Music QRC na linijki z timingiem słów `\k`. HikariSub nie odszyfrowuje plików KRC ani QRC. Zobacz [Importowanie tekstu piosenki](/pl/docs/basics/files-and-formats#importing-lyrics).
+- **Wpisywanie autorstwa przy zapisie:** każdy zapis (poza autozapisem) może uzupełniać wybrane pola autorstwa we właściwościach skryptu ASS — ustawiane w **Plik › Ustawienia › Właściwości skryptu › Autorstwo** wraz z opcją **Pytaj przed zmianą przy zapisie**. Zobacz [Uzupełnianie autorstwa przy zapisie](/pl/docs/basics/files-and-formats#filling-in-the-credits-on-save).
+- **Więcej danych zachowywanych w napisach:** płaszczyzna otaczająca narzędzia Perspektywa, powiązanie linijek wygenerowanych szablonem z linijką źródłową karaoke, kolejność fragmentów w trybie tłumaczenia oraz pominięcia Timera kanji przetrwają ponowne otwarcie pliku i przejście przez Aegisuba 3.4 lub nowszego. Zobacz [Płaszczyzna otaczająca](/pl/docs/typesetting/perspective#the-surrounding-plane).
+- **Przeskalowywanie zachowuje kształt napisów obróconych w 3D:** **Napisy › Przeskaluj napisy…** zawiera domyślnie włączoną opcję **Dostosuj obroty 3D** i nie nadpisuje już `LayoutResX` ani `LayoutResY`. Zobacz [Rozdzielczość](/pl/docs/basics/files-and-formats#resolution).
+
+#### Timing i audio [#timing-and-audio]
+
+- **Przesuwanie czasów i Postprocesor timingu jako dwa osobne panele:** otwierane z **Napisy › Przesuń czasy…** i **Napisy › Postprocesor timingu…**, każdy z własnymi presetami i podglądem zmian przed zatwierdzeniem. Dotychczasowe profile Przesuwania czasów stały się presetami. Zobacz [Przesuwanie czasów](/pl/docs/basics/timing#shift-times).
+- **Pomocniki timingu i asystent timingu:** **Napisy › Pomocniki timingu** przykleja do klatek kluczowych, dodaje i usuwa wstęp/zakończenie, przesuwa o jedną klatkę i wydłuża sąsiednie linijki. Karta **Asystent** w Postprocesorze timingu przechodzi przez linijki i proponuje czasy wraz z uzasadnieniem. Zobacz [Pomocniki timingu](/pl/docs/basics/timing#timing-helpers) i [Asystent](/pl/docs/basics/timing#the-assistant).
+- **Widok audio jak w Aegisubie 3.5:** klatka wstrzymanego wideo oraz klatka poprzedzająca ją są zacieniowane na widoku audio, a **Przyklejaj do klatek kluczowych** przykleja również do środka obu klatek. W menu **»** panelu Audio dodano **Przejdź do początku zaznaczenia** i **Przejdź do końca zaznaczenia**. Zobacz [Panel Audio](/pl/docs/basics/audio#what-the-display-shows).
+- **Wideo › Przesuń klatkami do wideo:** cztery polecenia przesuwają linijki o pełne klatki tak, aby aktywna linijka zaczynała się lub kończyła na wyświetlanej klatce. Zobacz [Na podstawie wideo](/pl/docs/basics/timing#from-the-video).
+- **Wideo › Wyśrodkuj czasy w klatkach** przesuwa początki i końce zaznaczonych linijek na środek ich klatek. Zobacz [Wyśrodkowanie czasów w klatkach](/pl/docs/basics/timing#centring-times-within-frames).
+- **Audio › Zastosuj zaznaczenie audio i zakończ tam poprzednią linijkę** nadaje aktywnej linijce zaznaczenie audio i kończy na nim poprzednią linijkę w jednym kroku Cofnij. Zobacz [Na podstawie audio](/pl/docs/basics/timing#from-the-audio).
+- **Ustaw czas początkowy i końcowy z wideo zachowują styk z sąsiednią linijką:** linijka kończąca się na początku zaznaczonej albo zaczynająca się na jej końcu przesuwa się razem z nią.
+- **Odtwarzaj w mono:** **Plik › Ustawienia › Audio › Odtwarzanie › Odtwarzaj w mono** miksuje dźwięk z panelu Audio do jednego kanału. Zobacz [Ustawienia](/pl/docs/basics/audio#settings).
+
+#### Wideo [#video-1]
+
+- **WebM, VP8, VP9 i AV1:** pliki WebM otwierają się ze strumieniem wideo VP8, VP9 lub AV1 oraz dźwiękiem Vorbis lub Opus. AV1 odtwarza się płynnie ze sprzętowym dekoderem AV1; bez niego klatki są widoczne w trybie pauzy. Zobacz [Formaty](/pl/docs/basics/video#formats).
+- **Powiększanie i przesuwanie wideo jak w Aegisubie 3.5:** <kbd>Ctrl</kbd>+kółko powiększa wokół kursora, <kbd>Shift</kbd>+kółko oraz przeciąganie środkowym przyciskiem przesuwają obraz, a samo kółko domyślnie nie powiększa. **Plik › Ustawienia › Wideo › Widok › Powiększenie i przesuwanie** przywraca dawny tryb powiększenia z przycinaniem. Zobacz [Powiększenie i przesuwanie](/pl/docs/basics/video#zoom-and-pan).
+- **Pliki kodów czasowych:** **Wideo › Otwórz kody czasowe…** wczytuje pliki v1, v2 lub v4, a **Zapisz kody czasowe…** zapisuje plik v2. Każda zakładka pamięta własny plik, a plik ASS zapamiętuje go tak jak w Aegisubie. Zobacz [Kody czasowe](/pl/docs/basics/video#timecodes).
+- **Wyrównaj do wideo:** **Wideo › Wyrównaj do wideo…** dopasowuje czas aktywnej linijki do klatek, na których kliknięty punkt utrzymuje swój kolor, tak jak w Aegisubie. Zobacz [Wyrównywanie do wideo](/pl/docs/basics/video#aligning-to-the-video).
+- **Funkcje wideo z Aegisuba 3.5:** otwarcie wideo pyta o ustawienie macierzy YCbCr i rozdzielczości układu oraz ostrzega przed HDR i szerokim gamutem kolorów; dodano **Wideo › Szczegóły wideo**, **Wczytaj wideo ponownie**, **Wczytaj audio ponownie** i eksport klatki z samymi napisami. Atrapa wideo przyjmuje ułamkowy klatkaż. Zobacz [Otwieranie wideo](/pl/docs/basics/video#opening-a-video).
+- **Leniwe ładowanie backendu wideo i audio:** HikariSub startuje bez niego i ładuje go dopiero przy pierwszym otwarciu wideo lub audio, więc ta pierwsza operacja może potrwać ok. sekundę dłużej. Zobacz [Urządzenie wyjściowe](/pl/docs/basics/audio#output-device).
+
+#### Panele i układy [#panels-and-layouts]
+
+- **Panele otwierają się tam, gdzie łatwo je znaleźć:** panel niemający stałego miejsca w układzie otwiera się w kolumnie na prawo od Listy napisów, a kolejne takie panele dołączają tam jako zakładki. Panele mające własne miejsce zachowują je, a zapisane wcześniej układy pozostają bez zmian. Zobacz [Gdzie otwiera się panel](/pl/docs/customize/layouts#where-a-panel-opens).
+- **Blokowanie układu:** **Widok › Układ › Zablokuj układ** (również w przełączniku układów i menu **⋯** paneli) unieruchamia wszystkie panele, pozostawiając możliwość zmiany ich rozmiaru za krawędzie. Zobacz [Blokowanie układu](/pl/docs/customize/layouts#locking-the-layout).
+- **Jednoczesna zmiana rozmiaru dwóch paneli:** przeciągnięcie punktu styku krawędzi przesuwa wszystkie zbiegające się tam krawędzie naraz. Pływające panele zmieniają teraz rozmiar od każdej krawędzi i narożnika. Zobacz [Przenoszenie paneli](/pl/docs/customize/layouts#moving-panels).
+- **Przeciąganie pływającego panelu z dowolnego miejsca nagłówka:** na Linuksie chwycenie tytułu lub pustego miejsca na nagłówku pływającego panelu pozwala zadokować go z powrotem, tak jak na Windowsie. Zobacz [Panele pływające](/pl/docs/customize/layouts#floating-panels).
+- **Okno wraca w takim stanie, w jakim je zostawiłeś:** zamknięcie, wczytanie ostatniej sesji lub odzyskiwanie po awarii przywraca położenie i rozmiar okna, kolejność zakładek i aktywną zakładkę. Na Waylandzie przywracane są tylko rozmiar i maksymalizacja. Zobacz [Sesje](/pl/docs/basics/files-and-formats#sessions).
+
+#### Automatyzacja [#automation-1]
+
+- **Jednorazowy reset folderu automation:** HikariSub 0.1.0-beta.4 przenosi stare foldery `automation` i `config` do `automation-backup-<data>` w folderze użytkownika, ponieważ wbudowane mechanizmy zastąpiły teraz templater karaoke i kilka skryptów; nic nie jest usuwane. Okno dialogowe wymienia przeniesione elementy i potrafi ponownie zainstalować skrypty zarządzane przez DependencyControl. Zobacz [Reset folderu automatyzacji](/pl/docs/automation/user-folder#the-automation-folder-reset).
+- **Skrypty pisane dla Aegisuba:** skrypty otrzymują API Lua Aegisuba 3.5.1 wraz z rozszerzeniami forka arch1t3chta, dzięki czemu skrypty Aegisuba — w tym korzystające z DependencyControl — działają bez przeróbek. Zobacz [Skrypty napisane dla Aegisuba](/pl/docs/automation/running-scripts#scripts-written-for-aegisub).
+- **Wczytywanie skryptów ILL:** skrypty ILL oraz skrypty oparte na ILL (np. phos.RemoveTags czy autoclip) wczytują się teraz na Linuksie i Windowsie z natywną biblioteką Clipper2 dołączoną do HikariSub. Samo ILL instaluje się tak jak wcześniej. Zobacz [Skrypty napisane dla Aegisuba](/pl/docs/automation/running-scripts#scripts-written-for-aegisub).
+- **Makra na dużych plikach:** makra obsługują teraz pliki napisów do ok. 64 MB (wcześniej zatrzymywały się ok. 8 MB), a ich zmiany nakładają się znacznie szybciej. Zobacz [Uruchamianie makra](/pl/docs/automation/running-scripts#running-a-macro).
+- **Szybsze `karaskel` i `aegisub.util`:** skrypty korzystające z `karaskel` lub pomocników kolorów i tekstu z `aegisub.util` działają szybciej, dając identyczne wyniki. Zobacz [Moduły](/pl/docs/automation/writing-scripts#modules).
+- **Nazwane szablony linijek zawsze w tej samej kolejności:** najpierw nienazwane, a potem nazwane w kolejności pierwszego pojawienia się ich nazw. Zobacz [Nazwane szablony linijek](/pl/docs/karaoke/templater#named-line-templates).
+
+#### Język tajski i tłumaczenie [#thai-and-translation]
+
+- **Tajskie znaki diakrytyczne zostają przy swoich literach:** `template char` w templaterze oraz **Podziel › Na znaki** na Liście napisów trzymają tajskie samogłoski i znaki tonalne, znaki łączące oraz sekwencje emoji przy ich literze bazowej — np. `กินน้ำ` dzieli się na `กิ`, `น` i `น้ำ`. Obsługę języka tajskiego opracował Jibrill. Zobacz [Znaki](/pl/docs/karaoke/templater#characters).
+- **Automatyczny podział karaoke dzieli tajski:** każdy tajski klaster znaków staje się sylabą; można to wyłączyć w **Plik › Ustawienia › Audio › Karaoke › Dziel tekst tajski na klastry znaków**. Obsługę języka tajskiego opracował Jibrill. Zobacz [Automatyczny podział](/pl/docs/karaoke/split-and-join#auto-split).
+- **Język tajski w skryptach Automatyzacji:** **Letter spacing to positioned clusters…** zamienia `\fsp` w pozycjonowane linijki na klaster znaków, **Bezier Curve Imposition** utrzymuje znaki łączące przy ich literach, a skrypty mogą używać `unicode.graphemes`. Obsługę języka tajskiego opracował Jibrill. Zobacz [Uruchamianie makra](/pl/docs/automation/running-scripts#running-a-macro).
+
+#### Ustawienia [#settings]
+
+- **Zaufane foldery przeniesiono do Ogólnych:** dawne **Plik › Ustawienia › Automatyzacja › Zaufane foldery skryptów** to teraz **Plik › Ustawienia › Ogólne › Zaufane foldery** z zachowaniem wpisów. Zaufanie folderowi obejmuje jego podfoldery. Zobacz [Skrypty wskazywane przez plik napisów](/pl/docs/automation/running-scripts#scripts-a-subtitle-file-names).
+- **Import ustawień ze starszej wersji przeniesiono do Ustawienia › Ogólne**, do nowej sekcji **Starsza wersja** wraz z **Wycofaj ostatni import…** i **Importuj skróty ze starej wersji…**. Zobacz [Przejście ze starszej wersji](/pl/docs/get-started/moving-from-legacy#importing-your-settings).
+
+#### Aktualizacje i prywatność [#updates-and-privacy]
+
+- **Wersje beta i kandydujące domyślnie proponują kolejną betę.** Opcja **Tylko wersje stabilne** jest domyślnie wyłączona w kompilacjach wstępnych i włączona w wydaniach stabilnych, a w każdej kompilacji działa dokładnie zgodnie ze swoją nazwą. Zobacz [Aktualizacje](/pl/docs/get-started/install#updates).
+- **Podpisane wydania:** każde wydanie podpisuje `SHA256SUMS` oraz plik aktualizacji kluczem wydawniczym HikariSub (minisign), a aktualizator instaluje wyłącznie podpisane wydania. Na stronie [Sprawdzanie pobranego pliku](/pl/docs/get-started/install#checking-a-download) znajdziesz klucz i polecenia ręcznej weryfikacji.
+- **Dane o użytkowaniu i raporty awarii przechodzą przez własne proxy HikariSub** pod adresem `i.hikarisub.org`, które przekazuje je do PostHog Cloud EU, nie prowadzi dzienników i nie przekazuje dalej Twojego adresu IP. Zobacz [Dokąd trafiają dane](/pl/docs/help/what-is-sent#where-it-goes).
+
+### Poprawki [#fixed-3]
+
+- **Małe ekrany:** na ekranach 1280×800 i 1366×768 panele otwierane po raz pierwszy pozostają wewnątrz okna. Odniesienie, Sprawdzanie pisowni i Dziennik otwierają się jako zakładki jednej dolnej grupy, a panel, który się nie mieści, dołącza do najbliższej grupy zamiast wypychać inne poza ekran. Sprawdzanie pisowni układa przyciski pod słowem, gdy panel jest wąski, a pole filtra w Dzienniku zwęża się. Zobacz [Gdzie otwiera się panel](/pl/docs/customize/layouts#where-a-panel-opens).
+- **Resetuj ten układ oraz wybór zapisanego układu przywracają pływający panel na właściwe miejsce w układzie.** Wcześniej Edytor linijki potrafił wracać wyższy, a panel Audio niższy. Zobacz [Wybór układu](/pl/docs/customize/layouts#choosing-a-layout).
+- **Na Windowsie dzielenie, wyrównywanie i polecenia tekstowe na linijkach z załączonymi czcionkami umieszczają teraz fragmenty tam, gdzie była linijka.**
+- **Kliknięcie prawym przyciskiem w tekście Edytora linijki przesuwa teraz kursor w miejsce kliknięcia (chyba że klikniesz wewnątrz zaznaczenia), dzięki czemu podpowiedzi pisowni dotyczą klikniętego słowa.** Zobacz [Pisownia](/pl/docs/checking/spelling).
+- **Pojedyncze kliknięcie lewego marginesu pola tekstowego Edytora linijki nie zaznacza już całej linijki.** Zamiast tego ustawia kursor na początku. Podwójne kliknięcie nadal zaznacza słowo, a potrójne całą linijkę.
+- **Nawigacja klawiaturą po menu nie przeskakuje już na wiersz pod nieruchomym kursorem myszy.**
+- **Tryb Rozciągnij w Przeskalowywaniu napisów rozciąga tekst w pionie zamiast w poziomie, gdy wysokość rośnie bardziej niż szerokość.** Wcześniej zawsze poszerzał tekst. Zobacz [Rozdzielczość](/pl/docs/basics/files-and-formats#resolution).
+- **Skompresowane ścieżki napisów w plikach MKV importują się teraz poprawnie jako tekst.** Wcześniej trafiały do edytora jako nieczytelne bajty.
+- **Timer kanji pomija każdy rodzaj spacji:** zwykłe, pełnej szerokości, niełamiące, tabulatory, `\h` oraz łamania wierszy. Zapisana linijka zachowuje oryginalne spacje. Zobacz [Spacje](/pl/docs/karaoke/kanji-timer#spaces).
+- **Okna dialogowe i wyskakujące nie pokazują już ciemnego tekstu w motywach Ciemny i Wysoki kontrast, czarny, gdy otwierają się bez fokusu.** Zobacz [Motywy](/pl/docs/customize/themes).
+- **Zamknięcie programu ze Strony głównej bez otwierania plików nie powoduje już utraty ostatniej sesji.** Przycisk **Przywróć** na Stronie głównej nadal ją oferuje, nawet po odrzuceniu propozycji odzyskania po awarii. Zobacz [Sesje](/pl/docs/basics/files-and-formats#sessions).
+- **Makra Lua i templater karaoke widzą czasy sylab względne wobec linijki również na linijkach bez tagów karaoke, tak jak w Aegisubie.** Wcześniej otrzymywały czasy bezwzględne.
+
+## 0.1.0-beta.3 [#010-beta3]
+
+Wydano 2026-10-31. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.3)
+
+<Callout type="warn" title="Poprawka bezpieczeństwa: zalecamy aktualizację">
+  Wersje 0.1.0-beta.1 oraz 0.1.0-beta.2 zawierają podatność w sposobie wczytywania skryptów: plik napisów mógł spowodować automatyczne wczytanie i uruchomienie wskazanych skryptów Automatyzacji bez pytania, a plik w folderze `include` mógł podmienić wbudowane moduły Lua HikariSub. Wersja 0.1.0-beta.3 usuwa ten błąd, więc zaktualizuj starszą betę. Szczegóły podaje biuletyn [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+### Bezpieczeństwo [#security]
+
+- **Skrypty wskazane przez plik napisów pytają przed wczytaniem.** Okno pokazuje pełną ścieżkę każdego skryptu. Możesz je wczytać, pominąć albo na stałe zaufać ich folderowi. Zobacz [Uruchamianie skryptów](/pl/docs/automation/running-scripts#scripts-a-subtitle-file-names).
+- **Wbudowane moduły Lua HikariSub zawsze ładują się z kopii dołączonej do programu**, więc plik o tej samej nazwie w innym miejscu nie może ich podmienić. Zobacz [Moduły](/pl/docs/automation/writing-scripts#modules).
+
+### Poprawki [#fixed-4]
+
+- **Koniec z zawieszaniem przy pierwszym uruchomieniu na Windowsie.** Okno Pierwsze kroki myliło wbudowane słowniki HikariSub ze starymi ustawieniami do importu i kopiowało je, blokując interfejs.
+- **Zapis na Windowsie nie kończy się już błędem, gdy inny program czyta plik.** Antywirus, indeksowanie wyszukiwania lub podgląd mogły na chwilę zablokować zapis. HikariSub ponawia teraz próbę do 3 sekund. Jeśli zapis nadal się nie powiedzie, informuje, że plik na dysku pozostał bez zmian. Zobacz [Zapisywanie](/pl/docs/basics/files-and-formats#saving).
+- **Audio gra dalej po odłączeniu urządzenia wyjściowego.** Odtwarzanie przełącza się na domyślne urządzenie systemowe zamiast cichnąć. Zobacz [Urządzenie wyjściowe](/pl/docs/basics/audio#output-device).
+- **Czytniki ekranu czytają menu ⋯ panelu w kolejności wyświetlania.** Wcześniej własne pozycje panelu były odczytywane po Przenieś panel…, Odepnij i Zamknij.
+- **Raporty awarii z kompilacji linuksowych znów mają symbole**, dzięki czemu awarie można przypisać do konkretnego wiersza kodu.
+
+### Nowości i ulepszenia [#new-and-improved-3]
+
+- **Ekran powitalny podczas startu na Windowsie** z grafiką „Hikari sunrise” w wariancie jasnym i ciemnym. Zobacz [Instalacja](/pl/docs/get-started/install#starting-hikarisub).
+- **Pasek pełnego ekranu w menu kontekstowym wideo:** Automatycznie, Zawsze lub Nigdy, dostępne z panelu Wideo i na pełnym ekranie. Zobacz [Pełny ekran](/pl/docs/basics/video#full-screen).
+- **Więcej ikon** w menu i na paskach narzędzi — polecenia dzielące wcześniej jedną ikonę zyskały własne.
+
+## 0.1.0-beta.2 [#010-beta2]
+
+Wydano 2026-10-31. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.2)
+
+### Poprawki [#fixed-5]
+
+- Przenoszenie panelu Wideo nie powoduje już awarii HikariSub, a panele nie znikają po zmianie dokowania.
+- Najechanie na panel ustawia na nim fokus, więc jego skróty działają bez wcześniejszego kliknięcia.
+- Przewijanie kółkiem respektuje systemową liczbę wierszy na skok w całej aplikacji, w tym na [Liście napisów](/pl/docs/basics/grid) na Waylandzie.
+- W wąskich oknach menu schowane pod przyciskiem Więcej na pasku tytułu zachowują skróty <kbd>Alt</kbd>+litera.
+- Nazwy czcionek zawierające znak `%` nie są już zniekształcane.
+
+### Nowości i ulepszenia [#new-and-improved-4]
+
+- [Lista napisów](/pl/docs/basics/grid) otrzymała pasek przewijania i kolumny o zmiennej szerokości.
+- [Błędy pisowni](/pl/docs/checking/spelling) mają czerwone faliste podkreślenie w Edytorze linijki, na Liście napisów i w Edytorze szablonów.
+- Zaznacz wszystko na 50 000 linijek działa około pięciokrotnie szybciej.
+- Czytniki ekranu informują o otwarciu zwiniętego fragmentu lub menu ⋯ panelu.
+- Qt 6.12 i KDDockWidgets 2.5.1. Układy zapisane w beta.1 przenoszą się bez problemu.
+- Raporty awarii i zawieszeń zawierają informacje o adresach załadowania modułów HikariSub. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#crash-and-freeze-reports).
+
+## 0.1.0-beta.1 [#010-beta1]
+
+Wydano 2026-10-30. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.1)
+
+Pierwsza wersja beta nowego HikariSub, przebudowanego na Qt 6. [Przewodnik po oknie](/pl/docs/get-started/tour) przedstawia interfejs. Jeśli przechodzisz z 0.0.x, przeczytaj [Przejście ze starszej wersji](/pl/docs/get-started/moving-from-legacy).

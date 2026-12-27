@@ -1,0 +1,193 @@
+---
+title: "Folder użytkownika"
+description: "Znajdź swój folder użytkownika HikariSub, sprawdź zawartość poszczególnych plików i podfolderów oraz wykonaj kopię zapasową lub przenieś konfigurację."
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+Ustawienia, skróty klawiszowe, skrypty i moduły automatyzacji, słowniki, katalogi, zapisane układy oraz autozapisy mieszkają w jednym **folderze użytkownika**. Zrób jego kopię zapasową, żeby zachować całą konfigurację. Aktualizacja lub odinstalowanie HikariSub nigdy go nie usuwa.
+
+W skryptach automatyzacji ścieżka `?user` wskazuje ten folder, tak samo jak w Aegisubie.
+
+## Gdzie się znajduje [#where-it-is]
+
+| Wersja | Folder użytkownika |
+| --- | --- |
+| Instalator Windows | `%APPDATA%\HikariSub` |
+| Linux: AppImage, deb, rpm | `~/.config/hikarisub` lub `$XDG_CONFIG_HOME/hikarisub`, jeśli ustawiono |
+| Linux: Flatpak | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| Wersja przenośna (zip lub tar.gz) | `user` wewnątrz rozpakowanego folderu |
+
+Otworzysz go przez **Pomoc › Otwórz folder użytkownika**, z **Plik › Ustawienia › Ogólne › Foldery › Folder użytkownika** (**Otwórz**), albo przyciskiem **Otwórz folder** na etapie **Twoje pliki** okna [Pierwsze kroki](/pl/docs/get-started/getting-started-window#your-files).
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="Otwarte menu Pomoc nad stroną główną: Pierwsze kroki, Przewodnik użytkownika (F1), Co nowego, Zgłoś problem…, podświetlone Otwórz folder użytkownika, Sprawdź aktualizacje, O programie i Twórcy"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>Pomoc › Otwórz folder użytkownika.</figcaption>
+</figure>
+
+Indeksy wideo i pamięć podręczna audio leżą poza folderem użytkownika, bo HikariSub potrafi je odbudować: `%LOCALAPPDATA%\HikariSub\cache` w Windowsie oraz `~/.cache/hikarisub` w Linuksie (także w wersjach przenośnych). Ten sam folder pamięci podręcznej przechowuje [raporty awarii i zawieszeń](/pl/docs/help/reporting-problems#crash-and-freeze-reports) oraz oczekujące [dane o użyciu](/pl/docs/help/what-is-sent).
+
+Aby użyć innej lokalizacji, uruchom HikariSub ze zmienną środowiskową `HIKARISUB_USER_DIR` wskazującą wybrany folder.
+
+## Co znajduje się w środku [#whats-in-it]
+
+```text
+settings.toml           Twoje ustawienia
+hotkeys.toml            Twoje skróty klawiszowe
+state.json              zapamiętany stan HikariSub: pozycje okien, ostatnie pliki i inne
+layout.json             bieżący układ paneli
+last-session.json       ostatnia sesja
+shapes.toml             Twoje kształty z Edycji kształtów
+tags.toml               Twoje tagi z Edycji tagów
+AGENTS.md               Twoje instrukcje dla agenta, jeśli je napiszesz
+ai/                     dane Hikari AI: wątki, token MCP i inne
+  skills/               Twoje umiejętności dla agenta, po jednym folderze ze SKILL.md
+  scripts/              skrypty Lua napisane przez agenta i uruchomione przez Ciebie
+automation/
+  autoload/             skrypty wczytywane przy starcie: wbudowane i Twoje
+  include/              moduły wczytywane przez skrypty przez require
+dictionaries/           słowniki pisowni (.dic i .aff) oraz UserDic.udic
+Harper/                 słownik i dane sprawdzania gramatyki utrzymywane przez harper-ls
+Import/                 migawki importu ustawień ze starszej wersji dla Wycofaj ostatni import…
+ReplaceBackup/          kopie plików utworzone przed użyciem Zamień w plikach
+catalogs/               katalogi stylów (.sty) oraz fonts.toml (katalogi czcionek)
+presets/                layouts.json, Twoje zapisane układy
+node-effects/           biblioteka efektów węzłowych: po jednym pliku na graf z Zapisz w bibliotece
+recovery/               autozapisane kopie plików oraz wcześniejsze zapisy w saves/
+automation-backup-<date>/  stare foldery automation i config z resetu folderu automatyzacji
+config/  cache/         dane skryptów, w tym ustawienia i kanały DependencyControl
+log/  temp/  autosave/  foldery, do których zapisują skrypty
+.bundled-files          informacja, z jakiej wbudowanej wersji pochodzi każdy skopiowany plik
+.old-folders            ukryty: starsze foldery zostały już przeniesione, by nie powtarzać migracji
+.automation-reset       ukryty: reset folderu automatyzacji został już wykonany
+```
+
+Część wpisów pojawia się dopiero po skorzystaniu z danej funkcji. Zaktualizowane instalacje mogą zawierać też kopie `.old` ze starszych wersji, np. `hikari.ini.old` lub `ShapesSettings.txt.old`.
+
+[Wycofaj ostatni import…](/pl/docs/get-started/moving-from-legacy) korzysta z folderu `Import`, a [Zamień w plikach](/pl/docs/basics/find-and-replace#searching-a-folder) zapisuje kopie zapasowe w `ReplaceBackup` (stare kopie możesz usuwać, gdy przestaną być potrzebne). Zostaw plik `.old-folders` na miejscu, aby HikariSub nie powtarzał [migracji folderów](#moving-in-from-earlier-versions). Folder `node-effects` przechowuje [bibliotekę efektów węzłowych](/pl/docs/karaoke/node-effects#the-library), w której **Zapisz w bibliotece** tworzy pliki `<name>.json`, a **Z biblioteki…** wczytuje grafy.
+
+Własne skrypty autoload umieszczaj w `automation/autoload`, a dodatkowe słowniki Hunspell (`.dic` i `.aff`) w `dictionaries`. Zobacz [Pisanie skryptów](/pl/docs/automation/writing-scripts#where-scripts-live) i [Pisownia](/pl/docs/checking/spelling#dictionaries).
+
+## Pliki ustawień [#settings-files]
+
+Ustawienia dzielą się na trzy pliki — każdy zapisuje wyłącznie wartości różniące się od domyślnych:
+
+| Plik | Zawartość |
+| --- | --- |
+| `settings.toml` | Twoje wybory: strony Ustawień, przyciski tagów, pasek narzędzi i presety okien dialogowych skryptów |
+| `hotkeys.toml` | Zmienione skróty według zakresu: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]` oraz `[automation]` dla skryptów |
+| `state.json` | Zapamiętany stan interfejsu: pozycje okien i okien dialogowych, ostatnie foldery i pliki, wyszukiwania, kolory, ostatnie odpowiedzi w oknach skryptów, pominięte aktualizacje i identyfikator danych o użyciu |
+
+Każdy plik zaczyna się od `version = 1` (`"version": 1` w `state.json`). W `settings.toml` klucze z kropkami tworzą sekcje, więc `audio.cacheFilesLimit` to `cacheFilesLimit` w sekcji `[audio]`. W `hotkeys.toml` każdy wiersz łączy polecenie ze skrótem i komentarzem podającym nazwę polecenia:
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+Wartość `""` usuwa domyślny skrót. Każde polecenie ma jeden skrót na okno; jeśli podasz listę, użyty zostanie tylko pierwszy element, a pozostałe trafią do Dziennika jako zignorowane. Zazwyczaj wygodniej jest zmieniać skróty w **Plik › Ustawienia › Skróty klawiszowe**; zobacz [Skróty klawiszowe](/pl/docs/customize/hotkeys).
+
+### Ręczna edycja plików [#editing-them-by-hand]
+
+HikariSub obserwuje `settings.toml` i stosuje zapisane zmiany od razu bez restartu, aktualizując też otwarte okno Ustawień. Przycisk **Otwórz plik ustawień** w **Plik › Ustawienia** otwiera `settings.toml` (albo `hotkeys.toml` ze strony **Skróty klawiszowe**). Przy kolejnym zapisie HikariSub usuwa własne komentarze, ale zachowuje nieznane klucze.
+
+Jeśli zapisana zmiana wprowadzi błąd składni w `settings.toml`, HikariSub zachowuje ostatnie poprawne wartości, wyświetla „settings.toml ma błąd w wierszu N.” w oknie Ustawień i wstrzymuje zapisywanie zmian z interfejsu, dopóki plik znów nie będzie poprawny.
+
+Obserwowany jest tylko `settings.toml`. Pliki `hotkeys.toml` i `state.json` edytuj przy zamkniętym HikariSub, inaczej działający program nadpisze Twoje zmiany z pamięci.
+
+Jeśli którykolwiek z tych plików nie da się wczytać przy starcie (w tym przy braku `version` albo wersji nowszej niż `1`), HikariSub nigdy go nie nadpisuje. Zmienia jego nazwę na `settings.toml.broken` (lub `.broken-2` itd.), wraca do wartości domyślnych i wyświetla powiadomienie z numerem wiersza i kolumny: „Nie udało się odczytać settings.toml, więc ustawienia zresetowano do domyślnych. Oryginał zapisano jako settings.toml.broken; zamknij HikariSub, napraw go i przywróć jego nazwę, aby go odzyskać.” Zamknij HikariSub, napraw plik i przywróć jego nazwę.
+
+### Z pliku hikari.ini [#from-hikariini]
+
+Starsze wersje trzymały ustawienia i skróty w `hikari.ini`. Przy pierwszym uruchomieniu nowszej wersji bez `settings.toml` program raz konwertuje `hikari.ini` do trzech nowych plików, zmienia jego nazwę na `hikari.ini.old` i zapisuje w Dzienniku: „Przeniesiono ustawienia z hikari.ini do settings.toml, hotkeys.toml i state.json. Zachowano kopię zapasową jako hikari.ini.old.” Gdy sprawdzisz ustawienia, możesz usunąć `hikari.ini.old`.
+
+Polecenie **Plik › Ustawienia › Ogólne › Starsza wersja › Importuj ustawienia…** nadal importuje ustawienia z HikariSub 0.0.x do tych plików i potrafi wczytać skróty z Aegisuba; zobacz [Skróty z Aegisuba](/pl/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
+
+### Pliki list [#list-files]
+
+Zapisane listy również używają formatu TOML z `version = 1`:
+
+| Plik | Zawartość | Poprzednio |
+| --- | --- | --- |
+| `shapes.toml` | Kształty z [Edycji kształtów](/pl/docs/typesetting/shapes-and-tags-editors), po jednej sekcji `[[shape]]` | `ShapesSettings.txt` |
+| `tags.toml` | Tagi z [Edycji tagów](/pl/docs/typesetting/shapes-and-tags-editors), po jednej sekcji `[[tag]]` | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [Katalogi czcionek](/pl/docs/typesetting/fonts#where-catalogues-are-kept), po jednej sekcji `[[catalog]]`, z kopiami zapasowymi `fonts.autosave-0.toml` do `fonts.autosave-2.toml` | `FontCatalogs.txt` oraz `FontCatalogsAutosave0.txt` do `2.txt` |
+
+Gdy brakuje pliku TOML, HikariSub jednorazowo konwertuje pasujący plik `.txt` przy starcie, dodaje staremu plikowi rozszerzenie `.old` (np. `ShapesSettings.txt.old`) i zapisuje wpis w Dzienniku. Jeśli stary plik ma błąd, zostaje nietknięty, ładują się wartości domyślne, a próba powtórzy się przy kolejnym uruchomieniu.
+
+Pliki list edytuj tylko przy zamkniętym HikariSub. Nieczytelne pliki list przechodzą tę samą procedurę `.broken` co pliki ustawień. Jeśli plik listy stanie się nieczytelny podczas działania programu, przy następnym zapisie uszkodzony plik zostanie przeniesiony do `.broken`, a bieżąca lista zapisze się w nowym pliku z powiadomieniem.
+
+## Dołączone skrypty i słowniki [#bundled-scripts-and-dictionaries]
+
+HikariSub kopiuje dołączone skrypty, moduły i słowniki pisowni do folderu użytkownika, abyś mógł je edytować, a [DependencyControl](/pl/docs/automation/dependencycontrol) mógł je aktualizować. Przy każdym starcie program porównuje pliki dołączone z kopiami w folderze użytkownika:
+
+- Brakujące pliki są kopiowane z powrotem. Zamiast usuwać wbudowany skrypt, odznacz go w [panelu Automatyzacja](/pl/docs/automation/automation-panel#script-rows).
+- Niezmienione pliki są zastępowane, gdy nowa wersja HikariSub zawiera nowszą kopię.
+- Pliki zmienione przez Ciebie lub zaktualizowane przez DependencyControl pozostają na miejscu, a w Dzienniku pojawia się jednorazowa notatka o zachowaniu Twojej wersji.
+- Pliki wycofane w nowszym wydaniu są usuwane, jeśli ich nie zmieniano, albo pozostawiane, jeśli je zmodyfikowałeś.
+
+Aby przywrócić fabryczną wersję zmienionego pliku, przenieś swoją kopię poza folder użytkownika i uruchom HikariSub ponownie.
+
+Po folderze użytkownika HikariSub sprawdza też folder programu, więc Twoja kopia o tej samej nazwie zawsze ma pierwszeństwo. [Słownik furigany](/pl/docs/karaoke/furigana#the-reading-dictionary) nie jest kopiowany i zostaje w folderze programu.
+
+## Przenoszenie ze starszych wersji [#moving-in-from-earlier-versions]
+
+Wcześniejsze wersje rozdzielały pliki użytkownika między dwa katalogi:
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Ustawienia | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| Dane: autozapisy i skrypty | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+Przy pierwszym uruchomieniu z folderem użytkownika niezawierającym jeszcze ustawień (`settings.toml`, `hikari.ini` lub `hikari.ini.old`), HikariSub jednorazowo migruje stare katalogi i wyświetla powiadomienie „Twoje ustawienia i pliki przeniesiono do …” z folderami źródłowymi w **Szczegółach**:
+
+- Plik `hikari.ini` konwertuje się [jak opisano wyżej](#from-hikariini). `Dictionary` trafia do `dictionaries`, `Catalog` i katalogi czcionek do `catalogs`, zapisane układy do `presets`, `Recovery` do `recovery`, a zawartość folderu Automation na główny poziom, łącząc `automation/Autoload` i `Include` z `autoload` i `include`.
+- Indeksy wideo i pamięć podręczna audio trafiają do folderu pamięci podręcznej.
+- Pliki kolidujące z istniejącymi plikami w folderze użytkownika zostają na swoim miejscu i widnieją w **Szczegółach** pod **Nie przeniesiono**.
+- Stare pliki DependencyControl zostają na miejscu, bo HikariSub zawiera nowszą wersję.
+- Puste stare foldery są usuwane. Wszystko, co zostanie, nie jest już używane i po sprawdzeniu można to usunąć. W Windowsie stary folder danych leży wewnątrz nowego folderu użytkownika, więc pozostały podfolder `HikariSub` może zawierać pominięte pliki.
+
+Wersje przenośne oraz uruchomienia ze zmienną `HIKARISUB_USER_DIR` pomijają tę migrację. Foldery HikariSub 0.0.x nigdy nie są przenoszone ani modyfikowane; zaimportuj je przez **Plik › Ustawienia › Ogólne › Starsza wersja › Importuj ustawienia…** (zobacz [Przejście ze starszej wersji](/pl/docs/get-started/moving-from-legacy)).
+
+## Reset folderu automatyzacji [#the-automation-folder-reset]
+
+HikariSub 0.1.0-beta.4 wykonuje jednorazowy reset folderów `automation` i `config`, ponieważ templater karaoke oraz kilka skryptów są teraz wbudowane, a starsze kopie mogłyby z nimi kolidować.
+
+Przy pierwszym uruchomieniu wersji 0.1.0-beta.4 lub nowszej HikariSub przenosi dotychczasowe foldery `automation` i `config` do `automation-backup-<date>` w folderze użytkownika (dodając `-2`, `-3` itd., jeśli nazwa jest zajęta), tworzy czysty folder `automation` z wbudowanymi skryptami i nie rusza reszty folderu użytkownika. Nic nie jest usuwane. Jeśli w folderze znajdowały się wyłącznie wbudowane skrypty HikariSub, są one po prostu odświeżane bez tworzenia kopii zapasowej i bez wyświetlania okna dialogowego.
+
+Gdy przeniesiono własne pliki, okno *Zresetowano folder automatyzacji* wymienia je w sekcji **Przeniesiono** i pokazuje ścieżkę w sekcji **Kopia zapasowa** wraz z przyciskami **Otwórz folder kopii zapasowej** i **OK**:
+
+- Jeśli DependencyControl miał zainstalowane skrypty, przycisk **Zainstaluj ponownie** (z liczbą skryptów) instaluje je ponownie wraz z wymaganymi bibliotekami w bieżących wersjach, pokazując postęp dla każdego skryptu oraz przycisk **Spróbuj ponownie** w razie błędu.
+- Skrypty zastąpione funkcjami wbudowanymi pojawiają się w sekcji **Teraz wbudowane** wraz z nazwą wbudowanego polecenia i nie są ponownie instalowane.
+- Skrypty skopiowane ręcznie pozostają w folderze kopii zapasowej; przekopiuj z powrotem te, których nadal potrzebujesz.
+
+Ukryty znacznik `.automation-reset` pilnuje, aby reset wykonał się tylko raz, także po ponownej instalacji czy resecie ustawień. Jeśli przeniesienie folderów się nie powiedzie, nic nie zostaje zmienione, okno *Nie zresetowano folderu automatyzacji* podaje przyczynę, a HikariSub ponawia próbę przy następnym uruchomieniu.
+
+## Kopia zapasowa i przenoszenie na inny komputer [#backing-up-and-moving-to-another-computer]
+
+1. Zamknij HikariSub.
+2. Skopiuj cały folder użytkownika razem z plikami ukrytymi.
+3. Na drugim komputerze zamknij HikariSub i zastąp jego folder użytkownika swoją kopią.
+
+Zachowaj w kopii plik `.bundled-files`; bez niego wbudowane pliki ze starszej wersji wyglądają jak lokalne modyfikacje i nie będą się aktualizować.
+
+W wersji przenośnej skopiuj folder `user` do rozpakowanego katalogu nowej wersji.
+
+## Gdy coś pójdzie nie tak [#when-something-goes-wrong]
+
+| Problem | Co zrobić |
+| --- | --- |
+| Po aktualizacji wróciły ustawienia domyślne | Wersje przenośne nie migrują plików ze starszych katalogów, a migracja pomija foldery użytkownika, które mają już ustawienia. Skopiuj pliki ręcznie przy zamkniętym HikariSub |
+| Powiadomienie mówi „Nie udało się odczytać settings.toml” (lub innego pliku ustawień/listy) | Plik zawiera błąd składni; zobacz [Ręczna edycja plików](#editing-them-by-hand) |
+| Powiadomienie mówi, że część elementów została na starym miejscu | W folderze użytkownika istniały już pliki o tych samych nazwach. Sprawdź **Nie przeniesiono** w **Szczegółach** i skopiuj potrzebne pliki ręcznie |
+| Zmieniony przez Ciebie wbudowany skrypt nie dostaje poprawek HikariSub | Zmodyfikowane kopie są zachowywane; przenieś swoją kopię poza folder użytkownika i uruchom HikariSub ponownie, aby przywrócić wbudowaną wersję |
+| Usunięty wbudowany skrypt ciągle wraca | Program przywraca brakujące pliki wbudowane przy starcie. Zamiast usuwać plik, odznacz skrypt w [panelu Automatyzacja](/pl/docs/automation/automation-panel#script-rows) |
+| Dziennik zgłasza błąd kopiowania wbudowanego pliku do folderu użytkownika | Sprawdź wolne miejsce na dysku i uprawnienia zapisu w folderze; HikariSub spróbuje ponownie przy następnym uruchomieniu |

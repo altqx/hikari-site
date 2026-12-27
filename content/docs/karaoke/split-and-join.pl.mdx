@@ -1,0 +1,171 @@
+---
+title: "Dzielenie i łączenie"
+description: "Dziel linijki karaoke na sylaby na przebiegu fali audio, przeciągaj granice, łącz sylaby i automatycznie zapisuj tagi karaoke."
+---
+
+import karaokeLight from './images/karaoke-mode-light.webp';
+import karaokeDark from './images/karaoke-mode-dark.webp';
+
+W trybie **Karaoke** panelu Audio aktywna linijka wyświetla się na przebiegu fali w podziale na sylaby. Przeciągaj granice między nimi, kliknij literę, aby podzielić sylabę, albo kliknij granicę środkowym przyciskiem, aby połączyć dwie sąsiednie. Każda zmiana aktualizuje tagi `\k`, `\kf`, `\ko` lub `\K`, więc nie musisz wpisywać czasów ręcznie.
+
+Sylaby zawsze należą do aktywnej linijki z Edytora linijki. W trybie tłumaczenia tryb Karaoke odczytuje i zapisuje tekst tłumaczenia linijki, jeśli jest obecny.
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Panel Audio w trybie Karaoke nad przebiegiem fali: sylaby aktywnej linijki (So, no, to, ki, da, ke itd.) ułożone w polach wzdłuż górnej krawędzi zakresu linijki, a poniżej w Edytorze linijki ta sama linijka z tagiem \k przed każdą sylabą"
+    width={897}
+    height={533}
+    className="rounded-lg border"
+  />
+  <figcaption>Linijka romaji w trybie Karaoke i jej tagi `\k` w Edytorze linijki. Napisy: Jibrill.</figcaption>
+</figure>
+
+## Włączanie trybu Karaoke [#turning-karaoke-mode-on]
+
+Gdy otwarte jest audio, na pasku przycisków panelu Audio znajduje się dwuczęściowy przełącznik: **Linijka** (*Timing linijki*) oraz **Karaoke** (*Włącz / wyłącz tworzenie karaoke*). Kliknij **Karaoke**, aby wejść w tryb, i **Linijka**, aby wrócić. Przełącznik nie ma domyślnego skrótu, a HikariSub pamięta ostatni wybór.
+
+Wybór [układu Karaoke](/pl/docs/customize/layouts#karaoke-mode-and-folding) włącza tryb Karaoke automatycznie, a przełączenie na inny układ wyłącza go, jeśli został włączony przez układ. Sam przełącznik działa w każdym układzie. W układzie Karaoke Edytor linijki dodatkowo [zatwierdza zmiany w trakcie pisania](/pl/docs/customize/layouts#typing-applies-itself), utrzymując pasek sylab w synchronizacji.
+
+Wejście w tryb Karaoke dzieli aktywną linijkę, przenosi fokus klawiatury do panelu Audio i przybliża przebieg fali. Powrót do trybu Linijka przywraca wcześniejsze powiększenie.
+
+W trybie Karaoke za przełącznikiem pojawiają się dwa dodatkowe przyciski: **Automatyczny podział** oraz **Stukaj** (zobacz [Timing stukaniem](/pl/docs/karaoke/tap-to-time)). W wąskim panelu kontrolki chowają się w menu **Więcej opcji** (**⋯**): najpierw trzy końcowe przełączniki, potem strzałka menu Automatycznego podziału (zwykle schowana już przy typowej szerokości panelu, umieszczając oba jej polecenia na górze **⋯**), a w bardzo wąskim panelu również przełącznik trybu, Automatyczny podział i Stukaj.
+
+## Jak dzielona jest linijka [#how-a-line-is-split]
+
+Kiedy linijka otwiera się w trybie Karaoke, HikariSub dzieli ją w tej kolejności:
+
+1. Linijki mające już tagi karaoke wczytują podział z tych tagów i ich czasów trwania.
+2. W przeciwnym razie, przy włączonym **Automatycznym podziale**, HikariSub dzieli według reguł językowych.
+3. W pozostałych przypadkach dzieli w miejscach spacji oraz `\N`, `\h` i `\n`.
+
+Linijka bez żadnych punktów podziału staje się jedną sylabą.
+
+Wstępny podział nie zmienia tekstu linijki aż do pierwszej edycji sylaby (przeciągnięcia granicy, podziału, połączenia, naciśnięcia <kbd>K</kbd> lub <kbd>Shift</kbd>+<kbd>K</kbd> albo przesunięcia początku linijki). Naciśnięcie <kbd>Enter</kbd> zatwierdza sam timing linijki bez dopisywania tagów, więc niezmieniona linijka po Automatycznym podziale pozostaje zwykłym tekstem.
+
+### Automatyczny podział [#auto-split]
+
+**Automatyczny podział** jest domyślnie włączony. Jego przełączenie natychmiast dzieli na nowo linijki bez tagów karaoke. Linijki zawierające już tagi karaoke zawsze wczytują swój zapisany podział — usuń najpierw tagi, aby podzielić je od zera.
+
+| Tekst | Podział | Reguła |
+| --- | --- | --- |
+| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | Według mor; makrony i daszki oznaczają długie samogłoski |
+| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | Sylabiczne `n` jest osobną morą, z wyjątkiem końca słowa, gdzie łączy się z poprzednią sylabą |
+| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | Według mor; mała kana dołącza do poprzedniej, a znak wydłużenia jest osobną morą (również kana o połówkowej szerokości) |
+| Kanji i hangul: `東京`, `사랑해` | `東\|京`, `사\|랑\|해` | Po jednym znaku |
+| Tajski: `กินน้ำ` | `กิ\|น\|น้ำ` | Po jednym klastrze znaków, zostawiając samogłoski i znaki tonów przy ich literze bazowej (klastry, nie sylaby językowe) |
+| Angielski: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | Angielskie dzielenie wyrazów z minimum dwiema literami po każdej stronie; krótkie słowa zostają w całości |
+| Mieszany: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | Zmiana pisma rozpoczyna nową sylabę; słowa spoza romaji wewnątrz romaji dzielą się po angielsku |
+
+Linijka zostaje uznana za angielską, gdy słów łacińskich niepasujących do romaji jest więcej niż słów romaji (przy remisie wygrywa romaji). Słowa ze znakami diakrytycznymi innymi niż makron lub daszek (np. *café*) liczą się jako spoza romaji. Ponieważ rozpoznawanie języka jest heurystyczne, linijka z równą liczbą słów angielskich przypominających romaji (*take*, *home*) i pozostałych słów angielskich podzieli się jak romaji. Reguły dzielenia wyrazów obejmują wyłącznie angielski.
+
+Spacje, interpunkcja oraz `\N`, `\h` i `\n` dołączają do poprzedzającej sylaby (`sakura, sakura` dzieli się na `sa|ku|ra, |sa|ku|ra`). Otwierające cudzysłowy po spacji łączą się z kolejnym słowem, cyfry i symbole rozpoczynają następną sylabę (`2kara` dzieli się na `2ka|ra`), a bloki tagów dołączają do sylaby po nich.
+
+Linijki dłuższe niż 4096 widocznych znaków dzielą się wyłącznie po spacjach, tak jak przy wyłączonym Automatycznym podziale.
+
+Dwa ustawienia w **Plik › Ustawienia › Audio › Karaoke** modyfikują japoński Automatyczny podział (oba domyślnie wyłączone; działają przy kolejnym podziale, np. po zmianie linijki lub przełączeniu opcji):
+
+| Opcja | Wyłączone | Włączone |
+| --- | --- | --- |
+| **Scalaj każde „n” z poprzednią sylabą** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa` (tak samo dla ん) |
+| **Wydzielaj podwojoną spółgłoskę jako osobną sylabę (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u` (tak samo dla っ) |
+
+Opcja **Dziel tajski na klastry znaków** w tej samej sekcji jest domyślnie włączona; jej odznaczenie sprawi, że przy kolejnym podziale tajski będzie dzielony wyłącznie po spacjach.
+
+### Czasy nowych sylab [#time-for-new-syllables]
+
+Świeżo podzielone sylaby rozkładają czas trwania linijki proporcjonalnie do liczby liter (z pominięciem spacji i interpunkcji; sylaby bez liter liczą się jako 1). Każda granica obcina się w dół do 10 ms, a ostatnia sylaba kończy się wraz z linijką. Przykładowo `sakura saku` trwające 1,00 s dzieli się na *sa ku ra sa ku* kończące się w 200, 400, 600, 800 i 1000 ms.
+
+## Na przebiegu fali [#on-the-waveform]
+
+Pola nad przebiegiem fali pokazują każdą sylabę z jej szerokością czasową — podświetlają i otaczają ramką bieżącą sylabę oraz przyciemniają sylaby już odtworzone. Pod polami biegną pionowe linie granic, z wyróżnioną bieżącą sylabą.
+
+| Miejsce | Akcja | Efekt |
+| --- | --- | --- |
+| Pole sylaby | Kliknięcie | Ustawia ją jako bieżącą sylabę |
+| Litery bieżącej sylaby | Najechanie | Zaznacza punkt podziału przed wskazaną literą; pasek stanu pokazuje *Kliknij, aby podzielić tutaj* |
+| Litery bieżącej sylaby | Kliknięcie | Dzieli przed tą literą (jeden krok cofania), rozdzielając czas proporcjonalnie do liczby liter i zaznaczając pierwszą połowę bez przesuwania widoku |
+| Granica poniżej liter | Przeciągnięcie | Przesuwa granicę między sąsiednimi granicami, z dokładnością w dół do 10 ms; przeciągnięcie ostatniej granicy zmienia też koniec linijki |
+| Granica poniżej liter | Przeciągnięcie prawym przyciskiem | Przesuwa jednocześnie tę granicę oraz wszystkie późniejsze sylaby oprócz ostatniej |
+| Granica poniżej liter | Środkowy przycisk lub <kbd>Shift</kbd>+kliknięcie | Łączy dwie sąsiednie sylaby (środkowy przycisk przestawia też wideo na ten czas) |
+| Sylaba poniżej liter | Kliknięcie | Ustawia ją jako bieżącą sylabę |
+| Sylaba poniżej liter | Prawy przycisk | Zaznacza ją i odtwarza |
+| Gdziekolwiek | Podwójny środkowy przycisk | Odtwarza bieżącą sylabę |
+
+Granice można chwycić w zasięgu 6 pikseli. Kliknięcie tuż przed pierwszą lub tuż za ostatnią literą bieżącej sylaby wydziela pustą sylabę; sylaby bez żadnych liter nie da się podzielić.
+
+Przy włączonym ustawieniu **Przesuwaj linię sylaby po kliknięciu** w **Plik › Ustawienia › Audio › Karaoke** (domyślnie wyłączonym) kliknięcie wewnątrz bieżącej lub sąsiedniej sylaby przesuwa bliższą granicę bieżącej sylaby do miejsca kliknięcia.
+
+Granice sylab nie przyklejają się do klatek kluczowych ani innych linijek (robią to tylko uchwyty początku i końca linijki). Aby przyklejać przeciągane granice do początków wokalu, włącz **Przyklejaj do początków wokalu** (zobacz [Przyklejanie do początków wokalu](/pl/docs/karaoke/onset-snap)).
+
+### Przesuwanie początku linijki [#moving-the-lines-start]
+
+Przeciąganie lewej krawędzi linijki utrzymuje dotychczasowe sylaby w tych samych miejscach na ścieżce audio:
+
+- Przesunięcie początku wcześniej wstawia przed pierwszą sylabą pustą **sylabę wstępną** (`{\k20}`) albo wydłuża istniejącą.
+- Przesunięcie początku później skraca minięte sylaby do zera i usuwa opróżnioną sylabę wstępną.
+
+Przeciągnij krawędź początkową prawym przyciskiem, aby przesunąć razem z nią wszystkie sylaby oprócz ostatniej. Klawisz <kbd>C</kbd> (**Dodaj wstęp do aktywnej linijki**) również dopisuje dodany czas jako pustą sylabę wstępną (`{\k20}{\k40}sakura{\k120}hana`).
+
+Przesuwanie początku pojedynczej linijki karaoke w trybie Linijka zachowuje wyrównanie sylab dokładnie tak samo.
+
+## Łączenie [#joining]
+
+Łączenie scala sylabę z następną, zachowując typ tagu pierwszej sylaby i usuwając puste nawiasy klamrowe między nimi:
+
+```
+Before   {\kf20}ka{\ko30}ra{\K50}o
+After    {\kf50}kara{\K50}o        (ka i ra połączone)
+```
+
+Ostatniej sylaby nie można połączyć naprzód.
+
+Tryb Karaoke nie traktuje [furigany](/pl/docs/karaoke/furigana) w żaden szczególny sposób: znak `|` i litery czytania zachowują się jak zwykły tekst, więc połączenie `君|きみ` z `の` daje `君|きみの` (czytane きみの).
+
+Sylaba podświetlenia `#` z [Timera kanji](/pl/docs/karaoke/kanji-timer#multi-highlight-) (opisana w trybie Karaoke jako `#`) zostaje `#` tylko wtedy, gdy obie łączone połowy to `#`. W innym razie `#` znika: `撃` + `#` daje `撃`, `#` + `腐` daje `腐`, a `#` + `#` daje `#`. Znak `#` wewnątrz innego tekstu (np. `#b`) łączy się jak zwykły tekst.
+
+## Klawisze [#keys]
+
+Gdy panel Audio ma fokus klawiatury w trybie Karaoke, skróty odtwarzania i nawigacji działają na sylabach:
+
+| Klawisz | W trybie Karaoke |
+| --- | --- |
+| <kbd>K</kbd> | **Podziel sylabę w miejscu kursora** |
+| <kbd>Shift</kbd>+<kbd>K</kbd> | **Przełącz długie sylaby między \k a \kf** |
+| <kbd>↓</kbd> | Odtwórz bieżącą sylabę |
+| <kbd>↑</kbd> | Odtwórz całą linijkę |
+| <kbd>→</kbd> | Przejdź do następnej sylaby i odtwórz ją (albo do pierwszej sylaby następnej linijki po ostatniej) |
+| <kbd>←</kbd> | Wróć do poprzedniej sylaby i odtwórz ją (albo do ostatniej sylaby poprzedniej linijki; przy włączonej opcji **Nie odtwarzaj po zmianie linijki** przełącza linijkę bez odtwarzania) |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Odtwórz 500 ms przed, 500 ms po, pierwsze 500 ms lub ostatnie 500 ms bieżącej sylaby |
+| <kbd>C</kbd> | Dodaj wstęp jako sylabę wstępną |
+| <kbd>B</kbd> | Przewiń widok do bieżącej sylaby |
+| <kbd>Enter</kbd> lub <kbd>G</kbd> | Zatwierdź zmiany |
+
+**Podziel sylabę w miejscu kursora** dzieli sylabę pod wskaźnikiem przed wskazaną literą, albo sylabę pod kursorem przebiegu fali (linią wskaźnika lub znacznikiem odtwarzania) w tym momencie czasu, a w ostateczności dzieli bieżącą sylabę w połowie bez przewijania widoku.
+
+**Przełącz długie sylaby między \k a \kf** zamienia każdą sylabę `\k` o czasie co najmniej równym **Długie sylaby dla \kf** (domyślnie 100 cs w **Plik › Ustawienia › Audio › Karaoke**) na `\kf`; jeśli nie ma już długich sylab `\k`, zamienia je z powrotem na `\k`. Tagi `\ko` i `\K` pozostają bez zmian.
+
+Oba polecenia znajdują się także w menu pod strzałką przy Automatycznym podziale (**Polecenia sylab**, lub w **⋯**, gdy pasek jest zwinięty) i są wstrzymywane podczas timingu stukaniem. Przełącznik Karaoke i Automatyczny podział nie mają domyślnych skrótów; zmianę klawiszy audio opisuje [Skróty klawiszowe](/pl/docs/reference/hotkeys#audio).
+
+## Co zostaje zapisane [#what-is-written]
+
+Niezmienione sylaby zachowują pierwotny zapis tagów i otaczające tagi, dopóki nie zmieni się ich czas trwania:
+
+```
+Before   {\k020}ka{\k12.5}ra{\k30}o
+After    {\k020}ka{\k22}ra{\k20}o      (ra wydłużone o 10 cs)
+```
+
+- Nowo podzielone sylaby otrzymują tagi `\k`.
+- Czasy trwania zapisują się jako pełne setne sekundy liczone od końca poprzedniej sylaby.
+- Tag `\kt` nie liczy się jako sylaba i zostaje na swoim miejscu.
+- Podział działa na klastrach grafemów — nigdy nie rozdziela znaków diakrytycznych, hangulu jamo, emoji ani sekwencji flag.
+
+Gdy zaznaczono kilka linijek, edycja myszą zapisuje tekst karaoke aktywnej linijki we wszystkich zaznaczonych linijkach. Klawisze <kbd>K</kbd> i <kbd>Shift</kbd>+<kbd>K</kbd> zmieniają wyłącznie aktywną linijkę. Dodawanie wstępu i przesuwanie początku wielu linijek w trybie Linijka nie modyfikuje tagów karaoke.
+
+## Cofanie [#undo]
+
+Przy włączonej opcji **Zatwierdzaj zmiany automatycznie** (domyślnej w menu **Zatwierdź zmiany**) każdy podział, połączenie, przeciągnięcie granicy oraz <kbd>K</kbd> i <kbd>Shift</kbd>+<kbd>K</kbd> zapisują się natychmiast jako jeden krok cofania *Zmiana czasu na spektrum audio* (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
+
+Gdy ta opcja jest wyłączona, zmiany czekają w Edytorze linijki aż do zatwierdzenia klawiszem <kbd>Enter</kbd> w panelu Audio lub w Edytorze linijki.

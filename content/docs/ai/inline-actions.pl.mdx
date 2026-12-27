@@ -1,0 +1,115 @@
+---
+title: "Akcje w tekście"
+description: "Przepisywanie, skracanie, poprawianie i tłumaczenie zaznaczonych linijek w jednym przebiegu z Listy napisów lub Edytora linijki."
+---
+
+Akcje w tekście wykonują pojedyncze zadanie AI na wybranych linijkach — na przykład przepisanie lub tłumaczenie — bez otwierania wątku w [panelu Agent](/pl/docs/ai/agent). Poza [tłumaczeniem](#translating) każda linijka trafia w osobnym zapytaniu, a akcja zmienia wyłącznie tekst linijki. Akcje w tekście nigdy nie pojawiają się w panelu Agent. Jeśli zamiast tego chcesz wysłać zaznaczenie i bieżącą klatkę do wątku Agenta, naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> lub wybierz **Zapytaj AI o zaznaczenie…** z menu kontekstowego Listy napisów — zobacz [Szybkie akcje AI](/pl/docs/ai/agent#quick-ai-actions).
+
+## Gdzie się znajdują [#where-they-are]
+
+- **Akcje AI ›** w menu kontekstowym Listy napisów (przed **Zaznacz linijki widoczne na wideo**) działa na zaznaczonych linijkach.
+- **Akcje AI ›** w menu kontekstowym pola tekstowego [Edytora linijki](/pl/docs/basics/line-editor) albo przycisk AI na końcu jego paska tagów działa na aktywnej linijce. Jeśli wewnątrz pola zaznaczony jest fragment tekstu, zmienia się tylko ten fragment, a reszta linijki służy za kontekst.
+
+Dwa polecenia nie mają domyślnego skrótu — przypisz je w **Plik › Ustawienia › Skróty klawiszowe**:
+
+- **Akcje AI** otwiera menu akcji AI przy aktywnej linijce albo przy przycisku AI Edytora linijki podczas pisania.
+- **Powtórz ostatnią akcję AI** powtarza ostatnio używaną akcję na bieżącym zaznaczeniu.
+
+Menu i polecenia są ukryte, dopóki AI pozostaje wyłączone (domyślny stan na nowej instalacji — zobacz [Włączanie AI](/pl/docs/ai/settings#turning-ai-on)). Akcja działa, jeśli jej rola ma ustawiony model w **Plik › Ustawienia › AI › Modele** albo gdy model ma rola Czat (role bez własnego modelu korzystają z modelu Czat). Zewnętrzni agenci tacy jak Claude Code nie działają z akcjami w tekście. Gdy nie ustawiono żadnego modelu, menu kończy się pozycją **Dodaj model w Ustawienia › AI**; gdy model jest już wybrany — pozycją **Edytuj akcje**. Obie otwierają **Plik › Ustawienia › AI**.
+
+## Dostępne akcje [#the-actions]
+
+| Akcja | Model | O co pyta |
+| --- | --- | --- |
+| **Przepisz…** | Czat | Jak przepisać (np. *mniej formalnie, krócej*). Pięć ostatnich instrukcji zostaje na liście do szybkiego wyboru |
+| **Skróć do 15 CPS** | Czat | O nic. Wysyła tylko linijki przekraczające 15 znaków na sekundę (limit z Listy napisów i Edytora linijki) |
+| **Popraw pisownię i gramatykę** | Recenzent | O nic |
+| **Zaproponuj synonimy ›** | Czat | O nic. Tylko w Edytorze linijki, dla pojedynczego słowa — zobacz [Proponowanie synonimów](#suggesting-synonyms) |
+| **Przetłumacz na: …** | Tłumacz, potem Recenzent | O nic. Język docelowy pochodzi z opcji **Przetłumacz na** w [Ustawieniach](#settings) |
+| **Przetłumacz na…** | Tłumacz, potem Recenzent | O język docelowy |
+| Twoje własne akcje | Wybrany przez Ciebie model | O nic albo o instrukcję, gdy włączono pytanie za każdym razem. Pojawiają się pod wbudowanymi akcjami; akcje pytające kończą się wielokropkiem **…** |
+
+Każda rola używa modelu przypisanego w **Plik › Ustawienia › AI › Modele**, a jeśli nie jest ustawiony — modelu Czat.
+
+Komentarze, puste linijki, linijki zawierające wyłącznie tagi, rysunki wektorowe i linijki karaoke są pomijane, a HikariSub podaje, ile z nich nie zostało wysłanych. Tagi ASS pozostają nienaruszone: każdy blok tagów jest zamieniany na numerowany znacznik, który model musi zwrócić dokładnie raz i we właściwej kolejności. Jeśli odpowiedź pominie znacznik tagu, linijka pozostaje bez zmian z komunikatem *Bez zmian (pominięto tag)*. Identyczna odpowiedź liczy się jako brak zmian.
+
+## Proponowanie synonimów [#suggesting-synonyms]
+
+**Zaproponuj synonimy ›** w menu **Akcje AI** Edytora linijki (między **Popraw pisownię i gramatykę** a **Przetłumacz na**) podsuwa zamienniki jednego słowa w aktywnej linijce. Pojawia się, gdy kursor stoi na słowie lub zaznaczone jest jedno całe słowo poza blokami tagów; nie występuje w menu Listy napisów.
+
+Otwarcie podmenu wysyła słowo, treść linijki bez tagów i sąsiednie linijki kontekstu do modelu **Czat**. Podczas oczekiwania widać *Szukanie synonimów…*, a potem maksymalnie 8 propozycji (albo *Brak synonimów dla „…”*).
+
+Wybranie słowa podmienia wyłącznie to słowo w jednym kroku cofania i umieszcza zmianę w [Przeglądzie](/pl/docs/ai/review) — nawet w trybie Ręcznym, ponieważ sam wybrałeś słowo. Jeśli zmodyfikujesz linijkę przed nadejściem propozycji, nic się nie zastosuje. Zapytania wliczają się do [dziennego limitu kosztów](/pl/docs/ai/agent#cost-caps); po jego osiągnięciu podmenu informuje o limicie.
+
+## Tłumaczenie [#translating]
+
+Tłumaczenie przepuszcza linijki przez model tłumacza i model recenzenta, pilnując nazw własnych i terminów z plików Honya (`GLOSSARY.md` i `CHARACTERS.md`). Obie akcje **Przetłumacz na** działają w ten sposób na jednej lub wielu linijkach:
+
+- Linijki trafiają w kolejności z Listy napisów w porcjach po około 1000 tokenów, bez dzielenia pojedynczej linijki. Każda porcja zawiera pasujące hasła ze słowniczka i karty postaci, uwagi stylistyczne oraz pięć poprzednich przetłumaczonych linijek.
+- HikariSub najpierw sam weryfikuje odpowiedź (czy są wszystkie linijki, wszystkie znaczniki tagów w kolejności i stałe terminy ze słowniczka). Następnie recenzent zatwierdza porcję albo odsyła poprawki maksymalnie trzy razy; po wyczerpaniu prób zachowywana jest najlepsza wersja z oznaczeniem do sprawdzenia.
+- Przy wielu porcjach recenzent sprawdza cały przebieg pod kątem spójności imion, tytułów grzecznościowych i terminów.
+- Zatwierdzone porcje dopisują nowo użyte terminy i postacie do słowniczka, nie zmieniając istniejących wpisów.
+
+Model **Tłumacz** tłumaczy, a **Recenzent** sprawdza (gdy Recenzent nie jest ustawiony, zastępuje go Tłumacz). Tłumaczenie przekazuje pole Aktora każdej linijki zamiast sąsiednich linijek kontekstu. Jeśli Projekt ma ustawiony [język źródłowy](/pl/docs/basics/project-tiers#export-format-and-translation-languages), jest on przekazywany modelowi; w przeciwnym razie model wykrywa go sam. Szacowany koszt zakłada trzy przebiegi po linijkach, a ewentualne powtórki zwiększają ten koszt.
+
+### Wynik [#the-result]
+
+- W [Trybie tłumaczenia](/pl/docs/translation/translation-mode) wynik trafia do Tekstu tłumaczenia, a Tekst oryginalny zostaje nienaruszony. Linijki niezatwierdzone przez recenzenta zostają oznaczone jako **niepewne**, z powiadomieniem *Recenzent nie zatwierdził linijki 4; oznaczono ją jako niepewną.*
+- Poza Trybem tłumaczenia wynik zastępuje tekst linijki, a pasek u góry wymienia niezatwierdzone linijki z zaleceniem ich sprawdzenia przed zachowaniem.
+- W trybie Ręcznym każda niezatwierdzona linijka ma dopisek *Niezatwierdzone przez recenzenta:* wraz z powodem.
+
+Pliki słowniczka aktualizują się dopiero po zapisaniu linijek: po zakończeniu przebiegu albo po kliknięciu **Zastosuj** w trybie Ręcznym.
+
+### Słowniczek [#the-glossary]
+
+Tłumaczenie korzysta ze wspólnych plików projektu Honya (`PROJECT.md`, `GLOSSARY.md`, `CHARACTERS.md` i `STYLE.md`) i nie rusza pól, których samo nie używa. HikariSub szuka ich w:
+
+- folderze otwartego Projektu albo podfolderze wskazanym przez klucz `glossary` w sekcji `[translation]` pliku `.hikari/project.toml` (musi leżeć wewnątrz Projektu);
+- poza Projektem — w folderze wskazanym przez `Honya Project` w `[Script Info]`, względem pliku napisów (np. `Honya Project: ../honya`).
+
+Jeśli żaden z tych katalogów nie istnieje, tłumaczenie działa bez słowniczka i nie zapisuje odkrytych terminów.
+
+### Modele projektu [#a-projects-models]
+
+Projekt może wskazać modele tłumacza i recenzenta w `.hikari/project.toml` w formacie `"<id-dostawcy>/<model>"`, bez żadnych kluczy:
+
+```toml
+version = 1
+
+[translation]
+glossary = "honya"
+translator = "openrouter/google/gemini-3-flash"
+```
+
+Klucz `glossary` wskazuje tutaj folder `honya` w Projekcie, a `reviewer` ma ten sam format co `translator`. Identyfikator dostawcy to **Id** widoczne pod **Nazwą** w **Plik › Ustawienia › AI**: `openrouter`, `openai`, `anthropic`, `gemini` lub `custom`, z przyrostkiem `-2`, `-3` itd. dla kolejnych wpisów tego samego typu (np. `openrouter-2`).
+
+- Musisz mieć już tego dostawcę skonfigurowanego w **Plik › Ustawienia › AI**; w przeciwnym razie zadziała Twój własny model.
+- Modele projektu zaczynają działać dopiero po zaufaniu folderowi Projektu. Wcześniej działają Twoje modele z powiadomieniem *Zamiast tego użyto Twoich modeli. Zaufaj temu folderowi projektu, aby używać jego modeli tłumacza i recenzenta.*
+- Wpisy, których nazwy wyglądają na klucze, tokeny, hasła, adresy URL lub punkty końcowe (oraz wartości zawierające adres lub klucz), są ignorowane i logowane jako ostrzeżenia. Klucze zawsze pozostają w Twoim magazynie kluczy.
+
+## Stosowanie wyników [#applying-the-results]
+
+Akcje w tekście podlegają ustawieniu **Plik › Ustawienia › AI › Agent › Tryb dla nowych wątków**:
+
+- **Automatyczny i Pełny dostęp:** po zakończeniu przebiegu wszystkie zmiany wchodzą razem jako jedna tura w [Przeglądzie](/pl/docs/ai/review) i jeden krok cofania (np. *Przepisz: 10 linijek*), gdzie każda linijka czeka na **Zachowaj** lub **Cofnij**.
+- **Ręczny:** wyniki czekają na liście z polami wyboru nad Listą napisów. Kliknij wiersz, aby zaznaczyć linijkę na Liście napisów, kliknij **Zastosuj (3)** (z liczbą zaznaczonych), aby je wprowadzić, albo **Odrzuć**, aby usunąć wszystkie zmiany. Linijka zmodyfikowana przez Ciebie po wysłaniu dostaje oznaczenie nieaktualnej i nie można jej zastosować.
+
+## Przebieg działania [#running]
+
+Jednocześnie działa tylko jedna akcja w tekście. Pasek nad Listą napisów pokazuje postęp (np. *Ukończono 4 z 10*) i dotychczasowy koszt. Kliknięcie **Zatrzymaj** lub naciśnięcie <kbd>Esc</kbd> zachowuje ukończone linijki i przerywa resztę. Edycja linijki podczas trwania jej zapytania wyklucza ją z przebiegu.
+
+Akcje obejmujące ponad 50 linijek proszą najpierw o potwierdzenie, pokazując liczbę zapytań, dostawcę, model, szacowany koszt i pozostały dzienny limit. Akcje w tekście wliczają się do [dziennego limitu kosztów](/pl/docs/ai/agent#cost-caps), nie do limitu wątku; osiągnięcie limitu dziennego zatrzymuje przebieg tak samo jak **Zatrzymaj**.
+
+Nieudane linijki pojawiają się pod paskiem z opisem błędu i przyciskiem **Ponów**.
+
+## Ustawienia [#settings]
+
+**Plik › Ustawienia › AI › Akcje w tekście**:
+
+| Ustawienie | Domyślnie | Działanie |
+| --- | --- | --- |
+| Twoje akcje | Brak | Dodanie akcji pozwala ustawić **Nazwę**, **Instrukcję**, **Model** (Czat, Tłumacz lub Recenzent) oraz opcję pytania za każdym razem z punktem startowym z tej instrukcji. Kolejnością i wpisami zarządzasz przyciskami przenoszenia, edycji i usuwania |
+| **Przetłumacz na** | English | Domyślny język docelowy akcji **Przetłumacz na**. [Język docelowy projektu](/pl/docs/basics/project-tiers#export-format-and-translation-languages) ma pierwszeństwo w oknach tego Projektu |
+| **Linijki kontekstu** | 2 | Liczba linijek przed i po każdej linijce wysyłanych jako kontekst (od 0 do 5; 0 nie wysyła kontekstu). Tłumaczenie nie wysyła kontekstu |
+
+Zmiany działają od razu. Pełny wykaz danych wysyłanych w zapytaniu znajdziesz na stronie [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).

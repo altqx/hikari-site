@@ -1,0 +1,164 @@
+---
+title: "Edytor linijki"
+description: "Edytuj tekst, tagi, czasy, styl i pozostałe pola aktywnej linijki oraz zatwierdzaj zmiany."
+---
+
+import editorLight from './images/line-editor-light.webp';
+import editorDark from './images/line-editor-dark.webp';
+
+Edytor linijki pokazuje aktywną linijkę wybraną na [Liście napisów](/pl/docs/basics/grid). Od góry do dołu znajdują się tu: pasek przycisków tagów, pole tekstu oraz pola metadanych linijki.
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="Edytor linijki: przyciski tagów, tekst linijki z kolorowanymi tagami, pola Początek, Koniec, Czas trwania, Styl, Komentarz, Warstwa, Aktor, Efekt i Marginesy oraz pola .hss Mówca, Status, Wymuszona i Opis dźwięku"
+    width={819}
+    height={280}
+    className="rounded-lg border"
+  />
+  <figcaption>Edytor linijki.</figcaption>
+</figure>
+
+## Zatwierdzanie zmian [#applying-changes]
+
+Wpisany tekst pozostaje szkicem do momentu zatwierdzenia. Wideo pokazuje go od razu, a na Liście napisów wiersz ma ikonę trójkąta, jednak sam dokument i historia cofania zmieniają się dopiero po zatwierdzeniu szkicu.
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>Enter</kbd> | Zatwierdza i przechodzi do następnej linijki. Na ostatniej linijce dodaje po niej nową, pustą linijkę o długości 5 sekund |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Zatwierdza i zostaje na tej samej linijce |
+| <kbd>Esc</kbd> | Odrzuca szkic. Podczas przechodzenia przez [punkty fragmentu (snippet)](#snippet-stops) pierwsze <kbd>Esc</kbd> zamyka fragment, a dopiero drugie odrzuca szkic |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Wstawia podział wiersza `\N`. Z włączonym ustawieniem **Plik › Ustawienia › Edytor linijki › Edycja › Shift+Enter wstawia miękkie łamanie wiersza (\n)** wstawia `\n` |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> | Wstawia twardą spację `\h`, tak jak **Edycja › Wstaw twardą spację** |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Najpierw cofa bieżące wpisywanie, potem wcześniejsze kroki |
+
+Przejście na inną linijkę również zatwierdza szkic. Jeśli na Liście napisów zaznaczono kilka linijek, zatwierdzenie zapisuje wszystkie zmienione pola w każdej z nich jako jeden krok cofania.
+
+W układzie Karaoke nie ma osobnego zatwierdzania: wpisany tekst [zapisuje się sam](/pl/docs/customize/layouts#typing-applies-itself) po 300 ms od zatrzymania pisania.
+
+Gdy czas końcowy wypada przed początkowym albo margines wykracza poza zakres 0–9999, zmiana nie zostaje zapisana: pod polem tekstu pojawia się wyjaśnienie i pozostajesz na bieżącej linijce. W plikach `.hss` nie można tu edytować linijek pochodzących z dołączonego pliku (*Ta linijka pochodzi z dołączonego pliku i nie można jej tutaj edytować.*) ani należących do bloku karaoke (*Ta linijka należy do bloku karaoke i nie można jej tutaj edytować.*).
+
+## Tekst [#the-text]
+
+Tagi ASS w polu tekstowym są kolorowane: nawiasy klamrowe, nazwy tagów i wartości mają własne barwy. Linijka komentarza, której Efekt zaczyna się od `template`, `mixin` lub `code`, jest kolorowana jako kod [szablonu](/pl/docs/karaoke/template-editor). W rysunku wektorowym oraz w `\clip` i `\iclip` opisanym punktami współrzędne X i Y naprzemiennie przybierają dwa kolory, zaczynając od nowa po każdej literze polecenia.
+
+Wpisz `\` wewnątrz bloku `{…}`, żeby otworzyć listę tagów, albo naciśnij <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**Wywołaj uzupełnianie**) z kursorem tuż za tagiem. <kbd>Up</kbd> i <kbd>Down</kbd> wybierają pozycję, <kbd>Enter</kbd> wstawia tag, a <kbd>Esc</kbd> zamyka listę. Przycisk **⋯** obok pierwszego tagu (**Więcej opcji**) zawiera przełączniki **Pokaż opis**, **Pokaż wszystkie tagi** oraz **Pokaż tagi VSFilterMod**. Te same opcje otwiera kliknięcie prawym przyciskiem na liście lub klawisz <kbd>Menu</kbd>, gdy lista jest otwarta. Pełne objaśnienia znajdziesz w [Odniesieniu tagów ASS](/pl/docs/reference/ass-tags).
+
+[Wtyczka](/pl/docs/plugins/using-plugins) może podpowiadać własne wyrazy. Jej podpowiedzi trafiają na tę samą listę poniżej tagów (każda z nazwą wtyczki), a wtyczka może otwierać listę po własnym znaku wyzwalającym. Przytrzymanie wskaźnika nad tekstem przez pół sekundy wyświetla informacje z wtyczki w formacie *tekst · wtyczka*. Bez wtyczek lista zawiera wyłącznie tagi.
+
+### Punkty wstawiania fragmentów [#snippet-stops]
+
+Część podpowiedzi wtyczek to fragmenty (snippety) — na przykład tag z dwoma czasami zanikania do wypełnienia. Wybranie go wstawia wzorzec i zaznacza pierwsze pole, więc pisanie od razu je zastępuje. <kbd>Tab</kbd> przechodzi do kolejnej wartości, a <kbd>Shift</kbd>+<kbd>Tab</kbd> cofa. Jeśli ta sama wartość występuje w dwóch miejscach, wpisany tekst aktualizuje się w obu naraz. <kbd>Esc</kbd>, kliknięcie poza fragmentem albo opuszczenie pola kończy tryb fragmentu i przywraca zwykłe działanie <kbd>Tab</kbd>.
+
+Błędnie zapisane słowa dostają kolorowe tło. Kliknij takie słowo prawym przyciskiem myszy (albo postaw w nim kursor i naciśnij <kbd>Menu</kbd> lub <kbd>Shift</kbd>+<kbd>F10</kbd>), żeby zobaczyć poprawki lub dodać je do słownika. Każdy zainstalowany słownik sprawdza wyrazy swojego alfabetu, więc linijki łączące różne języki działają bez przeszkód. Przy włączonym [sprawdzaniu gramatyki](/pl/docs/checking/grammar) uwagi gramatyczne mają niebieskie faliste podkreślenie, a menu kontekstowe pokazuje komunikat i sugestie Harpera. Komentarze nie są sprawdzane. Opcja **Sprawdzaj pisownię podczas pisania** na dole menu kontekstowego tekstu włącza lub wyłącza sprawdzanie pisowni.
+
+### Problemy [#problems]
+
+Wtyczki mogą zgłaszać problemy w tekście. Każdy dostaje faliste podkreślenie w kolorze odpowiadającym jego wadze, a najechanie wskaźnikiem pokazuje treść komunikatu i nazwę wtyczki. Skrót <kbd>Alt</kbd>+<kbd>Enter</kbd> (**Szybka poprawka**) stosuje poprawkę dla problemu pod kursorem albo otwiera listę dostępnych poprawek wraz ze źródłem. Każda poprawka to jeden krok cofania. Jeśli w miejscu kursora nie ma problemu z poprawką, powiadomienie informuje o jej braku.
+
+Panel **Problemy** — ten sam, który zawiera [notatki QC](/pl/docs/checking/qc-notes) — wypisuje wszystkie zgłoszenia linijka po linijce w kolejności pliku, razem z notatkami QC. Możesz go filtrować według wagi i źródła (**Wszystkie** oraz **Wszystkie źródła**). Wybranie wiersza zaznacza jego linijkę i przesuwa wideo na jej początek, a <kbd>Alt</kbd>+<kbd>Enter</kbd> otwiera poprawki dla tego wiersza.
+
+HikariSub zgłasza naruszenia limitów czytania ze źródłem **Czytanie**: linijki szybsze niż próg ostrzeżenia lub błędu CPS (np. *Szybkość 22 zn./s; limit to 15.*), wiersze dłuższe od limitu znaków oraz linijki zawijające się na zbyt wiele wierszy. Ponieważ dotyczą całej linijki, pojawiają się w panelu Problemy zamiast podkreśleń w tekście. Komentarze są pomijane. Wyłączysz je opcją **Pokazuj problemy z limitami czytania** w **Plik › Ustawienia › Lista napisów › Liczenie**; zobacz [Limity czytania](/pl/docs/basics/grid#reading-limits).
+
+### Więcej w menu kontekstowym [#more-in-the-right-click-menu]
+
+Kliknij tekst prawym przyciskiem, aby otworzyć [Usuń tagi…](/pl/docs/basics/grid#removing-tags) (poniżej **Zamień warianty dialogu**), które usuwa wybrane grupy tagów z zaznaczonych linijek lub całego pliku.
+
+**Widok › Ukryj tagi w edytorze linijki** chowa tagi, zostawiając sam tekst. Gdy tagi są ukryte, nie można wpisywać nawiasów klamrowych ani ukośników odwrotnych, a próba edycji naruszającej tag zostaje odrzucona z komunikatem: pokaż tagi, aby je edytować.
+
+Menu kontekstowe tekstu zawiera także **Podziały wierszy ›**, **Zmień wielkość liter ›** i **Zamień warianty dialogu**. Działają na zaznaczonych linijkach dokładnie tak samo jak na [Liście napisów](/pl/docs/basics/grid#line-breaks-case-and-dialogue-alternatives).
+
+### Linijka sprzed zmian [#the-line-as-it-was]
+
+HikariSub zapamiętuje tekst i tłumaczenie aktywnej linijki w stanie z chwili, gdy stała się aktywna. Przejście na inną linijkę pobiera nową kopię; samo pisanie, zatwierdzanie i cofanie nie nadpisują zapamiętanej wersji. Korzystają z niej trzy polecenia pod koniec menu kontekstowego tekstu:
+
+- **Cofnij zmiany linijki** przywraca oryginalny tekst i tłumaczenie w jednym kroku cofania, nie ruszając czasów, stylu ani pozostałych pól. Gdy nic się nie zmieniło, pasek stanu wyświetla *Nie ma nic do cofnięcia: linijka jest bez zmian.*
+- **Wstaw linijkę sprzed zmian** wstawia poprzedni tekst pola w miejscu kursora (zastępując zaznaczenie).
+- **Pokaż linijkę sprzed zmian** wyświetla przygaszony pasek nad polem tekstu i nad tłumaczeniem z poprzednią treścią oraz zaznaczonymi zmianami. Opcja jest domyślnie wyłączona; odpowiada ustawieniu **Plik › Ustawienia › Edytor linijki › Wyświetlanie › Pokazuj linijkę sprzed zmian**.
+
+### Podziel tutaj [#split-here]
+
+**Podziel tutaj ›** w menu kontekstowym tekstu dzieli aktywną linijkę na dwie w miejscu kursora. Pierwotna linijka zachowuje tekst przed kursorem, a nowa linijka po niej dostaje resztę wraz ze wszystkimi tagami obowiązującymi w miejscu podziału, dzięki czemu wygląd zostaje zachowany. Podmenu określa czasy:
+
+- **Oszacuj czasy** dzieli czas trwania proporcjonalnie do liczby widocznych znaków w obu połowach. Skrót to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>.
+- **Zachowaj czasy** przypisuje obu linijkom pełny przedział czasu pierwotnej linijki.
+- **Na klatce wideo** kończy pierwszą połowę i zaczyna drugą na bieżącej klatce wideo.
+
+Podział to jeden krok cofania. Jeśli którakolwiek połowa pozostałaby pusta, podział nie zachodzi, a pasek stanu pokazuje *Nie ma nic do podzielenia: obie części muszą zawierać tekst.*
+
+### Fantom [#phantom]
+
+**Fantom ›** w menu kontekstowym tekstu utrzymuje wybraną część aktywnej linijki w stałym miejscu mimo zmiany sąsiedniego tekstu. Zaznacz ten fragment albo otocz go `{}` przed i po, a następnie wybierz **Zachowaj wyrównanie początku** lub **Zachowaj wyrównanie końca**. Każdy wiersz linijki między podziałami `\N` dostaje niewidoczną kopię dopełniającego tekstu ukrytą za pomocą `\alpha&HFF&`. Cała operacja jest jednym krokiem historii.
+
+## Przyciski tagów [#tag-buttons]
+
+| Przycisk | Klawisz | Wstawia |
+| --- | --- | --- |
+| **Pogrubienie** | <kbd>Ctrl</kbd>+<kbd>B</kbd> | `\b1` |
+| **Kursywa** | <kbd>Ctrl</kbd>+<kbd>I</kbd> | `\i1` |
+| **Podkreślenie** | | `\u1` |
+| **Przekreślenie** | | `\s1` |
+| **Wybierz czcionkę…** | | `\fn` i `\fs` z próbnika czcionek |
+| **Kolor podstawowy**, **Kolor zastępczy do karaoke**, **Kolor obwódki**, **Kolor cienia** | | `\1c` do `\4c` |
+| **Położenie tekstu** | | `\an1` do `\an9` |
+
+Gdy tekst jest zaznaczony, przycisk tagu obejmuje zaznaczenie i przywraca ustawienie stylu zaraz za nim. W plikach SRT przyciski formatowania wstawiają `<b>`, `<i>`, `<u>` i `<s>`.
+
+Przyciski kolorów otwierają próbnik przy przycisku z pipetą do pobierania barwy z wideo. Kliknięcie przycisku prawym przyciskiem uruchamia od razu pipetę. Zmiany widać na bieżąco, a <kbd>Esc</kbd> je cofa.
+
+**Położenie tekstu** otwiera siatkę 3 × 3 ułożoną jak klawiatura numeryczna. Pozycję wybierzesz myszą, strzałkami lub cyframi 1–9.
+
+Gdy panel jest wąski, grupy przycisków zwijają się do menu **Więcej**.
+
+### Własne przyciski [#your-own-buttons]
+
+Przycisk **+** pozwala dodać do 20 własnych przycisków: podaj nazwę albo ikonę, tag (np. `\blur2`) oraz sposób wstawiania — **Wstaw tag w miejscu kursora**, **Wstaw tag na początku tekstu** lub **Zwykły tekst**. Kliknij przycisk prawym przyciskiem, aby go edytować, przesunąć lub usunąć. Z klawiatury dojdziesz do przycisków klawiszem <kbd>Tab</kbd>, a <kbd>Menu</kbd> otwiera menu przycisku. Ich lista znajduje się też w **Plik › Ustawienia › Edytor linijki › Przyciski tagów**.
+
+Każdemu przyciskowi możesz nadać skrót przez <kbd>Shift</kbd>+kliknięcie.
+
+## Liczniki [#counters]
+
+Na końcu paska licznik **Łamania** pokazuje liczbę znaków w każdym wierszu w odniesieniu do limitu znaków na wiersz, a **CPS** — liczbę znaków na sekundę względem progu ostrzeżenia CPS. **Łamania** przybiera kolor ostrzegawczy, gdy wiersz jest za długi albo wierszy jest za dużo. **CPS** zmienia kolor na ostrzegawczy po przekroczeniu progu ostrzeżenia, a na alarmowy przy progu błędu. Tagi i rysunki nie są wliczane; w linijkach karaoke `.hss` pomijane są także czytania furigana.
+
+Domyślne limity to 43 znaki na wiersz, 2 wiersze, ostrzeżenie CPS 15 i błąd CPS 30. Zmienisz je w **Plik › Ustawienia › Lista napisów › Liczenie**. Pojedynczy plik może mieć własne wartości ustawione w **Właściwości skryptu › Limity czytania**, które zastępują twoje. Zobacz [Limity czytania](/pl/docs/basics/grid#reading-limits).
+
+## Pola [#the-fields]
+
+| Pole | Znaczenie |
+| --- | --- |
+| **Początek**, **Koniec**, **Czas trwania** | Czasy linijki. Wpisanie Czasu trwania przesuwa Koniec |
+| **Styl** | Styl linijki. Ikona ołówka obok otwiera edycję tego [stylu](/pl/docs/basics/styles) |
+| **Komentarz** | Zostawia linijkę w pliku, ale nie wyświetla jej na wideo |
+| **Warstwa** | Wyższa warstwa rysuje się nad niższą |
+| **Aktor** | Etykieta osoby mówiącej; nie wpływa na wygląd napisu |
+| **Efekt** | Oznacza linijki dla szablonów karaoke i niektórych efektów |
+| **Marginesy** | Margines lewy, prawy i pionowy. Wartość 0 używa marginesu ze stylu (pokazanego na szaro) |
+
+Listy Aktor i Efekt podpowiadają wartości już używane w pliku. Wybranie pozycji z listy, zmiana stylu albo zaznaczenie Komentarza zapisuje się natychmiast.
+
+W plikach `.hss` inspektor dodaje wiersz **Szczegóły linijki** z polami **Mówca** (puste pole oznacza Aktora), **Status** (*Szkic*, *Przetłumaczona*, *Po korekcie*, *Sprawdzona* lub *Gotowa*), **Wymuszona** (wyświetlana nawet przy wyłączonych napisach) oraz **Opis dźwięku** (oznacza opis dźwięku dla widzów niedosłyszących).
+
+W SRT i innych prostych formatach dostępne są wyłącznie czasy — pozostałe pola są wyszarzone.
+
+Gdy panel się zwęża, pola zawijają się do kolejnych rzędów (do czterech) zamiast przewijania, a panel przestaje się zmniejszać w momencie, gdy wszystkie pola nadal się mieszczą. Długi tekst przewija się wewnątrz własnego pola.
+
+### Czasy [#times]
+
+Wpisuj czas wprost nad poprzednim: każda cyfra zastępuje następną, pomijając dwukropki. Pole przyjmuje wartości do `99:59:59.99`. Dłuższy czas zapisany w pliku otwiera się i zapisuje bez zmian, dopóki nie edytujesz tego pola. Nad polem kółko myszy zmienia fragment pod kursorem, a przeciąganie z prawym przyciskiem zmienia go szybciej. Pole zmienione myszą świeci kolorem ostrzegawczym do czasu zatwierdzenia. Więcej informacji znajdziesz w przewodniku [Timing](/pl/docs/basics/timing#in-the-line-editor).
+
+Menu **⋯** panelu przełącza widok między **Pokazuj czasy** a **Pokazuj klatki**. Ustawienie **Plik › Ustawienia › Edytor linijki › Pokazuj klatki wideo zamiast czasów** włącza numery klatek tutaj i na Liście napisów.
+
+## Skróty [#keys]
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> | Wstawia czas od początku linijki do bieżącej klatki wideo w milisekundach |
+| <kbd>Ctrl</kbd>+<kbd>.</kbd> | Wstawia czas od bieżącej klatki wideo do końca linijki |
+| <kbd>Tab</kbd> | Przechodzi do następnego pola; nigdy nie wpisuje tabulatora. Wewnątrz [fragmentu](#snippet-stops) przechodzi do kolejnej wartości, a <kbd>Shift</kbd>+<kbd>Tab</kbd> wraca |
+| <kbd>Space</kbd> | Wpisuje spację. Poza polem tekstowym odtwarza i wstrzymuje wideo |
+| <kbd>Shift</kbd>+<kbd>Delete</kbd> | Wycina zaznaczony tekst |
+
+Pełną listę skrótów Edytora linijki, łącznie ze skrótami trybu tłumaczenia, znajdziesz w [Odniesieniu skrótów](/pl/docs/reference/hotkeys#line-editor).
+
+<PageCredits commons />

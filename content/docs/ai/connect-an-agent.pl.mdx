@@ -1,0 +1,115 @@
+---
+title: "Podłączanie Claude Code lub Codexa"
+description: "Podłącz Claude Code, Codexa lub innego agenta MCP, aby czytać i edytować otwarte pliki napisów przez HikariSub."
+---
+
+HikariSub może udostępnić otwarte pliki zewnętrznemu agentowi AI, takiemu jak Claude Code lub Codex, przez protokół Model Context Protocol (MCP `2026-07-28`, ze zgodnością wsteczną z `2025-11-25`, `2025-06-18`, `2025-03-26` i `2024-11-05`). Agent czyta otwarte pliki i wprowadza zmiany, które czekają w [panelu Przegląd](/pl/docs/ai/review), dopóki ich nie zachowasz lub nie cofniesz.
+
+Zewnętrzny agent korzysta z własnego konta AI — serwer MCP w HikariSub nie wymaga konfigurowania żadnego dostawcy wewnątrz HikariSub.
+
+## Zanim zaczniesz [#before-you-start]
+
+- HikariSub musi być uruchomiony z otwartymi plikami, do których agent ma mieć dostęp.
+- AI musi być włączone (na świeżej instalacji jest wyłączone — zobacz [Włączanie AI](/pl/docs/ai/settings#turning-ai-on)). Gdy w **Plik › Ustawienia › AI** zaznaczona jest opcja **Wyłącz wszystkie funkcje AI**, sekcja MCP znika, a serwer się zatrzymuje.
+- Musi być zainstalowany komponent AI HikariSub. Włączenie AI pobiera go automatycznie; jeśli wciąż go brakuje (np. po nieudanym pobraniu), włączenie serwera MCP zaproponuje pobranie. Konfiguracja dostawcy AI nie jest wymagana.
+
+## Włączanie serwera MCP [#turning-on-the-mcp-server]
+
+Otwórz **Plik › Ustawienia › AI** i zaznacz **Pozwól agentom spoza HikariSub edytować przez MCP** w sekcji **MCP**. Domyślnie jest wyłączone; po zaznaczeniu HikariSub od razu zaczyna nasłuchiwać lokalnie na tym komputerze.
+
+Jeśli komponent AI nie jest jeszcze zainstalowany, pojawi się komunikat *MCP wymaga jednorazowego pobrania komponentu AI* z jego rozmiarem, a pole pozostanie odznaczone do czasu kliknięcia **Pobierz**. Kliknięcie **Anuluj** zostawia serwer wyłączony (*MCP pozostaje wyłączone. Wymaga komponentu AI.*); błąd pobierania wyświetla się w tym samym miejscu.
+
+Po włączeniu pod spodem pojawiają się cztery kontrolki: **Nasłuchuj także na http://127.0.0.1**, **Pozwól im czytać Twoje umiejętności**, **Kopiuj konfigurację** oraz **Zresetuj token**. Opcja **Pozwól im czytać Twoje umiejętności** (domyślnie wyłączona) pozwala podłączonym agentom przeglądać i czytać Twoje [umiejętności](/pl/docs/ai/skills#agents-outside-hikarisub).
+
+Lista **Serwery MCP** w tej samej sekcji działa w odwrotnym kierunku — daje wbudowanemu panelowi Agent dostęp do zewnętrznych serwerów MCP. Zobacz [Serwery MCP](/pl/docs/ai/agent#mcp-servers).
+
+## Podłączanie Claude Code [#connecting-claude-code]
+
+1. W sekcji **MCP** wybierz **Kopiuj konfigurację › Polecenie Claude Code**.
+2. Uruchom skopiowane polecenie w terminalu (ze ścieżką do pliku binarnego lub AppImage HikariSub):
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. Uruchom Claude Code. Program wywoła `hikarisub --mcp`, aby połączyć się z uruchomionym oknem HikariSub.
+
+## Podłączanie Codexa [#connecting-codex]
+
+1. Wybierz **Kopiuj konfigurację › Codex config.toml**.
+2. Wklej skopiowany blok do pliku `config.toml` Codexa:
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. Uruchom Codexa.
+
+## Inni agenci [#other-agents]
+
+Dowolny klient MCP działający przez stdio może uruchomić plik binarny HikariSub z argumentem `--mcp`.
+
+Dla agenta łączącego się przez HTTP:
+
+1. Zaznacz **Nasłuchuj także na http://127.0.0.1**. Wiersz pokaże lokalny port, np. `http://127.0.0.1:41234`, który HikariSub zachowuje między uruchomieniami, o ile nie zajmie go inny program.
+2. Wybierz **Kopiuj konfigurację › JSON z adresem i tokenem** (nieaktywne, dopóki nasłuchiwanie HTTP jest wyłączone) i wklej konfigurację w ustawieniach agenta.
+
+Skopiowany JSON zawiera bearer token dający prawo edycji otwartych plików przez HikariSub. Trzymaj go w tajemnicy i nie umieszczaj we współdzielonych plikach — punkt końcowy przyjmuje połączenia wyłącznie z tego komputera i tylko z tym tokenem.
+
+Każdy klient Streamable HTTP otrzymuje izolowaną sesję przez nagłówek `Mcp-Session-Id`. Wysłanie żądania `DELETE` z tym nagłówkiem zamyka sesję.
+
+### Profile narzędzi i grupy [#tool-profiles-and-groups]
+
+Serwer MCP w HikariSub domyślnie używa **stopniowego ujawniania narzędzi** (profil `progressive`), utrzymując początkową listę narzędzi poniżej 4500 tokenów. Na starcie ładowane są podstawowe narzędzia (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` i `document_script`) oraz `search_tools`. Gdy agent wywoła `search_tools`, HikariSub aktywuje pasujące grupy specjalistyczne (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) i wysyła `notifications/tools/list_changed`.
+
+Dla pojedynczego połączenia możesz wybrać inny profil lub od razu aktywować do 32 grup:
+
+- Przez `--mcp` (stdio): przekaż `--mcp-profile <progressive|code-mode|full>` i `--mcp-groups <grupy-po-przecinku>`, albo ustaw zmienne `HIKARI_MCP_PROFILE` i `HIKARI_MCP_GROUPS`.
+- Przez Streamable HTTP: dopisz `?profile=progressive|code-mode|full` i/lub `?groups=fonts,typeset` do adresu punktu końcowego.
+
+| Profil | Narzędzia na starcie |
+| --- | --- |
+| `progressive` *(domyślny)* | Podstawowe narzędzia dokumentów, linijek, stylów i właściwości, `document_script` oraz `search_tools`; wyspecjalizowane grupy aktywują się na żądanie |
+| `code-mode` | Zwarty zestaw do skryptowej pracy (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info` i `files_read`) |
+| `full` | Wszystkie dostępne narzędzia od razu |
+
+### Jeśli token wycieknie [#if-the-token-leaks]
+
+Kliknij **Zresetuj token** obok **Kopiuj konfigurację**. HikariSub od razu generuje nowy token, rozłącza wszystkich aktywnych agentów i unieważnia stary token.
+
+- Agenci uruchamiający `hikarisub --mcp` (tacy jak Claude Code i Codex) pobiorą nowy token przy kolejnym uruchomieniu.
+- Agenci HTTP skonfigurowani przez JSON pozostaną rozłączeni, dopóki ponownie nie skopiujesz konfiguracji z adresem i tokenem i nie zaktualizujesz ich ustawień.
+
+## Co agent może robić [#what-the-agent-can-do]
+
+- **Czytać** każdy otwarty plik (linijki, style i właściwości skryptu), [narzędzia AI](#the-agents-tools) HikariSub oraz repozytoria Git (stan, różnice w linijkach, commity i historię linijek, z pominięciem plików wykluczonych przed AI).
+- **Edytować** wyłącznie poprzez nakładanie zmian na napisy w otwartych plikach. HikariSub odrzuca wszystkie inne żądania zapisu, w tym modyfikacje repozytoriów Git i pull requesty. Zmiany nakładają się od razu i czekają w [panelu Przegląd](/pl/docs/ai/review) w turze nazwanej od agenta (np. *Claude Code*), przy czym każde połączenie dostaje własne tury.
+
+HikariSub nie wyświetla osobnej ikony podłączonych agentów MCP — widać ich przez wprowadzone zmiany w Przeglądzie.
+
+### Narzędzia, zasoby, prompty, umiejętności i zadania agenta [#the-agents-tools]
+
+- **Narzędzia z adnotacjami i ustrukturyzowanymi wynikami:** agent ma dostęp do 170 operacji HA1 HikariSub (linijki, style, czcionki, piaskownica `document_script`, `hss.check`/`hss.patch`, timing/audio/klatki kluczowe/dopasowanie, QC/pisownia/gramatyka/MeCab/porównywanie, typesetting wizualny/pipeta/ramka tekstu/perspektywa/śledzenie ruchu/`node.trace_image`, projekt/przeskalowanie/eksport/semantyczne VCS dla ASS oraz multimedia/muksowanie/wypalanie/klipy) z adnotacjami MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) oraz odpowiedziami `outputSchema` / `structuredContent`. W profilu `progressive` grupy specjalistyczne włączają się przez `search_tools`. Udostępniane są również [narzędzia AI](/pl/docs/plugins/using-plugins#ai-tools) tylko do odczytu z wtyczek, których oznaczeniom ufasz; narzędzia zapisujące z wtyczek nigdy nie są udostępniane.
+- **Zasoby `hikari://` na żywo:**
+  - Obszar roboczy i aktywny stan: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
+  - Otwarte dokumenty: `hikari://documents`, `hikari://documents/<id>` oraz `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
+  - Izolowane klipy robocze: `hikari://clips/<id>`
+  - Wbudowane specyfikacje (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
+- **Umiejętności SEP-2640 (`skills/list`, `skills/get`, `skill://<name>/<path>`):** po zaznaczeniu **Pozwól im czytać Twoje umiejętności** klienci MCP mogą listować i czytać dziewięć wbudowanych umiejętności HikariSub (w tym `episode-swarm`), Twoje umiejętności oraz umiejętności projektu przez metody SEP-2640 i adresy `skill://` (z zapasowym `read_skill`). Umiejętności to wyłącznie tekst i nie nadają uprawnień.
+- **Prompty (`prompts/list`, `prompts/get`):** cztery wbudowane przepływy: `inspect-document` (*Inspect Document*), `typeset-sign` (*Typeset Onscreen Sign*), `qc-scene` (*QC Scene*) oraz `translate-lines` (*Translate Lines*).
+- **Zadania asynchroniczne i bogata treść:** klienci mogą przekazać `task: {}` w `tools/call` dla asynchronicznych zadań MCP (`io.modelcontextprotocol/tasks`), takich jak `media.extract_audio`, `media.burn_clip`, `mux.cut` i `mux.run`. Wyniki narzędzi obsługują elementy `audio` i `resource_link` obok tekstu i obrazów.
+
+## Gdy agent nie może się połączyć [#if-the-agent-cant-connect]
+
+Agent wypisuje komunikat zwrócony przez `hikarisub --mcp`:
+
+- *HikariSub isn't running with its MCP server on. Start HikariSub, turn the MCP server on in Settings > AI, then connect again.* — upewnij się, że HikariSub działa, pole MCP jest zaznaczone, a **Wyłącz wszystkie funkcje AI** jest odznaczone.
+- *HikariSub's AI sidecar isn't installed; install it in Settings > AI.* — otwórz **Plik › Ustawienia › AI** i kliknij **Zainstaluj** w sekcji **Komponenty AI**, albo odznacz i ponownie zaznacz **Pozwól agentom spoza HikariSub edytować przez MCP**, aby uruchomić pobieranie.
+
+## Wyłączanie serwera [#turning-it-off]
+
+Odznacz **Pozwól agentom spoza HikariSub edytować przez MCP**, aby natychmiast zatrzymać nasłuchiwanie i rozłączyć wszystkich aktywnych agentów. Zaznaczenie **Wyłącz wszystkie funkcje AI** również zatrzymuje serwer.
+
+Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai), aby sprawdzić, jakie dane udostępnia serwer MCP, a co zostaje na komputerze.

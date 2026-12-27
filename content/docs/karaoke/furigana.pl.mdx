@@ -1,0 +1,133 @@
+---
+title: "Furigana"
+description: "Dodawaj czytania kanji w linijkach karaoke, korzystaj z podpowiedzi Timera kanji z romaji i słownika UniDic oraz renderuj je szablonami furi."
+---
+
+import furiganaLight from './images/furigana-kanji-timer-light.webp';
+import furiganaDark from './images/furigana-kanji-timer-dark.webp';
+import videoFuriganaLight from './images/furigana-video-light.webp';
+import videoFuriganaDark from './images/furigana-video-dark.webp';
+
+Furigana to drobna kana stawiana nad znakami kanji, aby pokazać ich czytanie. W linijce karaoke sylaba zawiera czytanie po pionowej kresce: `{\k40}君|きみ`. [Templater](/pl/docs/karaoke/templater) usuwa kreskę i czytanie z tekstu bazowego sylaby, a szablony `furi` umieszczają każde czytanie nad jego kanji w mniejszym stylu furigany.
+
+Czytania możesz wpisywać ręcznie albo pozwolić [Timerowi kanji](/pl/docs/karaoke/kanji-timer) wygenerować je na podstawie sylab romaji i wbudowanego w HikariSub słownika japońskiego.
+
+## W linijce karaoke [#in-a-karaoke-line]
+
+Tekst przed `|` to **baza** sylaby, a tekst po kresce to czytanie. Sylaby bez kreski nie mają furigany.
+
+| Zapis | Znaczenie |
+| --- | --- |
+| `君\|きみ` | 君, czytane きみ |
+| `#\|み` | Dodatkowe podświetlenie poprzedniej sylaby z własną częścią czytania |
+| `声\|!こえ` | `!` po kresce rozpoczyna nową grupę furigany |
+| `声\|<こえ` | `<` rozpoczyna nową grupę i pozwala szerokiemu czytaniu wystawać poza lewą krawędź |
+
+Znaki pełnej szerokości `｜`, `＃`, `！` i `＜` działają tak samo.
+
+```
+{\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+Kolejne sylaby z furiganą tworzą jedną grupę — ich czytania ustawiają się obok siebie i wyśrodkowują nad połączoną bazą. Sylaba bez furigany albo przedrostek `!` lub `<` przerywa grupę. Czytanie szersze od swojej bazy wystaje w prawo; po `<` pozostaje wyśrodkowane i wystaje po obu stronach.
+
+<figure>
+  <ThemedImage
+    light={videoFuriganaLight}
+    dark={videoFuriganaDark}
+    alt="Linijka karaoke na wideo: 夜空の星を見る z czytaniami よぞら nad 夜空 oraz ほし nad 星 na podglądzie linijki 3 w panelu Wideo"
+    width={702}
+    height={503}
+    className="rounded-lg border"
+  />
+  <figcaption>Czytania umieszczone nad swoimi znakami kanji. Napisy: Jibrill.</figcaption>
+</figure>
+
+## Szablony furigany [#furigana-templates]
+
+Templater oddziela czytania od każdej linijki karaoke, więc w szablonach `syl`, `line` i `char` tekst sylaby zawiera wyłącznie samą bazę.
+
+Szablony `furi` oraz linijki `code furi` wykonują się raz dla każdej części furigany. Wewnątrz nich `syl` oznacza część furigany (jej tekstem jest czytanie), a `basesyl` jej nadrzędną sylabę. Każda część dziedziczy timing swojej sylaby lub podświetlenia `#`, a zmienne położenia takie jak `$x` i `$y` ustawiają ją nad linijką bazową. Szablon `furichar` z [karaOK](/pl/docs/karaoke/templater#karaok-templates) uruchamia się raz na każdy znak czytania z takim samym położeniem nad linijką. Wygenerowane linijki furigany używają odpowiadającego im stylu furigany (templater automatycznie dodaje brakujące style, np. *Default-furigana* o połowie rozmiaru).
+
+Te dwa szablony renderują linijkę wraz z jej furiganą:
+
+```
+template syl    {\pos($x,$y)}
+template furi   {\pos($x,$y)}
+```
+
+W [Edytorze szablonów](/pl/docs/karaoke/template-editor#adding-a-template) menu **Nowy** udostępnia pozycje **Szablon dla każdej sylaby furigany** oraz **Kod dla każdej sylaby furigany**.
+
+## W Timerze kanji [#in-the-kanji-timer]
+
+Włącz **Furigana** na górnym pasku Timera kanji (domyślnie wyłączone, zapamiętywane między uruchomieniami). Po włączeniu timer dopisuje czytanie każdej grupy kanji razem z jej tagami karaoke.
+
+<figure>
+  <ThemedImage
+    light={furiganaLight}
+    dark={furiganaDark}
+    alt="Timer kanji z włączoną opcją Furigana: きみ nad 君, こえ nad 声 oraz き nad bieżącą grupą 聞, pole Czytanie zawierające き i linijka Wyniku z zapisami 君|きみ, 声|こえ oraz 聞|き po tagach karaoke"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>聞, śpiewane jako *ki*, to bieżąca grupa. Jej czytanie き widnieje w polu Czytanie.</figcaption>
+</figure>
+
+Każda grupa pokazuje swoje czytanie nad znakami kanji: na szaro dla sugestii i w zwykłym kolorze tekstu dla czytań wpisanych przez Ciebie. Czytania dostają wyłącznie kanji — kana wewnątrz grupy jest pomijana, a grupy złożone wyłącznie z kany nie dostają czytania. Kolejność dobierania czytania jest następująca:
+
+1. Czytanie wpisane przez Ciebie.
+2. Kana wyprowadzona z sylab romaji tej grupy (*ki mi* daje きみ).
+3. Czytanie ze słownika, gdy romaji nie da się zapisać w kanie (愛 śpiewane jako *love* daje あい).
+
+Mała kropka oznacza grupy, których śpiewane czytanie różni się od słownikowego (częste w tekstach piosenek, np. 永遠 śpiewane jako *towa* / とわ zamiast えいえん). Timer zachowuje śpiewane czytanie.
+
+### Pole Czytanie [#the-reading-field]
+
+Przy włączonej opcji **Furigana** pod grupami pojawia się pole **Czytanie**, ilekroć bieżąca grupa zawiera kanji. Obok niego napis *Słownik: えいえん* wskazuje odmienne czytanie ze słownika, a *Nieśpiewane w kanie* informuje, że sugestia pochodzi ze słownika.
+
+- **Zmiana czytania:** wpisz tekst w polu i naciśnij <kbd>Enter</kbd> lub opuść pole (<kbd>Enter</kbd> przywraca też fokus na grupy). Każda edycja to jeden krok cofania <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+- **Usunięcie furigany:** wyczyść pole.
+- **Kilka ciągów kanji w jednej grupie** (np. 心の声): rozdziel czytania spacjami (`こころ こえ`). Działa dowolny znak spacji (w tym spacje pełnej szerokości, nierozdzielające i tabulatory), a nadmiarowe spacje są ignorowane. Jeśli liczba czytań nie zgadza się z liczbą ciągów, cały tekst trafia na pierwszy ciąg.
+- **Użyj sugestii:** odrzuca wpisane ręcznie czytanie dla bieżącej grupy i przywraca sugestię (nieaktywne, gdy nic nie wpisywałeś).
+
+Wpisane ręcznie czytania nigdy nie są nadpisywane przez sugestie — nawet przy ponownym grupowaniu, przełączaniu opcji Zaproponuj grupy czy kliknięciu **Akceptuj wszystkie sugestie**.
+
+Pole Czytanie oraz przyciski **Użyj sugestii** i **Akceptuj wszystkie sugestie** nie mają domyślnych skrótów.
+
+### Co zostaje zapisane [#what-it-writes]
+
+Wiersz Wynik pokazuje podgląd tego, co zapisze przycisk **Zastosuj**:
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+- Gdy mieszana grupa kanji i kany pokrywa się z podziałem sylab, każdy fragment zapisuje się osobno, więc czytanie dostają tylko kanji (`{\k22}聞|き{\k18}こ`). W przeciwnym razie czytanie obejmuje całą grupę (`{\k40}聞こ|きこ`).
+- Przy włączonym [Wielokrotnym podświetleniu (#)](/pl/docs/karaoke/kanji-timer#multi-highlight-) każda sylaba dostaje swoją część kany, jeśli czytanie pasuje do śpiewanego romaji (`{\k18}君|き{\k22}#|み`). W przeciwnym razie całe czytanie trafia na pierwszą sylabę, a sylaby `#` nie dostają żadnego.
+- Timer nigdy nie dopisuje znaków `!` ani `<`.
+
+Otwarcie linijki kanji mającej już tagi karaoke i furiganę wczytuje te czytania jako wpisane ręcznie. Wyłączenie opcji **Furigana** zachowuje wpisane czytania, więc nigdy nie kasuje istniejącej furigany z linijki; aby usunąć czytanie, włącz **Furigana** i wyczyść pole Czytanie.
+
+## Słownik czytań [#the-reading-dictionary]
+
+Sugestie słownikowe korzystają z MeCab i słownika UniDic 2.1.2, dołączonego do każdego pakietu HikariSub w katalogu `Dictionary/unidic-lite` obok programu (ok. 250 MB). Słownik nie kopiuje się do [folderu użytkownika](/pl/docs/automation/user-folder#bundled-scripts-and-dictionaries) i nie ma ustawienia zmiany jego ścieżki.
+
+HikariSub wczytuje słownik przy pierwszym włączeniu opcji **Furigana** w Timerze kanji. Czytania zapisują pisownię w kanie, a nie fonetyczne wydłużenie (永遠 daje えいえん, nie えーえん).
+
+Jeśli nie uda się wczytać słownika, Timer kanji wyświetla komunikat *Brak słownika czytań; czytania pochodzą tylko z romaji.* Czytania z romaji nadal działają, ale romaji spoza kany nie dostaje podpowiedzi zastępczej i nie pojawiają się kropki przy poetyckich czytaniach. HikariSub próbuje otworzyć słownik raz na uruchomienie; aby go przywrócić, przeinstaluj i uruchom ponownie HikariSub.
+
+## Ustawienia [#settings]
+
+Furigana nie ma żadnych wpisów w **Plik › Ustawienia**. Jedynym przełącznikiem jest **Furigana** w Timerze kanji, zapisywany razem z **Zaproponuj grupy** i **Wielokrotnym podświetleniem (#)**.
+
+## Najczęstsze problemy [#what-goes-wrong]
+
+- **Nad kanji nie pojawiają się żadne czytania.** Dodaj szablon `furi`; szablony `syl` i `line` wypisują wyłącznie tekst bazowy.
+- **Kreska i czytanie wyświetlają się w samym tekście.** Szablon z modyfikatorem `keeptags` wypisuje tekst sylaby dosłownie, łącznie z `|` i czytaniem.
+- **Czytanie „połyka” kolejną sylabę.** Tryb Karaoke w panelu Audio traktuje `|` i czytania jak zwykłe znaki: połączenie `君|きみ` i `の` daje `君|きみの`, a podział w środku czytania przenosi końcówkę do nowej bazowej sylaby. Najpierw ustaw timing sylab, a dopiero potem dodaj czytania w Timerze kanji (zobacz [Dzielenie i łączenie](/pl/docs/karaoke/split-and-join#joining)).
+- **Znak `|` zostaje zgrupowany jako kanji.** W linijce kanji bez tagów karaoke timer traktuje `|` i czytanie jak zwykły tekst. Trzymaj linijki kanji bez timingu wolne od czytań i dodawaj je dopiero w timerze.
+- **Zniknęły znaki `!` lub `<`.** Timer usuwa je podczas przepisywania linijki — dopisz je ponownie po kliknięciu **Zastosuj**.
+- **Zaproponowane czytanie jest błędne.** Teksty piosenek często odbiegają od czytań słownikowych, a w romaji zdarzają się literówki. Przejrzyj grupy oznaczone kropką i popraw czytanie ręcznie.

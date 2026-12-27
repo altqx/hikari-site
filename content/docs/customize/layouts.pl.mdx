@@ -1,0 +1,262 @@
+---
+title: "Układy"
+description: "Rozmieszczanie paneli, przełączanie wbudowanych układów, zapisywanie własnych oraz korzystanie z pasków bocznych i wielu okien."
+---
+
+import layoutsLightAv1 from './images/layouts-light-av1.mp4';
+import layoutsLightH264 from './images/layouts-light-h264.mp4';
+import layoutsDarkAv1 from './images/layouts-dark-av1.mp4';
+import layoutsDarkH264 from './images/layouts-dark-h264.mp4';
+import layoutsStillLight from './images/layouts-still-light.webp';
+import layoutsStillDark from './images/layouts-still-dark.webp';
+import menuLight from './images/layout-menu-light.webp';
+import menuDark from './images/layout-menu-dark.webp';
+import manageLight from './images/manage-layouts-light.webp';
+import karaokeLight from './images/karaoke-layout-light.webp';
+import karaokeDark from './images/karaoke-layout-dark.webp';
+import manageDark from './images/manage-layouts-dark.webp';
+import viewMenuLight from './images/view-menu-light.webp';
+import viewMenuDark from './images/view-menu-dark.webp';
+
+Okno składa się z paneli: Wideo, Audio, Edytora linijki, Listy napisów i pozostałych. Możesz je przestawiać, łączyć w zakładki, odpinać do osobnych okien lub zamykać. Układ to zapisane rozmieszczenie tych paneli. Poza układem przy obu krawędziach okna znajdują się [paski boczne](#side-bars) na panele AI i narzędziowe.
+
+Każda zakładka dokumentu pamięta własny układ, więc obok siebie możesz mieć otwarty plik w układzie do tłumaczenia i drugi do timingu. Przestawianie paneli nie zmienia napisów ani nie dodaje wpisu do historii cofania.
+
+Otwarte zakładki mieszczą się na pasku tytułu za menu i przyciskiem układu, dzięki czemu nie zabierają osobnego wiersza. W wąskim oknie menu zwijają się do **Więcej menu**, zanim zabraknie miejsca dla zakładek.
+
+## Wbudowane układy [#the-built-in-layouts]
+
+<ThemedClip
+  light={{ av1: layoutsLightAv1, h264: layoutsLightH264, poster: layoutsStillLight }}
+  dark={{ av1: layoutsDarkAv1, h264: layoutsDarkH264, poster: layoutsStillDark }}
+  width={1000}
+  height={600}
+  label="To samo okno z filmem Sprite Fright przełączane przyciskiem układu na pasku tytułu między układami Edycja, Timing, Tłumaczenie, Typesetting i Karaoke"
+/>
+
+- **Edycja** (domyślny): Wideo i Audio obok siebie, Edytor linijki pod Audio i Lista napisów u dołu.
+- **Timing**: Edycja bez panelu Wideo.
+- **Tłumaczenie**: Edycja bez panelu Audio. Przy wyborze aplikacja pyta, czy włączyć Tryb tłumaczenia dla pliku.
+- **Typesetting**: duże Wideo, a pod nim Edytor linijki obok niskiej Listy napisów.
+- **Karaoke**: Wideo obok [Edytora szablonów](/pl/docs/karaoke/template-editor) z Edytorem linijki jako zakładką pod spodem. Panel Audio rozciąga się niżej na całą szerokość okna, dając sylabom cały przebieg fali, a pod nim leży krótka Lista napisów. Wybór tego układu włącza tryb karaoke i zwija wygenerowane linijki na Liście napisów.
+
+Przełączenie układu zachowuje rozmiar okna, dotyczy tylko bieżącej zakładki i nie rusza [pasków bocznych](#side-bars). [Postprocesor timingu](/pl/docs/basics/timing#timing-postprocessor) i Style startują w pasku bocznym narzędzi; jeśli je stamtąd wyciągniesz, układ Timing ustawi Postprocesor timingu obok Audio, a układ Typesetting ustawi Style obok Wideo.
+
+### Tryb karaoke i zwijanie [#karaoke-mode-and-folding]
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Układ Karaoke: wideo u góry po lewej, Edytor szablonów po prawej z Edytorem linijki jako zakładką z tyłu, panel Audio w trybie karaoke na całą szerokość z sylabami aktywnej linijki oraz krótka Lista napisów u dołu z aktywną linijką 36"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>Układ Karaoke. Napisy: Jibrill.</figcaption>
+</figure>
+
+Wybór układu Karaoke o nic nie pyta i niczego nie zmienia w pliku. Włącza [tryb karaoke](/pl/docs/karaoke/split-and-join#turning-karaoke-mode-on) w panelu Audio oraz [Zwijanie wygenerowanych linijek](/pl/docs/basics/grid#folding-generated-lines) na Liście napisów. Zapisany układ utworzony z Karaoke zachowuje się tak samo.
+
+Przełączenie później na inny układ wyłącza tylko to, co włączył układ Karaoke. Jeśli tryb karaoke albo zwijanie były włączone wcześniej lub samodzielnie je przełączyłeś, pozostają w takim stanie, w jakim je zostawiłeś.
+
+Przełącznik **Linijka | Karaoke** i opcja **Zwijaj wygenerowane linijki** działają w każdym układzie. Zmiana zakładki, otwarcie pliku oraz **Resetuj ten układ** nie zmieniają ich stanu.
+
+### Automatyczne stosowanie zmian podczas pisania [#typing-applies-itself]
+
+W układzie Karaoke Edytor linijki zatwierdza wpisany tekst bez naciskania <kbd>Enter</kbd>:
+
+- Tekst zatwierdza się 300 ms po ostatnim naciśnięciu klawisza albo natychmiast, gdy pole straci fokus — dzięki temu kliknięcie paska karaoke lub Listy napisów zawsze działa na aktualnym tekście.
+- Przy każdym zatwierdzeniu odświeżają się Lista napisów, pasek karaoke i wideo.
+- Jedna seria pisania to jeden krok cofania. Przerwa dłuższa niż około sekunda zaczyna nowy krok, podobnie jak zmiana linijki, <kbd>Enter</kbd>, Cofnij i zapis. Zanim seria się zatwierdzi, <kbd>Ctrl</kbd>+<kbd>Z</kbd> w polu cofa znak po znaku.
+
+Działa to w głównym polu tekstowym oraz w polu Tekst tłumaczenia w Trybie tłumaczenia. W układzie Karaoke jest zawsze aktywne i nie ma osobnego ustawienia. Wszystkie pozostałe układy trzymają [roboczą zmianę](/pl/docs/basics/line-editor#applying-changes) do czasu naciśnięcia <kbd>Enter</kbd> lub wybrania innej linijki.
+
+## Wybór układu [#choosing-a-layout]
+
+Przycisk układu na pasku tytułu, za pozycjami menu, wyświetla bieżący układ zakładki. Kliknij go lub otwórz **Widok › Układ**:
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Otwarte menu układu pod przyciskiem na pasku tytułu: Edycja, Timing, Tłumaczenie, Typesetting i Karaoke, dwa zapisane układy, a dalej Zapisz układ jako…, Resetuj ten układ, Przywróć poprzedni układ, Zarządzaj układami i Zablokuj układ"
+    width={700}
+    height={400}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu układów z dwoma własnymi układami.</figcaption>
+</figure>
+
+Menu wymienia wbudowane układy, Twoje zapisane układy i [układy z wtyczek](#layouts-from-plugins), a pod nimi:
+
+- **Zapisz układ jako…**: zapisuje bieżące rozmieszczenie paneli w zakładce pod wybraną nazwą
+- **Resetuj ten układ**: przywraca wyjściowy wygląd układu zakładki, cofając późniejsze przesunięcia paneli
+- **Zarządzaj układami**: pozwala zmieniać nazwy zapisanych układów i je usuwać
+
+Z klawiatury naciśnij <kbd>Alt</kbd> lub <kbd>F10</kbd>, aby przejść do paska menu, a potem strzałkami do przycisku układu.
+
+## Zapisywanie własnych układów [#saving-your-own]
+
+Rozmieść panele według potrzeb, wybierz **Zapisz układ jako…** i wpisz nazwę o długości do 64 znaków. Użycie istniejącej nazwy zastępuje poprzedni układ — okno ostrzega o tym, a przycisk zmienia etykietę na **Zastąp**. Nazw wbudowanych układów nie można użyć ponownie.
+
+Zapisany układ to migawka, więc późniejsze przesuwanie paneli go nie zmienia, dopóki nie zapiszesz go ponownie. Zapisane układy są dostępne w każdej zakładce.
+
+Gdy folder jest otwarty jako Projekt, jego własne zapisane układy wyświetlają się nad Twoimi — zobacz [Warstwy projektu](/pl/docs/basics/project-tiers#font-catalogues-layouts-shapes-and-tags).
+
+<figure>
+  <ThemedImage
+    light={manageLight}
+    dark={manageDark}
+    alt="Okno Zarządzaj układami z listą dwóch zapisanych układów oraz przyciskami zmiany nazwy i usuwania w zaznaczonym wierszu"
+    width={380}
+    height={308}
+    className="rounded-lg border"
+  />
+  <figcaption>Okno Zarządzaj układami.</figcaption>
+</figure>
+
+W oknie **Zarządzaj układami** kliknij ikonę ołówka, naciśnij <kbd>F2</kbd> lub kliknij dwukrotnie, aby zmienić nazwę (<kbd>Enter</kbd> zapisuje, <kbd>Esc</kbd> anuluje). Kliknij kosz lub naciśnij <kbd>Delete</kbd>, aby usunąć układ po potwierdzeniu. Zakładki korzystające z usuniętego układu zachowują bieżące ustawienie paneli.
+
+### Układy z wtyczek [#layouts-from-plugins]
+
+[Wtyczka](/pl/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) może dostarczać własne układy. Pojawiają się w **Widok › Układ**, w menu układów na pasku tytułu i w **Zarządzaj układami** za Twoimi układami, z nazwą wtyczki w nawiasach i ikoną wtyczek. W **Zarządzaj układami** są pogrupowane pod nagłówkiem każdej wtyczki.
+
+Wybór układu z wtyczki działa tak samo jak wybór zapisanego układu, a **Resetuj ten układ** do niego wraca. Układy z wtyczek są tylko do odczytu — nie można zmienić ich nazwy, usunąć ich ani przenieść do projektu; w **Zarządzaj układami** widać komunikat *Pochodzi z wtyczki i jest tylko do odczytu. Użyj Zapisz układ jako…, aby utworzyć własną kopię.* Jeśli Twój własny układ ma taką samą nazwę jak układ wtyczki, Twój ma pierwszeństwo. Wyłączenie lub odinstalowanie wtyczki usuwa jej układy z menu.
+
+## Przenoszenie paneli [#moving-panels]
+
+- Przeciągnij nagłówek panelu, aby go przenieść. Podświetlenie pokazuje miejsce upuszczenia: nad nagłówkiem lub środkiem innego panelu, aby połączyć je w zakładki, przy krawędzi, aby podzielić dany panel, albo przy zewnętrznym pasie okna, aby rozciągnąć panel na całą wysokość lub szerokość. Upuszczenie w innym miejscu odpina panel jako pływający. Możesz też przeciągnąć panel do innego otwartego okna HikariSub lub na jego krawędź — zobacz [Przeciąganie paneli między oknami](/pl/docs/customize/windows#dragging-panels-between-windows).
+- Kliknij dwukrotnie nagłówek panelu, aby go odpiąć albo zadokować z powrotem.
+- Przeciągnij granicę między dwoma panelami, aby zmienić ich rozmiar, lub kliknij ją dwukrotnie, aby podzielić miejsce po równo.
+- Przeciągnij skrzyżowanie granic (kształt T lub krzyż), aby zmieniać rozmiar w obu kierunkach naraz. Kursor zmienia się na strzałki przesuwania, a wszystkie stykające się krawędzie przesuwają się razem, aż któryś panel osiągnie minimalny rozmiar.
+
+### Wąskie grupy zakładek [#narrow-groups-of-tabs]
+
+W wąskiej grupie zakładek każda zakładka pozostaje klikalna dzięki proporcjonalnemu zwężaniu nieaktywnych zakładek. Pasek narzędzi panelu obok zakładek wyświetla się w całości albo znika. Panele Style, Tekst oryginalny, Sprawdzanie pisowni, Lista napisów i Odniesienie najpierw przełączają pasek narzędzi w tryb zwarty i chowają go dopiero wtedy, gdy nawet on się nie mieści; ich przyciski pozostają wtedy w menu **⋯** grupy zakładek do czasu jej poszerzenia.
+
+### Pływające panele [#floating-panels]
+
+Pływający panel zadokujesz z powrotem w systemach Windows i Linux, przeciągając dowolne miejsce jego nagłówka poza przyciskiem **⋯**. Podświetlenie wskaże miejsce zadokowania. W Waylandzie pływający panel usuwa się z drogi podczas przeciągania, żeby można było upuścić go na panel pod spodem.
+
+W Windowsie i X11 okno podąża za kursorem; puść je poza podświetleniem, aby zostało pływające w tym miejscu. Systemowy skrót przesuwania okien (np. <kbd>Super</kbd>+przeciąganie w Hyprlandzie) nadal działa do przyciągania i kafelkowania. Kliknij dwukrotnie nagłówek, aby zadokować panel, kliknij prawym przyciskiem, aby otworzyć jego menu, albo przeciągnij dowolną krawędź lub narożnik, aby zmienić jego rozmiar.
+
+Przycisk **⋯** panelu (lub kliknięcie prawym przyciskiem na jego nagłówku) otwiera menu:
+
+- Własne opcje panelu, jeśli istnieją
+- **Przenieś panel…**
+- **Przenieś zakładkę w lewo** i **Przenieś zakładkę w prawo**, gdy panel jest w grupie zakładek
+- **Odepnij**, lub **Zadokuj** dla pływającego panelu
+- **Zablokuj układ**: zobacz [Blokowanie układu](#locking-the-layout)
+- **O wtyczce** i nazwa wtyczki w przypadku [panelu wtyczki](/pl/docs/plugins/using-plugins#plugin-panels)
+- **Zamknij**
+
+Zamknięcie panelu jedynie go ukrywa. **Widok › Panele** wymienia wszystkie panele, w tym [panele wtyczek](/pl/docs/plugins/using-plugins#plugin-panels) po wbudowanych panelach HikariSub, z opcjami **Pokaż**, **Odepnij** / **Zadokuj** i **Zamknij**. Układy zapamiętują położenie paneli wtyczek.
+
+### Blokowanie układu [#locking-the-layout]
+
+**Widok › Układ › Zablokuj układ** (dostępne też w menu układów i w menu **⋯** każdego panelu) blokuje wszystkie panele na swoich miejscach. Nie można ich przeciągać, odpinać, dokować ponownie, zamykać ani przestawiać zakładek, ale nadal można zmieniać ich rozmiar za krawędzie. Wbudowane presety, zapisane układy, **Resetuj ten układ**, **Widok › Resetuj paski boczne** oraz polecenia przenoszenia i zamykania w menu panelu są wyszarzone, dopóki blokada jest aktywna.
+
+Najpierw zadokuj pływające panele — **Zablokuj układ** jest nieaktywne, dopóki któryś panel pływa. Pierwsza zablokowana próba przeciągnięcia wyświetla komunikat *Układ jest zablokowany* z przyciskiem **Odblokuj**. Polecenia otwierające panel, np. Znajdź, nadal pokazują go w zadokowanym miejscu. Stan blokady zapisuje się w zakładce, sesji, układzie zapisanym w pliku napisów oraz w zapisanych układach.
+
+### Gdzie otwiera się panel [#where-a-panel-opens]
+
+Panel przypisany do [paska bocznego](#side-bars) otwiera się tam i wysuwa pasek, jeśli był ukryty. Pozostałe panele wracają tam, gdzie ostatnio znajdowały się w układzie tej zakładki. Panel bez zapisanego położenia otwiera się w przewidywalnym miejscu, zamiast pływać lub się chować:
+
+- **Odniesienie**, **Sprawdzanie pisowni** i **Okno logów** otwierają się wzdłuż dolnej krawędzi okna i dzielą wspólną grupę zakładek, gdy otwartych jest więcej niż jeden z nich. Gdy **Odniesienie** otwiera się jako pierwsze, pojawia się pod Listą napisów.
+- **Style**, **Edytor szablonów**, **Tekst oryginalny** i **Postprocesor timingu** otwierają się we własnych domyślnych miejscach (Postprocesor timingu obok panelu Audio).
+- **Przesuwanie czasów**, **Znajdź** i **Automatyzacja** otwierają się w kolumnie po prawej stronie Listy napisów i dzielą tam zakładki, podczas gdy Lista napisów zachowuje lewą krawędź i najpierw oddaje szerokość. Jeśli Lista napisów jest zamknięta lub pływa, kolumna biegnie przy prawej krawędzi okna.
+
+Przesuwanie czasów i Znajdź startują w pasku bocznym narzędzi, więc z prawej kolumny korzystają dopiero po wyjęciu ich z paska bocznego. Wbudowane układy nie mają stałego miejsca dla Przesuwania czasów, Znajdź ani Automatyzacji, więc **Resetuj ten układ** znów je zamyka; zapisane układy zachowują wszystko tak, jak zapisałeś.
+
+Na małym ekranie panel otwierany po raz pierwszy dołącza jako zakładka do najbliższego panelu, zamiast wypychać inne poza widok.
+
+### Z klawiatury [#from-the-keyboard]
+
+**Widok › Przenieś panel…** przenosi aktywny panel. Wybierz miejsce docelowe (**W zakładce z**, **Na lewo od**, **Nad**, **Na prawo od**, **Pod**, **Odepnij**, **Lewy pasek boczny** lub **Prawy pasek boczny**) i panel odniesienia, a następnie kliknij **Przenieś**. Sekcja **Zmień rozmiar** ustawia szerokość i wysokość w pikselach. Okno pozostaje otwarte, więc możesz przestawić kilka paneli po kolei.
+
+<kbd>F6</kbd> i <kbd>Shift</kbd>+<kbd>F6</kbd> przenoszą fokus naprzód i wstecz między panelami — od lewego paska bocznego, przez główne okno, po prawy pasek boczny.
+
+## Paski boczne [#side-bars]
+
+Każde okno ma pasek boczny przy lewej i prawej krawędzi, niezależny od układu zakładki:
+
+- **Pasek boczny AI** (domyślnie po lewej) mieści panele [Agent](/pl/docs/ai/agent) i [Przegląd](/pl/docs/ai/review#the-review-panel).
+- **Pasek boczny narzędzi** (domyślnie po prawej) mieści [Eksplorator](/pl/docs/basics/projects#the-explorer), Znajdź, Przesuwanie czasów, Postprocesor timingu, Style i [Problemy](/pl/docs/checking/qc-notes) (w tym notatki QC). Bez otwartego Projektu otwiera się na panelu Znajdź.
+
+Każdy pasek boczny pokazuje naraz jeden panel pod rzędem ikon. Najedź na ikonę, aby zobaczyć nazwę panelu, kliknij, aby go otworzyć, albo kliknij ikonę aktywnego panelu, aby ukryć pasek boczny.
+
+- Przełączaj paski boczne przyciskiem na pasku tytułu albo przez **Widok › Lewy pasek boczny** i **Widok › Prawy pasek boczny**. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> przełącza lewy pasek boczny; prawy nie ma domyślnego skrótu. Otwarcie panelu znajdującego się w ukrytym pasku bocznym wysuwa ten pasek.
+- Przeciągnij wewnętrzną krawędź paska bocznego, aby zmienić jego szerokość. Domyślna szerokość to ok. 320 px; zwężenie poniżej 240 px ukrywa pasek z zachowaniem jego poprzedniej szerokości.
+- **Widok › Zamień paski boczne** zamienia ich krawędzie, panele i szerokości. **Plik › Ustawienia › Wygląd › Okno › Pasek boczny AI** ustawia ten sam wybór (**Lewy** lub **Prawy**). Języki interfejsu pisane od prawej do lewej odbijają układ lustrzanie, umieszczając pasek boczny AI po prawej.
+- **Widok › Resetuj paski boczne** przywraca domyślne panele i szerokości.
+
+Polecenia **Lewy pasek boczny**, **Prawy pasek boczny** i **Zamień paski boczne** możesz podpiąć pod skróty w **Plik › Ustawienia › Skróty klawiszowe**. <kbd>Ctrl</kbd>+<kbd>B</kbd> pozostaje skrótem **Pogrubienia**.
+
+<figure>
+  <ThemedImage
+    light={viewMenuLight}
+    dark={viewMenuDark}
+    alt="Menu Widok: Paleta poleceń… (Ctrl+Shift+P), Układ, Lewy pasek boczny (Ctrl+Alt+B), Prawy pasek boczny, Zamień paski boczne, Resetuj paski boczne, Panele, Przenieś panel…, Eksplorator, Okno logów, Efekty węzłowe (Ctrl+Shift+E), Typesetting na pełnym ekranie oraz opcje wyświetlania tagów na Liście napisów i w Edytorze linijki"
+    width={274}
+    height={454}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu Widok z ukrytymi oboma paskami bocznymi.</figcaption>
+</figure>
+
+### Przenoszenie paneli do paska bocznego [#moving-panels-into-a-side-bar]
+
+Do dowolnego paska bocznego można przenieść każdy panel z wyjątkiem Listy napisów, Wideo, Audio i Edytora linijki — w tym panele AI i [panele wtyczek](/pl/docs/plugins/using-plugins#plugin-panels).
+
+- Menu **⋯** panelu zawiera polecenia **Przenieś do lewego paska bocznego** i **Przenieś do prawego paska bocznego**. Wewnątrz paska bocznego dostępne są **Przenieś poza pasek boczny**, **Przenieś w lewo w pasku bocznym** i **Przenieś w prawo w pasku bocznym**.
+- Okno **Przenieś panel…** zawiera opcje **Lewy pasek boczny** i **Prawy pasek boczny**.
+- Przeciągnij ikonę wzdłuż jej paska, aby zmienić kolejność, albo na pasek drugiego paska bocznego, aby przenieść panel na drugą stronę. Przeciąganie bezpośrednio między paskiem bocznym a środkowym obszarem dokowania nie jest jeszcze obsługiwane.
+- **Odepnij** wyjmuje panel z paska bocznego do osobnego okna, a **Zadokuj** zwraca go do paska bocznego.
+- **Zamknij** usuwa ikonę panelu z paska bocznego, więc przy następnym otwarciu panel pojawi się w głównym układzie.
+
+Pusty pasek boczny wyświetla napis *Przeciągnij panel tutaj*. Gdy zaznaczona jest opcja **Plik › Ustawienia › AI › Funkcje AI › Wyłącz wszystkie funkcje AI**, pusty pasek boczny AI chowa się, a jego przełącznik jest wyszarzony.
+
+### Paski boczne należą do okna [#side-bars-belong-to-the-window]
+
+Każde okno ma własne paski boczne, więc przełączanie zakładek, wybór układu czy **Resetuj ten układ** ich nie zmienia. Panele otwierane przez układ nadal otwierają się w swoim pasku bocznym. HikariSub od razu zapisuje zmiany pasków bocznych w [sesji](/pl/docs/basics/files-and-formats#sessions), a nowe okna startują z ostatnim ustawieniem pasków bocznych.
+
+Po aktualizacji ze starszej wersji panele zadokowane wcześniej po prawej stronie Listy napisów przenoszą się jednorazowo do pasków bocznych: panele AI na lewo, a narzędzia na prawo. Zapisane układy pozostają bez zmian. Przy tym pierwszym uruchomieniu oba paski boczne otwierają się naraz tylko w oknach o szerokości co najmniej 2140 px; węższe okna otwierają sam pasek boczny narzędzi. Na ekranach zbyt wąskich, by pomieścić oba paski boczne obok głównego obszaru, otwarcie jednego ukrywa drugi.
+
+## Okna [#windows]
+
+Możesz otworzyć kilka okien HikariSub naraz, na przykład po jednym na monitor. Każde okno ma własne zakładki, pasek menu, panele, układ i [paski boczne](#side-bars). Pełny opis znajdziesz na stronie [Okna](/pl/docs/customize/windows).
+
+### Przenoszenie zakładki do innego okna [#moving-a-tab-to-another-window]
+
+Przeciągnij zakładkę poza pasek tytułu, aby otworzyć ją w nowym oknie, przeciągnij ją na pasek zakładek innego okna albo kliknij ją prawym przyciskiem i wybierz **Przenieś zakładkę do nowego okna** lub **Przenieś zakładkę do okna ›**. Przeniesienie ostatniej zakładki zamyka opuszczone okno. Zobacz [Przenoszenie zakładki do innego okna](/pl/docs/customize/windows#moving-a-tab-to-another-window).
+
+### Co należy do okna, a co jest wspólne [#what-each-window-has]
+
+Każde okno ma własne zakładki, [Projekt](/pl/docs/basics/files-and-formats#projects), pasek menu, układ, [paski boczne](#side-bars), Edytor linijki, pasek stanu oraz wideo i audio; jednocześnie odtwarza zawsze tylko jedno okno. Ustawienia, skróty, zapisane układy, ostatnie pliki, Automatyzacja, Okno logów, Menedżer stylów i dokument odniesienia do porównania są wspólne. Zobacz [Co należy do okna, a co jest wspólne](/pl/docs/customize/windows#what-each-window-has).
+
+### Zamykanie okien [#closing-windows]
+
+Zamknij okno przyciskiem × na pasku tytułu, przez **Plik › Zamknij okno** lub skrótem <kbd>Alt</kbd>+<kbd>F4</kbd>. Zamyka to tylko to jedno okno i pyta wyłącznie o jego niezapisane zmiany; zamknięcie ostatniego okna kończy działanie HikariSub. **Plik › Zakończ** zbiera niezapisane zmiany ze wszystkich okien na jednej liście i zamyka cały program. Zobacz [Zamykanie okien](/pl/docs/customize/windows#closing-windows).
+
+### Po odłączeniu monitora [#when-a-monitor-is-unplugged]
+
+W Windowsie i X11 okno z odłączonego monitora przenosi się na ekran, z którym ma największą część wspólną, albo na ekran główny, jeśli nie nachodzi na żaden. Zobacz [Po odłączeniu monitora](/pl/docs/customize/windows#when-a-monitor-is-unplugged).
+
+### Okna w sesji [#windows-in-a-session]
+
+[Sesja](/pl/docs/basics/files-and-formats#sessions) zapisuje rozmiar każdego okna, kolejność zakładek, aktywną zakładkę i stan maksymalizacji (a w Windowsie i X11 także położenie). Zobacz [Okna w sesji](/pl/docs/customize/windows#windows-in-a-session).
+
+## Układy zapisane w plikach [#layouts-in-your-files]
+
+Podczas zapisu pliku ASS HikariSub zapisuje układ zakładki w sekcji `[Hikari]`, którą inne programy ignorują — dzięki temu ponowne otwarcie pliku przywraca Twoje panele. Sama zmiana układu nie oznacza pliku jako zmodyfikowanego; zapisze się przy następnym zapisie.
+
+Wyłącz opcję **Plik › Ustawienia › Właściwości skryptu › Zapisuj układ paneli w plikach napisów**, aby nie dodawać sekcji `[Hikari]`. SRT i inne proste formaty pamiętają układ tylko w sesji.
+
+Nowa zakładka kopiuje układ bieżącej zakładki albo otwiera się w układzie Tłumaczenie, jeśli plik jest w Trybie tłumaczenia.
+
+## Gdy układu nie da się przywrócić [#if-a-layout-cant-be-restored]
+
+HikariSub zapisuje układ na bieżąco podczas pracy. Jeśli przy uruchomieniu nie uda się go wczytać — na przykład po aktualizacji — aplikacja otwiera układ Edycja, wyświetla powiadomienie i zachowuje poprzedni plik układu. Polecenie **Widok › Układ › Przywróć poprzedni układ** wraca do wersji sprzed ostatniego zapisu.
+
+<PageCredits commons />

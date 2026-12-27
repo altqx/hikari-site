@@ -1,0 +1,72 @@
+---
+title: "Umiejętności"
+description: "Dodawanie wielokrotnego użytku instrukcji tekstowych dla agenta AI w folderze użytkownika lub w Projekcie."
+---
+
+Umiejętności to foldery z instrukcjami, które [agent](/pl/docs/ai/agent) wczytuje, gdy Twoje polecenie do nich pasuje. Dziewięć jest wbudowanych w HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** oraz **video-cut-mux-burn**. Możesz dodać własne umiejętności w folderze użytkownika, a Projekty mogą udostępniać własne.
+
+Każdy wątek widzi nazwę i opis każdej umiejętności. Agent otwiera pełną instrukcję dopiero wtedy, gdy zadanie pasuje do opisu, a dodatkowe pliki w jej folderze czyta wyłącznie w razie potrzeby.
+
+Umiejętności to zwykły tekst. Nie uruchamiają żadnego kodu ani nie nadają uprawnień — wszystkie akcje podejmowane po ich przeczytaniu nadal podlegają [trybowi](/pl/docs/ai/agent#modes) wątku. Gdy zaznaczona jest opcja **Wyłącz wszystkie funkcje AI**, umiejętności nie są ładowane.
+
+Wątki działające na [Claude Code, Codexie lub agencie ACP](/pl/docs/ai/agent#agents-on-this-computer) otrzymują te same umiejętności co wątki dostawców API, w tym umiejętności projektu. Zewnętrzni agenci MCP widzą je wyłącznie po ręcznym włączeniu — zobacz [Agenci spoza HikariSub](#agents-outside-hikarisub).
+
+## Dodawanie własnych umiejętności [#adding-your-own]
+
+Utwórz folder z plikiem `SKILL.md` w katalogu `ai/skills` wewnątrz [folderu użytkownika](/pl/docs/automation/user-folder#whats-in-it). Umiejętności korzystają ze standardu [Agent Skills](https://agentskills.io/specification), więc działają tu również umiejętności napisane dla innych agentów.
+
+```md
+---
+name: sign-colours
+description: Matching sign colours to the video. Use it when the user asks to colour a sign like the one on screen.
+---
+
+# Sign colours
+
+1. Take the colour from the frame under the sign.
+2. …
+```
+
+- `name` musi zgadzać się z nazwą folderu: małe litery, cyfry i pojedyncze łączniki, do 64 znaków.
+- `description` wyjaśnia, czego dotyczy umiejętność i kiedy po nią sięgać, do 1024 znaków. Agent wybiera umiejętności wyłącznie na podstawie opisu.
+- Dodatkowe pliki w folderze (np. `references/terms.md`) są czytane jako zwykły tekst w razie potrzeby; nic w folderze umiejętności nie jest wykonywane.
+
+Nowe lub zmodyfikowane umiejętności zaczynają działać od następnego wątku. Nieprawidłowe umiejętności — np. bez opisu — są pomijane.
+
+## Umiejętności projektu [#a-projects-skills]
+
+[Projekt](/pl/docs/basics/files-and-formats#projects) może przechowywać wspólne umiejętności w `.hikari/skills` w tym samym formacie.
+
+Wątek korzysta z umiejętności Projektu z okna, w którym został rozpoczęty, i trzyma się tego Projektu nawet po otwarciu wątku w innym oknie; wątki uruchomione bez Projektu nie dostają umiejętności projektu. Umiejętności projektu ładują się niezależnie od zaufania folderu, bo zawierają wyłącznie tekst i nie nadają uprawnień. HikariSub oznacza, które umiejętności pochodzą z Projektu, a które są Twoje, i przypomina agentowi nad każdą z nich, że ma charakter wyłącznie wskazówek. Jeśli `.hikari` lub `.hikari/skills` jest dowiązaniem symbolicznym, umiejętności projektu są ignorowane.
+
+## Pierwszeństwo [#which-one-wins]
+
+Gdy dwie umiejętności mają tę samą nazwę, pierwszeństwo ma Projekt, potem Twoje, a na końcu wbudowane. Umiejętność o wyższym priorytecie zasłania tę samą nazwę poniżej:
+
+- Osobista umiejętność o nazwie wbudowanej zastępuje ją, dzięki czemu możesz dostosować wbudowaną umiejętność, kopiując ją do swojego folderu.
+- Umiejętność projektu zastępuje zarówno Twoją, jak i wbudowaną.
+- Nieprawidłowa umiejętność nigdy nie zastępuje prawidłowej.
+
+## W Ustawieniach [#in-settings]
+
+**Plik › Ustawienia › AI › Umiejętności** pokazuje listę umiejętności aktywnych dla wątków w tym oknie (w oknie Projektu na zakładce **Twoje**). Widok jest tylko do odczytu.
+
+- Umiejętności są pogrupowane na **Ten projekt** (`.hikari/skills`, gdy otwarty jest Projekt), **Twoje** (`ai/skills`) i **Wbudowane**, każda z etykietą źródła, opisem i liczbą plików.
+- Zastąpione umiejętności pozostają przekreślone na liście z dopiskiem *Zastąpiona przez umiejętność projektu.* lub *Zastąpiona przez Twoją umiejętność.*
+- Nieprawidłowe umiejętności wyświetlają ostrzeżenie z przyczyną, np. *W pliku SKILL.md brakuje opisu.*, a pod listą widać liczbę pominiętych umiejętności.
+- Umiejętności przekraczające limit plików pokazują, ile plików zostaje udostępnionych.
+- **Otwórz folder** otwiera `ai/skills` (tworząc go w razie potrzeby), a **Otwórz folder projektu** robi to samo dla `.hikari/skills`. Zapisywać możesz tam tylko Ty, nigdy AI.
+- **Wczytaj foldery ponownie** odświeża listę; lista odświeża się również przy każdym otwarciu strony.
+- **O umiejętnościach** otwiera tę stronę.
+
+## Agenci spoza HikariSub [#agents-outside-hikarisub]
+
+Agenci [podłączeni przez MCP](/pl/docs/ai/connect-an-agent) domyślnie nie widzą żadnych umiejętności. Zaznacz **Plik › Ustawienia › AI › MCP › Pozwól im czytać Twoje umiejętności** (widoczne po włączeniu **Pozwól agentom spoza HikariSub edytować przez MCP**), aby udostępnić Twoje umiejętności, dziewięć wbudowanych oraz umiejętności Projektu z aktywnego okna przez metody MCP SEP-2640 (`skills/list`, `skills/get` i `skill://<name>/<path>`, z zapasowym `read_skill`). Umiejętności nie nadają uprawnień również zewnętrznym agentom.
+
+## Limity [#limits]
+
+W każdym folderze HikariSub wczytuje maksymalnie 100 umiejętności, do 100 plików na umiejętność, maksymalnie cztery poziomy podfolderów w głąb i do 256 KiB na plik. Ukryte pliki, ukryte foldery i dowiązania symboliczne są pomijane, więc umiejętność nie sięgnie poza własny katalog. Gdy umiejętność ma ponad 100 plików, brane są pierwsze alfabetycznie, a `SKILL.md` jest zawsze uwzględniany — dzięki temu wyniki na Linuksie i Windowsie są identyczne.
+
+## Co jest wysyłane [#what-is-sent]
+
+Nazwa i opis każdej umiejętności trafiają w każdym zapytaniu wątku; treść plików umiejętności jest wysyłana dopiero wtedy, gdy agent je otworzy. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).

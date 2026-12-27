@@ -1,0 +1,623 @@
+---
+title: "Efekty węzłowe"
+description: "Twórz efekty karaoke i typesettingu jako grafy węzłów, podglądaj je na żywo na wideo oraz stosuj lub eksportuj do szablonów."
+---
+import addNodeLight from './images/ne-add-node-light.webp';
+import addNodeDark from './images/ne-add-node-dark.webp';
+import modeLight from './images/ne-mode-light.webp';
+import modeDark from './images/ne-mode-dark.webp';
+import warningsLight from './images/ne-warnings-light.webp';
+import warningsDark from './images/ne-warnings-dark.webp';
+import compareLight from './images/ne-compare-light.webp';
+import compareDark from './images/ne-compare-dark.webp';
+import severalTagsLight from './images/ne-several-tags-light.webp';
+import severalTagsDark from './images/ne-several-tags-dark.webp';
+
+Efekt węzłowy to graf połączonych na płótnie węzłów o określonych typach, który zamienia linijki karaoke lub zwykłe linijki w wygenerowane linijki — robi to samo co [szablony](/pl/docs/karaoke/templater), tylko bez pisania składni szablonów. Każdy węzeł odpowiada za jeden krok: wybór jednostek, wyliczenie czasów lub wartości, dopisanie tagów albo wyemitowanie linijek.
+
+W pliku `.ass` graf zapisuje się jako komentarz z Efektem `graph <nazwa>`, a przycisk **Zastosuj** zastępuje jego wygenerowane linijki (Efekt `fx <nazwa>`). W [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss) graf zapisuje się jako blok `[graph]`, którego wygenerowane linijki aktualizują się na żywo w trakcie edycji bez przycisku **Zastosuj** i bez ruszania linijek źródłowych. W obu formatach wygenerowane linijki zwijają się opcją [Zwijanie wygenerowanych linijek](/pl/docs/customize/layouts#karaoke-mode-and-folding), jeden plik może mieścić wiele grafów, a żaden graf nie nadpisuje wyników innego grafu ani templatera.
+
+## Tryb Efektów węzłowych [#the-mode]
+
+Tryb Efektów węzłowych otworzysz przez **Widok › Efekty węzłowe**, przycisk efektów węzłowych obok przełącznika układów na pasku tytułu albo skrótem <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> ([Shift+kliknij](/pl/docs/customize/hotkeys#shiftclick) **Widok › Efekty węzłowe** lub użyj Skrótów klawiszowych, aby go zmienić). Tryb wymaga otwartego pliku i jest nieaktywny przy [zablokowanym układzie](/pl/docs/customize/layouts#locking-the-layout).
+
+Kliknij **Wyjdź z efektów węzłów** na końcu paska trybu (albo ponownie wybierz pozycję w menu, przycisk lub skrót), aby bez żadnych pytań wrócić do poprzedniego układu zakładki.
+
+Tryb ma własny układ: Wideo i **Linijki źródłowe** po lewej, **Graf** w środku i pełnowysokościowy panel **Węzeł** po prawej. Lista napisów, Edytor linijki, panel Audio oraz paski boczne chowają się aż do wyjścia z trybu. Ewentualne przestawienia paneli zapamiętują się na kolejny raz, a **Widok › Układ › Resetuj ten układ** przywraca układ domyślny.
+
+<figure>
+  <ThemedImage
+    light={modeLight}
+    dark={modeDark}
+    alt="Tryb Efektów węzłowych na klatce filmu Sprite Fright: pasek trybu z grafem Sign glow, Ziarnem 0, Źródła: 1 wybrana linijka, Brak problemów i Zastosuj; wideo pokazujące podgląd linijki 2 z napisem Brambleden Woods oraz Linijki źródłowe poniżej; Graf z węzłami Dla każdego, Tagi źródłowe, Szczyty audio, Wiele tagów, Zbuduj i Emituj (6 węzłów i 6 połączeń) oraz panel Węzeł otwarty na węźle Wiele tagów"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>Układ trybu Efektów węzłowych.</figcaption>
+</figure>
+
+## Pasek trybu [#the-mode-bar]
+
+Na pasku trybu wybierasz, który graf z dokumentu edytujesz. Menu **⋯** (**Więcej opcji**) zawiera:
+
+- **Nowy graf**;
+- **Z presetu ›** ([presety](#presets), podzielone na *Dla linijek karaoke* i *Dla zaznaczonych linijek*);
+- **Z biblioteki** ([Twoja biblioteka](#the-library));
+- **Zmień nazwę…** (otwiera pole u góry okna i na bieżąco wyjaśnia ewentualne błędy w nazwie);
+- **Duplikuj**;
+- **Zapisz w bibliotece** (w projekcie pyta: **Ten projekt** czy **Twoje**);
+- **Eksportuj jako linijki szablonu** (konwertuje na [linijki szablonu](#exporting-as-template-lines));
+- **Usuń graf** (usuwa graf wraz z wygenerowanymi linijkami, pokazując powiadomienie z opcją **Cofnij**).
+
+Nazwy grafów muszą być unikalne w pliku i nie mogą być puste, zaczynać ani kończyć się spacją, kończyć kropką ani zawierać słowa `karaoke`.
+
+Pozostałe elementy paska trybu:
+
+- **Styl** filtruje linijki karaoke obsługiwane przez graf (albo **Wszystkie style**). [Grafy typesettingu](#typesetting-graphs) nie mają tego wyboru.
+- **Ziarno** ustawia ziarno grafu wspólne dla węzłów Losowa (**Nowe ziarno** losuje kolejną wartość).
+- Pigułka problemów (np. **2 problemy**) wypisuje błędy i ostrzeżenia grafu z podziałem na węzły i porty; kliknięcie pozycji zaznacza i centruje dany węzeł. Zarówno pigułka, jak i krawędzie węzłów zmieniają kolor według wagi: **błędy** blokują przycisk **Zastosuj** w plikach `.ass` (*2 problemy · Zastosowanie czeka na ich poprawienie*, choć rozwijane menu przy Zastosuj nadal się otwiera), a **ostrzeżenia** (np. *Brak audio do odczytu, więc poziomy wynoszą 0.*) zostawiają podgląd i Zastosuj aktywne.
+- **Źródła** (np. **Źródła: 24 wybrane linijki**) pokazują liczbę docelowych linijek i przenoszą fokus na [Linijki źródłowe](#source-lines).
+- W plikach `.ass` przycisk **Zastosuj** zapisuje wynik dla wszystkich zaznaczonych linijek w **Linijkach źródłowych**. Jego menu rozwijane oferuje **Zastosuj do wszystkich linijek karaoke** (pomijane w grafach typesettingu), **Zastosuj do zaznaczonych linijek** (odświeża tylko wiersze zaznaczone w **Linijkach źródłowych**) oraz **Zastosuj do linijki w miejscu odtwarzania**.
+- W plikach `.hss` zamiast przycisku **Zastosuj** widnieje informacja *stosowane na bieżąco*, a wygenerowane linijki aktualizują się same.
+
+<figure>
+  <ThemedImage
+    light={warningsLight}
+    dark={warningsDark}
+    alt="Pasek trybu z bursztynową etykietą 1 problem obok nadal aktywnego przycisku Zastosuj"
+    width={1600}
+    height={37}
+    className="rounded-lg border"
+  />
+  <figcaption>Ostrzeżenie nie blokuje przycisku Zastosuj.</figcaption>
+</figure>
+
+## Panele [#panels]
+
+- **Graf** zawiera płótno. Jego nagłówek mieści przycisk **Dodaj węzeł**, licznik węzłów, kontrolki powiększenia (**Pomniejsz**, klikalny procent wracający do 100%, **Powiększ**), **Dopasuj graf do widoku** oraz **⋯ › Minimapa** (podgląd w prawym dolnym rogu, po którym można przeciągać widok).
+- **Węzeł** edytuje zaznaczone węzły (zobacz [Panel Węzeł](#the-node-panel)).
+- **Linijki źródłowe** określają, na których linijkach uruchamia się graf (zobacz [Linijki źródłowe](#source-lines)).
+
+### Panel Węzeł [#the-node-panel]
+
+Wyświetla tytuł wybranego węzła, edytowalną **Nazwę** (identyfikator węzła), opis oraz sekcje:
+
+- **Pola:** przeciągaj wartości liczbowe, aby je zmieniać (<kbd>Shift</kbd> daje drobniejsze kroki), klikaj **‹** / **›** albo wpisuj liczby. Jednostki (`ms`) i ograniczenia (*Co najmniej 1*) widać obok; wartości spoza zakresu są odrzucane z podaniem powodu (*Od 10 do 400*). Zmienione pola pokazują przycisk **Przywróć domyślne**.
+- **Wskaż na wideo** (w polach punktowych): zamienia kursor w krzyżyk, więc kliknięcie na wideo ustawia współrzędne; prawy przycisk lub <kbd>Esc</kbd> anuluje (działa też na pełnym ekranie).
+- **Podłączone:** zastępuje kontrolkę wejścia nazwą węzła źródłowego oraz przyciskami **Przejdź do** i **Rozłącz**.
+- **Na linijce 46:** pokazuje wyliczone na żywo wartości dla podglądanej linijki źródłowej oraz czas wykonania.
+- **Wyjścia** oraz **Problemy**, jeśli występują.
+
+Zaznaczenie wielu węzłów tego samego typu (np. *3 węzły typu Zanikanie*) pozwala edytować je wspólnie, oznaczając różniące się pola jako *Różne*, dopóki nie wpiszesz nowej wartości. Przy zaznaczeniu wielu węzłów w sekcji **Zaznaczenie** pojawiają się **Grupuj** i **Usuń**, a wartości uruchomienia można sprawdzać dla pojedynczych węzłów.
+
+Edycje w panelu Węzeł należą do tego samego kroku cofania *Edytuj graf* co działania na płótnie.
+
+### Linijki źródłowe [#source-lines]
+
+Wypisują linijki kwalifikujące się do grafu: linijki karaoke o pasującym stylu albo wszystkie linijki w [grafie typesettingu](#typesetting-graphs). Każdy wiersz ma pole wyboru, numer linijki, czas początkowy, styl i tekst. Zaznaczenie pól wyboru zapisuje się z grafem w pliku. W plikach `.hss` zaznaczone linijki mające już gradient, warstwy, klatki lub ruch są pomijane z adnotacją w nagłówku (*1 wybrana linijka ma już efekt lub ruch i zostanie pominięta*).
+
+- **Wartości domyślne:** grafy karaoke startują z zaznaczonymi wszystkimi linijkami; grafy typesettingu startują z zaznaczeniem z Listy napisów (starsze grafy typesettingu startują z wcześniej zastosowanymi linijkami).
+- **Zaznaczanie:** kliknij wiersz, aby go podejrzeć, poruszaj się klawiszami <kbd>↑</kbd> / <kbd>↓</kbd>, rozszerzaj zaznaczenie z <kbd>Ctrl</kbd> / <kbd>Shift</kbd> i przełączaj pola wyboru zaznaczonych wierszy klawiszem <kbd>Spacja</kbd>.
+- **Filtry:** filtruj po **Stylu** (gdy istnieje więcej niż jeden), po polu **Tekst, aktor lub czas** oraz między widokiem **Wszystkie** / **Wybrane**.
+- **Akcje zbiorcze:** **Wybierz wszystkie** (lub **Wybierz wszystkie Romaji** dla odfiltrowanego stylu), **Wyczyść** oraz **Użyj zaznaczenia z listy napisów**.
+
+Nagłówek podsumowuje liczby (*24 linijki karaoke, Default* albo *3 wybrane linijki*). Grafy dopasowują linijki ponownie po czasie, stylu i tekście, więc zwykłe poprawki w tekście nie kasują zaznaczenia; brakujące linijki zgłasza ostrzeżenie w nagłówku (*Nie znaleziono 1 wybranej linijki*).
+
+## Łączenie węzłów [#wiring]
+
+Wejścia znajdują się po lewej stronie węzła, a wyjścia po prawej; przeciągnij od wyjścia do wejścia, aby je połączyć.
+
+- **Porty z typami:** Jednostki to romby, Tagi to kwadraty, a pozostałe typy to kółka. Liczba, Czas i Alfa dzielą kolor, bo można je ze sobą łączyć. **Tekstura** przenosi przepis wzoru proceduralnego zamiast pikseli i ma własny kolor (w motywach bez osobnego koloru używa koloru rysunku; zobacz [Tekstury proceduralne i wektoryzacja obrazów](/pl/docs/karaoke/procedural-textures)). Połączenia dziedziczą kolor portu, a przy zaznaczonym węźle przybierają kolor akcentu. Motywy wysokiego kontrastu rozróżniają typy samym kształtem.
+- **Sprawdzanie typów i pętli:** niezgodne wejścia przygasają podczas przeciągania, a upuszczenie na nie wyjaśnia przyczynę (*Tekst nie może połączyć się z wejściem Liczba.*). Połączenia tworzące pętlę są odrzucane.
+- **Jedno połączenie na wejście:** upuszczenie przewodu na zajęte wejście podmienia połączenie; przeciągnięcie z wejścia pozwala przełączyć przewód albo go odpiąć po upuszczeniu w pustym miejscu. Niepodłączone wejścia są puste w środku i pokazują swoją wpisaną wartość.
+- **Szybkie dodawanie po upuszczeniu:** upuszczenie przewodu na puste płótno otwiera **Dodaj węzeł** odfiltrowane do węzłów przyjmujących dane wyjście.
+- **Wstawianie w połączenie:** najechanie na przewód pogrubia go, a na dłuższych przewodach odsłania pośrodku przycisk **+** do wstawienia zgodnego węzła. Upuszczenie węzła na zgodny przewód również go wstawia (niezgodny węzeł zgłasza *Tego węzła nie można wstawić w to połączenie.*). Kliknij przewód, aby go zaznaczyć, <kbd>Delete</kbd> go usuwa, a <kbd>Esc</kbd> odznacza.
+
+Okno **Dodaj węzeł** otworzysz z nagłówka panelu Graf, dwukrotnym kliknięciem pustego płótna, skrótem <kbd>Shift</kbd>+<kbd>A</kbd> albo wpisaniem dowolnej litery na płótnie. Zawiera:
+
+- **Szukaj węzłów, snippetów i wtyczek** po nazwach i opisach (trafienia wyłącznie w opisie mają dopisek *w opisie*).
+- Filtry kategorii: **Wszystkie**, **Jednostki**, **Matematyka**, **Kolor**, **Tagi**, **Tekst**, **Snippety** oraz **Wtyczki**, gdy są zainstalowane (<kbd>Tab</kbd> przełącza kategorie).
+- Sekcję **Ostatnio dodane** na górze, a niżej kategorie (Lua na końcu) wraz z panelem podglądu opisującym węzeł i jego porty.
+- **Snippety** z [biblioteki](#the-library) i wtyczek (**Snippety · Twoje**, **Snippety · Ten projekt** albo nazwa wtyczki), wstawiane jako grupa węzłów z podglądem źródła i liczby węzłów.
+
+<kbd>Enter</kbd> wstawia podświetlony węzeł, a <kbd>Shift</kbd>+<kbd>Enter</kbd> wstawia go bez zamykania okna **Dodaj węzeł**.
+
+<figure>
+  <ThemedImage
+    light={addNodeLight}
+    dark={addNodeDark}
+    alt="Otwarte okno Dodaj węzeł na grafie: pole Szukaj węzłów, snippetów i wtyczek, filtry Wszystkie (aktywny), Jednostki, Matematyka, Kolor, Tagi, Tekst i Snippety, lista z podświetlonym węzłem Tag, Przekształcenie i Liczba w Ostatnio dodane oraz węzłami Jednostek poniżej, a obok opis węzła Tag i jego wejścia"
+    width={534}
+    height={633}
+    className="rounded-lg border"
+  />
+  <figcaption>Okno Dodaj węzeł z podziałem na kategorie.</figcaption>
+</figure>
+
+### Zaznaczanie i poruszanie się [#selecting-and-moving-around]
+
+- **Zaznaczanie:** kliknij węzeł, zaznacz ramką na pustym płótnie, <kbd>Shift</kbd> dodaje do zaznaczenia, <kbd>Ctrl</kbd> przełącza.
+- **Przesuwanie:** przeciągnij dowolny zaznaczony węzeł, aby przesunąć całe zaznaczenie.
+- **Przesuwanie widoku i powiększenie:** środkowy przycisk lub <kbd>Spacja</kbd>+przeciągnięcie przesuwa płótno; kółko myszy przybliża w miejscu wskaźnika.
+- **Kopiowanie, wklejanie i duplikowanie:** **Kopiuj**, **Wytnij** i **Wklej** zachowują wewnętrzne połączenia, ramki i punkty przekierowania, wklejając pod wskaźnikiem i rozwiązując kolizje nazw (`fade` staje się `fade_2`). **Duplikuj** tworzy kopię jednym ruchem.
+- **Usuwanie:** <kbd>Delete</kbd> usuwa zaznaczone węzły z powiadomieniem pozwalającym cofnąć (*Usunięto 2 węzły*).
+
+### Ramki, pomijanie i wartości na karcie [#on-the-canvas]
+
+- **Ramki:** zaznacz węzły i naciśnij <kbd>Ctrl</kbd>+<kbd>J</kbd> (lub **Umieść w ramce**), aby objąć je ramką o tytule *Ramka*. Bez zaznaczenia <kbd>Ctrl</kbd>+<kbd>J</kbd> wstawia pod wskaźnikiem pustą ramkę 240×160 (albo użyj **Dodaj ramkę** w menu płótna). Przeciągaj tytuł, aby przesuwać ramkę z zawartością, krawędzie lub prawy dolny róg, aby zmieniać rozmiar, kliknij dwukrotnie tytuł, by zmienić nazwę (<kbd>Enter</kbd> zatwierdza, <kbd>Esc</kbd> anuluje), i usuwaj prawym przyciskiem lub klawiszem <kbd>Delete</kbd> (usunięcie ramki zostawia węzły na miejscu).
+- **Punkty przekierowania:** kliknij dwukrotnie połączenie lub wybierz **Dodaj punkt przekierowania**, aby wstawić załamanie; przeciągaj je albo zaznacz i usuń klawiszem <kbd>Delete</kbd>.
+- **Pomijanie (<kbd>B</kbd>):** pomija działanie węzła, przekazując każde wyjście prosto z pierwszego wejścia zgodnego typu (albo puste, jeśli go nie ma). Pominięte karty przygasają do połowy krycia z przerywaną ramką i etykietą *Pominięty*.
+- **Zwijanie (<kbd>H</kbd>):** zmniejsza kartę do samego paska tytułu z jednym zbiorczym portem po każdej stronie. Jeśli wszystkie zaznaczone węzły są już pominięte lub zwinięte, <kbd>B</kbd> albo <kbd>H</kbd> przywraca je z powrotem; w przeciwnym razie włącza ten stan dla wszystkich.
+- **Wartości na karcie:** kliknij prawym przyciskiem wejście i zaznacz **Pokaż na węźle**, aby edytować jego wartość bezpośrednio na karcie (bez etykiety i przycisku resetu). Podłączone wejścia ukrywają pole. Wartości spoza zakresu podświetlają krawędź karty i pokazują powód (*Od 10 do 400*) po najechaniu lub ustawieniu fokusu; <kbd>Esc</kbd> albo poprawna wartość czyści ostrzeżenie.
+
+### Menu kontekstowe [#right-click-menus]
+
+Kliknij prawym przyciskiem węzeł, płótno, połączenie, port lub tytuł ramki albo naciśnij <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> dla bieżącego zaznaczenia:
+
+| Menu | Pozycje |
+| --- | --- |
+| Węzeł lub *3 węzły* dla kilku | **Zmień nazwę…** (<kbd>F2</kbd>, jeden węzeł), **Duplikuj**, **Kopiuj**, **Wytnij**, **Rozłącz wszystko**, **Pomiń** (<kbd>B</kbd>), **Zwiń** (<kbd>H</kbd>), **Grupuj** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Umieść w ramce** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **O węźle „…”** (<kbd>F1</kbd>, tylko wbudowane), **Usuń** |
+| Płótno | **Dodaj węzeł…** (w miejscu kliknięcia), **Wklej**, **Zaznacz wszystko**, **Dodaj ramkę**, **Dopasuj graf**, **Powiększenie 100 %** |
+| Połączenie (nagłówek z końcami, np. *sweep › colour → pop › colour*) | **Wstaw tu węzeł…**, **Dodaj punkt przekierowania**, **Przejdź do** każdego z końców, **Rozłącz** |
+| Tytuł ramki | **Zmień nazwę…**, **Usuń ramkę** (zachowuje węzły) |
+| Port (nagłówek z węzłem, nazwą i typem, np. *pop › scale · Liczba*) | **Połącz z…** / **Połącz od…** (przeszukiwalna lista zgodnych portów), **Rozłącz** (gdy połączony), **Przywróć** wartość domyślną (gdy zmieniona), **Pokaż na węźle** (na wejściach wartościowych) |
+
+**Zmień nazwę…** edytuje nazwę bezpośrednio na karcie, odrzucając zajęte lub nieprawidłowe nazwy aż do poprawienia; podłączone przewody podążają za nową nazwą.
+
+### O tym węźle [#about-this-node]
+
+Gdy zaznaczony jest jeden wbudowany węzeł, naciśnij <kbd>F1</kbd> albo wybierz **O węźle „…”** w jego menu, aby przejść do jego opisu w [Odniesieniu węzłów](#node-reference). Przy braku zaznaczenia lub wielu węzłach <kbd>F1</kbd> otwiera tę stronę. Węzły z wtyczek nie mają pozycji **O węźle**.
+
+Zaznacz węzły i naciśnij <kbd>Ctrl</kbd>+<kbd>G</kbd>, aby złożyć je w węzeł **Grupa** z własną nazwą. **Informacje o jednostce** pokazują domyślnie tylko podłączone wyjścia, a resztę chowają pod przyciskiem **Jeszcze 3 wyjścia**.
+
+## Klawiatura [#keyboard]
+
+Skróty grafu znajdują się w sekcji **Skróty grafu węzłów** w **Plik › Ustawienia › Skróty klawiszowe** i działają, gdy fokus ma panel **Graf**.
+
+| Klawisz | Działanie |
+| --- | --- |
+| Strzałki | Przenosi zaznaczenie na najbliższy węzeł w danym kierunku |
+| <kbd>Ctrl</kbd>+strzałki | Przesuwa zaznaczony węzeł |
+| <kbd>Delete</kbd> | Usuwa zaznaczony węzeł, połączenie, ramkę (zachowując węzły) albo punkt przekierowania |
+| <kbd>F2</kbd> | Zmienia nazwę zaznaczonego węzła |
+| <kbd>F1</kbd> | Otwiera wpis zaznaczonego wbudowanego węzła w [Odniesieniu węzłów](#node-reference) |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Otwiera menu kontekstowe dla zaznaczonej ramki, połączenia, węzłów lub płótna |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Zaznacza wszystko |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Kopiuje, wycina i wkleja zaznaczone węzły pod wskaźnikiem |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplikuje zaznaczone węzły |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Grupuje zaznaczone węzły |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Umieszcza zaznaczone węzły w ramce lub dodaje pustą ramkę pod wskaźnikiem |
+| <kbd>B</kbd> | Przełącza pomijanie zaznaczonych węzłów |
+| <kbd>H</kbd> | Przełącza zwijanie zaznaczonych węzłów |
+| <kbd>Enter</kbd> | Wchodzi do zaznaczonej grupy (nagłówek Grafu pokazuje bieżącą ścieżkę) |
+| <kbd>Backspace</kbd> | Wychodzi z grupy |
+| <kbd>Home</kbd> | Dopasowuje cały graf do widoku |
+| <kbd>F</kbd> | Centruje widok na zaznaczonych węzłach |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | Powiększenie 100% |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Powiększa i pomniejsza |
+| <kbd>Spacja</kbd> + przeciągnięcie | Przesuwa widok |
+| <kbd>\\</kbd> | Porównuje podgląd z linijką źródłową (działa też nad Wideo) |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | Otwiera **Dodaj węzeł** |
+| Dowolna litera | Otwiera **Dodaj węzeł** z wpisanym tym znakiem w polu wyszukiwania |
+
+Każdy węzeł ma opis dla czytników ekranu (np. *Wybierz, palette: podłączono 1 z 1 wejść*), a panel Węzeł wypisuje wszystkie połączenia wybranego węzła.
+
+## Podgląd i Zastosuj [#preview-and-apply]
+
+W trybie Efektów węzłowych każda edycja na nowo przelicza bieżącą linijkę źródłową na wideo zamiast jej wygenerowanych linijek, pokazując etykietę *Podgląd · linijka 4 · niezastosowane* w `.ass` lub *Podgląd · linijka 4 · stosowane na bieżąco* w `.hss`. Panel **Linijki źródłowe** przełącza podgląd na wideo i zapętlanie linijki. Zmiana zaznaczonych pól wyboru przenosi podgląd na wybraną linijkę (aktywną z Listy napisów, jeśli jest zaznaczona, w przeciwnym razie pierwszą). Przy błędach ostatni udany podgląd zostaje przyciemniony z dopiskiem *ostatnie udane uruchomienie*.
+
+Puste stany podglądu podają przyczynę na etykiecie: *Podgląd · brak tu linijki źródłowej* (brak wybranej linijki w miejscu odtwarzania), *Podgląd · popraw problemy, aby go zobaczyć* (błąd bez wcześniejszego udanego uruchomienia) oraz *Podgląd wyłączony, dopóki nie zaufasz temu plikowi* (oczekiwanie na [zaufanie do Lua](#lua-trust)).
+
+W pliku bez rozdzielczości skryptu etykieta informuje *Podgląd · brak rozdzielczości skryptu · Zastosuj ustawi 384×288*. **Zastosuj** zapisuje tę rozdzielczość w tym samym kroku cofania, a przycisk **Ustaw 384×288** obok **Podglądu** w **Linijkach źródłowych** robi to jako osobny krok cofania (zobacz [Plik bez rozdzielczości](/pl/docs/basics/files-and-formats#a-file-without-a-resolution)).
+
+**Porównaj ze źródłem:** naciśnij <kbd>\\</kbd> lub kliknij etykietę, aby przełączyć widok na *Źródło · linijka 4* (krótkie kliknięcie przełącza, przytrzymanie pozwala podejrzeć). Przewijanie wideo przerywa trwające przeliczanie podglądu.
+
+<figure>
+  <ThemedImage
+    light={compareLight}
+    dark={compareDark}
+    alt="Wideo z etykietą Źródło · linijka 2: klatka z filmu Sprite Fright z napisem Brambleden Woods w surowej postaci linijki źródłowej, bez efektu z grafu"
+    width={478}
+    height={368}
+    className="rounded-lg border"
+  />
+</figure>
+
+W plikach `.ass` nic nie zmienia dokumentu aż do kliknięcia **Zastosuj**, które wykonuje się w tle (pokazując *Stosowanie efektu węzłów · 120 z 480 linijek karaoke* i przycisk **Zatrzymaj**), podmienia wcześniejszy wynik grafu oraz komentuje przetworzone linijki karaoke z Efektem `karaoke`. Po zakończeniu pojawia się podsumowanie (*Zastosowano: 960 linijek z 480 linijek karaoke w 38 ms*). Jeśli dokument zmieni się w trakcie stosowania, nic nie nadpisze Twoich zmian (*Plik zmienił się podczas stosowania. Nic nie zostało zapisane.* z przyciskiem **Zastosuj ponownie**).
+
+W [plikach `.hss`](/pl/docs/basics/hss) bloki `[graph]` (tak samo jak `[template]`, `[effect]` i `[motion]`) aktualizują się na żywo bez przycisku Zastosuj. Korzystaj z menu **Napisy › Wygenerowane linijki** (**Pokaż wygenerowane linijki** pod <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Kopiuj efekt**, **Wklej efekt**, **Utrwal wszystko**, **Wylosuj wszystko ponownie**, **Zaktualizuj reguły…** oraz **Uruchom szablony**). Na Liście napisów etykieta na końcu komórki Tekst linijki źródłowej (np. *52 · graph glow*) rozwija wygenerowane linijki i ma ikonę oka ukrywającą je w podglądzie; wolne linijki źródłowe pokazują ikonę zegara otwierającą **Wolne odtwarzanie** z szybszymi ustawieniami. Kliknij linijkę źródłową prawym przyciskiem, aby wybrać **Edytuj graf węzłów…**, **Wylosuj ponownie**, **Wylosuj ponownie…** (sześć animowanych podglądów ziarna), **Utrwal**, **Ukryj w podglądzie**, **Kopiuj efekt** lub **Wklej efekt**. Kliknij prawym przyciskiem pojedynczą wygenerowaną linijkę, aby wybrać **Zmień tylko tę linijkę** (<kbd>F2</kbd>) lub **Pomiń tylko tę linijkę** (zachowywane przy ponownym generowaniu).
+
+Szybkie edycje i przeciągania na płótnie łączą się w jeden krok cofania *Edytuj graf*. **Nowy graf**, **Zmień nazwę…**, **Duplikuj**, **Usuń graf** i **Zastosuj** są osobnymi pojedynczymi krokami cofania.
+
+## Znaki [#characters]
+
+Jednostki `char` odpowiadają renderowanym klastrom grafemów (jak [Znaki](/pl/docs/karaoke/templater#characters) w templaterze): tajskie samogłoski i znaki tonów zostają na swoich literach (`กินน้ำ` dzieli się na `กิ`, `น`, `น้ำ`), a łączone znaki diakrytyczne i złożone emoji pozostają razem. Obsługę tajskiego przygotował Jibrill.
+
+## Paski, kopie i cząsteczki [#strips-copies-and-particles]
+
+Trzy węzły z kategorii **Jednostki** emitują wiele kopii na każdą jednostkę wraz z indeksem kopii i ich łączną liczbą:
+
+- **Gradient wycinka** tnie prostokąt jednostki na poziome lub pionowe pasy `\clip` w pełnych pikselach (z opcjonalnym marginesem) ze wspólnymi krawędziami bez szpar oraz wylicza kolor z przystanków `#RRGGBB`.
+- **Szyk** rozmieszcza kopie na wyśrodkowanej siatce, na okręgu albo równomiernie wzdłuż podłączonej ścieżki rysunku, wystawiając przesunięcie, pozycję i kąt `\frz` (Szyk na ścieżce bez podłączonego rysunku zgłasza problem). Przy włączonym **Względne** parametry **Obrót** i **Skala** przekształcają przesunięcia kopii wokół jednostki.
+- **Cząsteczki** rozrzucają kopie losowo wewnątrz wyśrodkowanego prostokąta lub elipsy na podstawie ziarna grafu i ziarna węzła, zapewniając identyczny układ między platformami (Linux i Windows dają ten sam wynik). Pole **Zakres** działa tak jak w węźle [Losowa](#node-math-random).
+
+## Jedna linijka z wielu fragmentów [#build]
+
+Węzeł **Zbuduj** (w kategorii **Wyjście**) łączy wiele fragmentów (sylab, liter, cząsteczek) w jedną emitowaną linijkę, ograniczając liczbę linijek w ciężkich efektach. Podłącz fragmenty z tagami i tekstem lub rysunkami do Zbuduj, a wyjście **units** z Zbuduj do **Emituj** (niepodłączony tekst fragmentu używa tekstu jednostki).
+
+- **Na** wybiera, czy jedna zbudowana linijka zbiera wszystkie fragmenty całej linijki źródłowej, czy fragmenty pojedynczej jednostki.
+- **Czasy:** zbudowana linijka trwa od najwcześniejszego początku do najpóźniejszego końca swoich fragmentów i udostępnia w tym przedziale **piece_start** oraz **piece_end** dla tagów `\t`.
+- **Zakres i ziarno:** **Zakres** w Zbuduj określa, co znaczy **Każdy fragment** dla podłączonych dalej węzłów Losowa i Cząsteczki (każdy fragment, każda jednostka, każda linijka lub całe uruchomienie), a jego **Ziarno** dodaje się do ziarna grafu.
+- **Poruszanie fragmentami:** wewnątrz Zbuduj węzeł [Ruch](#node-tags-move) w trybie **Fragmenty (ścieżka cienia)** animuje każdy fragment wzdłuż **Ścieżki** (`x1, y1, x2, y2…`) albo **Wyrażenia ścieżki** w Lua (`u.x + t * 80, u.y`), dzieląc czas według długości odcinków lub równo (**Timing**) w ramach pól **Z timingiem**, **Czas początkowy** i **Czas końcowy**, z opcjami **Względne**, **Obrót** i **Skala**. Wyrażenia ścieżki w Lua wymagają [zaufania do Lua](#lua-trust).
+
+## Szczyty audio [#audio-peaks]
+
+Węzeł **Szczyty audio** (w kategorii **Audio**) mierzy amplitudę dźwięku w obrębie każdej sylaby lub dowolnego przedziału w milisekundach: **level** (`0` do `1`, najgłośniejsza próbka) oraz **low** i **high** (`-1` do `1`).
+
+**Wygładzanie** uśrednia sygnał w oknie czasowym w milisekundach (przy otwartym wideo pokazuje też przybliżony odpowiednik w klatkach, np. *≈ 3 klatki*). **Kotwica** odczytuje cały **Zakres** albo chwilę w jego **Początku**, **Środku** lub **Końcu**.
+
+Bez wczytanego audio Szczyty audio zwracają 0 z ostrzeżeniem (*Brak audio do odczytu, więc poziomy wynoszą 0.*), pozostawiając podgląd i **Zastosuj** włączone. Wczytanie nowego audio automatycznie ponownie uruchamia graf.
+
+## Tekstury proceduralne i wektoryzacja obrazów [#procedural-textures]
+
+Węzły z kategorii **Tekstury**, razem z węzłami **Poziomy tekstury** (w **Jednostkach**) oraz **Wektoryzuj** (w **Rysunkach**), tworzą szum z ziarna, komórki, paski, szachownicę, pierścienie i gradienty albo próbkują plik rastrowy **Obraz** obok skryptu, a następnie wektoryzują je na rysunki ASS lub tagi `\clip`. Zaznaczenie węzła tekstury pokazuje w panelu **Węzeł** próbkę w skali szarości nad obszarem linijki źródłowej, a **Poziomy tekstury** wypisują rozmiar generowanych rysunków na linijkę. Pełne tabele pól, limity i zasady eksportu znajdziesz w przewodniku [Tekstury proceduralne i wektoryzacja obrazów](/pl/docs/karaoke/procedural-textures).
+
+## Podświetlenia i inline-fx [#highlights-and-inline-fx]
+
+Dwa węzły z kategorii **Jednostki** odpowiadają modyfikatorom `multi` i `fx` z templatera:
+
+- **Podświetlenia** emitują każdą sylabę raz na każde podświetlenie `#` (`{\k20}空{\k20}#`), wystawiając jego początek, koniec i czas trwania (znaki dziedziczą podświetlenia swojej sylaby; furigana i linijki mają jedno własne; podświetlenia o zerowym czasie trwania są domyślnie pomijane jak w `multi noblank`).
+- **Inline-fx** filtruje jednostki pasujące do podanego tagu `{\-name}` (znaki dziedziczą inline-fx sylaby; linijki nie mają żadnego; pusta nazwa przepuszcza jednostki bez tagu).
+
+## Tekst i rysunki [#text-and-drawings]
+
+Dwa węzły z kategorii **Rysunki** tworzą kształty wektorowe dla węzła **Emituj**:
+
+- **Tekst na rysunek** zamienia tekst jednostki (lub podłączony tekst) w rysunek `\p1` z użyciem czcionki stylu linijki (rozmiar, pogrubienie, kursywa, podkreślenie, przekreślenie, skala i odstępy), z punktem odniesienia w lewym górnym rogu jak `text_to_shape` z Yutils (łącz z `\an7` i `\pos` w lewym górnym rogu jednostki), zwracając też **width** i **height**. Korzysta z rozdzielczości czcionek wideo; brak czcionki stylu daje pusty rysunek i zgłasza problem (*nie można odczytać czcionki stylu „Missing”, więc zwraca pusty rysunek*).
+- **Połącz rysunki** wykonuje operacje logiczne (**Suma**, **Różnica** `a` minus `b`, **Część wspólna**, **Różnica symetryczna**) na rysunkach `a` i `b` według reguł wypełniania libass, zachowując skalę `\p` obu wejść i zwracając wynik w skali `\p1`.
+
+## Presety [#presets]
+
+Menu **Z presetu ›** wstawia dowolny z dziesięciu standardowych [presetów](/pl/docs/karaoke/presets) jako grafy bez kodu Lua pod nagłówkiem *Dla linijek karaoke* (**Klasyczne wypełnienie**, **Kaskadowe pojawianie**, **Przejście koloru**, **Powiększenie**, **Podskok**, **Poświata**, **Iskierki**, **Echo**, **Spadające litery**, **Kolor na linijkę**). Każdy generuje linijki identyczne bajt do bajtu ze swoim szablonem; Przejście koloru, Poświata i Echo korzystają z dwóch węzłów **Emituj** dla swoich dwóch warstw.
+
+Poniżej znajduje się dziesięć przykładowych grafów pokazujących nowsze węzły ([paski, kopie i cząsteczki](#strips-copies-and-particles), [Szczyty audio](#audio-peaks), [Podświetlenia i Inline-fx](#highlights-and-inline-fx), [Tekst na rysunek i Połącz rysunki](#text-and-drawings) oraz [Tekstury proceduralne](#procedural-textures)):
+
+- **Paski gradientu:** osiem pasków `\clip` od różowego do niebieskiego na każdą linijkę.
+- **Pierścień kopii:** osiem obróconych kopii sylaby ułożonych na okręgu podczas śpiewania.
+- **Wybuch cząsteczek:** dwanaście kopii sylaby rozlatujących się losowo na zewnątrz i zanikających.
+- **Puls dźwięku:** skaluje sylaby według głośności audio podczas śpiewania (wymaga otwartego audio).
+- **Błyski podświetlenia:** błyska obwódką przy każdym podświetleniu `#` (jak `multi`).
+- **Farba i chmura:** `{\-paint}` wypełnia się od czerwieni do bieli, `{\-cloud}` unosi się i rozmywa, pozostałe zostają na miejscu.
+- **Kontury tekstu:** pusty kontur czcionki, którego obwódka pogrubia się podczas śpiewania.
+- **Litery w paski:** tnie litery sylab na cienkie poziome paski pojawiające się podczas śpiewania.
+- **Wypełnienie szumem:** cztery miękkie odcienie szumu od `#5AB4FF` do `#FFFFFF` na każdą linijkę.
+- **Tekst w paski:** skośne dwukolorowe paski na każdej linijce.
+
+Błyski podświetlenia oraz Farba i chmura [eksportują się do linijek szablonu](#exporting-as-template-lines), a Wypełnienie szumem i Tekst w paski eksportują się z użyciem procedur tekstur proceduralnych. Pozostałe sześć korzysta z węzłów bez odpowiednika w szablonach.
+
+Pod nagłówkiem *Dla zaznaczonych linijek* mieści się dziesięć [grafów typesettingu](#typesetting-graphs).
+
+## Grafy typesettingu [#typesetting-graphs]
+
+Efekty węzłowe działają również na zwykłych linijkach dowolnego stylu, z tagami karaoke lub bez nich. Zaznacz linijki na Liście napisów i wybierz **Napisy › Graf typesettingu…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, także pod **Typesetting ›** w menu kontekstowym Listy napisów), aby wejść w tryb z tymi linijkami zaznaczonymi jako źródła (bez zaznaczenia HikariSub wyświetla *Zaznacz linijki, na których uruchomić graf typesettingu.*).
+
+Dziesięć gotowych grafów czeka pod **Z presetu ›** (*Dla zaznaczonych linijek*): **Drżenie**, **Maszyna do pisania**, **Zanikanie literami**, **Falowanie**, **Podskok**, **Linie skupienia**, **Ziarno** (wymaga czcionki Grain), **Aberracja chromatyczna**, **Losowy ruch** oraz **Karaoke na alfę**. Ich parametry (np. `amplitude` w Drżeniu) wystawione są jako węzły wartościowe, które możesz zaznaczyć i zmienić w panelu **Węzeł**.
+
+W plikach `.ass` **Zastosuj** wstawia wygenerowane linijki tuż po każdej zaznaczonej linijce źródłowej, komentuje oryginał z zachowaniem jego Efektu i podmienia poprzedni wynik przy ponownym zastosowaniu. W plikach `.hss` graf pozostaje żywym blokiem `[graph]` i pomija linijki mające już blok efektu lub ruchu.
+
+- **Pozycjonowanie:** używa pierwszego `\pos` lub początku `\move` linijki oraz jej pierwszego `\an` (albo wyrównania ze stylu).
+- **Linijki bez tagów karaoke:** traktowane są jako jedna pełnoliniowa sylaba zaczynająca się na początku linijki.
+- **Linijki wykluczone:** linijki grafów, szablonów/kodu oraz wygenerowane nigdy nie są źródłami.
+
+## Biblioteka [#the-library]
+
+**Zapisz w bibliotece** zapisuje plik `<nazwa>.json` w folderze `node-effects` w Twoim [folderze użytkownika](/pl/docs/automation/user-folder#whats-in-it) (w [projekcie](/pl/docs/basics/files-and-formats#projects) pyta między **Ten projekt** w `.hikari` a **Twoje**), wyświetlając *Zapisano w Twojej bibliotece* albo *Zapisano w bibliotece tego projektu* i pytając przed nadpisaniem. **Z biblioteki** dodaje zapisany graf do aktywnego dokumentu, a **Dodaj węzeł** udostępnia je jako **Snippety**, które można wstawiać do otwartego grafu.
+
+**Zarządzaj biblioteką…** na dole menu **Z biblioteki** wypisuje zapisane grafy (w projekcie z podziałem na **Ten projekt** i **Twoje**, bez grafów wtyczek) z opcjami **Zmień nazwę…** (<kbd>F2</kbd> lub dwukrotne kliknięcie; powtórzona nazwa ostrzega *Inny graf w tej bibliotece ma już tę nazwę.*), **Usuń** (<kbd>Delete</kbd>; pyta przed usunięciem i zostawia kopie w plikach bez zmian) oraz **Przenieś do projektu** / **Przenieś do Twoich** (ostrzega przy kolizji nazw).
+
+[Wtyczki](/pl/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) mogą udostępniać własne grafy w osobnym podmenu w **Z biblioteki**. Wstawienie takiego grafu dodaje zwykłą edytowalną linijkę grafu w jednym kroku cofania; wyłączenie lub odinstalowanie wtyczki usuwa tylko pozycję z podmenu.
+
+## Eksport jako linijki szablonu [#exporting-as-template-lines]
+
+**Eksportuj jako linijki szablonu** dopisuje odpowiadające linijki [templatera karaoke](/pl/docs/karaoke/templater) za linijką grafu (zachowując sam graf, w jednym kroku cofania *Eksportuj jako linijki szablonu*), aby efekty działały także w Aegisubie:
+
+- **Szablony karaOK:** zapisuje składnię [karaOK](/pl/docs/karaoke/templater#karaok-templates) i przestawia plik na karaOK (wymaga templatera karaOK w Aegisubie).
+- **Szablony Aegisub 3.2.2:** zapisuje standardową składnię Aegisuba 3.2.2.
+
+Przykładowo **Klasyczne wypełnienie** eksportuje się jako `line` + `lsyl` dla karaOK albo `pre-line` + `line` dla Aegisuba 3.2.2. Wszystkie dziesięć [presetów](#presets) można wyeksportować.
+
+Eksport obsługuje Podświetlenia (`multi`), Inline-fx (`fx` albo `fxgroup`, gdy puste), Losową, Cząsteczki, każdą operację Oblicz, Tag, Wiele tagów, wycinki prostokątne, węzły [tekstur proceduralnych](/pl/docs/karaoke/procedural-textures#exporting-as-template-lines) (z wyjątkiem **Poziomów tekstury** wewnątrz innej pętli oraz **Obrazu**) oraz [Zbuduj](#build) (łącznie z zakresem, ziarnem, `piece_start`/`piece_end`, Podświetleniami, inline-fx, Zmień timing, furiganą i **Ruchem** w trybie **Fragmenty** ze ścieżką punktową lub zaufanym wyrażeniem ścieżki w Lua). Po eksporcie grafu ze Zbuduj pasek trybu informuje, że tekst jest mierzony czcionkami HikariSub i w Aegisubie może układać się nieco inaczej.
+
+Grafów używających funkcji spoza szablonów nie da się wyeksportować: węzłów Lua, [węzłów z wtyczek](#nodes-from-plugins), warunkowego Emituj, Gradientu wycinka, Szyku, Szczytów audio, Tekstu na rysunek, Połącz rysunki, Tagów źródłowych, Dla każdego z **Zachowaj tagi** poza Zbuduj, Cząsteczek/Powtórz z dynamiczną liczbą poza Zbuduj, Ruchu w trybie **Fragmenty** poza Zbuduj, niezaufanych wyrażeń ścieżki w Lua oraz Podświetleń na całych linijkach. Okienko (*Te węzły nie mają odpowiednika w szablonie karaoke, więc grafu nie można wyeksportować:*) wypisuje każdy blokujący węzeł z podaniem powodu i pozwala kliknąć dowolny wpis, aby go zaznaczyć.
+
+### Pliki karaOK [#karaok-files]
+
+Efekty węzłowe trzymają się [języka szablonów](/pl/docs/karaoke/template-editor#the-template-language) pliku: pliki karaOK zaokrąglają pozycje do 0,1 px i nie uznają sylab o zerowym czasie trwania za puste, podczas gdy pliki Aegisub 3.2.2 używają pełnych pikseli i traktują sylaby o zerowym czasie jako puste.
+
+## Budowanie przez Agenta [#built-by-the-agent]
+
+[Panel Agenta](/pl/docs/ai/agent#building-node-effects) potrafi krok po kroku budować lub modyfikować grafy węzłów, podglądać wynik oraz zapisywać lub stosować zmiany w pojedynczych krokach cofania (z prośbą o zatwierdzenie, tak jak każda edycja agenta).
+
+## Węzły Lua [#lua-nodes]
+
+Węzeł **Lua** uruchamia własny kod Lua raz na linijkę dla wszystkich jej jednostek, odczytując wejścia i zapisując wyjścia jako zmienne globalne (Liczba, Tekst, Kolor, Alfa, Czas, Punkt, Tak lub nie albo Tagi).
+
+- **Ograniczone środowisko:** udostępnia tylko podstawowe funkcje oraz `string`, `table`, `math` i `bit` (bez `io`, `os` i `require`, co blokuje dostęp do plików i sieci).
+- **Izolowany proces pomocniczy:** działa w osobnym procesie z piaskownicą systemu operacyjnego bez dostępu do sieci (tam, gdzie piaskownica OS jest niedostępna, stosuje te same ograniczenia środowiska Lua).
+- **Deterministyczny:** nie udostępnia `math.random` (zamiast tego użyj węzła **Losowa**), a stan nigdy nie przenosi się między jednostkami ani linijkami.
+- **Limit 10 sekund:** linijki przekraczające 10 sekund przerywają działanie, a Zastosuj nic nie zapisuje.
+
+Węzły Lua wymagają [zaufania do Lua](#lua-trust), a grafy z takimi węzłami nigdy nie uruchamiają się przez [agenta](#built-by-the-agent).
+
+## Zaufanie do Lua [#lua-trust]
+
+Ponieważ kod Lua w pliku działa z Twoimi uprawnieniami, grafy zawierające węzeł **Lua** lub wyrażenie ścieżki w **Ruchu** przyciemniają płótno i zatrzymują się za paskiem *Ten plik uruchamia kod Lua z Twoimi uprawnieniami.*
+
+- **Podgląd** przyznaje plikowi zaufanie dla podglądu i stosowania.
+- **Szczegóły** wyjaśniają zakres zaufania, wymieniają węzły z kodem Lua (*W tym grafie kod Lua działa w węźle „sweep”.*) i kierują na tę stronę.
+
+Do chwili zaufania wideo wyświetla *Podgląd wyłączony, dopóki nie zaufasz temu plikowi*, a **Linijki źródłowe** pokazują *Nic nie zostanie uruchomione, dopóki nie zaufasz kodowi Lua tego pliku. Wybierz Podgląd powyżej, aby zezwolić.*
+
+Zaufanie jest wspólne z [Edytorem szablonów](/pl/docs/karaoke/template-editor#trusting-a-file) przez cały czas otwarcia pliku. W plikach `.hss` górny pasek ostrzeżenia blokuje kod Lua przyciskami **Uruchom szablony**, **Uruchom grafy** albo **Uruchom szablony i grafy** oraz **Zaufaj folderowi…** (obejmuje szablony i grafy Lua, skrypty projektu oraz hooki i filtry Gita w tym folderze; zarządzane w **Ustawienia › Ogólne › Zaufane foldery**). Grafy bez kodu Lua oraz [węzły z wtyczek](#nodes-from-plugins) nigdy nie wyświetlają tego ostrzeżenia.
+
+## Węzły z wtyczek [#nodes-from-plugins]
+
+[Wtyczki](/pl/docs/plugins/using-plugins) mogą udostępniać własne węzły widoczne w **Dodaj węzeł** pod nazwą danej wtyczki:
+
+- **Zaufanie przez wtyczkę:** zainstalowanie i włączenie wtyczki autoryzuje jej węzły bez pytania o zaufanie dla każdego pliku osobno.
+- **Ta sama piaskownica:** działają w tym samym procesie pomocniczym z tymi samymi ograniczeniami API i 10-sekundowym limitem.
+- **Kod zostaje we wtyczce:** grafy zapisują tylko identyfikatory węzłów i wartości pól, ignorując jakikolwiek kod osadzony w pliku napisów.
+
+Jeśli wtyczki brakuje, została wyłączona, unieważniona albo nie zgadza się z przypiętym kluczem podpisu, węzeł zostaje widoczny z błędem (np. *pochodzi z wtyczki „Zigzag”, która jest wyłączona lub niezaufana*), a Zastosuj pozostaje zablokowane.
+
+Grafów z węzłami wtyczek nie da się [wyeksportować jako linijek szablonu](#exporting-as-template-lines) (*działa w procesie pomocniczym Lua w HikariSub, a nie w templaterze*).
+
+## Odniesienie węzłów [#node-reference]
+
+Wszystkie wbudowane węzły według kategorii z **Dodaj węzeł** (otwierane przez [O tym węźle](#about-this-node); węzły wtyczek nie są tu ujęte).
+
+### Jednostki [#units]
+
+#### Dla każdego [#node-units-for_each]
+
+Każda jednostka każdej linijki karaoke, do której stosowany jest graf: sama linijka, jej sylaby, ich znaki albo furigana. Domyślnie włączone `skip_blank` pomija jednostki o zerowym czasie trwania lub złożone z samych spacji. `keep_tags` zachowuje pierwszy blok tagów linijki źródłowej oraz jej tagi śródliniowe na każdej jednostce — gdy graf ustawia ten sam tag, wygrywa wartość z grafu.
+
+#### Powtórz [#node-units-repeat]
+
+Każda jednostka `count` razy, z `j` przebiegającym od 1 do `count`.
+
+#### Klatki [#node-units-frames]
+
+Każda jednostka raz dla każdego kroku czasowego od `start` do `end`, w milisekundach od początku pliku. Bez nich używa własnego zakresu czasowego jednostki. `step` to długość jednego kroku w milisekundach.
+
+#### Gradient wycinka [#node-units-clip_gradient]
+
+Każda jednostka raz dla każdego paska jej prostokąta, obok siebie od lewej do prawej albo piętrowo od góry do dołu. Każda kopia dostaje prostokąt `\clip` paska w pełnych pikselach ze wspólnymi krawędziami oraz jego kolor wzdłuż gradientu. `padding` powiększa prostokąt z każdej strony.
+
+#### Szyk [#node-units-array]
+
+Każda jednostka raz na każdą kopię: na wyśrodkowanej siatce, na okręgu wokół niej albo równomiernie wzdłuż ścieżki poprowadzonej od jej pozycji. `angle` podaje się w stopniach jak dla `\frz`. Przy włączonym `relative` pole `rotation` obraca przesunięcia przeciwnie do ruchu wskazówek zegara (i dodaje się do `angle`), a `scale` skaluje je w procentach.
+
+#### Cząsteczki [#node-units-particles]
+
+Każda jednostka raz na każdą cząsteczkę rozrzuconą losowo na prostokącie lub elipsie wyśrodkowanej na jednostce. `scope` współdzieli jeden układ na całe uruchomienie, na linijkę, na jednostkę albo daje osobny dla każdego fragmentu (domyślnie), tak jak w [Losowej](#node-math-random). To samo ziarno grafu, ziarno węzła i linijka zawsze dają te same cząsteczki na każdym komputerze.
+
+#### Podświetlenia [#node-units-highlights]
+
+Każda sylaba lub znak raz na każde podświetlenie, jak modyfikator `multi` templatera, wraz z początkiem, końcem i czasem trwania podświetlenia. Furigana oraz jednostka linijki mają jedno własne podświetlenie.
+
+#### Inline-fx [#node-units-inline_fx]
+
+Wyłącznie jednostki, których inline-fx (`{\-name}`, zachowywane do kolejnego) jest równe `fx`, jak modyfikator `fx` templatera. Znaki dziedziczą inline-fx po swojej sylabie, a jednostka linijki nie ma żadnego.
+
+#### Poziomy tekstury [#node-units-texture_levels]
+
+Każda jednostka raz na każdy poziom tekstury, zwektoryzowany w wybranym obszarze do rysunków: nakładanych lub pasmowych, dla `\an7\pos(0,0)`. Zobacz [Poziomy tekstury](/pl/docs/karaoke/procedural-textures#texture-levels).
+
+#### Informacje o jednostce [#node-units-info]
+
+Wartości zmiennych `$` templatera dla bieżącej jednostki i jej linijki, zaokrąglane tak samo jak w templaterze. Czasy sylaby liczone są od początku linijki. `line_alignment` to pierwszy tag `\an` linijki albo wyrównanie jej stylu.
+
+#### Tagi źródłowe [#node-units-source_tags]
+
+Wartości jednostki pobrane z tagów linijki źródłowej albo z jej stylu, gdy linijka ich nie nadpisuje: cztery kolory i alfy, pozycja, środek obrotu, rozmiar, skala, obrót oraz wyrównanie. `has_position` informuje, czy linijka ma ustawioną pozycję.
+
+### Wartości [#values]
+
+#### Liczba [#node-values-number]
+
+Liczba.
+
+#### Tekst [#node-values-text]
+
+Tekst.
+
+#### Kolor [#node-values-colour]
+
+Kolor.
+
+#### Punkt [#node-values-point]
+
+Punkt ze swoich współrzędnych.
+
+#### Wybierz [#node-values-choose]
+
+Jedna wartość z listy według numeru pozycji liczonego od 1. Pozycja poza końcem zawija się od początku.
+
+### Matematyka [#math]
+
+#### Oblicz [#node-math-calculate]
+
+Wylicza liczbę z wejść zgodnie z wybraną **Operacją**. Zarówno karta, jak i panel Węzeł pokazują wyłącznie wejścia używane przez wybraną operację z opisowymi etykietami (np. **From low**) i wyjaśniają działanie pod polem **Operacja**. Podłączone wejścia zostają widoczne mimo zmiany **Operacji**, więc przełączanie operacji nigdy nie zrywa połączeń.
+
+| Operacja | Wejścia | Wynik |
+| --- | --- | --- |
+| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Standardowa arytmetyka Lua |
+| `modulo` | A, B | Reszta z dzielenia: `a - floor(a/b)*b` |
+| `floor`, `ceil`, `round` | A | Zaokrąglenie w dół, w górę lub do najbliższej (`floor(a + 0.5)`, połówki w górę) |
+| `absolute`, `negate`, `sign`, `fraction` | A | Wartość bezwzględna, zmiana znaku, znak `1`/`-1`/`0`, część ułamkowa |
+| `square_root`, `log`, `exp` | A | Pierwiastek kwadratowy, logarytm naturalny lub `e^A` (ujemne `square_root` lub niedodatnie `log` daje 0 i problem) |
+| `sine`, `cosine`, `tangent` | A | Funkcje trygonometryczne z `A` w stopniach |
+| `atan2` | Y, X | Kąt punktu `(X, Y)` w stopniach przeciwnie do ruchu wskazówek zegara od prawej |
+| `angle` | From, To | Kierunek od `From` do `To` w stopniach `\frz` (w górę i w prawo to 45) |
+| `distance` | From, To | Odległość euklidesowa między punktami |
+| `clamp` | Value, Low, High | Ogranicza `Value` do przedziału `[Low, High]` |
+| `lerp` | A, B, T | Interpolacja liniowa od `A` (`T=0`) do `B` (`T=1`) |
+| `map_range` | Value, From low, From high, To low, To high | Przenosi `Value` z jednego zakresu w drugi |
+| `snap` | Value, Step | Zaokrągla `Value` do najbliższej wielokrotności `Step` |
+| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Phase, Low, High | Fale okresowe powtarzające się przy zmianie `Phase` od `0` do `1`: sinus i trójkąt osiągają szczyt w `0.5`; prostokąt trzyma Low w pierwszej połowie i High w drugiej; piła rośnie do High i wraca w `1` |
+| `ease` | T i **Złagodzenie** | Ogranicza `T` do `0`–`1` i łagodzi krzywą `linear`, `in`, `out` lub `in_out` (kwadratową) |
+
+Wyniki `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log` i `exp` są zaokrąglane do milionowych części.
+
+#### Porównaj [#node-math-compare]
+
+Sprawdza, czy `a` spełnia wybraną relację względem `b`.
+
+#### Postęp [#node-math-progress]
+
+Określa położenie `index` w zakresie `count`, od 0 dla pierwszego do 1 dla ostatniego, z opcjonalnym złagodzeniem.
+
+#### Losowa [#node-math-random]
+
+Pseudolosowa liczba z ziarna z przedziału od `min` do `max`, w wielokrotnościach `step` od `min`, gdy `step` jest większe od 0. **Zakres** określa, jak szeroko współdzielona jest jedna liczba: **Ziarno grafu** na całe uruchomienie, **Każda linijka**, **Każda jednostka** (ta sama w powtórzeniach i klatkach) albo domyślnie **Każdy fragment** (osobna dla każdej kopii utworzonej przez węzeł jednostek, jak cząsteczka, kopia lub pasek). Wewnątrz węzła [Zbuduj](#build) to zakres Zbuduj określa, czym jest fragment. Obok pola **Ziarno** (dodawanego do wyświetlanego niżej ziarna grafu) znajduje się przycisk **Nowe ziarno**. To samo ziarno grafu, węzeł i zakres dają zawsze tę samą liczbę na każdym komputerze.
+
+### Czas [#time]
+
+#### Zmień timing [#node-time-retime]
+
+Ustawia czas początkowy i końcowy linijki tak jak `retime(mode, start_offset, end_offset)` w templaterze.
+
+#### Przesunięcie schodkowe [#node-time-stagger]
+
+`step` pomnożone przez położenie jednostki: `index - 1` od początku, `count - index` od końca albo odległość od środka.
+
+### Tagi [#tags]
+
+#### Tag [#node-tags-tag]
+
+Jeden tag ASS dopisany po `before`. Po wyborze tagu edytor wartości dopasowuje się do niego: punkt dla `pos` i `org`, krawędzie lub rysunek dla `clip` i `iclip`, kolor dla tagów koloru i `c`, alfa dla tagów przezroczystości, lista czcionek dla `fn`, styl dla `r`, siedem pól dla pełnego `fade` oraz liczba dla pozostałych (w tym `kt`, `fe`, `pbo`, `a` i `fr`). `raw` wypisuje tekst dosłownie. Rysunek wycinka będący pojedynczym nieobróconym prostokątem o całkowitych współrzędnych narożników zapisuje się jako wycinek prostokątny `\clip(x1,y1,x2,y2)`.
+
+#### Wiele tagów [#node-tags-tags]
+
+Wiele tagów ASS dopisanych kolejno po `before`. Każdy wiersz przechowuje tag i jego wartość. **Dodaj tag** dodaje nowy wiersz, a **Pokaż jako wejście** wystawia wiersz jako port wejściowy nazwany od jego tagu.
+
+<figure>
+  <ThemedImage
+    light={severalTagsLight}
+    dark={severalTagsDark}
+    alt="Panel Węzeł otwarty na węźle Wiele tagów: wiersze dla pos i c podłączone z Tagów źródłowych, blur 2 i bord 4 jako stałe wartości, shad podłączone do wyjścia level węzła Szczyty audio oraz przycisk Dodaj tag; poniżej tagi zapisane na linijce 2 i wyjście podłączone do węzła Zbuduj"
+    width={340}
+    height={530}
+    className="rounded-lg border"
+  />
+</figure>
+
+#### Ruch [#node-tags-move]
+
+`\move` po `before`, z czasami po włączeniu timingu. Przy włączonym `relative` pola `from` i `to` są przesunięciami względem pozycji jednostki, obróconymi o `rotation` i przeskalowanymi przez `scale`. Wewnątrz Zbuduj tryb **Fragmenty (ścieżka cienia)** porusza każdym fragmentem wzdłuż ścieżki — zobacz [Jedna linijka z wielu fragmentów](#build).
+
+#### Zanikanie [#node-tags-fade]
+
+`\fad` po `before`.
+
+#### Przekształcenie [#node-tags-transform]
+
+`\t` dla `tags` po `before`, z `t1` i `t2` po włączeniu timingu oraz `accel`, gdy jest różne od 1.
+
+### Kolory [#colours]
+
+#### Gradient [#node-colours-gradient]
+
+Kolor w punkcie postępu od 0 do 1 wzdłuż równomiernie rozłożonych przystanków.
+
+### Audio [#audio]
+
+#### Szczyty audio [#node-audio-peaks]
+
+Poziom audio w przedziale jednostki albo od `start` do `end` w milisekundach od początku pliku, tak jak odczytuje go `audio.peaks` z API Hikari. `level` to najgłośniejsza próbka (od 0 do 1), a `low` i `high` to najniższa i najwyższa próbka (od -1 do 1). `smoothing` uśrednia odczyt w oknie czasowym w milisekundach, a `anchor` czyta cały zakres albo moment na jego początku, w środku lub na końcu. Bez audio zwraca 0 z ostrzeżeniem. Zobacz [Szczyty audio](#audio-peaks).
+
+### Rysunki [#drawings]
+
+#### Kształt [#node-drawings-shape]
+
+Rysunek wektorowy.
+
+#### Tekst na rysunek [#node-drawings-text]
+
+Tekst (lub własny tekst jednostki, gdy wejście jest niepodłączone) narysowany czcionką stylu linijki w skali `\p1` od lewego górnego rogu tekstu. `width` i `height` to wymiary tekstu.
+
+#### Połącz rysunki [#node-drawings-combine]
+
+Połączenie `a` i `b`, obu wypełnianych tak jak w libass: suma, różnica (`b` odjęte od `a`), część wspólna albo różnica symetryczna (obszar pokryty tylko przez jeden z rysunków). Skala `\p` każdego z wejść zostaje zachowana, a wynik ma skalę `\p1`.
+
+#### Wektoryzuj [#node-drawings-trace]
+
+Obszar, gdzie tekstura osiąga lub przekracza swój próg, zwektoryzowany w wybranym obszarze do jednego rysunku. Zobacz [Wektoryzuj](/pl/docs/karaoke/procedural-textures#trace).
+
+### Tekstury [#textures]
+
+Pełne tabele pól i limity opisuje przewodnik [Tekstury proceduralne](/pl/docs/karaoke/procedural-textures).
+
+#### Szum [#node-textures-noise]
+
+Ulepszony szum gradientowy lub wartościowy z ziarna od 0 do 1, sumowany po oktawach, z opcjonalną animacją przez `time` wzdłuż trzeciej osi.
+
+#### Wzór [#node-textures-pattern]
+
+Dokładny wzór bez ziarna od 0 do 1: **Paski**, **Szachownica**, **Pierścienie**, **Gradient liniowy** lub **Gradient promienisty**.
+
+#### Komórki [#node-textures-cells]
+
+Szum komórkowy z ziarna od 0 do 1: odległość do najbliższego punktu, krawędzie między komórkami albo stała wartość na komórkę.
+
+#### Mieszaj [#node-textures-mix]
+
+Łączy dwie tekstury punkt po punkcie z ograniczeniem do 0–1: **Mieszaj**, **Dodaj**, **Pomnóż**, **Minimum** lub **Maksimum**.
+
+#### Dostosuj [#node-textures-adjust]
+
+Przelicza wartości tekstury tak, że **Dół** przechodzi w 0, a **Góra** w 1, z ograniczeniem i opcjonalnym odwróceniem.
+
+#### Próbkuj [#node-textures-sample]
+
+Odczytuje wartość tekstury od 0 do 1 w jednym punkcie w pikselach skryptu.
+
+### Tekst [#text]
+
+#### Połącz [#node-text-join]
+
+Łączy jednostki bieżącej linijki: tagi każdej jako blok tagów, a po nich jej tekst (albo własny tekst jednostki, gdy nic nie podłączono).
+
+### Wyjście [#output]
+
+#### Zbuduj [#node-output-build]
+
+Zbiera fragmenty w jedną linijkę od najwcześniejszego początku do najpóźniejszego końca fragmentu dla węzła Emituj. `per` określa całą linijkę źródłową albo jedną jednostkę, a `scope` i `seed` sterują wartościami losowymi pod spodem. Zobacz [Jedna linijka z wielu fragmentów](#build).
+
+#### Emituj [#node-output-emit]
+
+Jedna linijka na każdą jednostkę: linijka źródłowa z podanymi czasami, warstwą, tagami i tekstem lub rysunkiem oraz Efektem `fx` z nazwą grafu. Niepodłączone czasy pochodzą z linijki źródłowej. Każdy czas zaokrągla się raz w dół do setnej sekundy, tak jak w templaterze karaoke. Kolejność odpowiada templaterowi: najpierw jednostki linijki, potem według sylaby, a następnie według `order`.
+
+### Grupy [#groups]
+
+#### Grupa [#node-groups-group]
+
+Graf zamknięty wewnątrz pojedynczego węzła. Jego wejścia to porty Wejścia grupy, a wyjścia to porty Wyjścia grupy.
+
+#### Wejście grupy [#node-groups-input]
+
+Wewnątrz grupy udostępnia wejścia grupy jako wyjścia.
+
+#### Wyjście grupy [#node-groups-output]
+
+Wewnątrz grupy zbiera wyjścia grupy jako wejścia.
+
+### Lua [#lua]
+
+#### Lua [#node-lua-code]
+
+Kod Lua uruchamiany w procesie pomocniczym automatyzacji raz na linijkę dla wszystkich jej jednostek, dopiero po zaufaniu kodowi Lua w pliku. Wejścia są widoczne jako zmienne globalne, a wyjścia zapisuje się jako zmienne globalne. Nie udostępnia generatora liczb losowych. Zobacz [Węzły Lua](#lua-nodes).
+
+<PageCredits />

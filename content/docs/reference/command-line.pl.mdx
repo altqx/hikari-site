@@ -1,0 +1,144 @@
+---
+title: "Wiersz poleceń"
+description: "Otwieranie plików i Projektów z terminala, przełączniki CLI oraz uruchamianie poleceń compile i mux bez okna."
+---
+
+Z terminala lub skryptu możesz przekazywać HikariSub pliki, foldery i przełączniki.
+
+| Pakiet | Polecenie |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb, rpm, tar.gz | `hikarisub` |
+| AppImage | sam plik `.AppImage` |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## Przełączniki [#switches]
+
+| Przełącznik | Działanie |
+| --- | --- |
+| `-h`, `--help` | Wypisuje skrót użycia i kończy działanie bez otwierania okna |
+| `--version` | Wypisuje wersję i rodzaj pakietu, np. `0.1.0 (deb)`, i kończy bez otwierania okna |
+| `--export-docs <folder>` | Zapisuje polecenia, ustawienia i linki do przewodników w JSON do `<folder>` i kończy |
+| `--test-plugin <folder> <tests.jsonl>` | Uruchamia testy wtyczki bez okna i kończy. `--document <plik.ass>` najpierw otwiera plik testowy, `--timeout <ms>` zmienia 10-sekundowy limit kroku, a `--json` wypisuje raport — zobacz [Testowanie wtyczki](/pl/docs/plugins/write-your-first-plugin#test-it) |
+| `-n`, `--new-window` | Otwiera wskazane pliki lub foldery w nowym oknie |
+| `-r`, `--reuse-window` | Otwiera folder w bieżącym oknie, nawet jeśli jest używane |
+| `--open-folder` | Pokazuje okno **Otwórz folder**, aby otworzyć folder jako [Projekt](/pl/docs/basics/files-and-formats#projects) |
+| `--mcp` | Łączy agenta AI z działającym serwerem MCP HikariSub (`2026-07-28`). Opcjonalne `--mcp-profile <progressive\|code-mode\|full>` i `--mcp-groups <grupy>` (lub zmienne `HIKARI_MCP_PROFILE` i `HIKARI_MCP_GROUPS`) ustawiają początkowy profil narzędzi i wstępnie aktywowane grupy — zobacz [Podłączanie Claude Code lub Codexa](/pl/docs/ai/connect-an-agent) |
+| `--` | Kończy analizowanie przełączników; każdy kolejny argument traktowany jest jako plik lub folder, nawet jeśli zaczyna się od `-` |
+
+Jeśli podasz jednocześnie `-n` i `-r`, wygrywa ostatni. Nieznane argumenty zaczynające się od `-` są ignorowane; wszystkie pozostałe argumenty (oraz wszystko po `--`) otwierane są jako pliki lub foldery.
+
+`--version` podaje jeden z rodzajów pakietu: `nsis-user` lub `nsis-machine` (instalator Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (pakiety AUR, gdy się ukażą) albo `portable-windows` i `portable-linux` (zip i tar.gz). Ponieważ `HikariSub.exe` jest aplikacją okienkową w Windowsie, przekieruj wyjście, aby je odczytać: `HikariSub.exe --version > version.txt`.
+
+`--export-docs` (lub `--export-docs=<folder>`) zapisuje `commands.json`, `settings.json`, `guide-links.json`, `api.json`, `api.md`, `hikari.lua`, `hikari.d.ts` oraz `meta.json`, z których powstają strony odniesienia [Skróty klawiszowe](/pl/docs/reference/hotkeys), [Ustawienia](/pl/docs/reference/settings), [Hikari API](/pl/docs/plugins/api-reference) oraz definicje typów dla wtyczek. Działa bez okna na czystym profilu angielskim, więc Twoje lokalne ustawienia nie wpływają na wynik. Każde wydanie dołącza tę samą paczkę jako `hikarisub-docs-<version>.zip`.
+
+Dla wtyczek WebAssembly program pomocniczy `hikari-plugin-host` przyjmuje również `--test-plugin <folder> --script <tests.jsonl>` — zobacz [Testowanie wtyczki](/pl/docs/plugins/write-your-first-plugin#test-it).
+
+Przełączniki zaczynające się od `--hikari-` są zarezerwowane dla mechanizmu aktualizacji.
+
+## Polecenia [#commands]
+
+Oba podpolecenia działają bez interfejsu graficznego. Dodaj `--help` po nazwie podpolecenia, aby zobaczyć pełny opis składni.
+
+### `compile` [#compile]
+
+Kompiluje plik źródłowy `.hss` do pliku napisów:
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| Opcja | Działanie |
+| --- | --- |
+| `-o`, `--output <out>` | Ścieżka pliku wyjściowego. Nadpisuje istniejący plik poza samym `.hss` i plikami przez niego dołączanymi |
+| `--format <format>` | Format wyjściowy (`ass`, `srt`, `vtt`, `ttml` lub `srv3`). Jeśli go pominiesz, wykrywany jest z rozszerzenia `<out>` |
+| `--include-sources` | Zapisuje dodatkowo linijki karaoke w formacie Aegisuba (tylko ASS) |
+| `--embed-fonts` | Osadza czcionki i grafiki używane przez plik `.hss` (tylko ASS) |
+| `--trust` | Uruchamia bloki Lua w `.hss` bez wymogu zaufanego folderu |
+
+Jeśli blok `[template]`, `[graph]`, `[effect]` lub `[motion]` nie zdoła wygenerować swoich linijek, plik wynikowy nie zostanie zapisany. Bloki wymagające znaczników czasu klatek czytają wideo zadeklarowane w nagłówku `.hss` (np. `video: ep01.mkv`). Komunikaty diagnostyczne mają postać `path:line:column: message`.
+
+### `mux` [#mux]
+
+Muksuje napisy, wideo, rozdziały i czcionki do pliku MKV przy użyciu MKVToolNix (dołączonego w Windowsie, zainstalowanego w systemie w Linuksie):
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| Opcja | Działanie |
+| --- | --- |
+| `-o`, `--output <out>` | Ścieżka pliku wyjściowego (pojedyncze muksowanie, `--export-recipe` i `--import-mtxcfg`) |
+| `--video <file>` | Źródłowe wideo do zmuksowania, gdy nie podano go w nagłówku `.hss` ani w przepisie |
+| `--preset <name>` | Używa zapisanego presetu muksowania lub szablonu Projektu |
+| `--all [<folder>]` | Muksuje każdy odcinek z przepisem muksowania w folderze Projektu (lub bieżącym folderze) |
+| `--changed [<folder>]` | Muksuje tylko wcześniej muksowane odcinki, których przepis lub pliki wejściowe się zmieniły |
+| `--jobs <1-4>` | Liczba równoległych zadań dla `--all` lub `--changed` (od 1 do 4) |
+| `--force` | Nadpisuje istniejący plik wyjściowy |
+| `--dry-run` | Wypisuje planowane operacje muksowania bez zapisywania plików |
+| `--trust` | Uruchamia Lua w plikach `.hss` i pozwala na foldery czcionek Projektu poza katalogiem głównym Projektu |
+| `--export-recipe <file>` | Zapisuje przepis `.mux.hss` i plik JSON z opcjami MKVToolNix dla pliku napisów |
+| `--import-mtxcfg <file>` | Konwertuje plik `.mtxcfg` z MKVToolNix GUI na przepis `.mux.hss` |
+
+## Pliki [#files]
+
+HikariSub rozpoznaje sposób otwarcia każdej ścieżki po rozszerzeniu:
+
+| Rozszerzenie | Otwierane jako |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | Napisy |
+| `.lrc` `.ttml` `.krc` `.qrc` | [Teksty piosenek](/pl/docs/basics/files-and-formats#opening) jako nowy plik ASS (KRC i QRC muszą być wcześniej zdekodowane do tekstu) |
+| `.ytt` `.srv3` | [Napisy YouTube timed text](/pl/docs/basics/export#opening-srv3-files) jako nowy plik ASS |
+| `.lua` `.moon` | Skrypt automatyzacji (ładowany) |
+| `.pass` `.stats` `.log`, lub nazwy kończące się na `_keyframes.txt` | Klatki kluczowe (tylko gdy przekazane osobno) |
+| `.hksession` `.kls` | [Sesja](/pl/docs/basics/files-and-formats#sessions), wczytywana jak **Wczytaj sesję z pliku…** (tylko gdy przekazana osobno; odrzucana razem z innymi plikami) |
+| `.exe` `.zip` `.rar` `.7z` | Odrzucane |
+| folder | [Projekt](/pl/docs/basics/files-and-formats#projects) |
+| wszystko inne | Wideo (wraz ze ścieżką audio) |
+
+Ścieżki względne odnoszą się do bieżącego katalogu roboczego. Pliki upuszczone na okno działają według tych samych zasad:
+
+- Pojedynczy plik napisów otwiera się w pierwszej zakładce; jeśli wskazuje pasujący plik wideo lub audio, HikariSub proponuje jego otwarcie.
+- Pojedyncze wideo otwiera się we własnej zakładce, przechodząc na pełny ekran, jeśli włączona jest opcja **Plik › Ustawienia › Wideo › Otwieraj wideo z menu kontekstowego na pełnym ekranie**.
+- Wiele plików sortuje się według nazwy i łączy w pary: pierwszy plik napisów dzieli zakładkę z pierwszym wideo, drugi z drugim, a pozostałe otwierają się we własnych zakładkach.
+
+## Foldery [#folders]
+
+Folder otwiera się jako [Projekt](/pl/docs/basics/files-and-formats#projects):
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+Folder otwiera się w bieżącym oknie, jeśli jest puste, a w przeciwnym razie w nowym oknie (`-n` wymusza nowe okno; `-r` używa bieżącego). Podanie folderu, który jest już otwarty, przenosi fokus na jego okno. Pliki przekazane obok folderu otwierają się w oknie tego folderu.
+
+Uruchomienie z plikami pomija automatyczne przywracanie poprzedniej sesji; jeśli sesja istnieje, pasek pod zakładkami proponuje jej przywrócenie.
+
+## Gdy HikariSub jest już uruchomiony [#when-hikarisub-is-already-running]
+
+Dla każdego użytkownika i sesji pulpitu działa jedna instancja HikariSub. Ponowne uruchomienie przekazuje wszystkie pliki, foldery oraz przełączniki `-n`, `-r` i `--open-folder` do działającej instancji i kończy pracę:
+
+- Pliki otwierają się w nowych zakładkach bez nadpisywania bieżącej pracy.
+- Szybkie kolejne wywołania (np. otwarcie kilku plików z menedżera plików) łączą się w jedną partię.
+- Przychodzące pliki czekają, aż zamkniesz otwarte okno modalne.
+
+Uruchomienie bez argumentów wysuwa działające okno na wierzch.
+
+W Windowsie instancja uruchomiona jako administrator działa oddzielnie od zwykłej i nie wymienia z nią plików.
+
+## Kody zakończenia [#exit-codes]
+
+| Kod | Kiedy występuje |
+| --- | --- |
+| 0 | Normalne zamknięcie, `-h`/`--help`, `--version`, udany `--export-docs`, `compile` lub `mux` zakończone bez ostrzeżeń, wszystkie kroki `--test-plugin` zaliczone albo argumenty przekazane do działającej instancji |
+| 1 | `compile` lub `mux` zakończone z ostrzeżeniami, `--export-docs` nie mógł zapisać plików (powód wypisany na wyjściu) albo nieudany krok `--test-plugin` |
+| 2 | Błąd `compile` lub `mux`, brak folderu dla `--export-docs`, nieudane utworzenie okna albo `--test-plugin` nie mógł uruchomić testów |

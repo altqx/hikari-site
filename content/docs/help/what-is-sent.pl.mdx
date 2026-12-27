@@ -1,0 +1,397 @@
+---
+title: "Co jest wysyłane"
+description: "Każde zdarzenie i właściwość wysyłana przez HikariSub, co nigdy nie opuszcza komputera oraz jak wyłączyć wysyłanie."
+---
+
+import updatesLight from './images/settings-updates-light.webp';
+import updatesDark from './images/settings-updates-dark.webp';
+
+HikariSub wysyła **anonimowe dane o użytkowaniu** (użycie funkcji, błędy i awarie oraz czas otwierania), aby rozwój aplikacji skupiał się na funkcjach, z których ludzie faktycznie korzystają, na błędach oraz na spowolnieniach. Program nigdy nie wysyła Twoich plików, ich nazw ani tekstu napisów.
+
+Wysyłanie jest **domyślnie włączone**, również po aktualizacji z wcześniejszej wersji albo zaimportowaniu ustawień ze starszej wersji. Dotyczy to samej aplikacji HikariSub; strona internetowa korzysta z bezciasteczkowej analityki Cloudflare Web Analytics.
+
+[Status w Discordzie](#discord-presence) oraz [konta HikariSub i synchronizacja](#hikarisub-accounts-and-sync) są oddzielnymi funkcjami i pozostają wyłączone, dopóki ich nie włączysz albo się nie zalogujesz.
+
+## Wyłączanie wysyłania [#turning-it-off]
+
+Każda z poniższych metod wyłącza wysyłanie danych o użytkowaniu:
+
+- **Plik › Ustawienia › Aktualizacje i prywatność › Prywatność › Wysyłaj anonimowe dane o użytkowaniu** (działa natychmiast).
+- **Wysyłaj anonimowe dane o użytkowaniu** na kroku Aktualizacje i prywatność w [oknie Pierwsze kroki](/pl/docs/get-started/getting-started-window#updates-and-privacy) (zapisywane po kliknięciu **Zakończ**).
+- Ustawienie zmiennej środowiskowej `DO_NOT_TRACK` na dowolną wartość inną niż `0`, co wyłącza wysyłanie dla danego uruchomienia. Na Linuksie uruchom `DO_NOT_TRACK=1 hikarisub` albo dodaj eksport w profilu powłoki; na Windowsie dodaj zmienną środowiskową użytkownika `DO_NOT_TRACK` o wartości `1`. Przełącznik w Ustawieniach nadal pokazuje zapisaną preferencję.
+
+<figure>
+  <ThemedImage
+    light={updatesLight}
+    dark={updatesDark}
+    alt="Okno Ustawień na stronie Aktualizacje i prywatność: sekcja Sprawdzanie z odznaczonymi polami Automatycznie sprawdzaj aktualizacje i Tylko wersje stabilne; sekcja Instalowanie z informacją, że ta kopia nie instaluje aktualizacji samodzielnie; sekcja Wtyczki z zaznaczonymi polami Sprawdzaj aktualizacje wtyczek i Instaluj aktualizacje automatycznie; sekcja Prywatność z zaznaczonym polem Wysyłaj anonimowe dane o użytkowaniu, opisem i linkiem Co jest wysyłane, odznaczonym Zawsze wysyłaj raporty awarii, zaznaczonym Pozwól wtyczkom łączyć się z internetem oraz sekcja Discord"
+    width={960}
+    height={1000}
+    className="rounded-lg border"
+  />
+  <figcaption>Plik › Ustawienia › Aktualizacje i prywatność na kopii, która nie instaluje aktualizacji samodzielnie.</figcaption>
+</figure>
+
+Oba przełączniki sterują tym samym ustawieniem i oba mają link **Co jest wysyłane** prowadzący do tej strony.
+
+Dane o użytkowaniu wysyłają wyłącznie kompilacje wydawnicze. Każdy oficjalny pakiet (instalator, wersja przenośna zip, AppImage, Flatpak, deb, rpm i tar.gz) ma wbudowany klucz projektu i wysyła dane, dopóki przełącznik jest włączony. Kompilacje ze źródeł, forki i kompilacje testowe nie mają tego klucza, więc nic nie kolejkują ani nie wysyłają, mimo że przełącznik pozostaje widoczny.
+
+Przyciski **Przywróć stronę…** na stronie **Aktualizacje i prywatność** oraz **Przywróć wszystko…** ponownie włączają wysyłanie danych o użytkowaniu, ponieważ jest to wartość domyślna.
+
+### Co dzieje się po wyłączeniu [#what-turning-it-off-does]
+
+Wyłączenie działa od razu:
+
+- Żadne kolejne zdarzenia nie są kolejkowane ani wysyłane, a trwające wysyłanie zostaje anulowane.
+- Zdarzenia w kolejce są usuwane z pamięci i z folderu pamięci podręcznej.
+- [Anonimowy identyfikator](#the-anonymous-id) zostaje usunięty.
+
+Wcześniej wysłane zdarzenia nie są usuwane. Nie wpływa to na [raporty awarii i zawieszeń](#crash-and-freeze-reports): są one wysyłane wyłącznie wtedy, gdy klikniesz **Wyślij raport** lub włączysz **Zawsze wysyłaj raporty awarii**.
+
+Pierwsza wysyłka następuje dopiero 60 sekund po uruchomieniu. Wyłączenie tej opcji przed upływem tego czasu (na przykład podczas pierwszego uruchomienia w oknie Pierwsze kroki) oznacza, że nic nie zostało wysłane.
+
+Gdy ustawiona jest zmienna `DO_NOT_TRACK`, zdarzenia zakolejkowane z poprzednich uruchomień są usuwane przy starcie, ale anonimowy identyfikator pozostaje zachowany.
+
+Ponowne włączenie wysyłania generuje nowy anonimowy identyfikator. Długość sesji i liczniki klatek w zdarzeniu `app_closed` są liczone od tego momentu.
+
+## Dokąd trafiają dane [#where-it-goes]
+
+Zdarzenia trafiają do PostHog Cloud EU przez własne proxy HikariSub w Cloudflare pod adresem `https://i.hikarisub.org`. Proxy przekazuje żądania bez logowania i usuwa nagłówki z adresem IP klienta, więc PostHog widzi adres proxy zamiast Twojego. Nie ma trybu awaryjnego: jeśli proxy jest nieosiągalne, nic nie trafia bezpośrednio na serwer PostHoga, a zdarzenia czekają na kolejną próbę.
+
+Wersja `0.1.0-beta.3` i wcześniejsze wysyłały dane bezpośrednio na `https://eu.i.posthog.com`, gdzie PostHog odbierał adres IP klienta w standardowy sposób, a projekt HikariSub go odrzucał.
+
+- Każde zdarzenie wyłącza geolokalizację IP (`$geoip_disable`) i profile użytkowników (`$process_person_profile`).
+- Każde żądanie zawiera współdzielony klucz projektu HikariSub oraz nagłówek User-Agent `HikariSub/<version>`.
+
+## Anonimowy identyfikator [#the-anonymous-id]
+
+Zdarzenia korzystają z losowego identyfikatora UUID generowanego przy pierwszym zakolejkowaniu zdarzenia przez HikariSub. Nie wynika on ze sprzętu ani z Twojej tożsamości i nie jest powiązany z żadnym innym systemem.
+
+Zapisywany jest w pliku `state.json` w [folderze użytkownika](/pl/docs/automation/user-folder#settings-files) jako `privacy.usageDataId`. Wyłącz i ponownie włącz **Wysyłaj anonimowe dane o użytkowaniu** (albo użyj **Przywróć wszystko…**), aby wygenerować nowy.
+
+Każde uruchomienie tworzy ponadto tymczasowy losowy identyfikator sesji, który nigdy nie jest zapisywany w ustawieniach.
+
+## Kiedy dane są wysyłane [#when-it-is-sent]
+
+- Zdarzenia są kolejkowane w pamięci oraz w pliku `analytics-queue.json` w folderze pamięci podręcznej (`%LOCALAPPDATA%\HikariSub\cache` na Windowsie, `~/.cache/hikarisub` na Linuksie, także dla wersji przenośnych).
+- Kolejka ma limit 1000 zdarzeń lub 1 MB — po jego przekroczeniu usuwane są najstarsze wpisy.
+- HikariSub wysyła do 100 zdarzeń naraz: 60 sekund po uruchomieniu, a potem co 5 minut.
+- Przy zamykaniu programu, po zamknięciu okna, HikariSub podejmuje jedną końcową próbę wysyłki z limitem 2 sekund.
+- Wysyłanie nigdy nie blokuje interfejsu, a nieudane próby nie wyświetlają powiadomień. Zdarzenia z pracy offline czekają w kolejce do kolejnego uruchomienia.
+- Jeśli PostHog odrzuci paczkę, te zdarzenia są usuwane zamiast ponawiane.
+- Przy starcie HikariSub ponownie sprawdza zakolejkowane zdarzenia względem poniższych list dozwolonych wartości i odrzuca niezgodne wpisy.
+
+## Czego nigdy nie wysyłamy [#what-is-never-sent]
+
+- Nazw i ścieżek plików (napisów, wideo, audio, skryptów ani żadnych innych)
+- Tekstu napisów, treści skryptów ani czegokolwiek, co wpisujesz
+- Nazw stylów i nazw czcionek
+- Nazw skryptów innych niż wbudowane w HikariSub
+- Nazw Twoich zapisanych układów
+- Konkretnych wartości wybranych w oknie Pierwsze kroki
+- Skrótów klawiszowych makr automatyzacji
+
+Każda właściwość ograniczona jest do stałej listy dozwolonych identyfikatorów, przedziałów, wartości logicznych, wersji albo liczników. Przed zakolejkowaniem dowolnego zdarzenia HikariSub weryfikuje je względem poniższych list i odrzuca wszystko spoza nich.
+
+## Wszystkie zdarzenia [#every-event]
+
+### W każdym zdarzeniu [#on-every-event]
+
+| Właściwość | Wartość |
+| --- | --- |
+| `distinct_id` | [Anonimowy identyfikator](#the-anonymous-id) |
+| `$process_person_profile` | `false`: PostHog nie tworzy profilu osoby |
+| `$geoip_disable` | `true`: PostHog nie sprawdza lokalizacji |
+| `$session_id` | Losowy identyfikator bieżącego uruchomienia |
+| `$lib` | `hikarisub` |
+| `$lib_version` | Wersja aplikacji, np. `0.1.0-beta.1` |
+
+Każde zdarzenie ma również swoją nazwę oraz znacznik czasu UTC z dokładnością do sekundy.
+
+### Uruchomienie i zamknięcie [#start-and-quit]
+
+| Zdarzenie | Kiedy wysyłane | Właściwości |
+| --- | --- | --- |
+| `app_started` | Przy pierwszym wyświetleniu głównego okna | Zobacz poniżej |
+| `app_closed` | Przy zamykaniu programu | `session_length` oraz liczniki klatek poniżej |
+
+Właściwości `app_started`:
+
+| Właściwość | Wartość |
+| --- | --- |
+| `version` | Wersja aplikacji |
+| `channel` | `stable` lub `prerelease` |
+| `$os` | `windows`, `linux` lub `other` |
+| `$os_version` | Wersja systemu, np. `11` lub `24.04` (`other`, jeśli ma ponad 24 znaki albo znaki spoza liter, cyfr, `.`, `_` i `-`) |
+| `arch` | `x86_64`, `arm64` lub `other` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (gdy pakiety AUR będą dostępne) lub `build_tree` |
+| `qt_version` | Wersja frameworka interfejsu (np. `0.3.0`), zachowana pod kluczem `qt_version` z wcześniejszych wersji beta |
+| `language` | Język interfejsu: `en`, `ko_KR`, `pl`, `ta` lub `th_TH` |
+| `theme` | `light`, `dark`, `high_contrast_white` lub `high_contrast_black` |
+| `theme_follows_system` | `true` lub `false` |
+| `layout` | Układ początkowy: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (zapisany układ, nigdy jego nazwa) lub `custom` |
+| `screens` | `1`, `2` lub `3+` |
+| `scale` | Skala wyświetlania okna: `1x`, `1.25x`, `1.5x`, `2x` lub `3x+` |
+| `startup_time` | Czas do pojawienia się okna jako przedział |
+| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Dołączane tylko wtedy, gdy AI jest włączone i zainstalowano [komponent AI](#ai): wersje komponentu AI, środowiska Bun oraz bibliotek Anthropic, OpenAI i Google Gen AI |
+
+Właściwości `app_closed`:
+
+| Właściwość | Wartość |
+| --- | --- |
+| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h` lub `3h+`, mierzone od uruchomienia albo od momentu włączenia wysyłania |
+| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | Liczba klatek napisów wyrenderowanych w poszczególnych przedziałach czasu w tej sesji, gdy wysyłanie było włączone (od poniżej 8 ms do 200 ms+) |
+
+Przedziały czasu używane w `startup_time` i `open_time`: `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s` oraz `60s+`.
+
+### Używane funkcje [#features-used]
+
+| Zdarzenie | Kiedy wysyłane | Właściwości |
+| --- | --- | --- |
+| `command_used` | Przy uruchomieniu polecenia | `command`, `via` |
+| `panel_opened` | Gdy pokazujesz panel z menu Widok, menu panelu lub przyciskiem | `panel` |
+| `dialog_opened` | Gdy otwiera się okno dialogowe lub okno | `dialog` |
+| `layout_changed` | Gdy przełączasz układ | `layout` |
+| `getting_started_finished` | Gdy klikniesz **Zakończ** w oknie Pierwsze kroki | `pages_changed` |
+| `getting_started_skipped` | Gdy zamkniesz Pierwsze kroki przez **Pomiń konfigurację**, <kbd>Esc</kbd> lub zamknięcie okna | Brak |
+| `star_prompt_shown` | Gdy pojawi się [propozycja gwiazdki na GitHubie](#star-on-github-suggestion) (najwyżej dwa razy w historii) | Brak |
+| `star_prompt_clicked` | Gdy klikniesz **Daj gwiazdkę na GitHubie** | Brak |
+
+- `command`: identyfikator wbudowanego polecenia z listy skrótów (np. `GLOBAL_SAVE_SUBS` lub `AUDIO_PLAY`). Makra automatyzacji nigdy nie są wysyłane.
+- `via`: `key` dla skrótów klawiszowych albo `pointer` dla menu, pasków narzędzi i przycisków paneli.
+- `panel`: `video`, `audio`, `editor`, `grid`, `reference`, `timing`, `search`, `automation`, `original`, `log`, `styles`, `template` lub `spellchecker`.
+- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails` lub `whatsNew`. Każde okno dialogowe skryptu zgłasza się jako `automation_script`.
+- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke` lub `saved` (nigdy nazwa zapisanego układu).
+- `pages_changed`: które kroki okna Pierwsze kroki zmieniło kliknięcie **Zakończ** (`language`, `import`, `look`, `layout`, `media`, `editing`, `ai`, `updates`), nigdy same wybrane wartości. Nie jest wysyłane, jeśli wyłączysz wysyłanie na kroku Aktualizacje i prywatność.
+
+Limity częstotliwości na sesję: `command_used` wysyła się raz na parę `(command, via)`; `panel_opened` i `dialog_opened` raz na panel lub okno; `layout_changed` najwyżej 20 razy.
+
+### Błędy i awarie [#errors-and-crashes]
+
+| Zdarzenie | Kiedy wysyłane | Właściwości |
+| --- | --- | --- |
+| `automation_error` | Gdy makro zakończy się błędem, jego proces skryptu ulegnie awarii lub zostanie wymuszone jego zatrzymanie, albo skrypt nie wczyta się | `kind`, `script` |
+| `$exception` | Przy kolejnym starcie po awarii lub wymuszonym zamknięciu podczas zawieszenia oraz po odwieszeniu programu | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
+| `ai_component_rolled_back` | Gdy nowy komponent AI nie uruchomi się lub dwukrotnie ulegnie awarii w ciągu 10 minut i zostanie cofnięty | `ai_failed_version`, `ai_failure` oraz aktywne wersje komponentu AI (jak w `app_started`) |
+
+- `kind`: `failed`, `lost`, `stopped` lub `load_failed`.
+- `script`: nazwa pliku wbudowanego skryptu (spacje zastąpione znakiem `_`, np. `strip-tags.lua` lub `skew_gradient.lua`), ale tylko jeśli jego treść nadal odpowiada wbudowanej kopii. Wszystkie inne skrypty raportowane są jako `user script` bez podawania nazwy. Makro, którego funkcja walidacji odmawia uruchomienia, nie jest błędem i niczego nie wysyła.
+- `$exception_list`: jeden wpis z rodzajem awarii, mechanizmem przechwycenia i ramkami stosu. Zawieszenia dodają drugi wpis (`APP_HANG_RENDER_THREAD`) z ramkami wątku renderującego, jeśli są dostępne:
+  - typ: sygnał Linuksa (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nazwa wyjątku Windowsa (`EXCEPTION_ACCESS_VIOLATION`) lub kod szesnastkowy (`0x…`), `APP_HANG` dla zawieszenia albo `APP_SLOW_START` dla [wolnego startu](/pl/docs/help/reporting-problems#freezes);
+  - mechanizm przechwycenia: `signal`, `seh` lub `watchdog` (nieobsłużony);
+  - do 32 ramek stosu, każda to nazwa modułu i przesunięcie szesnastkowe. Z nazwy wymieniane są wyłącznie pliki HikariSub i biblioteki systemowe (`/usr`, `/lib`, folder Windows); wszystko inne to `other`;
+  - od `0.1.0-beta.2` ramki nazwanych modułów zawierają także `image_addr` (adres załadowania modułu) i `instruction_addr` (adres załadowania plus przesunięcie). Ramki `other` pomijają oba pola.
+- `$debug_images` (od `0.1.0-beta.2`): dla każdego nazwanego modułu nazwa pliku (`code_file`), adres załadowania (`image_addr`) i identyfikator debugowania kompilacji (linuksowy GNU build-id lub windowsowy PDB GUID z polem age), aby PostHog mógł symbolizować kompilacje wydawnicze. Identyfikuje to kompilację binarną, nie Twój komputer.
+- `$exception_level`: `fatal`, albo `error` dla zawieszenia, z którego program wyszedł.
+- `crashed_version`: wersja, która uległa awarii lub zawieszeniu.
+- `report_id`: losowy UUID łączący zdarzenie z odpowiadającym mu [`crash_report`](#crash-and-freeze-reports).
+- `freeze_seconds`: liczba sekund, przez które okno nie odpowiadało.
+- `freeze_phase`: `startup` (przed pierwszym pojawieniem się okna głównego) lub `running`.
+- Metryki systemowe zawieszenia (wyłącznie liczby; pomijane, jeśli system ich nie udostępnia):
+  - `freeze_cpu_ms`: milisekundy czasu CPU zużyte przez zawieszony wątek podczas zawieszenia;
+  - `freeze_load` (Linux): 1-minutowe średnie obciążenie podzielone przez liczbę rdzeni CPU;
+  - `freeze_memory_stall_ms` (Linux, tam gdzie dostępne jest PSI): milisekundy przestojów zadań spowodowanych pamięcią;
+  - `freeze_memory_load` (Windows): procent użycia pamięci;
+  - `freeze_diagnosis`: `busy` (wątek działał co najmniej połowę czasu zawieszenia), `starved` (działał poniżej jednej piątej przy obciążeniu CPU lub pamięci) albo `blocked` (czekał na coś innego); pomijane, jeśli `freeze_cpu_ms` nie jest dostępne;
+  - `$exception_fingerprint`: grupuje podobne zawieszenia według typu, fazy, diagnozy i (poza przypadkiem `starved`) pierwszej ramki stosu HikariSub, np. `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` i `longest_skipped_seconds`: liczba i najdłuższy czas zawieszeń pominiętych od poprzedniego raportu; zobacz [Jeden raport zawieszenia na raz](#one-freeze-report-at-a-time).
+- `ai_failed_version` i `ai_failure`: wersja cofniętego komponentu AI oraz informacja, czy błąd wystąpił podczas inicjalizacji (`initialize`), czy jako awaria (`crashed`).
+
+### Otwieranie wideo i audio [#opening-video-and-audio]
+
+| Zdarzenie | Kiedy wysyłane | Właściwości |
+| --- | --- | --- |
+| `video_opened` | Po zakończeniu otwierania wideo | `open_time`, `outcome`, `kind` |
+| `audio_opened` | Po zakończeniu wczytywania audio lub niepowodzeniu | `open_time`, `outcome`, `kind` |
+
+- `open_time`: przedział czasu.
+- `outcome`: `ready` lub `failed`.
+- `kind`: `file` lub `dummy` dla wideo; `file`, `from_video` lub `dummy` dla audio.
+
+Audio zamknięte lub zastąpione przed zakończeniem wczytywania niczego nie wysyła.
+
+## Raporty awarii i zawieszeń [#crash-and-freeze-reports]
+
+Gdy HikariSub ulegnie awarii albo przestanie odpowiadać na 10 sekund, zapisuje niewielki rejestr w folderze pamięci podręcznej (wersję, typ awarii lub czas zawieszenia, ramki stosu, a przy zawieszeniu także ramki wątku renderującego i metryki zawieszenia) — niezależnie od ustawienia danych o użytkowaniu. Nie jest to zrzut pamięci i nie zawiera nazw plików ani tekstu. Przy kolejnym uruchomieniu lub po odwieszeniu HikariSub przygotowuje z tego rejestru raport i pyta, co chcesz zrobić; zobacz [Raporty awarii i zawieszeń](/pl/docs/help/reporting-problems#crash-and-freeze-reports).
+
+Raport jest wysyłany raz, wyłącznie gdy klikniesz **Wyślij raport** albo masz włączone **Zawsze wysyłaj raporty awarii**, nawet przy wyłączonych danych o użytkowaniu:
+
+- **Przy włączonych danych o użytkowaniu:** surowy zapis został już zakolejkowany jako `$exception`, więc **Wyślij raport** przesyła tylko `crash_report` (Twoją notatkę, oczyszczone wiersze Dziennika i podsumowanie ustawień), powiązany przez `report_id`. Jeśli wyłączyłeś dane o użytkowaniu po zakolejkowaniu zapisu, **Wyślij raport** ponownie dołącza `$exception`.
+- **Przy wyłączonych danych o użytkowaniu lub ustawionym `DO_NOT_TRACK`:** **Wyślij raport** wysyła zarówno `$exception`, jak i `crash_report` pod jednorazowym losowym identyfikatorem, który nigdy nie jest zapisywany, bez [anonimowego identyfikatora](#the-anonymous-id) ani identyfikatora sesji.
+
+Raporty wysyłane są od razu bez kolejkowania na to samo proxy, z tym samym kluczem projektu i nagłówkiem User-Agent. Dotyczy wyłącznie kompilacji wydawniczych.
+
+Właściwości `crash_report`:
+
+| Właściwość | Wartość |
+| --- | --- |
+| `report_id` | Ten sam losowy UUID co w odpowiadającym mu `$exception` |
+| `kind` | `crash`, `freeze` lub `ai_component` (dla [cofniętego komponentu AI](#ai-component-reports)) |
+| `note` | Twoja opcjonalna notatka (do 4000 znaków); pomijana, jeśli pusta |
+| `log` | Ostatnie 200 wierszy Dziennika z zastąpionymi nazwami plików, cytowanym tekstem, nazwami czcionek i ścieżkami |
+| `settings` | Stała lista prostych wartości ustawień; nigdy folderów, czcionek ani nazw |
+| `windows` | Otwarte okna w kolejności utworzenia, z liczbą zakładek innych niż Strona główna i flagą aktywnego okna (np. `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`), bez nazw plików, ścieżek, tytułów ani tekstu |
+| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, wersje AI | Jak w `app_started` |
+| `ai_failed_version`, `ai_failure` | Jak w `ai_component_rolled_back` (tylko raporty `ai_component`) |
+
+Pełną listę ustawień i zasady oczyszczania Dziennika znajdziesz w sekcji [Co trafia do raportu](/pl/docs/help/reporting-problems#what-a-report-holds), a odzyskiwanie sesji opisuje [Po awarii](/pl/docs/help/troubleshooting#after-a-crash).
+
+### Jeden raport zawieszenia na raz [#one-freeze-report-at-a-time]
+
+W trakcie jednej sesji pierwsze zawieszenie, po którym program wróci do normy, wysyła `$exception`, a kolejne najwyżej jedno co 30 minut (zawierające `freezes_skipped` i `longest_skipped_seconds` dla ewentualnych pominiętych zdarzeń). Pominięte zawieszenia wysyłają jedynie `crash_report`, jeśli wyślesz je ręcznie albo masz włączone **Zawsze wysyłaj raporty awarii**. Każde zawieszenie nadal pokazuje powiadomienie, a wolne starty nie podlegają limitowi.
+
+### Raporty komponentu AI [#ai-component-reports]
+
+Gdy nowy komponent AI nie uruchomi się lub dwukrotnie ulegnie awarii w ciągu 10 minut, HikariSub wraca do poprzedniej wersji. Jeśli włączono **Zawsze wysyłaj raporty awarii**, aplikacja automatycznie wysyła `crash_report` rodzaju `ai_component` (informacje o systemie, podsumowanie ustawień, okna, aktywne wersje AI, `ai_failed_version` i `ai_failure`, bez wierszy Dziennika, notatki ani okna dialogowego), a w **Plik › Ustawienia › AI › Komponenty AI** pojawia się adnotacja *Wysłano raport awarii.* Gdy to ustawienie jest wyłączone, nic nie jest wysyłane.
+
+## Status w Discordzie [#discord-presence]
+
+HikariSub może pokazywać Twoją aktywność w Discordzie. Funkcja jest **domyślnie wyłączona**; włączysz ją w **Plik › Ustawienia › Aktualizacje i prywatność › Discord › Pokazuj w Discordzie, co robię**. Podgląd obok opcji pokazuje przybliżony wygląd statusu i przycisków.
+
+HikariSub komunikuje się wyłącznie z lokalnym klientem Discorda, nigdy z serwerem HikariSub. Jeśli Discord nie działa, HikariSub sprawdza jego dostępność co 20 sekund i wysyła aktualizację statusu nie częściej niż raz na 4 sekundy.
+
+### Co jest wyświetlane [#what-it-shows]
+
+| Element | Wartość | Wiersz |
+| --- | --- | --- |
+| Pierwszy wiersz | „Edycja napisów” lub własny tekst **Szczegóły** | **Tekst** |
+| Drugi wiersz | Włączone elementy spośród trybu, nazwy pliku i nazwy projektu rozdzielone „ · ”, lub własny tekst **Stan** | **Co się wyświetla**, **Tekst** |
+| Czas | Od uruchomienia, od otwarcia bieżącego pliku albo brak | **Wyświetlany czas** |
+| Obrazy | Ikona HikariSub oraz ikona trybu | **Ikona trybu** |
+| Przyciski | **Pobierz HikariSub** ([hikarisub.org](https://hikarisub.org)) oraz jeden opcjonalny własny link | **Przyciski** |
+
+W sekcji **Co się wyświetla** opcje **Tryb** i **Ikona trybu** są domyślnie włączone, natomiast **Nazwa projektu** i **Nazwa pliku** są domyślnie wyłączone. Wysyłana jest wyłącznie sama nazwa pliku, nigdy jego ścieżka. Teksty używają języka interfejsu HikariSub.
+
+**Tryb** odpowiada bieżącemu układowi (Edycja, Timing, Tłumaczenie, Typesetting lub Karaoke; zapisane układy zgłaszają układ bazowy, z którego powstały). Podczas konkretnych czynności tryb zmienia się na pierwszą pasującą aktywność w tej kolejności: Oglądanie, Efekty, Stylowanie, Sprawdzanie pisowni, Przeglądanie, Eksportowanie, Z agentem AI (odznacz dowolną aktywność, aby pozostać przy trybie układu; opcja Z agentem AI jest domyślnie odznaczona). Gdy nie ma otwartych zakładek, status pokazuje „W HikariSub” i „Strona główna”.
+
+### Własny tekst [#your-own-text]
+
+**Tekst › Własny** pozwala wpisać własne wiersze **Szczegóły (pierwszy wiersz)** oraz **Stan (drugi wiersz)** (do 128 znaków każdy) z użyciem znaczników:
+
+| Znacznik | Zastępowany przez |
+| --- | --- |
+| `{mode}` | Bieżący tryb (gdy włączono **Tryb**) |
+| `{file}` | Nazwa pliku aktywnej zakładki (gdy włączono **Nazwa pliku**) |
+| `{project}` | Nazwa folderu projektu (gdy włączono **Nazwa projektu**) |
+| `{show}` | **Nazwa serii** projektu lub tytuł z właściwości skryptu (Script Info) |
+| `{episode}` | Numer odcinka odczytany z nazwy pliku (np. `- 03`, `E03`, `S01E03`), gdy włączono **Nazwa pliku** |
+| `{title}` | Tytuł z właściwości skryptu (Script Info) |
+| `{plugin}` | Tekst z wtyczki wybranej w **Tekst z wtyczki** |
+
+Wiersze krótsze niż 2 znaki nie są wysyłane. Wtyczka może dostarczać tekst statusu tylko wtedy, gdy przyznałeś jej to uprawnienie podczas instalacji, a jej tekst pojawia się wyłącznie w miejscu `{plugin}` dla jednej wybranej przez Ciebie wtyczki.
+
+### Bezczynność i praca w tle [#idle-and-away]
+
+Po 10 minutach bez aktywności w HikariSub (**Minuty bez aktywności**, od 1 do 120) opcja **Podczas bezczynności** pokazuje „Bezczynność”, czyści status albo pozostawia go bez zmian. Opcja **Rób to samo, gdy HikariSub działa w tle** (domyślnie wyłączona) zlicza bezczynność także wtedy, gdy żadne okno HikariSub nie jest aktywne.
+
+### W projekcie [#in-a-project]
+
+Na [karcie Projekt](/pl/docs/basics/files-and-formats#the-project-tab) sekcja **Aktualizacje i prywatność › Discord › W tym projekcie** pozwala ukryć status, gdy aktywna jest zakładka z tego projektu (działa natychmiast), albo zastosować zdefiniowaną w projekcie **Nazwę serii** oraz wiersze Szczegóły i Stan (wymaga wcześniejszego zaufania folderowi). Kontrola nad **Co się wyświetla** pozostaje po Twojej stronie: projekt nie może wymusić pokazywania nazwy pliku ani nazwy projektu.
+
+Status w Discordzie nigdy nie wysyła ścieżek, tekstu napisów, nazw wideo ani audio, liczby linijek ani postępu prac. Wyłączenie funkcji lub zamknięcie HikariSub natychmiast czyści status.
+
+## Propozycja gwiazdki na GitHubie [#star-on-github-suggestion]
+
+Po dłuższym regularnym używaniu krótki komunikat może zasugerować przyznanie HikariSub gwiazdki na GitHubie: **Podoba Ci się HikariSub?** „Gwiazdka na GitHubie pomaga innym go znaleźć.” Przycisk **Daj gwiazdkę na GitHubie** otwiera [HikariSub na GitHubie](https://github.com/altqx/hikari), a **Nie teraz** zamyka komunikat. Program nigdy nie prosi o oceny, logowanie ani adres e-mail.
+
+Komunikat pojawia się najwyżej dwa razy w historii i nigdy więcej po kliknięciu **Daj gwiazdkę na GitHubie**:
+
+- dopiero gdy HikariSub był uruchamiany przez co najmniej 5 różnych dni, przepracował co najmniej 3 aktywne godziny z otwartym plikiem i co najmniej 10 minut w bieżącym uruchomieniu;
+- nigdy przy pierwszym uruchomieniu ani pierwszym uruchomieniu po aktualizacji;
+- nigdy podczas odtwarzania wideo/audio, w trybie pełnoekranowym, przy otwartym oknie dialogowym ani w ciągu 10 sekund od ostatniego naciśnięcia klawisza;
+- co najmniej 30 dni po poprzednim komunikacie, niezależnie od tego, jak go zamknąłeś.
+
+Nie ma osobnego przełącznika do wyłączenia tej propozycji, bo pojawia się najwyżej dwa razy. Jej liczniki zapisywane są w pliku `state.json` w [folderze użytkownika](/pl/docs/automation/user-folder#settings-files); nic nie jest wysyłane, chyba że włączono dane o użytkowaniu, które zapisują zdarzenia [`star_prompt_shown` i `star_prompt_clicked`](#features-used) bez żadnych właściwości.
+
+## AI [#ai]
+
+HikariSub nic nie wysyła do żadnego dostawcy AI, dopóki nie skonfigurujesz go w **Plik › Ustawienia › AI**. Przy czystej instalacji AI jest wyłączone (pozostaje włączone tylko wtedy, gdy wcześniejsza instalacja miała już dostawcę lub komponent AI). Dopóki zaznaczone jest **Wyłącz wszystkie funkcje AI**, HikariSub nie odczytuje żadnych kluczy, nic nie pobiera i nie uruchamia żadnych procesów AI. Zobacz [Włączanie AI](/pl/docs/ai/settings#turning-ai-on).
+
+- **Komponent AI:** włączenie AI pobiera komponent AI z wydań HikariSub na GitHubie, jeśli jeszcze nie jest zainstalowany (w razie niepowodzenia pobieranie uruchamia testowanie lub dodanie dostawcy, włączenie MCP albo kliknięcie **Zainstaluj** / **Ponów** w **Plik › Ustawienia › AI › Komponenty AI**; rozmiar jest podawany wcześniej).
+  - **Sprawdzanie:** gdy AI jest włączone, HikariSub sprawdza aktualizacje przy starcie i co godzinę, pobierając jeden mały podpisany plik z nagłówkiem User-Agent `HikariSub-AI` i bieżącym ETagiem — bez żadnych danych o Tobie, Twoich dostawcach ani napisach.
+  - **Aktualizacja:** aktualizacje pobierają się w tle, przełączają po 2 minutach bezczynności AI i cofają, jeśli nowa wersja nie uruchomi się lub dwukrotnie ulegnie awarii w ciągu 10 minut.
+  - **Podpis:** weryfikowany kluczem wydawniczym HikariSub tak samo jak aktualizacje aplikacji (zobacz [Sprawdzanie pobranego pliku](/pl/docs/get-started/install#checking-a-download)).
+  - **Wyłączanie automatycznych aktualizacji:** odznacz **Plik › Ustawienia › AI › Komponenty AI › Aktualizuj komponenty AI automatycznie** (domyślnie włączone). Administratorzy mogą je wyłączyć w całym systemie przez `HIKARI_AI_AUTO_UPDATE=0`, `ai_auto_update: false` w `/etc/hikarisub/policy.json` (Linux) albo `AiAutoUpdate=0` w `HKLM\SOFTWARE\Policies\HikariSub` (Windows). HikariSub sprawdza i pobiera aktualizacje wtedy tylko po kliknięciu **Aktualizuj teraz**; **Wyłącz wszystkie funkcje AI** zatrzymuje również samo sprawdzanie.
+- **Testowanie dostawcy:** **Testuj połączenie**, **Dodaj** oraz **Odśwież modele** wysyłają Twój klucz API do dostawcy w celu pobrania listy modeli, bez żadnych danych z napisów.
+- **Logowanie:** **Zaloguj się przez ChatGPT…** (Codex) i **Zaloguj się przez OpenRouter…** łączą się wyłącznie z `auth.openai.com` i `openrouter.ai` po HTTPS bez ciasteczek ani pamięci podręcznej — obsługuje to sam HikariSub, a nie komponent AI. Przeglądarka wraca na jednorazowy lokalny port na `127.0.0.1`, który zamyka się natychmiast po odebraniu odpowiedzi. HikariSub odnawia wygasłe logowanie Codex w `auth.openai.com` przy otwarciu **Plik › Ustawienia › AI**. **Importuj z ~/.codex (tylko do odczytu)** odczytuje lokalne logowanie bez ruchu sieciowego i bez modyfikowania `~/.codex`.
+- **Klucze i sesje logowania:** na Linuksie przechowywane w systemowym pęku kluczy. Na Windowsie trafiają do `ai/secrets` w folderze użytkownika — każdy w osobnym pliku zaszyfrowanym dla Twojego konta Windows, którego agenty o niskim poziomie integralności nie mogą odczytać ani wylistować (jeśli nie da się ograniczyć uprawnień, np. na FAT32 lub exFAT, nic nie jest zapisywane). Poza tymczasowymi plikami uruchomieniowymi dla Codex/Antigravity (niżej) oraz kluczami projektu w `.hikari/credentials.toml`, klucze nie są nigdzie indziej zapisywane. Klucze wysyłane są wyłącznie do swojego dostawcy po HTTPS (lub zwykłym HTTP na localhost bądź węzeł Tailscale dla własnych adresów końcowych). **Wyloguj się** usuwa lokalne poświadczenia; klucze OpenRouter utworzone przez logowanie pozostają na Twoim koncie OpenRouter, dopóki ich tam nie unieważnisz.
+- **[Klucze AI projektu](/pl/docs/basics/files-and-formats#project-ai-keys):** HikariSub wstrzykuje je bezpośrednio do nagłówka wychodzącego żądania, więc komponent AI widzi tylko symbol zastępczy, a model nigdy nie otrzymuje klucza. Plik `.hikari/credentials.toml` nigdy nie jest wysyłany ani czytany przez Hikari AI, a zmienne środowiskowe wskazane jako klucze trafiają wyłącznie do swojego dostawcy.
+- **Serwer MCP:** opcja **Pozwól agentom spoza HikariSub edytować przez MCP** jest domyślnie wyłączona. Po włączeniu HikariSub nasłuchuje wyłącznie lokalnie (gniazdo lokalne dostępne tylko dla bieżącego użytkownika oraz `http://127.0.0.1` z tokenem Bearer, jeśli zaznaczysz **Nasłuchuj też na http://127.0.0.1**) i nie inicjuje żadnego ruchu wychodzącego. To, co połączony agent przesyła swojemu dostawcy, zależy od tego agenta i Twojego konta u niego. Token i port przechowywane są w pliku `ai/mcp.json` (z uprawnieniami odczytu tylko dla użytkownika) w [folderze użytkownika](/pl/docs/automation/user-folder).
+- **Buforowanie promptów:** **Używaj buforowania promptów** (w sekcji **Prywatność**, domyślnie włączone) prosi dostawcę o przechowanie prefiksu rozmowy w pamięci podręcznej przez kilka minut do godziny, żeby obniżyć koszt kolejnych tokenów. Nic dodatkowego nie jest zapisywane lokalnie. Wyłączenie sprawia, że HikariSub przestaje wysyłać takie żądanie, jednak OpenAI i Google Gemini nadal buforują automatycznie po swojej stronie.
+- **Agent:** nic nie trafia do dostawcy, dopóki nie wyślesz wiadomości w [panelu Agent](/pl/docs/ai/agent). Każda tura wysyła do dostawcy modelu wybranego dla wątku dotychczasową rozmowę, instrukcje HikariSub, Twój plik [AGENTS.md](/pl/docs/ai/agent#agentsmd-instructions) i plik projektu, definicje narzędzi oraz wyniki wywołań narzędzi:
+  - **Napisy:** wyłącznie aktywna zakładka i zakładki jawnie przez Ciebie dołączone: tytuł, pełna lokalna ścieżka, linijki, style, Script Info oraz zaznaczenie. Pozostałe otwarte zakładki nie są udostępniane.
+  - **Wideo i audio (aktywna zakładka):** wymiary, numery klatek, znaczniki czasu, klatki kluczowe, wyrenderowane obrazy klatek (ze wszystkimi linijkami, jedną lub bez), granice obrysu i próbkowane kolory; długość audio, częstotliwość próbkowania, kanały i głośność w wybranym zakresie.
+  - **Ustawienia:** wartości ustawień, np. skonfigurowane foldery, z wyłączeniem ostatnich plików i projektów, ustawień prywatności (np. `usageDataId`), kluczy API i logowań.
+  - **Polecenia i panele:** nazwy, stan aktywności oraz skróty.
+  - **Karaoke:** podziały sylab templatera, czasy początków dźwięku (onset), wykryte problemy Karaoke check, podpowiedzi słownika czytań, wyniki szablonów oraz grafy efektów węzłowych z błędami i wygenerowanymi linijkami. Przy użyciu [WhisperX lub Montreal Forced Aligner](/pl/docs/ai/agent#whisperx-and-the-montreal-forced-aligner) zwracane są wyłącznie znaczniki czasu słów; dźwięk pozostaje lokalnie.
+  - **Uruchamiane skrypty Lua:** dla [skryptu napisanego przez agenta](/pl/docs/ai/agent#lua-scripts) nazwa pliku, kod wyjścia i dziennik uruchomienia makra. Odmowa uruchomienia skryptu przekazuje jedynie informację o odrzuceniu.
+  - **Wtyczki:** metadane zainstalowanych wtyczek (nazwa, wersja, opis, pochodzenie, podpis, stan włączenia/pełnego zaufania/unieważnienia, polecenia) oraz `hikari-plugin.json`, gdy zostanie odczytany. Od `0.1.0-beta.8` AI nie może pisać nowych wtyczek — może jedynie zaproponować instalację wskazanego przez Ciebie pliku wtyczki (otrzymując Twoją decyzję i opcjonalną wiadomość).
+  - **Pliki projektu:** gdy otwarty jest [projekt](/pl/docs/basics/files-and-formats#projects), agent może bez pytania listować i odczytywać pliki w folderze projektu o rozmiarze do 16 MiB każdy, nawet w niezaufanych projektach. Zapisy nigdy nie trafiają na dysk, dopóki nie klikniesz **Zachowaj** w [panelu Przegląd](/pl/docs/ai/review#project-files), a zmiany w `.hikari` zawsze wymagają wcześniejszej zgody. Agent nigdy nie ma dostępu do `.hikari/credentials.toml`, `.env`, `*.key`, `.git`, `.hikari/project.local.toml` ani ścieżek wymienionych w `[ai] exclude` (lista projektu może tylko dodawać wykluczenia, nigdy ich usuwać). Plików wideo i audio nie można odczytywać jako surowych plików, a dowiązania symboliczne wychodzące poza folder projektu są blokowane. Zewnętrzni agenci MCP i okna bez otwartego projektu nie mają dostępu do plików.
+- **Podagenci:** każdy [podagent](/pl/docs/ai/agent#sub-agents) działa jako osobny wątek, wysyłając swój prompt i wyniki narzędzi do skonfigurowanego modelu lub zewnętrznego agenta. Podczas oceny edycji podagenta sędzia widzi wyłącznie wiadomości z wątku nadrzędnego oraz zadanie podagenta — nigdy odczytanych plików ani surowego wyjścia narzędzi.
+- **Umiejętności (Skills):** każde żądanie z panelu Agent dołącza nazwy i opisy dostępnych [umiejętności](/pl/docs/ai/skills) (powyżej ok. 20 000 znaków kolejne umiejętności podawane są tylko z nazwy); agenci Claude Code, Codex i ACP otrzymują listę w swoich instrukcjach, a agenci MCP tylko wtedy, gdy włączono **Ustawienia › AI › MCP › Pozwól im czytać Twoje umiejętności**. Gdy agent odczyta umiejętność (z `.hikari/skills`, folderu umiejętności użytkownika albo z zestawu wbudowanego), jej plik `SKILL.md` i odczytane zasoby stają się częścią wątku. Gdy zaznaczone jest **Wyłącz wszystkie funkcje AI**, nic nie jest czytane ani wysyłane.
+- **Claude Code:** uruchamia lokalny plik binarny `claude` na Twoim koncie Claude wyłącznie z narzędziami HikariSub (własne narzędzia Claude Code, ustawienia, serwery MCP i opcjonalna telemetria są wyłączone). Ruch do Anthropic podlega programowi `claude` i Twojemu kontu Claude.
+- **Codex:** uruchamia lokalny plik binarny `codex` z logowaniem ChatGPT z HikariSub i odizolowanym katalogiem domowym (`ai/agents/codex/home` zamiast `~/.codex`), wyłączając własne polecenia i zapisy plików Codexa. Codex wywołuje narzędzia HikariSub za pomocą jednorazowego tokenu na `127.0.0.1` (Linux) lub prywatnego potoku (Windows). Na Windowsie Codex działa z niskim poziomem integralności, nie w AppContainer: może odczytywać Twoje pliki i hasła zapisane przez inne aplikacje, ale zapisuje wyłącznie w swoich folderach, nie ma dostępu do `ai/secrets` HikariSub, a napisy edytuje wyłącznie przez narzędzia HikariSub. Współbieżni agenci niskiej integralności widzą nawzajem swoje foldery, w tym tymczasowy plik sesji Codexa; gdy ostatni proces Codexa się zakończy, HikariSub zapisuje ewentualny odświeżony token z powrotem w pęku kluczy i usuwa plik. Codex raportuje liczbę tokenów bez kosztu w dolarach (*koszt niezgłaszany*, wyłączony z limitów kosztów; obowiązują limity Twojego planu ChatGPT).
+- **Agenci ACP:** [agenci ACP](/pl/docs/ai/agent#acp-agents) (np. OpenCode czy Antigravity) działają na własnych kontach przy użyciu narzędzi HikariSub i mogą zapisywać tylko w swoich folderach. Na Linuksie z obsługą Landlock odczyt jest dodatkowo ograniczony do ich własnych folderów i bibliotek systemowych (niedostępne w systemach bez Landlock). Na Windowsie działają z niskim poziomem integralności na tych samych zasadach izolacji co Codex. W przypadku Antigravity HikariSub przechowuje logowanie Google w pęku kluczy, zapisuje je na czas działania w pliku dostępnym tylko dla użytkownika w `ai/agents` (widocznym dla współbieżnych agentów niskiej integralności na Windowsie) i usuwa po zakończeniu ostatniego procesu Antigravity.
+- **Claude Agent SDK:** przy pierwszym użyciu Claude Code HikariSub pobiera Claude Agent SDK z `registry.npmjs.org` (bez kluczy i danych osobowych), sprawdza wbudowaną sumę kontrolną, zapisuje pakiet w `ai/vendor` i aktualizuje go dopiero wtedy, gdy aktualizacja komponentu AI podniesie jego wersję.
+- **Wersje agentów:** otwarcie **Plik › Ustawienia** sprawdza zainstalowane lokalnie wersje Claude Code i Codex względem ich źródła instalacji (`registry.npmjs.org`, `formulae.brew.sh` lub `downloads.claude.ai`) najwyżej raz dziennie z nagłówkiem User-Agent `HikariSub` (bez kluczy i danych osobowych), zapisując wynik w `ai/agent-versions.json` na potrzeby **Plik › Ustawienia › AI › Zewnętrzni agenci**. Opcja **Wyłącz wszystkie funkcje AI** wstrzymuje te sprawdzenia.
+- **Kompaktowanie:** automatyczne lub ręczne [kompaktowanie](/pl/docs/ai/agent#long-conversations) albo **Nowy wątek z podsumowania** wysyła starsze tury (lub cały wątek) wraz z instrukcją podsumowania do dostawcy modelu wybranego dla wątku.
+- **Sędzia:** w trybie Auto każda proponowana edycja oraz Twoje wiadomości trafiają do dostawcy modelu **Sędzia**, nigdy odczytane pliki ani surowe wyniki narzędzi.
+- **Akcje w tekście:** nic nie jest wysyłane, dopóki nie uruchomisz polecenia z **Akcje AI** w menu Listy napisów lub Edytora linijki. Każda wybrana linijka trafia do przypisanego modelu (**Tłumacz** dla Tłumacz, **Recenzent** dla Popraw pisownię i gramatykę, **Czat** dla pozostałych) wraz z instrukcjami HikariSub, promptem akcji, treścią linijki (tagi nadpisujące zastąpione numerowanymi znacznikami, czasy, styl, aktor) oraz maksymalnie dwiema sąsiednimi linijkami (**Linijki kontekstu**, `0` wyłącza). Nazwy plików, ścieżki, pozostałe linijki, style, Script Info, wideo ani audio nie są wysyłane; komentarze, puste linijki, same tagi, rysunki wektorowe i karaoke są pomijane; nie działają narzędzia ani wyszukiwanie w sieci. **Tłumacz** wysyła partie linijek do **Tłumacza** i **Recenzenta** bez Linijek kontekstu, dołączając aktorów, powiązane wpisy ze słowniczka i listy postaci, notatki stylistyczne lub streszczenie z plików słowniczka, pięć poprzednich tłumaczeń (w trybie tłumaczenia) oraz język źródłowy projektu, jeśli ustawiono go w **Plik › Ustawienia › Projekt › Tłumaczenie**.
+- **Wyszukiwanie w sieci:** gdy włączone jest **Pozwól AI wyszukiwać w sieci**, model wysyła zapytania lub adresy URL stron przez wyszukiwarkę dostawcy albo skonfigurowaną **Usługę wyszukiwania** (nigdy pliki). Wyłączenie blokuje obie opcje od następnej wiadomości. Po każdej turze surowe wyniki usługi wyszukiwania są usuwane z zapisanych wątków — zostają zapytania, adresy URL, cytowania i sugestie wyszukiwania Google (zaszyfrowane wyniki wyszukiwania Anthropic pozostają, aby zachować ważność cytowań). Samo wyświetlanie cytowań nie wykonuje żadnych żądań; kliknięcie otwiera link `http`/`https` w przeglądarce.
+- **Serwery MCP:** skonfigurowane przez Ciebie zewnętrzne serwery MCP otrzymują wywołania narzędzi agenta wraz z argumentami, a ich odpowiedzi trafiają do rozmowy z dostawcą AI. Narzędzie `search_tools` udostępnia pierwsze 40 znaków nazwy każdego serwera; konkretne narzędzia serwera są wczytywane dopiero po dopasowaniu przez `search_tools`. Tokeny serwerów i zmienne środowiskowe pozostają w pęku kluczy, a tokeny są wysyłane wyłącznie pod skonfigurowany adres serwera.
+
+## Wtyczki [#plugins]
+
+Wtyczki łączą się z internetem na dwa sposoby: **Katalog wtyczek** w [menedżerze wtyczek](/pl/docs/plugins/using-plugins) pobiera spis wtyczek, a zainstalowane wtyczki mogą wysyłać żądania sieciowe na potrzeby własnych funkcji (na przykład API tłumaczeń).
+
+### Katalog wtyczek i aktualizacje wtyczek [#the-marketplace-and-plugin-updates]
+
+Wszystkie pobrania z Katalogu wtyczek korzystają ze zwykłych żądań HTTPS GET na adres `https://marketplace.hikarisub.org` bez parametrów zapytania, bez ciasteczek, bez przekierowań i z nagłówkiem User-Agent `HikariSub/<version>` (serwer widzi Twój adres IP w standardowy sposób). HikariSub pobiera cały plik `index.json` oraz jego podpis `index.json.minisig`, a następnie lokalnie sprawdza wpisy i aktualizacje, dzięki czemu serwer nigdy nie dowiaduje się, które wtyczki masz zainstalowane.
+
+- **Kiedy pobierany jest `index.json`:** przy starcie i raz dziennie, gdy włączone jest **Sprawdzaj aktualizacje wtyczek** (domyślnie włączone), po kliknięciu **Sprawdź aktualizacje** lub **Spróbuj ponownie**, po otwarciu **Katalogu wtyczek** bez wczytanej listy w tej sesji oraz zawsze, gdy link **Zainstaluj w HikariSub** otwiera aplikację.
+- **Przetłumaczone opisy:** gdy interfejs działa w języku innym niż angielski, HikariSub pobiera `index-i18n.json` i `index-i18n.json.minisig` raz na każdy nowy indeks i używa ich tylko wtedy, gdy podpis zgadza się z tym indeksem.
+- **Wyszukiwanie i kategorie:** działają lokalnie na pobranym indeksie; zapytania wyszukiwania nigdy nie są wysyłane.
+- **Instalacje i aktualizacje:** kliknięcie **Zainstaluj**, **Zaktualizuj do** albo **Przenieś do katalogu wtyczek**, jak również automatyczna aktualizacja wtyczki z katalogu przy włączonym **Instaluj aktualizacje automatycznie**, pobiera wyłącznie paczkę tej konkretnej wtyczki.
+- **Ikony i zrzuty ekranu:** pobierane na żądanie wyłącznie podczas przeglądania **Katalogu wtyczek** (nigdy z innych serwerów, nigdy w zakładce **Zainstalowane**), walidowane i trzymane wyłącznie w pamięci.
+- **Wyłączanie sprawdzania:** odznacz **Sprawdzaj aktualizacje wtyczek** w panelu Wtyczki (**Aktualizacje wtyczek**) lub w **Plik › Ustawienia › Aktualizacje i prywatność › Wtyczki**. Linki z katalogu (np. do repozytorium wtyczki) otwierają się w przeglądarce tylko po kliknięciu.
+
+Dane o użytkowaniu nie rejestrują żadnych zdarzeń z Katalogu wtyczek.
+
+### Łączenie się wtyczek z internetem [#plugins-connecting-to-the-internet]
+
+Opcja **Plik › Ustawienia › Aktualizacje i prywatność › Prywatność › Pozwól wtyczkom łączyć się z internetem** jest **domyślnie włączona**. Jej wyłączenie blokuje wszystkie żądania sieciowe wtyczek bez wpływu na Katalog wtyczek.
+
+Standardowe wtyczki (bez [pełnego zaufania](#full-trust-plugins)) nie mają bezpośredniego dostępu do sieci; HikariSub pośredniczy w ich żądaniach, a piaskownica systemu operacyjnego izoluje wtyczkę na Linuksie i Windowsie. W systemach bez Landlock lub seccomp HikariSub nadal stosuje te same reguły proxy i wyświetla w szczegółach wtyczki informację: *HikariSub ogranicza ją do tych uprawnień, ale na tym systemie nie działa ona w piaskownicy.*
+
+- **Dokąd:** wyłącznie na hosty zadeklarowane przez wtyczkę (widoczne przy instalacji i w panelu Wtyczki); przekierowania na inne hosty są blokowane.
+- **Jak:** wyłącznie HTTPS na porcie 443.
+- **Co wysyła:** wyłącznie dane wtyczki, z nagłówkiem User-Agent `HikariSub/<version>` i bez ciasteczek.
+- **Co zachowuje:** nic; odpowiedzi nie są buforowane, a żądania wygasają po 30 sekundach lub po zatrzymaniu wtyczki.
+
+Dane o użytkowaniu nie rejestrują aktywności sieciowej wtyczek ani ich poleceń (otwarcie menedżera wtyczek zlicza się jako wbudowane polecenie **Wtyczki**).
+
+### Programy pobierane przez wtyczki [#programs-that-plugins-download]
+
+Gdy uruchamiana wtyczka deklaruje zewnętrzny program nieobecny jeszcze na dysku, HikariSub pobiera go po HTTPS (bez ciasteczek) z adresu w podpisanym pakiecie i weryfikuje jego rozmiar oraz sumę SHA-256 (host i rozmiar widnieją w oknie instalacji). Gdy opcja **Pozwól wtyczkom łączyć się z internetem** jest wyłączona, nic nie jest pobierane.
+
+Zadeklarowany program, przy którym okno instalacji informuje *Łączy się z internetem*, może łączyć się z dowolnym hostem samodzielnie ze swojej piaskownicy, a przy wyłączonym **Pozwól wtyczkom łączyć się z internetem** uruchamia się bez dostępu do sieci. Na Windowsie program oznaczony jako *Może czytać Twoje pliki* przy wyłączonym tym przełączniku w ogóle się nie uruchomi.
+
+### Wtyczki z pełnym zaufaniem [#full-trust-plugins]
+
+Wtyczki oznaczone jako **Pełne zaufanie** wyświetlają przy instalacji przycisk **Zainstaluj z pełnym dostępem** i działają poza piaskownicą z uprawnieniami samego HikariSub, więc mogą łączyć się z internetem nawet wtedy, gdy opcja **Pozwól wtyczkom łączyć się z internetem** jest wyłączona. Instaluj je wyłącznie od autorów, którym ufasz.
+
+## Kontrola wersji [#source-control]
+
+**Kontrola wersji** i **Pull requesty** łączą się z GitHubem, GitLabem, Forgejo albo zdalnym repozytorium Git tylko wtedy, gdy dodasz serwer, zalogujesz się albo wykonasz fetch, pull czy push. W pozostałych sytuacjach HikariSub nie kontaktuje się z żadnym serwerem Git. Dane o użytkowaniu nie zawierają zdarzeń Kontroli wersji i nigdy nie wysyłają nazw repozytoriów, gałęzi, opisów commitów ani adresów zdalnych.
+
+## Konta HikariSub i synchronizacja [#hikarisub-accounts-and-sync]
+
+[Konto HikariSub](/pl/docs/customize/accounts) jest opcjonalne; aplikacja nie wysyła żadnych żądań na `https://accounts.hikarisub.org`, dopóki się nie zalogujesz.
+
+- **Logowanie:** wykorzystuje GitHub OAuth (wyłącznie zakres `read:user`) z lokalnym przekierowaniem na `127.0.0.1` i PKCE `S256`. Serwer odczytuje Twój identyfikator GitHub, nazwę użytkownika, imię oraz adres awatara, po czym natychmiast odrzuca token OAuth GitHuba.
+- **Przechowywanie sesji:** tokeny dostępu i odświeżania trafiają do nieromingowego lokalnego magazynu poświadczeń (lokalne poświadczenia komputera w Windowsie lub lokalny pęk kluczy na Linuksie), nigdy do zwykłych plików ani dzienników.
+- **Szyfrowanie zarządzane przez serwer:** zsynchronizowane migawki (wybrane ustawienia, skróty, układy, biblioteka wycinków i węzłów, presety, katalogi stylów oraz lista wtyczek wraz z nietajnymi ustawieniami) i Style w chmurze są szyfrowane w spoczynku na `accounts.hikarisub.org` za pomocą szyfrowania kopertowego `AES-256-GCM` dla każdego konta kluczami przechowywanymi przez HikariSub, a odszyfrowywane w pamięci tylko podczas obsługi Twojego uwierzytelnionego żądania. **Nie jest to szyfrowanie end-to-end.**
+- **Co nigdy nie podlega synchronizacji:** klucze API, tokeny logowania, tajne ustawienia wtyczek, konta serwerów Git, zaufane foldery i skrypty, ustawienia i wątki AI, lokalne ścieżki plików, wybrane urządzenia, ostatnie pliki i otwarte sesje nigdy nie opuszczają komputera w ramach synchronizacji. Style w chmurze zapisują wyłącznie nazwy czcionek i nigdy nie przesyłają plików czcionek.
+- **Klonowanie z GitHuba:** podłączenie prywatnych repozytoriów w **Plik › Ustawienia › Konto › Klonowanie z GitHuba** instaluje aplikację GitHub **HikariSub Repository Reader** z uprawnieniami wyłącznie do odczytu (`Contents: read`, `Metadata: read`). Jej krótkotrwały token jest przekazywany wyłącznie do Gita po HTTPS dla `https://github.com`, nigdy do wtyczek ani narzędzi AI.
+- **Brak powiązania z danymi o użytkowaniu i raportami awarii:** żądania do `accounts.hikarisub.org` nigdy nie zawierają `privacy.usageDataId`, identyfikatorów sprzętu ani raportów awarii, a dane o użytkowaniu i raporty awarii nigdy nie zawierają identyfikatora Twojego konta ani nazwy użytkownika na GitHubie. Oczyszczanie raportów awarii usuwa przed wysłaniem prefiksy tokenów konta i GitHuba (`hka_`, `hkr_`, `ghu_`, `ghr_`).
+- **Eksport i usuwanie:** przyciski **Pobierz moje dane…** oraz **Usuń moje konto…** w **Plik › Ustawienia › Konto** eksportują wszystkie dane konta przechowywane na serwerze w formacie JSON albo trwale usuwają konto, zsynchronizowane migawki i Style w chmurze z serwera, pozostawiając lokalne pliki nietknięte.

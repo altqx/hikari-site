@@ -1,0 +1,273 @@
+---
+title: "Tagi ASS"
+description: "Zestawienie wszystkich tagów ASS renderowanych przez libass wraz z edytowalnymi podglądami na żywo."
+---
+
+Tagi ASS zmieniają wygląd fragmentu lub całej linijki. Zapisuje się je w nawiasach klamrowych z poprzedzającym ukośnikiem odwrotnym: `{\b1\fs80}Big and bold`. Podglądy renderują się przez libass tak samo jak w HikariSub. Możesz edytować dowolną linijkę, żeby sprawdzić własne warianty, i kliknąć **Kopiuj linijkę**, aby wkleić ją do skryptu.
+
+Wszystkie podglądy korzystają ze skryptu 1280×720 ze stylem Default ustawionym na K2D SemiBold 64, białym z ciemną obwódką, wyrównanym do dołu na środku.
+
+## Jak działają tagi [#how-tags-work]
+
+- Tag zmienia tekst od miejsca swojego zapisu do końca linijki albo do kolejnego tagu modyfikującego tę samą właściwość. `{\b1}Bold {\b0}regular` pogrubia tylko pierwsze słowo.
+- Tag bez wartości wraca do ustawienia ze stylu linijki: `{\fs}` przywraca rozmiar czcionki ze stylu.
+- Część tagów dotyczy całej linijki niezależnie od miejsca zapisu, a liczy się tylko pierwsze wystąpienie: `\pos`, `\move`, `\org`, `\an`, `\a`, `\fad`, `\fade` oraz wektorowy `\clip`. W przypadku prostokątnego `\clip` i `\iclip` liczy się ostatni.
+- Pozycje, rozmiary i rysunki podaje się w pikselach skryptu, czyli na siatce `PlayResX × PlayResY`, niezależnie od rozdzielczości wideo.
+- Kolory zapisuje się w kolejności niebieski, zielony, czerwony: `&HBBGGRR&`. `&H0000FF&` to kolor czerwony. Przezroczystość (kanał alfa) to osobny tag, od `&H00&` (kryjący) do `&HFF&` (niewidoczny).
+- Wielkość liter w nazwach tagów ma znaczenie, a nieznane tagi są ignorowane. Tekst w nawiasach klamrowych, który nie jest tagiem, traktowany jest jako komentarz i nie wyświetla się.
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## Tekst [#text]
+
+### `\b`: pogrubienie [#b-bold]
+
+`\b1` włącza pogrubienie, a `\b0` je wyłącza. Wartość 100 lub większa wybiera konkretną grubość kroju, np. `\b300` dla cienkiego.
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`: kursywa [#i-italic]
+
+`\i1` włącza kursywę, a `\i0` ją wyłącza. Jeśli czcionka nie ma odmiany pochyłej, zostanie pochylona sztucznie.
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`, `\s`: podkreślenie i przekreślenie [#u-s-underline-and-strikeout]
+
+`\u1` podkreśla tekst, a `\s1` go przekreśla; `0` wyłącza te efekty.
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`: czcionka [#fn-font]
+
+`\fn<nazwa>` ustawia rodzinę czcionki. Nazwa ciągnie się do następnego ukośnika odwrotnego lub nawiasu klamrowego, włącznie ze spacjami. Polecenie **Zbierz czcionki** w HikariSub zbiera czcionki używane przez skrypt.
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`: rozmiar czcionki [#fs-font-size]
+
+`\fs<rozmiar>` w pikselach skryptu. `\fs+<n>` i `\fs-<n>` zmieniają rozmiar o n dziesiątych: `\fs+2` powiększa tekst o 20%.
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`: odstęp między literami [#fsp-letter-spacing]
+
+`\fsp<n>` dodaje n pikseli skryptu między literami; wartość ujemna je zbliża.
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`: kodowanie [#fe-encoding]
+
+`\fe<n>` ustawia kodowanie (zestaw znaków) czcionki dla linijki. libass używa go wyłącznie do określenia kierunku pisma: `\fe-1` wykrywa kierunek na podstawie tekstu. Rzadko potrzebne.
+
+### `\q`: zawijanie [#q-wrapping]
+
+Sposób zawijania długiej linijki dla całej linijki: `\q0` dzieli równo z szerszym górnym wierszem, `\q1` zawija dopiero na końcu wiersza, `\q2` w ogóle nie zawija (łamią tylko `\N` i `\n`), a `\q3` dzieli równo z szerszym dolnym wierszem. Bez tego tagu obowiązuje **Styl zawijania** ze skryptu.
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`: reset [#r-reset]
+
+`\r` przywraca wcześniejsze tagi do stylu linijki; `\r<styl>` przełącza je na inny styl. Nie zmienia tagów obejmujących całą linijkę (`\pos`, `\move`, `\clip`, `\an` itp.).
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## Skala, obrót i pochylenie [#scale-rotation-and-shear]
+
+### `\fscx`, `\fscy`: skala [#fscx-fscy-scale]
+
+Skala pozioma i pionowa w procentach; 100 oznacza normalny rozmiar.
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`: obrót [#frz-rotation]
+
+`\frz<stopnie>` obraca tekst w płaszczyźnie ekranu; wartości dodatnie obracają przeciwnie do ruchu wskazówek zegara. `\fr` to ten sam tag. Obrót odbywa się wokół punktu wyrównania linijki lub punktu z `\org`.
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`, `\fry`: obrót 3D [#frx-fry-3d-rotation]
+
+`\frx` obraca tekst wokół osi poziomej, przechylając go w głąb; `\fry` obraca wokół osi pionowej. Oba działają względem punktu wyrównania albo `\org`, ze stałą perspektywą.
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`, `\fay`: pochylenie [#fax-fay-shear]
+
+`\fax<współczynnik>` pochyla tekst poziomo, a `\fay<współczynnik>` pionowo. Wartość jest współczynnikiem, nie kątem: `\fax0.5` przesuwa wiersz o połowę jego wysokości.
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`: punkt obrotu [#org-origin-of-rotation]
+
+`\org(x,y)` wskazuje punkt, wokół którego obracają się `\frx`, `\fry` i `\frz`. Liczy się tylko pierwszy `\org`. Odtwórz poniższy przykład, aby zobaczyć obrót tekstu wokół punktu po lewej:
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## Pozycja i wyrównanie [#position-and-alignment]
+
+### `\pos`: pozycja [#pos-position]
+
+`\pos(x,y)` ustawia punkt wyrównania linijki we współrzędnych (x, y). Liczy się tylko pierwszy `\pos` lub `\move`. Pozycjonowana linijka nie odsuwa się, aby zrobić miejsce innym linijkom.
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`: ruch [#move-movement]
+
+`\move(x1,y1,x2,y2)` przesuwa linijkę od (x1, y1) do (x2, y2) przez cały czas jej trwania. `\move(x1,y1,x2,y2,t1,t2)` porusza nią między chwilami t1 i t2 (w milisekundach od początku linijki); przed t1 stoi w punkcie startowym, a po t2 w końcowym.
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`: wyrównanie [#an-alignment]
+
+`\an1` do `\an9` ustawiają linijkę jak klawisze klawiatury numerycznej: 1–3 na dole, 4–6 pośrodku, 7–9 u góry, w każdym rzędzie kolejno lewo, środek, prawo. Marginesy pozostają aktywne. Tag wyznacza również punkt odniesienia używany przez `\pos`. Liczy się tylko pierwszy `\an`.
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`: wyrównanie (stary zapis) [#a-alignment-old-style]
+
+Numeracja z formatu SSA: `\a1`, `\a2`, `\a3` to dół (lewo, środek, prawo); dodanie 4 daje górę (`\a5`–`\a7`), a dodanie 8 daje środek (`\a9`–`\a11`). Lepiej używać `\an`.
+
+<AssPreview line="{\a6}Top centre" />
+
+## Kolor i przezroczystość [#colour-and-transparency]
+
+### `\1c`, `\2c`, `\3c`, `\4c`: kolory [#1c-2c-3c-4c-colours]
+
+`\1c` to wypełnienie, `\2c` to kolor zastępczy karaoke przed zaśpiewaniem sylaby, `\3c` to obwódka, a `\4c` to cień. `\c` oznacza to samo co `\1c`. Kolor zapisuje się jako `&HBBGGRR&`.
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`, `\1a` do `\4a`: przezroczystość [#alpha-1a-to-4a-transparency]
+
+`\alpha` ustawia przezroczystość wszystkich czterech kolorów naraz; `\1a` do `\4a` sterują każdym z osobna. `&H00&` jest w pełni kryjące, a `&HFF&` niewidoczne. Tagi kolorów nie zmieniają przezroczystości, więc ustawiaj ją tymi tagami zamiast w `\c`.
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## Obwódka, cień i rozmycie [#border-shadow-and-blur]
+
+### `\bord`: obwódka [#bord-border]
+
+`\bord<grubość>` ustawia grubość obwódki; `\bord0` ją usuwa. `\xbord` i `\ybord` ustawiają ją osobno w poziomie i w pionie.
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`: cień [#shad-shadow]
+
+`\shad<odległość>` przesuwa cień w dół i w prawo; `\shad0` go usuwa. `\xshad` i `\yshad` sterują każdym kierunkiem osobno i przyjmują wartości ujemne.
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`: miękkie krawędzie [#be-soft-edges]
+
+`\be<n>` zmiękcza krawędzie n razy. Przyjmuje liczby całkowite do 127. Gdy tekst ma obwódkę, zmiękcza obwódkę zamiast samego wypełnienia.
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`: rozmycie [#blur-blur]
+
+`\blur<promień>` nakłada rozmycie Gaussa na krawędzie; przyjmuje liczby dziesiętne do 100. Z obwódką rozmywa właśnie obwódkę, więc efekt poświaty to po prostu gruba, kolorowa, rozmyta obwódka. Rozmycie jest kosztowne obliczeniowo — narzędzie **Wideo › Koszt renderowania** zlicza linijki, które go używają.
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## Animacja [#animation]
+
+### `\t`: animowane tagi [#t-animated-tags]
+
+`\t(t1,t2,accel,\tagi)` płynnie zmienia zawarte tagi między chwilami t1 i t2, liczonymi w milisekundach od początku linijki. Wartość t2 równa 0 oznacza koniec linijki. Pomiń t1 i t2, aby animować przez całą linijkę, oraz accel, aby tempo było równomierne; accel większe od 1 zaczyna wolno, mniejsze od 1 zaczyna szybko. W jednej linijce można umieścić kilka `\t` po sobie.
+
+Tagi, które można animować: `\fs`, `\fsp`, `\fscx`, `\fscy`, `\frx`, `\fry`, `\frz`, `\fax`, `\fay`, kolory i kanały alfa, `\bord`, `\xbord`, `\ybord`, `\shad`, `\xshad`, `\yshad`, `\be`, `\blur` oraz prostokątny `\clip` i `\iclip`.
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`: płynne pojawienie się i zanikanie [#fad-fade-in-and-out]
+
+`\fad(we,wy)` wyłania linijkę przez pierwsze `we` milisekund i wygasza przez ostatnie `wy` milisekund. Nie wymaga `\t`.
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`: szczegółowe zanikanie [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)` przechodzi od przezroczystości a1 do a2 między t1 i t2, a następnie do a3 między t3 i t4. Wartości podaje się tutaj dziesiętnie: od 0 (kryjący) do 255 (niewidoczny).
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## Karaoke [#karaoke]
+
+Każdy tag karaoke rozpoczyna sylabę i określa jej czas trwania w **setnych sekundy**: `\k50` to pół sekundy. Sylaby następują po sobie od początku linijki. Przed swoim czasem sylaba ma kolor zastępczy (`\2c`), a po zaśpiewaniu kolor główny (`\1c`). Sylaby ustawisz czasowo w panelu Audio — zobacz przewodniki karaoke.
+
+### `\k`: karaoke [#k-karaoke]
+
+Sylaba zmienia kolor natychmiast w całości.
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`, `\K`: wypełnianie karaoke [#kf-k-karaoke-fill]
+
+Kolor przepływa przez sylabę od lewej do prawej w trakcie jej trwania. `\K` to ten sam tag.
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`: obwódka karaoke [#ko-karaoke-outline]
+
+Działa jak `\k`, ale obwódka sylaby pojawia się dopiero w momencie jej śpiewania.
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`: czas początku karaoke [#kt-karaoke-start-time]
+
+`\kt<cs>` uruchamia kolejną sylabę o podaną liczbę setnych sekundy od początku linijki, zamiast zaraz po zakończeniu poprzedniej.
+
+## Wycinki [#clipping]
+
+### `\clip`, `\iclip`: prostokąt [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)` pokazuje wyłącznie część linijki wewnątrz prostokąta; `\iclip` ukrywa tę część. Współrzędne są liczbami całkowitymi w pikselach skryptu. Oba tagi można animować przez `\t`.
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`, `\iclip`: kształt [#clip-iclip-shape]
+
+`\clip(<rysunek>)` przycina tekst do kształtu opisanego poleceniami rysowania `\p`, a `\iclip(<rysunek>)` ukrywa ten kształt. `\clip(<skala>,<rysunek>)` skaluje rysunek tak samo jak `\p`. Liczy się tylko pierwszy wycinek wektorowy i nie da się go animować.
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## Rysowanie [#drawing]
+
+### `\p`: tryb rysowania [#p-drawing-mode]
+
+`\p1` zamienia następujący po nim tekst w rysunek wektorowy aż do `\p0`. Rysunek przejmuje kolory, obwódkę, cień, rozmycie, skalę i obrót linijki, a `\pos` określa jego położenie. Wartości `\p2` i wyższe zmniejszają skalę rysunku dwukrotnie, czterokrotnie itd., dając dokładniejsze współrzędne.
+
+| Polecenie | Co rysuje |
+| --- | --- |
+| `m x y` | Przesuwa kursor do (x, y) i zaczyna nowy kształt. |
+| `n x y` | Przesuwa kursor do (x, y) bez zamykania kształtu. |
+| `l x y …` | Odcinki proste do kolejnych punktów. |
+| `b x1 y1 x2 y2 x3 y3 …` | Sześcienna krzywa Béziera. |
+| `s x1 y1 x2 y2 x3 y3 …` | Krzywa B-sklejana przez trzy lub więcej punktów; `p …` ją przedłuża, a `c` zamyka. |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`: linia bazowa rysunku [#pbo-drawing-baseline]
+
+`\pbo<n>` przesuwa rysunek w dół o n jego jednostek, aby wyrównać go z tekstem.
+
+## Podziały wiersza i spacje [#line-breaks-and-spaces]
+
+Te sekwencje wpisuje się w samym tekście, poza nawiasami klamrowymi:
+
+- `\N` zawsze łamie wiersz.
+- `\n` łamie wiersz tylko w trybie zawijania 2 (`\q2`); poza nim działa jak spacja.
+- `\h` to twarda spacja, która nigdy nie łamie wiersza.
+
+<AssPreview line="First line\NSecond line" />
+
+## Tagi, których libass nie rysuje [#tags-libass-does-not-draw]
+
+VSFilterMod wprowadza dodatkowe tagi, takie jak `\fsvp`, `\frs`, `\rnd`, `\z`, `\distort`, `\jitter`, `\moves3`, `\1img` oraz tagi gradientów `\1vc` i `\1va`. libass ich nie renderuje, a część błędnie rozpoznaje jako własne tagi (`\frs` jako `\frz0`, `\rnd` jako `\r`). Pakiety dla Windowsa i Linuksa dostarczają `vsfiltermod_textsub` obok `libass` (od wersji `0.1.0-beta.8`): przełączysz się na niego w **Plik › Ustawienia › Wideo › Napisy na wideo › Filtr wyświetlania napisów** albo poleceniem **Wideo › Następny renderer napisów** (jest wolniejszy od `libass`, więc używaj go tylko w skryptach wymagających tagów VSFilterMod). Lista tagów w Edytorze linijki wyświetla te tagi po włączeniu opcji **Pokazuj tagi VSFilterMod**.

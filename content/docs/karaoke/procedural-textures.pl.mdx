@@ -1,0 +1,217 @@
+---
+title: "Tekstury proceduralne i wektoryzacja obrazów"
+description: "Twórz wzory proceduralne lub wektoryzuj obrazy rastrowe w efektach węzłowych i zamieniaj je na rysunki wektorowe oraz wycinki ASS."
+---
+
+Tekstury proceduralne pozwalają grafowi [efektów węzłowych](/pl/docs/karaoke/node-effects) wypełniać tekst, kształty lub wycinki wzorami z ziarna (szumem, komórkami, paskami, szachownicą, pierścieniami i gradientami) albo wektoryzować plik obrazu rastrowego leżący obok skryptu na rysunki wektorowe.
+
+Standardowe renderery napisów (`libass` i `xy-VSFilter`) nie obsługują wypełnień bitmapowych, więc HikariSub zamienia każdą teksturę (w tym węzeł **Obraz**) na wielopoziomowe rysunki wektorowe ASS (`\p`) albo tagi `\clip`. Port **Tekstura** przesyła sam przepis wzoru zamiast pikseli, więc tekstura liczy się wyłącznie tam, gdzie inny węzeł ją próbkuje lub wektoryzuje.
+
+## Wbudowane presety [#built-in-presets]
+
+Dwa gotowe presety znajdziesz pod **Z presetu ›** na [pasku trybu](/pl/docs/karaoke/node-effects#presets) (*Dla linijek karaoke*):
+
+- **Wypełnienie szumem:** wypełnia tekst każdej linijki miękkim szumem w czterech odcieniach od `#5AB4FF` do `#FFFFFF` (jedna linijka na odcień), złożonym z węzłów **Szum**, **Dostosuj** i **Poziomy tekstury** (`clip` i `colour`).
+- **Tekst w paski:** wypełnia tekst każdej linijki skośnymi paskami w dwóch kolorach (jedna linijka na kolor), złożonym z węzła **Wzór** (**Paski**) i dwupoziomowego węzła **Poziomy tekstury**.
+
+Wstaw dowolny z nich i dopasuj **Rozmiar**, **Kolory** lub **Poziomy**, obserwując próbkę podglądu i rozmiar rysunku w panelu **Węzeł**.
+
+## Łączenie tekstur z rysunkami, wypełnieniami i wycinkami [#combining-textures-with-drawings-fills-and-clips]
+
+- **Wypełnianie tekstu wycinkami:** połącz **Dla każdego** › **Poziomy tekstury** › **Emituj** za pomocą `clip` i `colour` (przez **Tag** lub **Wiele tagów**), dzięki czemu tekst pozostaje edytowalny, a każdy poziom wycina kolorową kopię. W `libass` i `xy-VSFilter` tag `\blur` nie zmiękcza krawędzi wektorowego `\clip`, a samych wycinków wektorowych nie da się animować.
+- **Wypełnianie kształtów i tła:** podepnij wyjście `drawing` z **Poziomów tekstury** do **Emituj** z `\an7\pos(0,0)` i `colour`. Jeśli dodajesz `\blur`, wybierz warstwy **Nakładane**, żeby między sąsiednimi poziomami nie powstawały szczeliny.
+- **Wycinanie w konturach i kształtach:** zwektoryzuj teksturę węzłem **Wektoryzuj**, a potem przekaż `drawing` do **Połącz rysunki** razem z **Tekst na rysunek** (suma, różnica, część wspólna lub różnica symetryczna).
+- **Dokładne kształty geometryczne:** w trybie **Gładki** węzeł **Wzór** omija wektoryzację siatką marching-squares i generuje dokładne prostokąty lub równoległoboki dla **Pasków** i **Szachownicy** oraz 64-kąty dla **Pierścieni** i **Gradientu promienistego**.
+- **Sterowanie wartościami tagów:** użyj **Próbkuj** w jednym punkcie (np. w pozycji sylaby) i podepnij `value` do skali, alfy, koloru lub rozmycia.
+
+## Jak działają tekstury [#how-textures-work]
+
+Tekstura przypisuje każdej współrzędnej w pikselach skryptu wartość od `0` do `1`. Węzły łączą się portem **Tekstura** (który ma własny kolor na płótnie, a w motywach bez niego korzysta z koloru rysunku) w trzech rolach:
+
+1. **Źródła** tworzą lub wczytują wzory: **Szum**, **Wzór**, **Komórki** i **Obraz** (w kategorii **Tekstury** w **Dodaj węzeł**).
+2. **Modyfikatory** łączą lub przeliczają tekstury: **Mieszaj** i **Dostosuj** (w **Teksturach**).
+3. **Odbiorcy** zamieniają tekstury w gotowe dane: **Poziomy tekstury** (w **Jednostkach**), **Wektoryzuj** (w **Rysunkach**) i **Próbkuj** (w **Teksturach**).
+
+Tekstury z ziarna (**Szum** i **Komórki**) są deterministyczne między uruchomieniami i systemami: to samo ziarno grafu, ziarno węzła i zakres dają identyczne wzory z użyciem prostej arytmetyki, tablic przeglądowych i 256-elementowej tablicy permutacji.
+
+### W panelu Węzeł [#in-the-node-panel]
+
+- **Próbka podglądu:** zaznaczenie dowolnego węzła tekstury wyświetla podgląd w skali szarości nad obszarem linijki źródłowej; **Poziomy tekstury** i **Wektoryzuj** pokazują swoje zwektoryzowane poziomy. Gdy graf ma błąd, ostatni podgląd pozostaje widoczny i przyciemniony.
+- **Odczyt rozmiaru:** pod polem **Poziomy** w **Poziomach tekstury** podsumowanie podaje liczbę poziomów i rozmiar rysunków na linijkę (np. *4 poziomy · 6.0 KB na linijkę*); przy błędach się ukrywa.
+- **Kontrolki:** **Szorstkość** (**Szum**) oraz **Dół** / **Góra** (**Dostosuj**) mają suwaki, choć nadal pozwalają wpisać wartości spoza zakresu `0`–`1`; **Obszar** jest listą rozwijaną, a ustawienie **Oktaw** na `1` przyciemnia **Szorstkość** i **Szczegółowość**, bo nie mają wtedy wpływu. Pole **Kolory** w **Poziomach tekstury** (i **Gradiencie wycinka**) pokazuje próbkę koloru w każdym wierszu.
+
+### Współrzędne i zakres [#coordinates-and-scope]
+
+Każdy węzeł źródłowy ma pole **Przesunięcie** (przesuwa wzór w pikselach przed próbkowaniem; przyjmuje połączenie typu **Punkt**) oraz **Przestrzeń**: **Ekran** (domyślnie — stałe współrzędne skryptu wspólne dla linijek i sylab) lub **Jednostka** (względem lewego górnego rogu każdej jednostki, więc wzór porusza się razem z sylabą lub znakiem).
+
+Źródła z ziarnem (**Szum** i **Komórki**) mają też **Ziarno** (dodawane do ziarna grafu) oraz **Zakres**: **Ziarno grafu** (domyślnie, ciągłe przez wszystkie linijki), **Każda linijka**, **Każda jednostka** albo **Każdy fragment**.
+
+## Węzły tekstur [#texture-nodes]
+
+### Źródła [#sources]
+
+#### Szum [#noise]
+
+Szum gradientowy lub wartościowy z ziarna od `0` do `1`, sumowany po oktawach. Podpięcie wartości **Czas** do wejścia `time` animuje wzór wzdłuż trzeciej osi.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Czas** | `0` | Dowolny czas (ms) | Położenie wzdłuż trzeciej osi w ms |
+| **Przesunięcie** | `(0, 0)` | Punkt (px) | Przesuwa wzór przed próbkowaniem |
+| **Rodzaj** | **Szum gradientowy** | **Szum gradientowy**, **Szum wartościowy** | Ulepszony szum gradientowy lub wartościowy |
+| **Rozmiar** | `120` px | Co najmniej `1` px | Rozmiar elementów wzoru w pikselach |
+| **Oktawy** | `3` | `1` do `8` | Liczba sumowanych oktaw (`1` to zwykły szum) |
+| **Szorstkość** | `0.5` | Co najmniej `0` | Mnożnik amplitudy dla kolejnej oktawy |
+| **Szczegółowość** | `2` | Co najmniej `1` | Mnożnik częstotliwości dla kolejnej oktawy |
+| **Okres** | `1000` ms | Co najmniej `1` ms | Milisekundy na jednostkowy krok wzdłuż czasu |
+| **Ziarno** | `0` | Liczba całkowita | Dodawane do ziarna grafu |
+| **Zakres** | **Ziarno grafu** | **Ziarno grafu**, **Każda linijka**, **Każda jednostka**, **Każdy fragment** | Współdzieli jeden wzór na całe uruchomienie, na linijkę, na jednostkę lub na fragment |
+| **Przestrzeń** | **Ekran** | **Ekran**, **Jednostka** | Próbkuje w pikselach skryptu albo od lewego górnego rogu każdej jednostki |
+
+Wyjście: **texture** (`Tekstura`).
+
+#### Wzór [#pattern]
+
+Geometryczny wzór bez ziarna od `0` do `1`: paski, szachownica, pierścienie, gradient liniowy lub promienisty.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Przesunięcie** | `(0, 0)` | Punkt (px) | Przesuwa wzór przed próbkowaniem |
+| **Kształt** | **Paski** | **Paski**, **Szachownica**, **Pierścienie**, **Gradient liniowy**, **Gradient promienisty** | Kształt wzoru |
+| **Rozmiar** | `40` px | Co najmniej `1` px | Rozmiar powtórzenia w pikselach |
+| **Kąt** | `0`° | Stopnie | Obrót przeciwnie do ruchu wskazówek zegara |
+| **Proporcja** | `0.5` | `0` do `1` | Udział każdego powtórzenia o wartości `1` (**Paski**, **Szachownica**, **Pierścienie**) |
+| **Od** | `(0, 0)` | Punkt | Początek (`0`) gradientu liniowego/promienistego albo środek pierścieni |
+| **Do** | `(100, 0)` | Punkt | Koniec (`1`) gradientu liniowego/promienistego |
+| **Przestrzeń** | **Ekran** | **Ekran**, **Jednostka** | Próbkuje w pikselach skryptu albo od lewego górnego rogu każdej jednostki |
+
+Wyjście: **texture** (`Tekstura`).
+
+#### Komórki [#cells]
+
+Szum komórkowy z ziarna od `0` do `1` z jednym losowo przesuniętym punktem na komórkę.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Przesunięcie** | `(0, 0)` | Punkt (px) | Przesuwa wzór przed próbkowaniem |
+| **Rozmiar** | `80` px | Co najmniej `1` px | Rozmiar komórki w pikselach |
+| **Rozrzut** | `1` | `0` do `1` | Maksymalne losowe przesunięcie od środka komórki (`0` daje regularną siatkę) |
+| **Wyjście** | **Odległość do najbliższego punktu** | **Odległość do najbliższego punktu**, **Krawędzie między komórkami**, **Jedna wartość na komórkę** | Odległość do najbliższego punktu, druga najbliższa minus najbliższa (krawędzie) albo stała wartość na komórkę |
+| **Ziarno** | `0` | Liczba całkowita | Dodawane do ziarna grafu |
+| **Zakres** | **Ziarno grafu** | **Ziarno grafu**, **Każda linijka**, **Każda jednostka**, **Każdy fragment** | Współdzieli jeden wzór na całe uruchomienie, na linijkę, na jednostkę lub na fragment |
+| **Przestrzeń** | **Ekran** | **Ekran**, **Jednostka** | Próbkuje w pikselach skryptu albo od lewego górnego rogu każdej jednostki |
+
+Wyjście: **texture** (`Tekstura`).
+
+#### Obraz [#image]
+
+Wczytuje obraz rastrowy (PNG, JPEG, WebP, GIF lub BMP) względnie do skryptu i próbkuje go od `0` do `1` dla węzłów **Poziomy tekstury**, **Wektoryzuj**, **Próbkuj**, **Mieszaj** i **Dostosuj**, z tym samym limitem 256 KB na linijkę.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Przesunięcie** | `(0, 0)` | Punkt (px) | Przesuwa obraz przed próbkowaniem |
+| **Plik** | Puste | Ścieżka względna | Ścieżka względna do obrazu obok skryptu (w `.hss` HikariSub zapisuje też jego SHA-256) |
+| **Skala** | `100` % | Procenty | Skala względem pikseli obrazu źródłowego |
+| **Kanał** | **Luminancja** | **Luminancja**, **Alfa**, **Czerwony**, **Zielony**, **Niebieski** | Próbkowany kanał obrazu |
+| **Powtarzanie** | **Raz** | **Raz**, **Kafelkuj** | Umieszcza raz albo kafelkuje w obu osiach |
+| **Przestrzeń** | **Ekran** | **Ekran**, **Jednostka** | Próbkuje w pikselach skryptu albo od lewego górnego rogu każdej jednostki |
+
+Wyjście: **texture** (`Tekstura`).
+
+- Ścieżki muszą być względne i mieścić się w folderze projektu (albo w folderze dokumentu, gdy żaden projekt nie jest otwarty). Ścieżki bezwzględne, wychodzące poza folder, pliki powyżej **64 MB** oraz obrazy przekraczające **8192 px** na bok lub **16 milionów pikseli** (`16 777 216`) są odrzucane.
+- Pamięć podręczna używa sumy SHA-256 pliku na dysku, więc zapisanie zmian w obrazie od razu odświeża zwektoryzowany podgląd.
+- Kontrola wersji traktuje obrazy jako pliki binarne (powyżej 50 MB pojawia się ostrzeżenie o dużym pliku), a muksowanie do MKV nie dołącza ich jako załączników.
+- Węzła **Obraz** nie można wyeksportować do linijek szablonu (*Nie można wyeksportować do linijek szablonu: templater nie może odczytywać plików obrazów.*).
+
+### Modyfikatory [#modifiers]
+
+#### Mieszaj [#mix]
+
+Łączy tekstury `a` i `b` punkt po punkcie, ograniczając wynik do `0`–`1`.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Operacja** | **Mieszaj** | **Mieszaj**, **Dodaj**, **Pomnóż**, **Minimum**, **Maksimum** | Sposób łączenia |
+| **Ilość** | `0.5` | `0` do `1` | Widoczne tylko dla **Mieszaj**: udział `b` (`0` = `a`, `1` = `b`) |
+
+Wejścia: `a` (`Tekstura`), `b` (`Tekstura`), `amount` (`Liczba`). Wyjście: **texture** (`Tekstura`).
+
+#### Dostosuj [#adjust]
+
+Przelicza teksturę tak, aby **Dół** stało się `0`, a **Góra** stało się `1`, z ograniczeniem do `0`–`1` i opcjonalnym odwróceniem.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Dół** | `0` | Liczba | Wartość wejściowa mapowana na `0` |
+| **Góra** | `1` | Liczba | Wartość wejściowa mapowana na `1` |
+| **Odwróć** | Wyłączone | Wł. / Wył. | Zamienia `0` na `1` oraz `1` na `0` |
+
+Wejście: `texture` (`Tekstura`). Wyjście: **texture** (`Tekstura`).
+
+### Próbkowanie i wektoryzacja [#sampling-and-tracing]
+
+#### Próbkuj [#sample]
+
+Odczytuje wartość tekstury (`0` do `1`) w jednym punkcie, dzięki czemu dowolna tekstura może sterować liczbami, skalą, alfą, rozmyciem lub kolorami bez tworzenia rysunków.
+
+| Pole | Domyślnie | Działanie |
+| --- | --- | --- |
+| **Punkt** | `(0, 0)` | Pozycja próbkowania w pikselach skryptu |
+
+Wejścia: `texture` (`Tekstura`), `point` (`Punkt`). Wyjście: `value` (`Liczba`).
+
+#### Wektoryzuj [#trace]
+
+W kategorii **Rysunki** w **Dodaj węzeł**. Wektoryzuje cały obszar, gdzie tekstura osiąga lub przekracza **Próg**, do jednego **Rysunku** w pikselach skryptu, gotowego dla **Połącz rysunki**, ścieżek **Szyku** albo `\clip`.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Próg** | `0.5` | `0` do `1` | Wartość odcięcia uznawana za wnętrze |
+| **Obszar** | **Ramka linijki** | **Ramka linijki**, **Ramka jednostki**, **Cała klatka** | Wektoryzowany obszar: ramka linijki lub ramka jednostki (obie powiększone o **Margines**) albo pełna rozdzielczość skryptu |
+| **Margines** | `0` px | Liczba (px) | Dodatkowy zapas dodawany z każdej strony ramki linijki lub jednostki |
+| **Komórka** | `4` px | Co najmniej `1` px | Krok siatki próbkowania w pikselach |
+| **Tolerancja** | `1` px | Co najmniej `0` px | Maksymalne odchylenie przy upraszczaniu ścieżki w pikselach |
+| **Tryb** | **Gładki** | **Gładki**, **Kanciasty** | Wygładzone kontury albo połączone prostokąty komórek |
+| **Skala** | `1` | `1` do `16` | Skala `\p` wynikowego rysunku |
+
+Wejścia: `units` (`Jednostki`), `texture` (`Tekstura`), `threshold` (`Liczba`). Wyjście: `drawing` (`Rysunek`).
+
+#### Poziomy tekstury [#texture-levels]
+
+W kategorii **Jednostki** w **Dodaj węzeł**. Emituje każdą jednostkę raz na każdy poziom tekstury, zwektoryzowany do rysunków pod `\an7\pos(0,0)`. Puste poziomy nie generują linijek.
+
+| Pole | Domyślnie | Zakres / Opcje | Działanie |
+| --- | --- | --- | --- |
+| **Poziomy** | `4` | `2` do `16` | Liczba poziomów |
+| **Kolory** | `#FFFFFF`, `#000000` | Lista `#RRGGBB` | Przystanki gradientu między poziomami (co najmniej jeden) |
+| **Obszar** | **Ramka linijki** | **Ramka linijki**, **Ramka jednostki**, **Cała klatka** | Wektoryzowany obszar |
+| **Margines** | `0` px | Liczba (px) | Dodatkowy zapas dodawany z każdej strony ramki linijki lub jednostki |
+| **Komórka** | `4` px | Co najmniej `1` px | Krok siatki próbkowania w pikselach |
+| **Tolerancja** | `1` px | Co najmniej `0` px | Maksymalne odchylenie przy upraszczaniu ścieżki w pikselach |
+| **Tryb** | **Gładki** | **Gładki**, **Kanciasty** | Wygładzone kontury albo połączone prostokąty komórek |
+| **Warstwy** | **Nakładane** | **Nakładane**, **Pasmowe** | **Nakładane** wypełniają wszystko od danego progu w górę (zapobiega szczelinom przy `\blur`); **Pasmowe** przypisują każdy piksel dokładnie do jednego poziomu |
+| **Skala** | `1` | `1` do `16` | Skala `\p` wynikowych rysunków |
+| **Precyzja** | **Automatycznie (wg tagu)** | **Automatycznie (wg tagu)**, `0` do `6` miejsc | Liczba miejsc po przecinku w wygenerowanych liczbach tagów |
+
+Wejścia: `units` (`Jednostki`), `texture` (`Tekstura`), `padding` (`Liczba`). Wyjścia: `index` (`Liczba`), `count` (`Liczba`), `progress` (`Liczba`), `drawing` (`Rysunek`), `clip` (`Tagi`), `colour` (`Kolor`).
+
+## Podgląd, limity i eksport [#preview-limits-and-export]
+
+Podgląd na wideo odświeża się na żywo w trakcie edycji, tak jak w każdym innym [efekcie węzłowym](/pl/docs/karaoke/node-effects#preview-and-apply). W [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss) graf zapisuje się w bloku `[graph]` i aktualizuje automatycznie (**stosowane na bieżąco**); w pliku `.ass` linijki `fx` zapisuje przycisk **Zastosuj**. Wygenerowane linijki korzystają z pamięci podręcznej uruchomienia, dopóki sygnatura emisji gałęzi, ziarno grafu, układ linijki i audio pozostają bez zmian (nie ma osobnej pamięci podręcznej dla pojedynczych poziomów).
+
+Przed zbyt ciężkim wynikiem chronią trzy limity:
+
+- **Próbki:** przekroczenie `4 000 000` próbek siatki kończy się błędem *próbkuje ponad 4 000 000 punktów: użyj większej komórki lub mniejszego obszaru*.
+- **Fragmenty:** przekroczenie `200 000` zwektoryzowanych fragmentów kończy się błędem *tworzy ponad 200 000 fragmentów: użyj większego rozmiaru lub mniejszego obszaru*.
+- **Rozmiar linijki:** wygenerowana linijka przekraczająca `256 KB` oznacza węzeł mający największy udział (w tym **Wektoryzuj**) błędem *tworzy linijkę większą niż 256 KB: użyj mniej poziomów, większej komórki lub tolerancji, trybu kanciastego albo mniejszego obszaru*.
+
+### Eksport jako linijki szablonu [#exporting-as-template-lines]
+
+Grafy z teksturami proceduralnymi eksportują się poleceniem **Eksportuj jako linijki szablonu** (**Szablony karaOK** i **Szablony Aegisub 3.2.2**). Węzły **Szum**, **Wzór**, **Komórki**, **Mieszaj**, **Dostosuj**, **Próbkuj**, **Wektoryzuj** oraz **Poziomy tekstury** generują odpowiadający im kod Lua, dzięki czemu wyeksportowane szablony odtwarzają wynik silnika węzłów.
+
+Dwa przypadki nie podlegają eksportowi:
+
+- **Poziomy tekstury** wewnątrz innej pętli (np. pod węzłem **Powtórz** lub **Cząsteczki**), co zgłasza *wektoryzuje teksturę wewnątrz innej pętli, czego szablon nie potrafi*.
+- **Obraz** (`textures.image`), który zgłasza *Nie można wyeksportować do linijek szablonu: templater nie może odczytywać plików obrazów.*
+
+<PageCredits />

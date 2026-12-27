@@ -1,0 +1,826 @@
+---
+title: "Napisz swoją pierwszą wtyczkę"
+description: "Zbuduj wtyczkę WebAssembly do HikariSub w Ruście, testuj i debuguj ją na żywo, skonfiguruj manifest oraz uprawnienia i opublikuj pakiet."
+---
+
+Pełne szczegóły kontraktu znajdziesz w [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), interfejsie WebAssembly Component Model w [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`), [Odniesieniu Hikari API](/pl/docs/plugins/api-reference) oraz gotowych działających wtyczkach w [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples).
+
+## Zanim zaczniesz [#before-you-start]
+
+Wtyczki z kodem są komponentami WebAssembly (`wasm32-wasip2`) uruchamianymi w Wasmtime 48 LTS dla świata WIT `hikari:plugin@1.0.0`. LuaJIT nie jest już środowiskiem uruchomieniowym wtyczek (dotychczasowe wtyczki Lua nie działają), a samodzielne pakiety program-jako-wtyczka zostały wycofane. Lua pozostaje językiem [skryptów automatyzacji](/pl/docs/automation/running-scripts) oraz [węzłów efektów węzłowych](/pl/docs/karaoke/node-effects#nodes-from-plugins) (`contributes.nodes`), a wtyczki mogą dołączać zewnętrzne programy, serwery językowe i serwery MCP przez `contributes.programs`.
+
+Potrzebujesz HikariSub, zestawu narzędzi Rust z celem `wasm32-wasip2` (`rustup target add wasm32-wasip2`) oraz narzędzia do archiwów zip. Pakiety dostarczające wyłącznie zasoby albo serwer językowy nie wymagają kodu WebAssembly.
+
+Folder wtyczki z kodem wymaga dwóch plików: `hikari-plugin.json` (manifestu) oraz skompilowanego komponentu `.wasm` wskazanego w polu `"wasm"` (np. `plugin.wasm`). Spakowanie zawartości folderu do archiwum `.hikariplugin` pozwala zainstalować pakiet.
+
+## Krok 1: polecenie [#step-1-a-command]
+
+Utwórz folder `first-plugin` z poniższym manifestem:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** to zapis reverse-DNS małymi literami, używany też jako nazwa folderów danych wtyczki — nie zmieniaj go później.
+- **`api`** określa minimalną wersję Hikari API (`1`). Starsze wersje HikariSub odrzucą pakiet, podając oba numery wersji.
+- **`hikari`** (opcjonalne) ustawia minimalne stabilne wydanie HikariSub (np. `">=0.1.0"`, nigdy wersję przedpremierową) przy zachowaniu `"api": 1`.
+- **`wasm`** wskazuje skompilowany komponent `wasm32-wasip2` wewnątrz pakietu.
+- **`$schema`** włącza walidację w edytorze względem [opublikowanego schematu](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) (możesz wskazać kopię lokalną lub pominąć to pole).
+- **`contributes.commands`** deklaruje polecenia dodawane przez wtyczkę.
+
+Obok utwórz projekt biblioteczny w Ruście korzystający z [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) z katalogu [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk):
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+Zaimplementuj `HikariPlugin` w `src/lib.rs`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** uruchamia się przy starcie wtyczki, subskrybuje wybrane zdarzenia i zwraca identyfikatory poleceń obsługiwanych przez wtyczkę.
+- **`call`** wywołuje dowolną operację zamrożonego Hikari API v1 (tutaj [`documents.get`](/pl/docs/plugins/api-reference#documentsget)), zwracając `Result<Value, ApiError>` z polami `code`, `message` i opcjonalnym `data_json`.
+- **`notify_info`** (obok `notify_warning` i `notify_error`) pokazuje powiadomienie, gdy `toast` ma wartość `true`, oraz zapisuje wpis w panelu Dziennik pod nazwą wtyczki.
+- **`export_plugin!`** generuje eksporty WebAssembly Component Model dla `hikari:plugin@1.0.0`.
+
+Skompiluj komponent i skopiuj go do `first-plugin/plugin.wasm`:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. Spakuj zawartość folderu, a nie sam folder nadrzędny. W Linuksie:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   W Windowsie, wewnątrz `first-plugin`:
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. W HikariSub otwórz **Automatyzacja › Wtyczki**, wybierz **⋯ › Zainstaluj z pliku…** i wskaż archiwum.
+3. Otwórz plik napisów i uruchom **Automatyzacja › First plugin › Count lines**.
+
+Po zmianach przekompiluj `plugin.wasm`, podbij `version` i użyj **Aktualizuj z pliku…** albo pomiń pakowanie i skorzystaj z [pracy na żywo z folderu](#work-on-it-in-place). Błędy uruchamiania pojawiają się w szczegółach wtyczki.
+
+## Krok 2: panel [#step-2-a-panel]
+
+Panele renderują się natywnie w GPUI na podstawie deklaratywnego drzewa widżetów indeksowanego w arenie (`ui::WidgetTree`, z limitami 2000 węzłów, głębokości 24, 20 000 wierszy listy/drzewa i 10 000 operacji rysowania na płótnie, z użyciem 9 ról motywu HikariSub). Zadeklaruj panel w `hikari-plugin.json`, opcjonalnie podając `icon` (wbudowaną rolę lub `own:<id>`, w razie braku dziedziczoną po `icon` wtyczki, a potem `"plugins"`):
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+Zasubskrybuj `document.changed` i `panel.changed` w `init`, a drzewo widżetów wysyłaj przez `ui::panel_render`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` rejestruje zdarzenia Hikari API dostarczane do `HikariPlugin::on_event`; [`document.changed`](/pl/docs/plugins/api-reference#documentchanged) uruchamia się po każdej edycji, cofnięciu i ponowieniu. `ui::panel_render` przesyła odświeżone drzewo widżetów po otwarciu panelu lub zmianie dokumentu.
+
+Poprawne nazwy zdarzeń to `document.changed`, [`document.saved`](/pl/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed` oraz [`macro.ran`](/pl/docs/plugins/api-reference#macroran); nieznane nazwy są odrzucane.
+
+Zdarzenie `document.saved` (od API w wersji 1) uruchamia się dopiero po pomyślnym zapisaniu przez Zapisz, Zapisz jako, Zapisz wszystko lub Zapisz tłumaczenie, przekazując ścieżkę i zapisaną rewizję; anulowane lub nieudane zapisy niczego nie wysyłają. Ponieważ `command.ran` informuje o samym wywołaniu, a nie o wyniku (uruchamia się nawet po anulowaniu okna Zapisz), do reagowania na zapis używaj `document.saved`.
+
+Panele wtyczek pozostają zamknięte aż do otwarcia z **Widok › Panele**, za pierwszym razem pojawiają się w obszarze `area` z manifestu (lewy `left` lub prawy `right` pasek boczny, albo dolny dok `bottom`), a później zachowują się jak wbudowane panele. Wszystkie rodzaje widżetów opisano w [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) oraz w `interface ui` w [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit).
+
+## Krok 3: edycja [#step-3-an-edit]
+
+Dodaj polecenie i przycisk w panelu zastępujące znaki łamania wiersza `\N` w zaznaczonych linijkach. Zadeklaruj polecenie w `hikari-plugin.json`:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+Odczytaj zaznaczenie i linijki, zbierz operacje aktualizacji i zatwierdź je atomowo przez `document.apply`:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` zapisuje wszystkie operacje z `ops` jako jeden krok cofania o nazwie złożonej z nazwy wtyczki i `undoName` („First plugin: Join line breaks”); aby połączyć wiele edycji, uruchomień makr lub poleceń w jeden krok, użyj [grup cofania](#undo-groups). Linijki adresuje się stabilnym `id`, a nie numerem wiersza. Jeśli użytkownik zmodyfikuje plik przed wywołaniem `document.apply`, nic się nie zastosuje, a wywołanie zwróci `stale_revision`; wieloetapowe sekwencje odczytu i zapisu otaczaj parą `edit_lock::lock()` / `edit_lock::unlock()`.
+
+Obsłuż `"unbreak"` w `run_command` i zarejestruj je w `init`:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+Dodaj `ButtonWidget` z `id: Some("unbreak".to_owned())` do kolumny panelu i obsłuż kliknięcie w `on_event`. Każdy interaktywny widżet potrzebuje unikalnego `id` w drzewie, aby zdarzenia mogły go zidentyfikować.
+
+### Rozróżnianie linijek karaoke i dołączonych [#telling-karaoke-and-included-lines-apart]
+
+Wtyczki analizujące lub edytujące tekst mogą zażądać pól `kind` i `includedFrom` w `lines.list`, `lines.get` i `lines.find`, aby pomijać linijki karaoke, wygenerowane i dołączone:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | Znaczenie |
+| --- | --- |
+| `line` | Zwykła linijka dialogowa |
+| `comment` | Linijka komentarza |
+| `karaoke` | Linijka karaoke: blok karaoke `.hss` albo linijka z tagami `\k` |
+| `karaoke_part` | Kanji lub tłumaczenie w bloku karaoke `.hss` |
+| `generated` | Wygenerowana przez szablon karaoke, graf węzłowy lub efekt |
+| `template` | Szablon karaoke, jego linijka kodu albo graf węzłowy w komentarzu |
+| `group` | Nazwa grupy linijek |
+
+`includedFrom` to ścieżka źródłowego pliku `.hss` względem otwartego pliku albo `null` dla linijek należących do otwartego pliku; `kind` odzwierciedla rodzaj dołączonej linijki w jej pliku źródłowym. Oba pola są tylko do odczytu i obliczane przy wywołaniu (w plikach `.ass` i nieoznaczonych linijkach `.hss` pole `kind` stosuje reguły importu ASS). Linijek dołączonych i bloków karaoke `.hss` nie można edytować przez API.
+
+## Krok 4: narzędzia AI [#step-4-ai-tools]
+
+Udostępnij polecenia [agentowi AI](/pl/docs/ai/agent) w `contributes.aiTools`:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** odwołuje się do identyfikatora z `contributes.commands`. AI widzi narzędzie jako `p_`, po nim 8 cyfr szesnastkowych wyliczonych z ID wtyczki i polecenia oraz nazwę polecenia (np. `p_…_count`), z nazwą wtyczki dopisaną przed `description`.
+- **`parameters`** to obiekt JSON Schema z `additionalProperties: false`; zwalidowane argumenty trafiają do `run_command` jako `args`.
+- **`result`** (opcjonalne) waliduje JSON zwracany przez `run_command`, zanim trafi on do AI.
+- **`mark`** przyjmuje `read` dla narzędzi tylko do odczytu albo `write` dla narzędzi zmieniających stan.
+
+Wartość zwracana przez `run_command` staje się wynikiem narzędzia. Sprawdzaj `context["via"] == "ai"`, aby nie wyświetlać powiadomień interfejsu przy wywołaniach AI:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+Dopóki użytkownik nie włączy **Ufaj oznaczeniom narzędzi od First plugin** (domyślnie wyłączone) w szczegółach wtyczki, każde narzędzie podlega zasadom zatwierdzania operacji zapisu. Po włączeniu narzędzia `read` uruchamiają się bez pytania, a HikariSub pilnuje izolacji odczytu, odrzucając edycje, połączenia sieciowe, zapis plików i zmiany ustawień błędem `read_tool`. Każde narzędzie działa ściśle w ramach uprawnień wtyczki. Zobacz [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Praca na żywo z folderu [#work-on-it-in-place]
+
+Nie musisz pakować archiwum po każdej zmianie — wczytaj folder wtyczki jako wtyczkę deweloperską:
+
+1. Otwórz **Automatyzacja › Wtyczki**, wybierz **⋯ › Zainstaluj wtyczkę deweloperską…** i wskaż folder `first-plugin`.
+2. Potwierdź *Wczytać „First plugin” 0.1.0 z jej folderu?* Wtyczka uruchomi się bez podpisu prosto z dysku z etykietą **Dev**.
+3. Przekompiluj `plugin.wasm` albo zmień manifest czy pliki zasobów na miejscu. HikariSub ponownie zweryfikuje i uruchomi wtyczkę 300 ms po zmianie.
+
+Wtyczka deweloperska zachowuje własne dane, ustawienia i zapamiętane foldery między przeładowaniami, oddzielnie od zainstalowanej kopii o tym samym ID. Dopóki jest wczytana, przesłania zainstalowaną kopię (*Wtyczka deweloperska zastępuje zainstalowaną wtyczkę 0.1.0, dopóki jej nie wyładujesz.*); polecenie **Wyładuj…** usuwa wtyczkę deweloperską (opcjonalnie usuwając jej dane) bez ruszania Twojego folderu źródłowego i przywraca zainstalowaną kopię.
+
+Jeśli zmiana zepsuje walidację, HikariSub zostawia działającą ostatnią poprawną wersję i zapisuje błąd w szczegółach wtyczki oraz w panelu Dziennik. Jeśli edycja manifestu dodaje nowe uprawnienia, przeładowanie wstrzymuje się do kliknięcia **Przejrzyj…** w szczegółach. Przeładowanie obejmuje komponent `.wasm`, manifest, dostawców uzupełnień/podpowiedzi, motywy kolorów i ikony (usuwając motywy lub ikony usunięte z manifestu). Pliki i katalogi zaczynające się od kropki (np. `.git`) są ignorowane, a dowiązania symboliczne odrzucane.
+
+Wtyczki deweloperskie nigdy nie aktualizują się automatycznie i są ignorowane przez Katalog wtyczek. Zobacz [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+## Testowanie [#test-it]
+
+Polecenia `hikari-plugin-host --test-plugin` i `hikarisub --test-plugin` uruchamiają testy bez interfejsu graficznego na pliku napisów według skryptu `tests.jsonl` (po jednym obiekcie JSON w wierszu). Poniższy przykład testuje polecenie `unbreak` z Kroku 3 na dwulinijkowym pliku zawierającym `\N` w linijce 1:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+Uruchomienie na zbudowanym komponencie przez `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+Albo przez główny plik wykonywalny aplikacji:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+Narzędzie ładuje Twój folder jako wtyczkę deweloperską w tymczasowym folderze użytkownika (usuwanym po zakończeniu, więc Twoje ustawienia, wtyczki i magazyn kluczy pozostają nietknięte), bez pytania nadaje wszystkie uprawnienia z manifestu i wypisuje je przed startem.
+
+`run` wywołuje polecenie (opcjonalnie sprawdzając zwrócone klucze przez `expect`, np. `{"run": "greet", "expect": {"hello": "Ana"}}`), `call` wywołuje operację [Hikari API](/pl/docs/plugins/api-reference) jako wtyczka, a `expectDocument` porównuje zapisany wynik ASS z plikiem wzorcowym. Dodatkowe typy kroków testują zdarzenia, uzupełnienia, podpowiedzi po najechaniu, eksport oraz pytania do użytkownika: odpowiedź na pytanie kolejkujesz wcześniej przez `answer` (np. `{"answer": {"text": "Bo"}}` albo `{"answer": {"pick": ["blue"]}}`); pytanie bez odpowiedzi powoduje porażkę kroku.
+
+Nieudane kroki wypisują numer wiersza w `tests.jsonl`, wynik rzeczywisty i oczekiwany. Kody wyjścia to `0` (wszystko przeszło), `1` (błąd kroku) i `2` (błąd uruchamiania lub wczytania); flaga `--json` przełącza na wyjście maszynowe. Każdy krok ma limit czasu 10 sekund (zmieniany przez `--timeout <ms>`), po którym wtyczka restartuje się dla kolejnych kroków. Wszystkie typy kroków opisano w sekcji [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+### W Twoim CI [#in-your-ci]
+
+Testy nie wymagają ekranu i działają na linuksowych lub windowsowych runnerach CI z zainstalowanym HikariSub. W Linuksie uruchom powyższe polecenie z AppImage albo zainstalowanego pakietu.
+
+W Windowsie [zainstaluj HikariSub cicho](/pl/docs/get-started/install#setup-recommended) z flagami `/S /CURRENTUSER`. Ponieważ `HikariSub.exe` jest aplikacją okienkową, przekaż jego wyjście przez potok, aby PowerShell poczekał na zakończenie i zachował `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## Manifest [#the-manifest]
+
+[Odniesienie manifestu](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) opisuje każde pole. Poza polami z Kroku 1:
+
+- **`hikari`** (opcjonalne). Minimalna stabilna wersja HikariSub jako `">=MAJOR.MINOR.PATCH"` (bez tagów przedpremierowych), gdy korzystasz z funkcji dodanej w ramach API w wersji 1.
+- **`wasm`** (opcjonalne). Ścieżka do komponentu `wasm32-wasip2` w pakiecie. Pomiń w [pakietach wyłącznie z danymi](#data-only-packages) albo w samych pakietach serwerów językowych / MCP.
+- **`description`, `homepage`.** Wyświetlane w panelu **Wtyczki**.
+- **`contributes.panels`.** Przyjmuje `id`, `title`, opcjonalne `area` (`left`, `right` lub `bottom`), opcjonalne `icon` (wbudowana rola lub `own:<id>`, widoczna na kartach paska bocznego, kartach doków i nagłówkach okien pływających) oraz — dla wtyczek z pełnym zaufaniem — opcjonalny plik `.html` w polu `entry` dla własnego panelu webowego.
+- **`contributes.settings`.** Udostępnia ustawienia w **Plik › Ustawienia › Wtyczki**, odczytywane przez `settings::get`. Zamknięcie Ustawień zachowuje zmiany w aktywnych polach tekstowych, liczbowych, poufnych i listach. Wywołanie `settings.get` lub `settings.set` przez `api.call` dla identyfikatora ustawienia aplikacji niewymienionego przez `settings.list` (np. wycofanych kluczy importu ze starszej wersji) zwraca `not_found`.
+  - Obsługiwane typy: `boolean`, `integer`, `number`, `string` (z opcjonalnym `"multiline": true`), `choice`, `list` (ciągi znaków z `default` i `maxItems` do 256) oraz `secret`.
+  - Każda opcja `choice` ma postać `{value, title}`, gdzie zapisywane i zwracane przez `settings::get` jest `value` małymi literami, a `title` podlega tłumaczeniu przy wyświetlaniu.
+  - Typ `secret` nie ma wartości domyślnej, przechowuje się w systemowym magazynie kluczy (nigdy w `plugins.json` ani w Projekcie), zwraca `None` do chwili wczytania przy starcie (po czym przychodzi `plugin_settings.changed`), daje się zapisać przez `settings::set`, jest ukryty przed innymi wywołaniami Hikari API i usuwa się przy odinstalowaniu.
+  - Zaufane Projekty mogą nadpisywać ustawienia niepoufne na swojej karcie **Projekt**, chyba że ustawiono `"projectable": false`.
+- **`contributes.commands`.** Przyjmuje dodatkowo `description`, `icon` oraz `when` (warunki, które muszą zachodzić jednocześnie, np. `["selection", "!video"]`). `run_command` otrzymuje `(id, args, context)`, gdzie `context["via"]` to `menu`, `key`, `palette`, `status`, `api` lub `ai`; zobacz [Menu, elementy paska stanu i skróty](#menus-status-items-and-shortcuts).
+- **`contributes.nodes`.** Węzły Lua dla [efektów węzłowych](/pl/docs/karaoke/node-effects#nodes-from-plugins). Każdy deklaruje `file`, `inputs` i `outputs`, trafia do **Dodaj węzeł** pod nazwą wtyczki i wykonuje się w piaskownicy węzłów Lua bez dostępu do Hikari API. Zobacz [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) oraz [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`.** Zasoby statyczne odczytywane przez HikariSub; zobacz [Pakiety zasobów](#content-packs).
+- **`contributes.providers`.** Uzupełnienia i podpowiedzi w Edytorze linijki; zobacz [Uzupełnienia, podpowiedzi i problemy](#completions-hovers-and-problems).
+- **`contributes.formats`.** Formaty importu i eksportu napisów; zobacz [Formaty](#formats).
+- **`contributes.programs`, `languageServers`, `mcpServers`.** Zewnętrzne programy i serwery; zobacz [Programy](#programs).
+- **`permissions`.** Żądane uprawnienia wraz z uzasadnieniami dla użytkownika; szczegóły poniżej.
+- **`summary`, `icon`, `screenshots`.** Metadane dla Katalogu wtyczek (plik `README.md` w katalogu głównym tworzy opis strony wtyczki).
+- **Tłumaczenia.** Pliki `i18n/<locale>.json` wczytywane przez `i18n::t` oraz znaczniki w manifeście; zobacz [Tłumaczenia](#translations).
+
+## Uprawnienia i poziomy zaufania [#permissions-and-tiers]
+
+Wtyczka dostaje wyłącznie to, co zadeklarowała w manifeście; użytkownik potwierdza uprawnienia przy instalacji oraz przy każdej aktualizacji proszącej o więcej.
+
+- **Aktywny dokument:** każda wtyczka może odczytywać i edytować aktywny plik napisów. Aby uzyskać dostęp do innych otwartych zakładek, poproś o `documents.all`.
+- **Pliki:** wtyczki dostają prywatne foldery danych i pamięci podręcznej oraz `project` dla zaufanego folderu [Projektu](/pl/docs/basics/files-and-formats#projects) (zwraca `not_found`, dopóki Projekt nie jest zaufany). Operacje plikowe wykonuj przez `files::call`, a nazwę i stan zaufania sprawdzaj przez `project.info` (nasłuchując zdarzenia `project.changed`). Wtyczki mogą także korzystać z plików i folderów wybranych lub upuszczonych przez użytkownika, zadeklarowanych w `permissions.files`, wyłącznie przez nieprzezroczyste uchwyty, nigdy przez surowe ścieżki. Zobacz [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
+- **Sieć:** HikariSub pośredniczy w żądaniach HTTPS przez `net::call` wyłącznie do hostów wymienionych w `permissions.network`. Zobacz [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
+- **Git:** `"vcs.read": "<reason>"` odczytuje otwarte repozytoria (status, diffy, gałęzie, tagi, commity, historię linijek, schowki, zdalne repozytoria), `"vcs.write": "<reason>"` modyfikuje repozytoria w zaufanych folderach, a `"hosts": "<reason>"` odczytuje i zmienia pull requesty przez konto użytkownika bez ujawniania tokena. Zobacz [Git](#git).
+- **Ograniczona (poziom domyślny):** działa jako izolowany komponent WebAssembly (`wasm32-wasip2`, Wasmtime 48 LTS, limit 2 GB pamięci, limit 10 000 elementów tablicy, minimalny odstęp timera 100 ms) wewnątrz procesu `hikari-plugin-host` w systemowej piaskownicy tam, gdzie jest ona obsługiwana. Błąd braku pamięci lub panika kończy wywołanie jednolinijkowym błędem, a kolejne polecenie restartuje wtyczkę.
+- **Praca w tle:** `"background": "<reason>"` uruchamia wtyczkę razem z HikariSub i odblokowuje `timers::after`, `timers::every` oraz `timers::cancel` (przycięte do co najmniej 100 ms), dostarczane do `HikariPlugin::on_timer` (etykieta przy instalacji: *Działa w tle, gdy HikariSub jest otwarty:*). Bez tego wywołania timerów zwracają `not_granted`.
+- **Programy:** `"programs": "<reason>"` jest wymagane zawsze, gdy `contributes.programs` nie jest puste; zobacz [Programy](#programs).
+- **Status Discord:** `"presence": "<reason>"` pozwala ustawiać krótki tekst statusu Discord; zobacz [Tekst statusu Discord](#discord-status-text).
+- **Pełne zaufanie:** `"tier": "unrestricted"` nadal działa w WebAssembly i w systemowej piaskownicy (gdy jest obsługiwana), ale odblokowuje własne panele webowe (`entry` `.html` w `contributes.panels`) i szersze uprawnienia. Proś o ten poziom tylko wtedy, gdy poziom ograniczony i panele widżetów nie wystarczają.
+
+Wywołania bez wymaganego uprawnienia zwracają `not_granted`; wszystkie kody błędów opisuje sekcja [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors).
+
+## Długie zadania [#long-jobs]
+
+Polecenia lub akcje panelu trwające dłużej niż 10 sekund (np. skanowanie klatek wideo) powinny używać `jobs::begin`:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+Od wywołania `jobs::begin` do powrotu z funkcji nad paskiem stanu wyświetla się karta z nazwą wtyczki, tytułem, paskiem postępu (ujemna wartość rysuje pasek nieokreślony) oraz przyciskiem **Anuluj**. Sprawdzaj `jobs::cancelled(job_id)` regularnie; jeśli obsługa nie zakończy się w ciągu 5 sekund od kliknięcia **Anuluj**, karta pokaże przycisk **Zatrzymaj**, który kończy wtyczkę i odrzuca niezastosowaną pracę. Zadanie może rozpocząć wyłącznie polecenie, wywołanie timera w tle albo kliknięcie w panelu lub oknie dialogowym wtyczki — raz na wywołanie.
+
+Pozostałe zdarzenia i polecenia dla tej wtyczki ustawiają się w kolejce za aktywnym zadaniem, natomiast zadania różnych wtyczek układają się jedno nad drugim od najnowszego.
+
+Wywołania wtyczek nigdy nie są zabijane automatycznie po 10 sekundach. Każde ładowanie, polecenie, zdarzenie lub timer bez zadania trwające dłużej niż 10 sekund wyświetla kartę *First plugin nadal działa* z przyciskiem **Zatrzymaj**.
+
+## Oznaczenia wierszy Listy napisów [#grid-row-marks]
+
+Wiersze na Liście napisów można wyróżniać kolorowym paskiem obok numeru wiersza (np. dla linijek zmienionych względem rewizji Gita):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+Pole `colour` przyjmuje rolę motywu (`accent`, `warning`, `danger`, `success` lub `muted`), a `tooltip` (od 1 do 200 znaków) pojawia się po najechaniu za nazwą wtyczki i jest odczytywany przez czytniki ekranu. Ponowne oznaczenie linijki zastępuje poprzednie oznaczenie tej wtyczki; gdy jedną linijkę oznacza kilka wtyczek, pasek dzieli się między nie. Każda wtyczka może oznaczyć do 20 000 linijek w pliku. Do usuwania służy `marks.clear`, a do odczytu `marks.list`.
+
+Oznaczenia są tymczasowe (nigdy nie zapisują się w pliku ani w historii cofania) i znikają po zatrzymaniu lub wyłączeniu wtyczki albo zamknięciu pliku. Panel **Wtyczki** wymienia aktywne oznaczenia dla każdego pliku z przyciskiem **Wyczyść oznaczenia**.
+
+## Makra, klatki kluczowe i klatki wideo [#macros-keyframes-and-frames]
+
+Poniższe operacje są dostępne przez `call` dla każdej wtyczki bez dodatkowych uprawnień:
+
+- **`automation.macros` i `automation.run_macro`:** zwraca listę wczytanych makr Automatyzacji i uruchamia wskazane makro na zaznaczeniu aktywnej zakładki w jednym kroku cofania (zaznaczenie ustaw najpierw przez `selection.set`). Przekaż `answers` jako obiekty `{key, values, button, controls}` zgodne z [`macro.ran`](/pl/docs/plugins/api-reference#macroran), aby z góry wypełnić pasujące okna dialogowe bez ich pokazywania (chyba że podasz `show = "prefilled"`; pytania z samymi przyciskami i zmienione okna zawsze się wyświetlają). Odpowiedzi bez klucza `key` (np. zaimportowane presety) dopasowują się po typach i nazwach z `controls` w kolejności; gdy podane są oba pola, pierwszeństwo ma `key`, więc nieaktualny klucz otworzy okno dialogowe. Wartość zwracana zawiera `dialogs` z uruchomienia zawsze wtedy, gdy wtyczka ma dostęp do docelowego pliku, nawet jeśli wiele zdarzeń `macro.ran` ulegnie scaleniu. Wywołania AI nie mogą uruchamiać zainstalowanych makr.
+- **`controls` w `macro.ran`:** wymienia po kolei kontrolki niosące wartość w oknie dialogowym (`name`, `kind`, `label` pola wyboru, `hint`, `items` listy rozwijanej oraz liczbowe `min`, `max`, `step`), co wystarcza do odtworzenia formularza we własnym oknie.
+- **`video.set_keyframes`:** zastępuje klatki kluczowe wideo tak jak **Wideo › Otwórz klatki kluczowe…** albo zapisuje i otwiera plik klatek kluczowych Aegisuba po przekazaniu uchwytu `file` z prawem zapisu.
+- **`video.frames`:** zwraca do 256 klatek na wywołanie (co `stride`-tą klatkę, przeskalowaną do `maxEdge` od 16 do 512, domyślnie 64) jako jednobajtową luminancję lub BGRA w base64. Bez napisów (domyślnie) klatki dekodują się równolegle w tle; z `subtitles: true` renderują się sekwencyjnie z wpalonymi napisami.
+
+### Grupy cofania [#undo-groups]
+
+Otocz wieloetapowe zapisy wywołaniami `document.group_begin` (np. `{"name": "Clean up"}`) oraz `document.group_end`, aby każda edycja wykonana na dokumencie pomiędzy nimi (przez `document.apply`, `automation.run_macro`, `commands.run` i inne zapisy) połączyła się w jeden krok cofania o nazwie wtyczki i `name` (np. „First plugin: Clean up”).
+
+Grupa zamyka się też automatycznie po zakończeniu obsługi wywołania, zatrzymaniu wtyczki albo gdy inny podmiot (np. użytkownik piszący lub cofający zmiany) zmodyfikuje plik, oddzielając wcześniejsze zmiany wtyczki od późniejszych. Każda wtyczka może mieć jedną otwartą grupę naraz (zagnieżdżone `group_begin` zwraca `invalid_params`), a druga wtyczka próbująca zgrupować ten sam plik otrzymuje `busy`. Funkcja działa dla wtyczek od API w wersji 1; agenci AI i inni wywołujący nie mogą otwierać grup cofania.
+
+## Git [#git]
+
+Ponieważ wtyczki nie mogą bezpośrednio uruchamiać programów systemowych, HikariSub wywołuje `git` w ich imieniu w ramach trzech uprawnień deklarowanych z uzasadnieniem:
+
+| Uprawnienie | Etykieta widoczna dla użytkownika | Co odblokowuje |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *Odczytywać otwarte repozytoria Git (zmiany, gałęzie, tagi i historię):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` oraz zdarzenie `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Modyfikować otwarte repozytoria Git (indeksowanie, commity, przełączanie gałęzi, schowek, pull i push). HikariSub pyta przed odrzuceniem zmian lub wysłaniem:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Używać Twojego konta serwisu Git do odczytu pull requestów oraz — po każdorazowym zatwierdzeniu — komentowania, recenzowania, tworzenia i scalania. Nigdy nie widzi Twojego tokena:* | Wszystkie operacje `hosts.` z konta użytkownika w serwisie oraz zdarzenie `hosts.pull_requests_changed`. Wtyczka nigdy nie widzi tokena. |
+
+Parametry poszczególnych operacji znajdziesz w [Odniesieniu Hikari API](/pl/docs/plugins/api-reference).
+
+- Operacje wysyłające lub odrzucające pracę (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, commity `amend`, wymuszone usuwanie gałęzi `force`, indeksowanie konfliktu, indeksowanie/wycofywanie nadpisujące zindeksowaną wersję oraz wszystkie operacje zapisu `hosts.`) pytają użytkownika z przyciskami **Zezwól raz** i **Nie zezwalaj**. Odmowa zwraca `refused` (`denied`). Jedna wtyczka może mieć otwarte tylko jedno pytanie naraz; równoległe żądania zwracają `busy`, podobnie jak ponowienie w ciągu 5 sekund po odmowie (z wydłużaniem odstępu do 5 minut przy powtarzających się odmowach). Zatrzymanie wtyczki zamyka otwarte pytanie.
+- Jeśli gałąź, commit, zdalny adres URL, plik konfliktu lub pull request zmieni się podczas wyświetlania pytania, wywołanie kończy się błędem `refused` (`changed_meanwhile`).
+- Zapisy działają wyłącznie w zaufanych folderach (w przeciwnym razie `refused` z `untrusted`), nigdy nie nadpisują siłowo zdalnych commitów i zwracają `busy` (`locked`), gdy użytkownik modyfikuje repozytorium. `vcs.merge_resolve` startuje od obu wersji gałęzi i najpierw przenosi do kosza ewentualny ręcznie edytowany plik. Pliki ukryte przed AI pozostają ukryte także przed wtyczkami.
+- Zdarzenia `vcs.changed` i `hosts.pull_requests_changed` przekazują `{repository}` (przy zajętości scalając się do najnowszego zdarzenia). Pominięcie `repository` w wywołaniu Git kieruje je do jedynego otwartego repozytorium.
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** zwraca `{root, path, head, branches, tags, commits}` dla repozytorium aktywnego pliku (lub `document`), gdzie `head` to `{ref, commit}` (`ref` jest `null` przy detached HEAD, a `head` jest `null` przed pierwszym commitem), do 500 gałęzi i 500 tagów od najnowszych oraz do `limit` commitów od HEAD (domyślnie 50, maks. 200) jako `{commit, summary, author, time}`. Niezapisane pliki korzystają z repozytorium Projektu z `path: null`.
+- **`vcs.show`** zwraca plik napisów UTF-8 z rewizji `ref` w `{ref, commit, path, text}`. `ref` przyjmuje gałąź, tag, commit albo zapis typu `HEAD~2`, odrzucając początkowe `-`, `:` i spacje.
+
+Dla `vcs.refs` i `vcs.show` HikariSub uruchamia `git` z `PATH` (Git for Windows w Windowsie) bez konfiguracji systemowej, pagerów, hooków, fsmonitora, sprawdzania podpisów, filtrów, textconv, zewnętrznych diffów i transportów sieciowych (zachowując konfigurację użytkownika dla `safe.directory`), z limitem 10 sekund i maksymalnym rozmiarem pliku 16 MiB.
+
+Błędy zawierają pole `reason`:
+
+- `unavailable`: `no_git` (brak `git` w `PATH`), `timed_out` lub `failed`.
+- `not_found`: `no_repository`, `no_ref`, `no_file` (brak pliku w tej rewizji, np. po zmianie nazwy) lub `no_path` (niezapisany plik).
+- `refused`: `unsafe_repository` (dodaj do `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile` lub `untrusted`.
+- `busy`: `locked` (repozytorium modyfikowane przez użytkownika lub zewnętrzne narzędzie).
+
+## Menu, elementy paska stanu i skróty [#menus-status-items-and-shortcuts]
+
+Wtyczki mogą umieszczać polecenia w menu, dodawać elementy paska stanu i proponować domyślne skróty:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** `location` przyjmuje `grid.context` (menu kontekstowe Listy napisów), `lineEditor.context` (menu kontekstowe Edytora linijki) lub `menuBar` (menu **Automatyzacja** poniżej **Wtyczki**). Pozycje zachowują kolejność z manifestu z separatorami między grupami i wtyczkami, a każde polecenie nadal widnieje w podmenu wtyczki w **Automatyzacja**.
+- **Warunki `when`:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke` i `translation` (prefiks `!` neguje warunek). Niespełnione warunki wyszarzają polecenie z podaniem powodu i blokują jego skrót.
+- **`statusItems`:** do 4 elementów na wtyczkę na końcu paska stanu z polami `text`, `icon` lub oboma oraz opcjonalnym `command` po kliknięciu. Aktualizuj je przez `status.set` (`{id, text, icon, tooltip, tone, visible}`, gdzie `tone` to `normal`, `warning` lub `danger`). Użytkownik może przełączać widoczność po `title` w menu kontekstowym paska stanu; elementy znikają po zatrzymaniu wtyczki.
+- **`keybindings`:** jeden skrót na wpis z kolejnością modyfikatorów `Ctrl`, `Alt`, `Shift`, `Meta`, wymagający `Ctrl` lub `Alt` (albo `F1`–`F24`). Domyślne skróty działają w czasie pracy wtyczki, o ile użytkownik nie zmienił lub nie wyczyścił tego polecenia (wyczyszczone pozostają puste) ani kombinacji nie zajął inny właściciel (widoczny w szczegółach).
+
+Manifesty odwołujące się do niezadeklarowanych poleceń, przypisujące ten sam skrót dwa razy albo umieszczające jedno polecenie dwukrotnie w tej samej lokalizacji menu są odrzucane przy instalacji. Zobacz [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
+
+## Szybki wybór i pola wprowadzania [#quick-picks-and-input-boxes]
+
+Wyświetlaj listy i pola tekstowe w stylu palety poleceń HikariSub za pomocą `ui::quick_pick` i `ui::input_box`:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** blokuje wykonanie do momentu wyboru i zwraca wybrane identyfikatory (lub anulowanie / cofnięcie) jako JSON. Obsługuje wielokrotny wybór (`many: true`) i przepływy wieloetapowe przez `step: {current, total}` i `back: true`.
+- **`ui::input_box(spec_json)`** zwraca wpisany tekst jako JSON, obsługując maskowanie hasła (`password: true`) i walidację na żywo (`validation: {pattern, message, min_length, max_length}`).
+
+Okienka są dozwolone wyłącznie w trakcie obsługi akcji wywołanej przez użytkownika (polecenia z menu, skrótu, palety lub paska stanu; kliknięcia w panelu/oknie dialogowym albo zadania uruchomionego przez taką akcję). Wywołania z timerów, zdarzeń lub `plugins.run` zwracają `refused` (`not_user_initiated`), a wywołania AI/MCP otrzymują `not_granted`. Naraz wyświetla się tylko jedno okienko, zawsze z nazwą wtyczki w tytule. Zobacz [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes).
+
+## Uzupełnienia, podpowiedzi i problemy [#completions-hovers-and-problems]
+
+Wtyczki mogą dostarczać uzupełnienia, podpowiedzi po najechaniu i problemy dla pól tekstu i tłumaczenia w [Edytorze linijki](/pl/docs/basics/line-editor).
+
+Zadeklaruj dostawców uzupełnień i podpowiedzi w `hikari-plugin.json`:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+Pole `triggers` wymienia znaki otwierające listę obok skrótu <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**Wywołaj uzupełnianie**), a `fields` przyjmuje `text`, `translation` lub oba (domyślnie `["text"]`). Zaimplementuj `provide_completion` i `provide_hover` w `HikariPlugin`:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+Pozycje uzupełniania pojawiają się po wbudowanych tagach wraz z `label`, `detail` i nazwą wtyczki (do 200 poprawnych pozycji w `{"items": [...]}` lub gołej tablicy; błędne wpisy, np. `from` bez `to`, są odrzucane). Wybranie pozycji zastępuje zakres UTF-16 `from`..`to` tekstem z `insert` (lub `label`). Ustawienie `snippet: true` włącza punkty tabulacji tak jak w [fragmentach z manifestu](#content-packs).
+
+Zapytania `provide_hover` uruchamiają się po zatrzymaniu kursora nad tekstem przez 500 ms; pierwsza odpowiadająca wtyczka (w kolejności instalacji) pokazuje *tekst · wtyczka*. Zarówno uzupełnienia, jak i podpowiedzi mają limit 1 sekundy; spóźnione odpowiedzi są ignorowane, a nowsze żądania unieważniają poprzednie.
+
+Aby zgłaszać problemy w panelu Problemy, falowane podkreślenia w Edytorze linijki i znaczniki na Liście napisów, wywołaj `problems.set`:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+Każdy problem podaje `line`, opcjonalne `field` (domyślnie `text`), opcjonalny zakres UTF-16 `from`–`to` (cała linijka w razie braku), `severity` (`error`, `warning`, `info` lub `hint`), `message`, opcjonalne `code` i do 8 szybkich poprawek `fixes` (`title` i `edits` w polu). `problems.set` zastępuje zestaw `set` problemów wtyczki dla pliku (do 20 000 na plik) i odrzuca niezgodną rewizję `revision` błędem `stale_revision`. Użyj `problems.clear` do czyszczenia, `problems.list` do przeglądu wszystkich źródeł, `problems.fix` do zastosowania poprawki w jednym kroku cofania i `problems.changed` do obserwowania zmian.
+
+Problemy nie zapisują się w pliku ani w historii cofania; edycja pola linijki czyści jej problemy do czasu ponownego zgłoszenia (zwykle po `document.changed`), a zatrzymanie wtyczki usuwa wszystkie jej problemy. `problems.set` i `problems.clear` są dostępne wyłącznie dla wtyczek. Zobacz [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) oraz [`problems.set`](/pl/docs/plugins/api-reference#problemsset).
+
+## Pakiety zasobów [#content-packs]
+
+Wtyczki mogą dostarczać statyczne zasoby tylko do odczytu bez kodu, widoczne obok zasobów wbudowanych z nazwą wtyczki i usuwane po jej wyłączeniu lub odinstalowaniu:
+
+| Klucz | Każdy wpis | Gdzie się pojawia |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`, katalog `.sty` z linijkami `Style:` | Katalogi Menedżera stylów w sekcji *Z wtyczek* jako `<tytuł> (<wtyczka>)`. **Kopiuj do moich katalogów** tworzy edytowalną kopię. |
+| `karaokePresets` | `{id, path}`, preset `.ass` z polami Title i Description | Edytor szablonów **Nowy › Z presetu**, po wbudowanych presetach. |
+| `graphs` | `{id, title, path}`, graf efektów węzłowych `.json` | Efekty węzłowe **Z biblioteki**, w podmenu o nazwie wtyczki. |
+| `snippets` | `{id, title, prefix, insert, description}` wprost w manifeście (`prefix` np. `\fad`, jednowierszowe ASS `insert` z punktami tabulacji, opcjonalny `description`) | Lista tagów Edytora linijki wewnątrz `{…}`, po wbudowanych tagach, pokazująca `title`, `description` i nazwę wtyczki. |
+| `dictionaries` | `{language, title, aff, dic}`, para plików Hunspell, np. `en_US` | Lista języków sprawdzania pisowni jako `<tytuł> (<wtyczka>)`, po słownikach użytkownika i wbudowanych (nigdy nie nadpisuje istniejących języków). |
+| `layouts` | `{id, title, path}`, plik układu paneli `.json` | **Widok › Układ**, przełącznik układów i **Zarządzaj układami** jako `<tytuł> (<wtyczka>)` (układ użytkownika o tej samej nazwie ma pierwszeństwo). |
+
+Brakujące lub uszkodzone pliki zasobów albo fragmenty z błędnymi punktami tabulacji odrzucają pakiet przy instalacji, wskazując wadliwy plik. Zobacz [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+Fragmenty (`snippets`) pojawiają się, gdy `prefix` pasuje do wpisywanego tagu (więc `\fa` podpowie `\fad`):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+Używaj `$1`–`$9` dla punktów tabulacji, `${1:200}` dla wartości domyślnych (zagnieżdżanie jak `${1:${2:0},${3:500}}` działa, a powtórzone numery dublują wpisywany tekst) oraz `$0` dla końcowej pozycji kursora. Wstawienie fragmentu wypełnia wartości domyślne i zaznacza pierwszy punkt; <kbd>Tab</kbd> i <kbd>Shift</kbd>+<kbd>Tab</kbd> przechodzą po kolejnych punktach aż do `$0` (lub końca). Naciśnięcie <kbd>Esc</kbd>, kliknięcie obok albo usunięcie fragmentu kończy tryb punktów tabulacji i przywraca zwykłe działanie <kbd>Tab</kbd> i <kbd>Esc</kbd>.
+
+## Formaty [#formats]
+
+Zadeklaruj formaty importu i eksportu napisów w `contributes.formats` jako `{id, title, extensions, import, export}` (włączając `import`, `export` lub oba) oraz zaimplementuj `export_format` i `import_format` w `HikariPlugin`:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **Eksport:** pojawia się w **Plik › Eksportuj jako…** oraz **Plik › Zapisz jako…** jako `<tytuł> (<wtyczka>)`. `export_format` zwraca surowe bajty pliku zapisywane przez HikariSub (otrzymując linijki wybrane w **Eksportuj jako…**).
+- **Import:** otwiera się przez **Plik › Otwórz napisy…** i przeciągnięcie pliku. Najpierw sprawdzane są wbudowane formaty pasujące do rozszerzenia, a potem formaty wtyczek w kolejności instalacji. Zwróć linijki w formacie `insert_line` z `document.apply`, style w formacie `set_style` oraz Script Info jako pary klucz–wartość typu string; niezgodność schematu przerywa otwieranie i wskazuje wtyczkę oraz ścieżkę JSON (np. `/lines/3/start`).
+- **Zapis i limity:** pliki otwarte przez wtyczkę zapisują się z powrotem przez nią, jeśli obsługuje `export`. Rozmiar danych jest ograniczony do 48 MiB w każdą stronę; funkcje formatów nie mają limitu czasu wykonania i mogą uruchamiać zadania (`jobs`).
+
+W `formats.list` oraz polu `format` w `documents.list` formaty wtyczek mają postać `plugin:<plugin id>/<format id>`. Zobacz [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats).
+
+## Programy [#programs]
+
+Dołączaj lub pobieraj zewnętrzne programy pomocnicze w `contributes.programs` (podając uzasadnienie w `permissions.programs`) na potrzeby serwerów językowych, serwerów MCP albo narzędzi CLI uruchamianych z WebAssembly przez `programs.run`. Każdy wpis mapuje platformy docelowe (`linux-x64`, `windows-x64` itd.) na dołączony plik `path` albo `download` (`url`, `sha256`, `size` oraz opcjonalne `archive` i `entry` dla zip/tar.gz).
+
+Pobierane programy ściągają się przez HTTPS przy pierwszym uruchomieniu wtyczki, przechodzą weryfikację rozmiaru `size` (do 1 GiB) i sumy `sha256` oraz rozpakowują się bez dowiązań symbolicznych. Gdy opcja „Pozwól wtyczkom łączyć się z internetem” jest wyłączona, nic się nie pobiera, a panel **Wtyczki** oferuje przycisk **Pobierz teraz**. Okno instalacji ujawnia host i rozmiar każdego pobieranego pliku, a nieużywane foldery są usuwane, gdy nie potrzebuje ich ani bieżąca wersja, ani wersja do cofnięcia (lub po zakończeniu działających procesów).
+
+Platformy bez pasującego wpisu pokazują w panelu **Wtyczki** informację o niedostępności na tym komputerze. Katalog wtyczek pozwala też publikować pakiety dla poszczególnych platform współdzielące jeden podpisany manifest, wyświetlając *Niedostępna na tym komputerze* tam, gdzie brak pasującego pakietu.
+
+Każdy program działa w systemowej piaskownicy HikariSub (nawet dla wtyczek z pełnym zaufaniem), z dostępem ograniczonym do własnego folderu, folderów danych i pamięci podręcznej wtyczki oraz przekazanych plików. Dostęp do sieci wymaga `"network": true`. W Windowsie programy działają w AppContainer, chyba że ustawiono `"confinement": "lowIntegrity"` dla środowisk uruchomieniowych, które w AppContainer nie działają. Jeśli nie da się zastosować piaskownicy, program nie uruchamia się. Zobacz [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
+
+### Serwery językowe [#language-servers]
+
+Program serwera językowego rozmawia przez LSP 3.17 po stdin/stdout. Zadeklaruj go w `contributes.programs` i odwołaj się do niego w `contributes.languageServers` (pakiety będące wyłącznie serwerami językowymi nie wymagają komponentu `"wasm"`). Przykładowo [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) uruchamia `typos-lsp` dla tekstu i tłumaczenia:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+Wymagane są tylko `id`, `title` i `program`; domyślne wartości to `fields: ["text"]`, `tags: "blank"`, `scope: "document"` oraz `languageId: "plaintext"`. Pole `initializationOptions` jest przekazywane bez zmian. Manifesty wskazujące niezadeklarowany program lub powtórzone ID serwera są odrzucane.
+
+HikariSub działa jako klient LSP wewnątrz piaskownicy programu:
+
+- Przy `"scope": "document"` każde pole z `fields` otwiera się jako osobny dokument tekstowy dla otwartego pliku napisów (wiersz *n* odpowiada linijce *n*, z wyczyszczonymi linijkami komentarzy dla zachowania numeracji). Przy `"scope": "line"` otwarta jest wyłącznie aktywna linijka z Edytora linijki, wysyłająca pełną treść po 250 ms od zatrzymania pisania.
+- `"tags": "blank"` zastępuje bloki tagów oraz `\N`, `\n` i `\h` spacjami tej samej długości, dzięki czemu przesunięcia znaków zgadzają się, a szybkie poprawki nigdy nie uszkadzają tagów; `"keep"` wysyła surowy tekst do serwerów rozumiejących tagi.
+- Diagnostyka trafia do panelu [Problemy](/pl/docs/checking/qc-notes#problems) pod nazwą `title` oraz jako falowane podkreślenia w Edytorze linijki. Do 8 szybkich poprawek na diagnostykę pojawia się pod **Szybka poprawka** (<kbd>Alt</kbd>+<kbd>Enter</kbd>), z preferowanymi na początku, po odfiltrowaniu edycji wielowierszowych lub (przy `"tags": "blank"`) naruszających tagi.
+- Uzupełnienia trafiają do listy w Edytorze linijki po tagach wbudowanych i uzupełnieniach wtyczek (na znakach wyzwalających lub <kbd>Ctrl</kbd>+<kbd>Space</kbd>, limit 1 s), a podpowiedzi po najechaniu wyświetlają się, gdy żadna wtyczka nie zwróci własnej.
+- `workspace/configuration` zwraca ustawienia wtyczki; powiadomienia LSP `logMessage`/`showMessage` oraz `stderr` trafiają do panelu Dziennik pod nazwą wtyczki.
+- Serwery startują po otwarciu pierwszego dokumentu, zatrzymują się przy zatrzymaniu lub wyłączeniu wtyczki, restartują przy aktualizacjach, zmianie ustawień lub pobraniu programu oraz automatycznie restartują się po awarii do 3 razy w ciągu 5 minut, po czym zatrzymują się z przyciskiem **Uruchom ponownie**.
+
+Zobacz [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems).
+
+### Serwery MCP [#mcp-servers]
+
+Zadeklaruj serwery MCP w `contributes.mcpServers` jako `{id, title, description, program}` wskazujące zadeklarowany program. Pojawiają się w **Plik › Ustawienia › AI › MCP › Serwery MCP** jako `<tytuł> (<wtyczka>)`, są domyślnie wyłączone aż do włączenia przez użytkownika, działają w piaskownicy programów, rozwijają ustawienia wtyczki w swoim środowisku przez `${setting:<id>}` i traktują narzędzia jako niezaufane do czasu zatwierdzenia. Dodanie serwera w aktualizacji uruchamia przegląd uprawnień. Zobacz [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Tekst statusu Discord [#discord-status-text]
+
+Z uprawnieniem `permissions.presence` wywołaj `call("presence.set_text", json!({ "text": "..." }))`, aby ustawić do 64 znaków jednowierszowego tekstu (pusty ciąg lub `null` go czyści). Pojawia się wyłącznie w miejscu `{plugin}` w szablonie statusu użytkownika i tylko wtedy, gdy Twoja wtyczka jest wybrana w **Tekst z wtyczki**. Tekst zeruje się przy zamknięciu lub wyłączeniu, a HikariSub ogranicza aktualizacje statusu do jednej na 4 sekundy bez zwracania błędu dla częstszych wywołań. Zobacz [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text).
+
+## Pakiety wyłącznie z danymi [#data-only-packages]
+
+Pakiet bez pól `wasm` i `programs` nie uruchamia żadnego kodu hosta i może zawierać wyłącznie `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes` oraz `icons`. Nie może ustawiać `"tier": "unrestricted"`, `permissions` ani `settings`, a jego okno instalacji wymienia jedynie dodawane zasoby i podpis. Wtyczki z kodem również mogą dostarczać motywy i ikony.
+
+- **`contributes.themes`:** motywy kolorów (`{id, title, type, path}`) zgodne ze schematem motywów i przechodzące testy kontrastu HikariSub, widoczne w **Plik › Ustawienia › Wygląd** oraz **Pierwsze kroki › Z wtyczek** jako `plugin:<plugin id>/<theme id>`.
+- **`contributes.iconThemes`:** `{id, title, path}`, gdzie `path` zawiera plik `<rola>.svg` dla każdej roli z [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (brak roli odrzuca pakiet). Włączenie motywu dodaje sekcję **Ikony** w **Plik › Ustawienia › Wygląd** oraz **Pierwszych krokach** z pozycją **HikariSub** oraz `<tytuł> — <wtyczka>` (np. *Round — Looks*), zapisywaną w `appearance.iconTheme`. Nowe role z przyszłych wersji HikariSub korzystają z wbudowanych ikon.
+- **`contributes.icons`:** własne ikony wtyczki (`{id, path}`), wskazywane jako `own:<id>` w poleceniach, panelach lub elementach paska stanu bez kolizji między wtyczkami.
+
+Wyłączenie, odinstalowanie lub wycofanie wtyczki przywraca odpowiedni wbudowany motyw kolorów i resetuje `appearance.iconTheme` do `hikarisub`, wyświetlając stosowne powiadomienie. Podczas aktualizacji motywy pozostają aktywne.
+
+Aby wygenerować szkielet wtyczki motywu na podstawie obecnego motywu, wybierz **Wtyczki › ⋯ › Zapisz kopię jako wtyczkę motywu…** i wskaż folder. Powstanie folder `<theme>-copy` (albo `-copy-2` itd.) z `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, tytuł `<title> (kopia)`, bez `wasm`) oraz `themes/<theme>.json`, od razu wczytany jako wtyczka deweloperska do [pracy na żywo z folderu](#work-on-it-in-place). Wyeksportowany motyw zachowuje wyliczone kolory, ale pomija klucze pochodne od akcentu, dzięki czemu nadal dostosowuje się do koloru akcentu użytkownika.
+
+Każdy plik SVG ikony musi mieć `viewBox="0 0 16 16"`, rysować wyłącznie przez `currentColor`, nie zawierać elementów `<style>`, unikać dowiązań symbolicznych i mieścić się w limitach 64 KiB na plik oraz 4 MiB na motyw. HikariSub i Katalog wtyczek egzekwują te reguły przy instalacji i wczytywaniu. Zobacz [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+
+## Tłumaczenia [#translations]
+
+Teksty z manifestu można ładować z plików `i18n/<locale>.json`. Dowolny napis w postaci `%key%` (np. `"title": "%count.title%"`) rozwiązuje się kolejno przez `i18n/<locale>.json`, `i18n/<language>.json` i `i18n/en.json` (tak jak w `i18n::t`); pozostałe napisy wyświetlają się dosłownie.
+
+Tłumaczeniu podlegają m.in. `name`, `description`, `summary`, podpisy zrzutów ekranu, uzasadnienia uprawnień oraz tytuły i opisy poleceń, elementów paska stanu, paneli, ustawień i innych zasobów; zobacz [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text). Pakiety, w których brakuje używanego klucza w `i18n/en.json` albo których pliki `i18n/*.json` nie są obiektami JSON, zostają odrzucone. Opisy [narzędzi AI](#step-4-ai-tools) i prefiksy z nazwą wtyczki zawsze czytane są z `i18n/en.json`.
+
+Zmiana języka HikariSub natychmiast aktualizuje panel **Wtyczki**, paletę poleceń, menu, pasek stanu, panele i ustawienia, natomiast działające wtyczki zachowują swoje `InitContext.locale` aż do restartu. Katalog wtyczek używa `i18n/en.json` dla języka angielskiego oraz pozostałych plików `i18n/` dla zlokalizowanych nazw, podsumowań, opisów, podpisów i uzasadnień uprawnień (z powrotem do angielskiego); tłumaczenia nigdy nie zmieniają identyfikatorów, wersji, pobrań ani uprawnień.
+
+## Interfejs WIT i Rust SDK [#wit-interface-and-rust-sdk]
+
+Workspace [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) zawiera crate `hikari-plugin-api` oraz pełne przykłady wtyczek WebAssembly (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` i `macro-chains`) korzystające z [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+Dowolny język obsługujący WebAssembly Component Model (`wasm32-wasip2`) może wygenerować wiązania z `hikari-plugin.wit` i kompilować dla świata `hikari:plugin@1.0.0`.
+
+## Podpisywanie [#sign-it]
+
+Podpis potwierdza autorstwo pakietu i pozwala HikariSub sprawdzać, czy aktualizacje pochodzą od tego samego autora:
+
+1. Raz wygeneruj parę kluczy [minisign](https://jedisct1.github.io/minisign/) i bezpiecznie przechowuj klucz prywatny (zmiana kluczy wymaga kontaktu z Katalogiem wtyczek):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. Dodaj wiersz base64 z pliku `you.pub` do `hikari-plugin.json` jako `publicKey`.
+3. Podpisuj każde wydanie archiwum i udostępniaj plik `<archive>.minisig` obok niego:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+HikariSub weryfikuje pierwszą podpisaną instalację względem `publicKey` i przypina ten klucz; aktualizacje podpisane innym kluczem proszą użytkownika o ponowne zatwierdzenie.
+
+## Publikacja [#publish-it]
+
+Katalog wtyczek buduje swój indeks z repozytorium [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) (szczegóły w jego README):
+
+1. Poprzedź `id` wtyczki swoją nazwą użytkownika na GitHubie, np. `alice.line-tools`.
+2. Dołącz do pakietu pole `summary`, identyfikator licencji SPDX w `license` oraz główny plik `README.md`.
+3. Otwórz pull request dodający `plugins/<id>.json` z Twoim kluczem publicznym; pierwszy wpis przechodzi ręczną weryfikację.
+4. Opublikuj wydanie na GitHubie zawierające `<id>-<version>.hikariplugin` oraz plik `.minisig`. Rejestr zweryfikuje je i opublikuje w ciągu 30 minut, wykorzystując opis wydania jako listę zmian i dostarczając automatyczne aktualizacje użytkownikom Katalogu wtyczek.
+5. Aktualizacje proszące o dodatkowe uprawnienia czekają na weryfikację, a użytkownicy z zainstalowaną wtyczką potwierdzają nowe uprawnienia przed aktualizacją.
+
+## Co dalej [#next]
+
+- [Korzystanie z wtyczek](/pl/docs/plugins/using-plugins) opisuje instalowanie, aktualizowanie i używanie wtyczek od strony użytkownika.
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) dokumentuje okna dialogowe, zdarzenia, pliki, sieć, panele oraz menedżer wtyczek.
+- [Odniesienie Hikari API](/pl/docs/plugins/api-reference) zawiera wygenerowaną z HikariSub listę wszystkich operacji v1, zdarzeń i typów wraz ze schematami.
+- [Plugin SDK i przykłady](https://github.com/altqx/hikari/tree/main/plugin-sdk) zawierają `hikari-plugin-api` oraz pełne implementacje wtyczek WebAssembly (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` i `macro-chains`).
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) pokazuje wtyczkę dodającą węzeł Lua do efektów węzłowych.

@@ -1,0 +1,461 @@
+---
+title: "Pliki i formaty"
+description: "Otwieraj i zapisuj pliki napisów, konwertuj prostsze formaty do ASS, edytuj właściwości skryptu i rozdzielczość oraz odzyskuj pracę po awarii."
+---
+
+import propertiesLight from './images/file-properties-light.webp';
+import propertiesDark from './images/file-properties-dark.webp';
+import resampleLight from './images/resample-light.webp';
+import resampleDark from './images/resample-dark.webp';
+
+HikariSub pracuje na własnym [formacie źródłowym `.hss`](/pl/docs/basics/hss) oraz na napisach ASS, a także otwiera i zapisuje najpopularniejsze prostsze formaty. Każdy plik otwiera się na osobnej zakładce.
+
+## Otwieranie [#opening]
+
+**Plik › Otwórz napisy…** (<kbd>Ctrl</kbd>+<kbd>O</kbd>) otwiera plik napisów. Okno wyboru zaczyna w ostatnio używanym folderze i filtruje:
+
+- **Napisy:** pliki HSS, ASS, SSA, SRT, SUB, TXT i MPL.
+- **Teksty piosenek z czasami słów:** pliki LRC, TTML oraz odkodowane KRC i QRC, otwierane jako nowy dokument ASS nazwany jak plik źródłowy. Aby dodać tekst piosenki do otwartego pliku albo wybrać kodowanie, użyj [Importuj tekst piosenki](#importing-lyrics).
+- **Napisy czasowe YouTube:** pliki `.ytt` i `.srv3`, również otwierane jako nowy dokument ASS. Zobacz [Otwieranie plików srv3](/pl/docs/basics/export#opening-srv3-files).
+- **Wideo z osadzonymi napisami:** ścieżka napisów z pliku MKV lub OGM otwiera się bezpośrednio jako napisy (również skompresowana). To samo robi **Plik › Importuj napisy z MKV…**. Napisy otwarte lub zaimportowane z MKV korzystają z czcionek osadzonych w tym MKV na podglądzie nawet bez otwierania jego wideo.
+
+HikariSub sprawdza faktyczną zawartość pliku zamiast polegać wyłącznie na rozszerzeniu. Plik `.txt` albo `.sub` może być formatem MicroDVD (`{1}{25}tekst`, liczonym w klatkach), MPL2 (`[10][25]tekst`), TMPlayer (`0:00:01:tekst`, z samymi czasami początku) lub zwykłym tekstem bez czasów. Plik, który okazuje się ASS albo SRT, otwiera się w swoim prawdziwym formacie.
+
+**Plik › Ostatnio otwarte napisy** przechowuje 20 ostatnich plików. Kliknięcie pozycji z <kbd>Ctrl</kbd> otwiera jej folder. Ta sama lista widnieje na stronie startowej.
+
+Jeśli pliku nie da się otworzyć, nic się nie zmienia: zakładka zachowuje dotychczasową zawartość, a dziennik podaje powód.
+
+Duże albo wolno wczytywane pliki napisów otwierają się w tle, więc możesz dalej korzystać z okna podczas odczytu i parsowania. Otwiera się tymczasowa zakładka **Wczytywanie…** z etapem (*Odczytywanie…* lub *Parsowanie…*), rozmiarem pliku (gdy jest znany) i przyciskiem **Anuluj**. Zamknięcie tej zakładki również przerywa otwieranie, a ponowna próba otwarcia tego samego pliku przełącza na nią zamiast rozpoczynać drugie wczytywanie.
+
+Gdy plik napisów wskazuje powiązane wideo, audio lub klatki kluczowe, pasek proponuje ich wczytanie. Jeśli rozdzielczość wideo różni się od rozdzielczości napisów, HikariSub pyta, czy je [przeskalować](#resolution).
+
+### Pliki w kodowaniu innym niż UTF-8 [#files-that-arent-utf-8]
+
+Plik napisów otwiera się bez zmian: HikariSub nigdy nie konwertuje go bez pytania. Jeśli plik wygląda na inne kodowanie (np. Shift-JIS, Windows-1251 czy UTF-16), pojawia się pasek: „episode01.srt wygląda na Shift-JIS, nie UTF-8.”. Plik w czystym ASCII lub UTF-8 nigdy go nie wyświetla.
+
+- **Otwórz ponownie jako** z nazwą kodowania wczytuje plik jeszcze raz w tym kodowaniu.
+- **Inne kodowanie…** otwiera pełną listę kodowań.
+- Zamknięcie paska ukrywa go dla tego pliku.
+- Jeśli masz niezapisane zmiany, pasek ostrzega, że ponowne otwarcie je odrzuci.
+
+**Plik › Otwórz ponownie z kodowaniem…** odczytuje otwarty plik w wybranym kodowaniu — na początku stoi kodowanie znalezione przez HikariSub z dopiskiem *Wykryto*. Dostępne są UTF-8, UTF-16 LE i BE, Shift-JIS, GB18030, Big5, EUC-KR, Windows-1250, 1251, 1252, 1253, 1254 i 1257, ISO-8859-1, 2 i 15 oraz KOI8-R. Polecenie wymaga pliku zapisanego na dysku.
+
+- Jeśli plik nie jest poprawnym tekstem w tym kodowaniu, nic się nie zmienia.
+- W przeciwnym razie plik zostaje odczytany w wybranym kodowaniu i oznaczony jako zmieniony, więc kolejny zapis zapisze go już w UTF-8.
+
+Aby zapisać kopię w innym kodowaniu (np. SRT dla starszego odtwarzacza), użyj [Eksportuj jako](/pl/docs/basics/export#encoding).
+
+### Importowanie tekstów piosenek [#importing-lyrics]
+
+**Plik › Importuj tekst piosenki…** zamienia plik z tekstem piosenki na linijki z jedną sylabą `\k` na każde słowo z czasem. Domyślnie bez skrótu — dodasz go w **Plik › Ustawienia › Skróty**. Obsługiwane formaty:
+
+- **LRC** (`.lrc`): czasy linijek (w tym kilka znaczników w jednym wierszu dla powtarzanych refrenów) i czasy słów,
+- **TTML** (`.ttml`): timing słów i linijek z Apple Music,
+- **Kugou KRC** (`.krc`) i **QQ Music QRC** (`.qrc`), o ile zostały wcześniej odkodowane do tekstu. Pliki prosto z Kugou i QQ Music są zaszyfrowane, a HikariSub ich nie deszyfruje — okno informuje wtedy, że plik jest zaszyfrowany i trzeba go najpierw odkodować własnym narzędziem.
+
+Po wyborze pliku okno **Importuj tekst piosenki** pokazuje rozpoznany format, liczbę linijek i podgląd pierwszych wierszy:
+
+- **Kodowanie** zaczyna od wykrytego przez HikariSub (z dopiskiem *wykryto*): UTF-8, UTF-16 z BOM, GB18030 (obsługujące też GBK i GB2312), Big5, Shift_JIS lub EUC-KR. Zmiana od razu odświeża podgląd.
+- **Dodaj linijki do:** **Po ostatniej linijce otwartego pliku** (domyślnie przy otwartym pliku ASS) albo **Nowego pliku**. W otwartym pliku każda linijka dostaje wybrany **Styl** (domyślnie styl bieżącej linijki). Import to jeden krok cofania (*Importuj tekst piosenki*), a nowe linijki pozostają zaznaczone. Nowy plik przyjmuje tytuł utworu jako swój Tytuł.
+- **Czasy końcowe** dotyczą linijek bez jawnego końca, jak zwykłe LRC: **Każda linijka kończy się, gdy zaczyna się następna** albo **Zostaw przerwę przed następną linijką** (domyślnie 0,20 s). **Czas trwania ostatniej linijki (s)** ustawia długość ostatniej linijki (domyślnie 5 s). HikariSub zapamiętuje te wybory.
+
+**Plik › Otwórz napisy…** otwiera te same pliki wprost jako nowy dokument z automatycznym kodowaniem i domyślnymi czasami końcowymi (koniec przy początku następnej linijki, ostatnia linijka trwa 5 s).
+
+### Importowanie tekstu [#importing-text]
+
+**Plik › Importuj tekst…** zamienia zwykły plik tekstowy na linijki bez czasów (0:00:00.00–0:00:00.00), podobnie jak otwieranie `.txt` w Aegisubie. Po wskazaniu pliku okno **Importuj tekst** pokazuje podgląd pierwszych 20 linijek aktualizujący się na bieżąco przy zmianie opcji:
+
+- **Separator aktora** (domyślnie `:`): tekst przed pierwszym separatorem trafia do pola Aktor, więc `Ana: Hello` daje aktora `Ana` i tekst `Hello`. Wiersz zaczynający się od spacji lub tabulatora nie dostaje aktora. Zostaw pole puste, żeby nie wyodrębniać aktorów.
+- **Znacznik komentarza** (domyślnie `#`): wiersz zaczynający się od niego staje się linijką komentarza bez samego znacznika. Puste pole wyłącza wykrywanie komentarzy.
+- **Zachowuj puste wiersze jako linijki komentarza** (domyślnie wyłączone — puste wiersze są pomijane).
+- **Linijka bez aktora dziedziczy ostatniego** (domyślnie włączone, jak w Aegisubie).
+- **Kodowanie** startuje z wartością sugerowaną przez zawartość pliku z tej samej listy co [Otwórz ponownie z kodowaniem](#files-that-arent-utf-8). Jeśli plik nie daje się odczytać w wybranym kodowaniu, okno o tym informuje, a przycisk **Importuj** pozostaje nieaktywny do wyboru innego.
+- **Dodaj linijki do:** **Po ostatniej linijce otwartego pliku** (przy otwartym ASS) albo **Nowego pliku**. W otwartym pliku nowe linijki otrzymują wybrany **Styl** (początkowo bieżący). Import jest jednym krokiem cofania (*Importuj tekst*) i zaznacza dodane linijki.
+
+Ustawienia są zapamiętywane na przyszłość. Maksymalny rozmiar pliku to 8 MB. **Plik › Otwórz napisy…** na pliku `.txt` nadal otwiera go bezpośrednio jako zwykłe linijki tekstu.
+
+## Zapisywanie [#saving]
+
+| Polecenie | Klawisz |
+| --- | --- |
+| **Plik › Zapisz** | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| **Plik › Zapisz jako…** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+| **Plik › Zapisz wszystko** | |
+
+Plik zapisuje się w swoim dotychczasowym formacie: `.hss` zostaje `.hss`, `.ass` zostaje `.ass`, a SRT zostaje SRT. Dla nowego, niezapisanego dokumentu domyślny format określa **Plik › Ustawienia › Ogólne › Zapisywanie › Nowe dokumenty zapisuj jako** (**Źródło HikariSub (*.hss)** domyślnie albo **Napisy ASS (*.ass)**), a wpisanie drugiego rozszerzenia przy pierwszym zapisie przełącza format. Zobacz [Pliki źródłowe HikariSub (`.hss`)](/pl/docs/basics/hss), aby przeczytać o zapisie `.hss`, konwersji plików `.ass` (**Plik › Konwertuj do .hss…** lub wybór `.hss` w **Zapisz jako…**), towarzyszących plikach `.ass` (**Zapisuj też plik .ass podczas zapisywania .hss**) i układzie przyjaznym dla Gita.
+
+Dla plików `.hss` z [wygenerowanymi linijkami](/pl/docs/basics/hss#generated-lines) ustawienie **Plik › Ustawienia › Ogólne › Zapisywanie › Wygenerowane linijki** pozwala wybrać **Użyj ponownie gotowych linijek** (domyślnie) albo **Zawsze generuj od nowa**.
+
+Zapis pyta o nazwę, gdy plik jest nowy oraz gdy zaznaczona jest opcja **Plik › Nazywaj nowe pliki tak jak wideo** i nazwy się różnią. Brakujące rozszerzenie dopisywane jest automatycznie.
+
+Przepisywane są wyłącznie zmienione fragmenty — pozostała zawartość, w tym sekcje i wiersze dopisane przez inne programy, zostaje bez zmian. Plik zapisuje się najpierw obok starego, a potem wchodzi na jego miejsce, więc przerwany zapis nigdy nie zostawia uszkodzonego w połowie pliku.
+
+W systemie Windows inny program czytający plik (np. antywirus, indeksator wyszukiwania albo podgląd) potrafi na chwilę zablokować podmianę; HikariSub ponawia próby przez maksymalnie 3 sekundy.
+
+Gdy zapis się nie powiedzie, powiadomienie i pasek stanu wyświetlają **Zapis nie powiódł się; plik na dysku pozostał bez zmian**. Na dysku zostaje poprzednia zapisana wersja, a twoje zmiany czekają niezapisane w HikariSub. Zamknij program trzymający plik albo odczekaj chwilę i zapisz ponownie. Wpis w [dzienniku](/pl/docs/help/troubleshooting#the-log-panel) podaje pełną ścieżkę pliku.
+
+Jeśli plik zmienił się na dysku od momentu otwarcia, Zapis zatrzymuje się, a pasek proponuje **Wczytaj ponownie**, **Porównaj** albo **Zachowaj moje**. Plik tylko do odczytu proponuje zamiast tego **Zapisz jako…**.
+
+**Edycja › Cofnij do ostatniego zapisu** wraca do ostatnio zapisanego stanu, a **Edycja › Historia** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) pozwala przeskoczyć do dowolnego kroku wcześniej lub później.
+
+**Edycja › Historia** otwiera panel **Historia** (dostępny też w **Widok › Panele › Historia** i dokowany jak każdy inny panel). Wypisuje ponumerowane kroki cofania z nazwą operacji i zakresem zmian (np. *linijka 46* lub *6 linijek*). Bieżący krok jest wyróżniony, a późniejsze kroki do ponowienia są wyszarzone. Dwuklik na kroku albo zaznaczenie go i naciśnięcie **Przejdź do kroku** przenosi dokument do tego stanu.
+
+Zapis ASS zapisuje również sekcję `[Aegisub Project Garbage]` z nazwami kluczy Aegisuba, dzięki czemu plik otwiera się z tymi samymi mediami i widokiem w Aegisubie:
+
+- ścieżki plików wideo, audio, kodów czasowych i klatek kluczowych względne wobec pliku napisów,
+- proporcje obrazu, powiększenie i klatkę wideo, pozycję przewijania Listy napisów oraz aktywną linijkę,
+- skrypty Automatyzacji wskazane w pliku.
+
+Przy otwieraniu pliku te klucze są odczytywane, a po wczytaniu wideo przywracane są jego proporcje i klatka. Nieznane klucze pozostają nietknięte. Każdy zapis umieszcza na początku Script Info komentarz `; Script generated by HikariSub` z numerem wersji i adresem strony zamiast wiersza innego programu lub starszego HikariSub.
+
+Pliki ASS przechowują również układ paneli zakładki w sekcji `[Hikari]`, ignorowanej przez inne programy — ponowne otwarcie pliku przywraca rozmieszczenie paneli. Aby z tego zrezygnować, wyłącz **Plik › Ustawienia › Właściwości skryptu › Zapisuj układ paneli w plikach napisów**. Pliki `.hss` nigdy nie zapisują `[Aegisub Project Garbage]` ani stanu widoku `[Hikari]`.
+
+## Zapisywanie jako ASS [#saving-as-ass]
+
+Aby zamienić plik SRT, WebVTT, SBV, MicroDVD, MPL2 albo TMPlayer na ASS, użyj **Plik › Zapisz jako…**. Dla pliku w innym formacie okno zapisu oferuje jego własny format oraz **Napisy ASS (\*.ass)**. Wpisanie nazwy kończącej się na `.ass` również wybiera ASS.
+
+Wybór ASS najpierw pyta: *Przekonwertować „episode-01.srt” do ASS przed zapisaniem?*, wyświetlając listę zmian (np. linijki otrzymujące styl konwersji, przekonwertowane tagi, zmienione czasy oraz usunięte duplikaty lub puste linijki):
+
+- **Konwertuj do ASS** wykonuje konwersję w jednym kroku cofania (*Konwersja napisów*) i zapisuje plik. Ta sama lista trafia do [dziennika](/pl/docs/help/troubleshooting#the-log-panel).
+- **Anuluj** zostawia plik bez zmian i nic nie zapisuje.
+
+Zamknięcie zakładki z niezapisanymi zmianami zadaje to samo pytanie przy wyborze zapisu jako ASS.
+
+Sposób konwersji określa **Plik › Ustawienia › Konwersja**: styl nadawany linijkom (wybierany z katalogu), tagi wstawiane na początku każdej linijki, rozdzielczość, klatkaż dla MicroDVD (albo **Z wideo**) oraz wyliczanie nowych czasów końcowych z długości linijki.
+
+Aby zapisać kopię w innym formacie (w tym kopię `.ass` z pliku `.hss`) bez zmiany otwartego dokumentu, użyj [Eksportu](/pl/docs/basics/export). Dla otwartego pliku `.ass` okno **Plik › Zapisz jako…** oferuje również **Źródło HikariSub (*.hss)**, które otwiera okno [Konwertuj do .hss](/pl/docs/basics/hss#opening-and-saving-ass-files) (dostępne też przez **Plik › Konwertuj do .hss…**). Zapisany plik `.hss` zapisuje się już tylko jako `.hss`.
+
+## Właściwości pliku [#the-files-properties]
+
+**Napisy › Właściwości skryptu** pozwala edytować metadane zapisane w pliku ASS:
+
+<figure>
+  <ThemedImage
+    light={propertiesLight}
+    dark={propertiesDark}
+    alt="Okno Właściwości skryptu ASS: Autorzy (Tytuł, Autor, Tłumacz, Korekta, Timing, Edycja), zwinięta sekcja Więcej, Rozdzielczość z wymiarami napisów, układu i macierzą YCbCr, Renderowanie ze stylem zawijania, kolizjami i skalowaniem obwódki i cienia oraz Limity czytania z zaznaczoną opcją Używaj moich ustawień i polami limitów"
+    width={521}
+    height={844}
+    className="rounded-lg border"
+  />
+  <figcaption>Właściwości skryptu.</figcaption>
+</figure>
+
+- **Autorzy:** tytuł oraz autor, tłumacz, korektor, osoba od timingu i edycji.
+- **Rozdzielczość:** rozmiar, dla którego pisane są napisy, oraz rozmiar układu (LayoutRes). **Z wideo** pobiera rozdzielczość otwartego wideo. **Macierz YCbCr** informuje odtwarzacze o przestrzeni barw wideo, by kolory napisów się zgadzały.
+- **Renderowanie:** sposób zawijania długich wierszy, układ nakładających się linijek oraz skalowanie obwódek i cieni wraz z wideo.
+- **Limity czytania:** opcja **Używaj moich ustawień** jest domyślnie zaznaczona, więc plik korzysta z progów w [Plik › Ustawienia › Lista napisów › Liczenie](/pl/docs/basics/grid#reading-limits). Odznacz ją, aby zapisać w Script Info własne progi **Ostrzeżenie CPS**, **Błąd CPS**, **Znaków w wierszu** i **Wiersze** dla tego pliku; ponowne zaznaczenie usuwa je z pliku.
+- **Wygenerowane linijki** (w plikach `.hss`): podaje wersję reguł HikariSub używaną przez plik i przycisk **Aktualizuj reguły…** do przejścia na reguły bieżącej wersji.
+- **Więcej** (początkowo zwinięte): **Punkt synchronizacji** (`Synch Point`) i **Szczegóły aktualizacji** (`Update Details`), jak w Aegisubie. Rozwija się samo, gdy plik zawiera którąś z tych wartości.
+
+**Zapisz** zapisuje tylko zmodyfikowane pola w jednym kroku cofania.
+
+### Automatyczne uzupełnianie autorów przy zapisie [#filling-in-the-credits-on-save]
+
+HikariSub może wpisywać stałe dane autorów do każdego zapisywanego pliku ASS, podobnie jak starszy HikariSub i Aegisub. Ustawisz je w **Plik › Ustawienia › Właściwości skryptu** w sekcji **Autorzy**: zaznacz pole wyboru i wpisz wartość (domyślnie wszystkie są odznaczone). W [`settings.toml`](/pl/docs/customize/settings#where-settings-are-kept) każdemu polu odpowiada wartość i przełącznik w tabeli `scriptProperties`:
+
+| Pole | Wartość | Przełącznik |
+| --- | --- | --- |
+| **Tytuł** | `title` | `titleOn` |
+| **Autor** (Original Script) | `script` | `scriptOn` |
+| **Tłumacz** (Original Translation) | `translation` | `translationOn` |
+| **Korekta** (Original Editing) | `editing` | `editingOn` |
+| **Timing** (Original Timing) | `timing` | `timingOn` |
+| **Edycja** (Script Updated By) | `update` | `updateOn` |
+
+Każdy zapis poza autozapisem wpisuje włączone pola różniące się od wartości w pliku jako jeden krok cofania (*Zmiana nagłówka napisów*). Inne formaty pozostają nietknięte.
+
+W oknie projektu twoje wartości są na zakładce **Twoje**, gdzie pole ustawione przez projekt ma opis *Ustawiono w tym projekcie*. Wartości wspólne dla wszystkich uczestników projektu ustawia się na [zakładce Projekt](#the-project-tab) pod **Właściwości skryptu › Autorzy** albo w pliku [ustawień projektu](#project-settings). [Import ustawień](/pl/docs/get-started/moving-from-legacy) przenosi je ze starszego HikariSub.
+
+```toml
+[scriptProperties]
+translation = "Your name"
+translationOn = true
+askForChange = true
+```
+
+Gdy zaznaczona jest opcja **Pytaj przed ich zmianą przy zapisie** (`askForChange` w `settings.toml`), przed zapisem pojawia się pytanie z listą pól do zmiany, starą i nową wartością oraz polami wyboru (domyślnie wszystkie zaznaczone). Pytanie pojawia się przy Zapisz, Zapisz jako, Zapisz wszystko, zapisie zakładki w tle i zapisie przy zamykaniu:
+
+- **OK** wpisuje zaznaczone pola tylko przy tym zapisie, bez zmiany ustawień.
+- **Pomiń** zapisuje bez nich i zapyta ponownie następnym razem.
+- **Anuluj** przerywa zapis.
+
+## Rozdzielczość [#resolution]
+
+Pozycje, rozmiary i marginesy w pliku napisów są podane dla jego rozdzielczości. **Napisy › Przeskaluj napisy…** przelicza je na inną rozdzielczość — na przykład z 1280 × 720 na wydanie 1920 × 1080.
+
+<figure>
+  <ThemedImage
+    light={resampleLight}
+    dark={resampleDark}
+    alt="Okno Przeskaluj napisy: Napisy 1280 na 720, Docelowa 1440 na 1080, informacja o skali 1,125 w poziomie i 1,5 w pionie, wybór Proporcje obrazu z wybranym Zachowaj i uwagą o zmianie z 16:9 na 4:3, zwinięta sekcja Krawędzie, wyszarzona macierz YCbCr, zaznaczone Dopasuj obroty 3D oraz przyciski Przeskaluj i Anuluj"
+    width={577}
+    height={460}
+    className="rounded-lg border"
+  />
+  <figcaption>Przeskalowanie na inne proporcje obrazu.</figcaption>
+</figure>
+
+Wpisz rozdzielczość **Docelową** albo pobierz ją przyciskiem **Z wideo**. Gdy zmieniają się proporcje obrazu, pole **Proporcje obrazu** daje cztery opcje:
+
+- **Zachowaj:** tekst zachowuje swoje proporcje, a pozycje dostosowują się do nowego kadru.
+- **Rozciągnij:** tekst i rysunki rozciągają się razem z obrazem (szersze, jeśli bardziej urosła szerokość; wyższe, jeśli wysokość).
+- **Letterbox:** nowe wideo ma czarne pasy wokół oryginalnego kadru; napisy ekranowe zostają na swoich miejscach.
+- **Kadruj:** nowe wideo ucina krawędzie oryginalnego kadru; napisy ekranowe zostają na swoich miejscach.
+
+Zwinięta domyślnie sekcja **Krawędzie** pokazuje, ile pikseli Letterbox lub Kadruj dodaje (+) lub ucina (−) z każdej strony przed skalowaniem, np. *Lewo 240 · Prawo 240*. Rozwiń ją, aby wpisać krawędzie **Lewo**, **Prawo**, **Góra** i **Dół** ręcznie (**Tak samo po obu stronach** jest domyślnie zaznaczone). Wpisanie własnych krawędzi zachowuje proporcje tekstu. Krawędzie przesuwają pozycje, `\move`, `\org`, wycinki i marginesy przed skalowaniem (jak resampler Aegisuba); rysunki nie zmieniają położenia.
+
+W tym samym kroku pole **Macierz YCbCr** może zmienić macierz kolorów pliku: **Zachowaj** z dotychczasową macierzą, macierz wideo z dopiskiem *(wideo)* albo inną. Zmiana macierzy przelicza kolory tak, by wyglądały identycznie w nowej macierzy, tak jak [pytanie o macierz](/pl/docs/basics/video) przy otwieraniu wideo. Gdy napisy nie mają zadeklarowanej macierzy wyjściowej, pole informuje o tym i pozostaje zablokowane.
+
+**Przeskaluj** skaluje rozmiary, obwódki, cienie i marginesy stylów, marginesy linijek oraz tagi pozycji, wycinków, obwódek, cieni, rozmiarów i rysunki w jednym kroku cofania (*Zmiana rozdzielczości napisów*), wraz z kolorami przy zmianie macierzy.
+
+Opcja **Dopasuj obroty 3D** (domyślnie zaznaczona) utrzymuje ten sam wygląd napisów obróconych w 3D przez `\frx` lub `\fry`, podobnie jak skrypt Resample Perspective autorstwa arch1t3chta. HikariSub oblicza nowe położenie narożników linijki, a następnie przelicza jej pozycję, punkt obrotu, obroty, pochylenie, skalę, obwódkę i cień. Przy zmianie proporcji obejmuje to także linijki obracane wokół własnego `\org`, a przy **Rozciągnij** wszystkie obrócone lub pochylone linijki. Linijki, które po zwykłym skalowaniu wyglądają identycznie, zachowują swoje tagi. Linijki z `\move`, zmieniające kształt w czasie albo niemożliwe do zmierzenia są jedynie skalowane, a pojedynczy wpis w [panelu Dziennik](/pl/docs/help/troubleshooting#the-log-panel) wymienia ich numery.
+
+Jeśli plik ma `LayoutResX` i `LayoutResY`, `LayoutResY` rośnie wraz z górną i dolną krawędzią (w przeciwnym razie zostaje bez zmian), a `LayoutResX` podąża za nim i za zmianą proporcji, tak jak w Aegisubie 3.5.1.
+
+Po otwarciu wideo o innej rozdzielczości pojawia się okno z podglądem każdej opcji na klatce wideo: **Przeskaluj** (również z dopasowaniem obrotów 3D), **Zmień tylko rozmiar** (zmienia wyłącznie nagłówek bez skalowania i bez ruszania `LayoutResX`/`LayoutResY`) oraz **Zostaw bez zmian**. Zobacz [Wideo o innym rozmiarze](/pl/docs/basics/video#a-video-of-another-size).
+
+### Plik bez rozdzielczości [#a-file-without-a-resolution]
+
+Plik bez `PlayResX` i `PlayResY` wyświetla się w rozdzielczości 384 × 288 — takiej samej, jakiej używają odtwarzacze — i ten rozmiar widać na pasku stanu. Gdy plik określa tylko jeden wymiar, drugi wyznaczany jest jak w odtwarzaczach: `PlayResY: 480` daje 640 × 480, a `PlayResX: 1280` daje 1280 × 1024.
+
+Narzędzia HikariSub umieszczają napisy w tej samej rozdzielczości, więc efekt odpowiada temu, gdzie je postawisz. Gdy narzędzie lub polecenie dodaje albo przesuwa pozycjonowaną linijkę (np. **Zmień wyrównanie, zachowaj pozycję ›** albo **Zastosuj** w [efektach węzłowych](/pl/docs/karaoke/node-effects#preview-and-apply)), zapisuje w pliku również `PlayResX` i `PlayResY` w tym rozmiarze w ramach tego samego kroku cofania, dzięki czemu istniejące linijki nie zmieniają położenia, a jedno **Edycja › Cofnij** cofa obie rzeczy. Plik, do którego nic nie dodasz, zapisuje się bez nich.
+
+Efekty węzłowe i templater karaoke w pliku niemającym jeszcze żadnych linijek dialogowych przyjmują zamiast tego rozdzielczość wideo albo 1280 × 720, jeśli wideo nie jest otwarte.
+
+## Zakładki [#tabs]
+
+Każdy otwarty plik ma własną zakładkę w tym samym pasku co menu, z osobnym wideo, audio i historią cofania.
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd> | Nowa zakładka |
+| <kbd>Ctrl</kbd>+<kbd>W</kbd> | Zamknij zakładkę |
+| <kbd>Ctrl</kbd>+<kbd>PgDn</kbd> <kbd>Ctrl</kbd>+<kbd>PgUp</kbd> | Następna lub poprzednia zakładka |
+
+Przeciągnij zakładkę, aby zmienić kolejność, i kliknij ją środkowym przyciskiem, aby zamknąć. Kropka oznacza niezapisane zmiany. Zamknięcie ostatniej zakładki pokazuje stronę startową.
+
+Kliknij zakładkę prawym przyciskiem (albo naciśnij na niej <kbd>Menu</kbd> lub <kbd>Shift</kbd>+<kbd>F10</kbd>), aby otworzyć jej menu:
+
+- **Zapisz** i **Zapisz wszystko**.
+- **Pokaż w folderze** i **Kopiuj ścieżkę** — jeśli zakładka ma wideo, audio lub klatki kluczowe, dla każdego pliku pojawia się osobna pozycja.
+- **Porównanie napisów ›** oraz **Przełącz na ›** z listą otwartych zakładek.
+- **Przenieś zakładkę do nowego okna** i **Przenieś zakładkę do okna ›**. Zakładkę możesz też wyciągnąć myszą do nowego okna lub upuścić w innym oknie głównym. Zobacz [Okna](/pl/docs/customize/layouts#windows).
+- **Zamknij**, **Zamknij pozostałe zakładki**, **Zamknij zakładki po prawej** i **Zamknij wszystkie zakładki** (każde pyta najpierw o niezapisane zmiany).
+
+Przycisk **Otwórz nową zakładkę** za zakładkami dodaje nową zakładkę. Przy włączonym [własnym pasku tytułu HikariSub](/pl/docs/customize/themes#title-bar) puste miejsce za zakładkami pełni rolę paska tytułu: przeciągnięcie przesuwa okno, dwuklik maksymalizuje lub przywraca, a kliknięcie prawym przyciskiem otwiera menu okna. <kbd>Tab</kbd> przenosi fokus na bieżącą zakładkę, a <kbd>Left</kbd> i <kbd>Right</kbd> przełączają zakładki.
+
+Plik otwiera się w bieżącej zakładce, jeśli jest pusta i niezmieniona. Ustawienie **Plik › Ustawienia › Ogólne › Zakładki › Zawsze otwieraj napisy w nowej zakładce** zawsze tworzy nową zakładkę. Pliki otwierane z menedżera plików albo gdy HikariSub już działa zawsze dostają nową zakładkę.
+
+**Plik › Usuń napisy z edytora** opróżnia bieżącą zakładkę po zapytaniu o niezapisane zmiany.
+
+## Projekty [#projects]
+
+Projekt to folder otwarty w oknie, np. katalog serii lub odcinka. Każde okno może mieć jeden projekt. Jego nazwa wyświetla się na pasku tytułu (np. *Episode 01.ass - My Show - HikariSub*) oraz na stronie startowej okna. Zakładki okna mogą nadal zawierać pliki spoza tego folderu. Samo otwarcie projektu nic w folderze nie zapisuje. Projekt może mieć własne katalogi stylów obok twoich (zobacz [Poziomy projektu](/pl/docs/basics/project-tiers)), a jego pliki pokazuje panel **Eksplorator** (zobacz [Projekty](/pl/docs/basics/projects)).
+
+### Otwieranie folderu [#opening-a-folder]
+
+- **Plik › Otwórz folder…** albo **Otwórz folder…** na stronie startowej.
+- Upuszczenie pojedynczego folderu na okno programu.
+- Z terminala: `hikarisub <folder>`. Zobacz [Wiersz poleceń](/pl/docs/reference/command-line#folders).
+- W systemie Windows: kliknij prawym przyciskiem folder (lub puste tło w otwartym folderze) i wybierz **Otwórz w HikariSub** (w Windows 11 pod **Pokaż więcej opcji**). Instalator dodaje ten wpis przy włączonej opcji **Otwieraj pliki napisów i foldery**.
+- W systemie Linux: wybierz **Otwórz folder…** z menu aplikacji HikariSub w launcherze.
+
+Folder otwiera się w bieżącym oknie, gdy okno nie ma projektu ani otwartych plików (albo ma jedną pustą, niezmienioną zakładkę); w przeciwnym razie otwiera się w nowym oknie. Jeśli folder jest już otwarty w innym oknie, to okno wysuwa się na wierzch — jednego projektu nie da się otworzyć w dwóch oknach jednocześnie.
+
+Po otwarciu pierwszego projektu lista **Ostatnie** na stronie startowej dzieli się na **Pliki** i **Projekty** (do 20 ostatnich, z polem **Filtruj** po nazwie lub ścieżce). Menu kontekstowe pozycji oferuje **Otwórz**, **Pokaż w folderze**, **Kopiuj ścieżkę**, **Usuń z listy** i **Usuń brakujące foldery**.
+
+### Plik w folderze projektu [#a-file-in-a-project-folder]
+
+Gdy otwierasz plik napisów w oknie bez projektu, HikariSub szuka folderu `.hikari` obok pliku, a potem w kolejnych katalogach nadrzędnych. Pierwszy katalog z `.hikari` uznawany jest za projekt pliku:
+
+- jeśli leży w jednym z twoich zaufanych folderów (**Plik › Ustawienia › Ogólne › Zaufane foldery**), projekt otwiera się w tym oknie od razu,
+- w przeciwnym razie pasek wyświetla *Ten plik należy do projektu My Show.* z przyciskiem **Otwórz projekt**.
+
+Jeśli ten projekt jest już otwarty w innym oknie, propozycja się nie pojawia.
+
+### Ustawienia projektu [#project-settings]
+
+Projekt może współdzielić wybrane ustawienia ze wszystkimi osobami otwierającymi jego folder, np. słownik sprawdzania pisowni. Zapisuje się je w pliku `.hikari/project.toml`. Twoje prywatne nadpisania, których nie chcesz udostępniać, umieść w `.hikari/project.local.toml` — tam, gdzie oba pliki ustawiają ten sam klucz, wygrywa plik lokalny. Ustawienia zmienisz na [zakładce Projekt](#the-project-tab) w **Plik › Ustawienia** albo ręcznie w plikach.
+
+Pliki używają tych samych tabel i kluczy co [`settings.toml`](/pl/docs/customize/settings#where-settings-are-kept) i zaczynają się od `version = 1`:
+
+```toml
+version = 1
+
+[editor]
+dictionaryLanguage = "en_GB"
+spellchecker = true
+
+[grammar]
+language = 2
+
+[grammar.group]
+properNouns = false
+```
+
+Projekt może ustawiać wyłącznie poniższe klucze:
+
+| Ustawienie | Klucze |
+| --- | --- |
+| [Pisownia](/pl/docs/checking/spelling#dictionaries): **Sprawdzaj pisownię** i **Język główny** | `editor.spellchecker`, `editor.dictionaryLanguage` |
+| [Sprawdzanie gramatyki](/pl/docs/checking/grammar): język (od 0 dla **Wyłączone** do 4 dla **English (Australia)**) i **Grupy reguł** | `grammar.language`, `grammar.group.*` |
+| [Tagi z oryginału](/pl/docs/translation/translation-mode#tags-from-original) w trybie tłumaczenia | `translation.autoMoveTagsFromOriginal` |
+| Modele akcji [Przetłumacz](/pl/docs/ai/inline-actions#a-projects-models) i folder słownika pojęć | `translation.translator`, `translation.reviewer`, `translation.glossary` |
+| Język akcji [Przetłumacz na](/pl/docs/ai/inline-actions#the-actions) i język źródłowy | `translation.targetLanguage`, `translation.sourceLanguage` |
+| Format i opcje [eksportu](/pl/docs/basics/export) dla jeszcze nieeksportowanych plików | Tabela `[export]`: `format` oraz opcje okna **Eksportuj jako** |
+| Pliki ukrywane przez [Eksplorator](/pl/docs/basics/projects#hiding-files) | `explorer.exclude` |
+| [Autorzy wpisywani przy zapisie](#filling-in-the-credits-on-save) i pytanie przed zmianą | `scriptProperties.*` |
+| Włączone wtyczki i ich ustawienia (w zaufanym folderze) | Tabela `[plugins]`: zobacz [Wtyczki projektu](#project-plugins) |
+| Źródło kluczy AI (w zaufanym folderze) | Tabela `[ai.keys]`: zobacz [Klucze AI projektu](#project-ai-keys) |
+| Presety muksowania projektu | Tabele `[mux]` i `[mux.preset."<name>"]`: zobacz [Muksowanie i rozdziały](/pl/docs/basics/muxing-and-chapters) |
+
+Każde inne ustawienie jest pomijane z odpowiednim powiadomieniem. Nieczytelny plik dostaje końcówkę `.broken`, pojawia się powiadomienie, a jego ustawienia nie działają.
+
+Ustawienia projektu mają pierwszeństwo przed twoimi wyłącznie w oknie tego projektu (niezależnie od zaufania folderu, z wyjątkiem modeli tłumaczenia, które wymagają zaufania). Pisownia w każdym oknie podąża za jego projektem, a gramatyka za aktywnym oknem. Gdy projekt nadpisuje ustawienie, zmiana na zakładce **Twoje** modyfikuje twoją wartość używaną w pozostałych oknach. Pliki są wczytywane przy otwieraniu projektu — po ręcznej edycji zamknij i ponownie otwórz projekt.
+
+#### Czcionki projektu [#project-fonts]
+
+Projekt może dostarczać własne czcionki, aby jego pliki wyglądały tak samo u każdego. Wymień foldery czcionek w `project.toml` względem folderu projektu:
+
+```toml
+version = 1
+fonts = ["fonts", "../common/fonts"]
+```
+
+Lista `fonts` w `project.local.toml` zastępuje listę z `project.toml`. Wszystkie napisy w oknie projektu korzystają wtedy z czcionek w tych folderach — na wideo, w podglądzie stylów, na próbkach czcionek i przy dobieraniu czcionek po nazwie. [Zakładka Projekt](#the-project-tab) nie wyświetla tej listy; wpisuje się ją ręcznie w pliku.
+
+Gdy dwie czcionki mają tę samą nazwę i odmianę, HikariSub wybiera pierwszą z:
+
+1. czcionek osadzonych w pliku napisów,
+2. czcionek projektu,
+3. twojego [folderu czcionek](/pl/docs/typesetting/fonts#your-fonts-folder),
+4. czcionek zainstalowanych w systemie.
+
+Czcionka projektu wygrywa więc z zainstalowaną albo z twojego folderu czcionek o tej samej nazwie i odmianie, natomiast dokładniejsze dopasowanie odmiany (np. zainstalowany krój pogrubiony dla pogrubionego tekstu) nadal ma pierwszeństwo.
+
+Nieczytelny folder czcionek zapisuje ostrzeżenie w dzienniku, a pozostałe foldery ładują się normalnie. W oknie projektu [próbnik czcionek](/pl/docs/typesetting/fonts#the-font-picker) i lista czcionek Menedżera stylów uwzględniają czcionki projektu. [Zbierz czcionki](/pl/docs/typesetting/fonts#the-font-collector) wyszukuje je w powyższej kolejności i domyślnie podpowiada pierwszy folder czcionek projektu jako **Zapisz do**.
+
+#### Zakładka Projekt [#the-project-tab]
+
+W oknie z otwartym projektem okno **Plik › Ustawienia** ma dwie zakładki: **Twoje** (twoje ustawienia globalne) oraz **Projekt** (z nazwą folderu), odpowiadającą zawartości `project.toml`. Pokazuje wyłącznie sekcje dostępne dla projektu w takim samym układzie jak **Twoje**:
+
+- **Edytor linijki › Tryb tłumaczenia:** język źródłowy i docelowy, słownik pojęć oraz tagi z oryginału.
+- **Pisownia i gramatyka:** sprawdzanie pisowni, gramatyki i grupy reguł.
+- **Konwersja › Eksport:** format eksportu.
+- **Właściwości skryptu › Autorzy** oraz **Pliki › Style dla nowych plików**.
+- **AI:** modele tłumaczenia, ścieżki nigdy niewysyłane do AI oraz [klucze AI projektu](#project-ai-keys).
+- **Aktualizacje i prywatność › Discord:** co pokazuje [status na Discordzie](/pl/docs/help/what-is-sent#discord-presence), gdy ten projekt jest otwarty.
+
+Każdy wiersz zakładki Projekt podaje źródło wartości: *Używa Twoich*, *Ustawiono w tym projekcie* albo *Ustawiono w project.local.toml* (wierszy z `project.local.toml` nie można tu zmieniać).
+
+- Zmiana działa w oknie od razu i zapisuje się wyłącznie do `project.toml`.
+- **Użyj Twoich** usuwa wpis z `project.toml`, przywracając twoją wartość.
+- Na zakładce **Twoje** ustawienie nadpisane przez projekt ma opis *Ustawiono w tym projekcie* z linkiem do niego.
+- **Otwórz plik ustawień** na tej zakładce otwiera `.hikari/project.toml`.
+
+Pozostałe elementy okna opisuje przewodnik [Ustawienia](/pl/docs/customize/settings#yours-and-project).
+
+#### Zaufanie folderowi projektu [#trusting-a-project-folder]
+
+Jeśli folder `.hikari` zawiera skrypty w `.hikari/automation` albo `project.toml` ma sekcję `[plugins]`, u góry okna pojawia się pasek *Ten projekt ma własne skrypty lub ustawienia wtyczek. Zaufaj „My Show”, aby je uruchomić.* Gdy wykryte zostaną klucze AI projektu, komunikat mówi *Ten projekt ma własne klucze AI. Zaufaj „My Show”, aby ich używać; do tego czasu Hikari AI korzysta z Twoich.* Przycisk **Zaufaj folderowi** dodaje folder projektu do [zaufanych folderów](/pl/docs/automation/running-scripts#scripts-a-subtitle-file-names). **Nie teraz** ukrywa pasek tylko w tym oknie, bez zapamiętywania. Własne skrypty i ustawienia wtyczek projektu zaczynają działać dopiero po zaufaniu folderowi. Zaufany projekt obejmuje również swoje podfoldery, więc skrypty wskazywane w jego plikach napisów przestają pytać o zgodę.
+
+#### Skrypty projektu [#project-scripts]
+
+Projekt może dostarczać własne skrypty Automatyzacji:
+
+- Skrypty autoload umieszcza się w `.hikari/automation/autoload/` (np. `.hikari/automation/autoload/fx.lua`). Ładują się po skryptach HikariSub i twoich, a w menu Automatyzacja i [panelu Automatyzacja](/pl/docs/automation/automation-panel) okna projektu stoją obok twoich. Skrypt projektu zastępuje twój skrypt o tej samej nazwie pliku wyłącznie w oknie tego projektu.
+- Wspólne moduły trafiają do `.hikari/automation/include/`. Skrypty z projektu szukają najpierw tam, potem w twoim folderze `include`, a na końcu w katalogu HikariSub; pozostałe skrypty go nie widzą. Moduły dostarczane przez HikariSub (np. `ln.kara`) zawsze ładują się z kopii programu, żeby projekt nie mógł ich podmienić. Pakiety [DependencyControl](/pl/docs/automation/dependencycontrol) można nadpisywać tak samo jak w twoim `include`.
+- Skrypt wskazany w pliku napisów i trzymany w `.hikari/automation/` zapisuje się w nagłówku `Automation Scripts` ścieżką względną z początkowym `~` (np. `~../.hikari/automation/fx.lua`), dzięki czemu znajduje go również Aegisub.
+
+W niezaufanym projekcie panel Automatyzacja pokazuje jego skrypty w grupie *Ten projekt* z ikoną kłódki i ich nie ładuje. **Zaufaj temu folderowi, aby ich używać** dodaje folder do zaufanych.
+
+#### Wtyczki projektu [#project-plugins]
+
+Wtyczki nadal instalujesz samodzielnie dla siebie. Plik `project.toml` może jednak włączać lub wyłączać twoje zainstalowane wtyczki w oknie projektu oraz zmieniać ich ustawienia:
+
+```toml
+version = 1
+
+[plugins]
+enabled = ["com.example.keyframe-generator"]
+disabled = ["qc-pack"]
+
+[plugins."com.example.keyframe-generator"]
+threshold = 0.4
+```
+
+- Listy `enabled` i `disabled` przyjmują identyfikatory wtyczek i mają pierwszeństwo przed twoim przełącznikiem **Włącz** w oknie projektu. [Unieważniona](/pl/docs/plugins/using-plugins#trust) wtyczka zawsze pozostaje wyłączona. Listy w `project.local.toml` zastępują listy z `project.toml`.
+- Sekcja `[plugins."<id>"]` nadpisuje ustawienia wtyczki klucz po kluczu względem twoich (z pierwszeństwem `project.local.toml` nad `project.toml`). Liczą się tylko ustawienia dopuszczone przez wtyczkę dla projektu, nigdy sekrety. Możesz je też edytować na zakładce **Projekt** w **Plik › Ustawienia › Wtyczki**; zobacz [Ustawienia wtyczek](/pl/docs/customize/settings#plugin-settings).
+- Wtyczka działa tak długo, jak jest włączona przynajmniej w jednym oknie, ale jej polecenia, panele i zdarzenia pojawiają się tylko w oknach, w których jest aktywna.
+- Gdy projekt włącza niezainstalowaną wtyczkę, menedżer wtyczek informuje o tym i daje przycisk **Zainstaluj z katalogu wtyczek** otwierający Katalog wtyczek na tym identyfikatorze.
+
+Nic z sekcji `[plugins]` nie działa, dopóki nie zaufasz folderowi. Wcześniej menedżer wtyczek pokazuje kłódkę i przycisk **Zaufaj temu folderowi, aby ich używać**.
+
+#### Klucze AI projektu [#project-ai-keys]
+
+Projekt może używać własnych kluczy dla twoich dostawców AI, tak aby jego okna i uruchamiane w nich wątki Agenta korzystały z nich zamiast twoich. Strona **AI** na [zakładce Projekt](#the-project-tab) wypisuje twoich dostawców — dla każdego możesz wskazać **Zmienną środowiskową**, **Wpis w pliku poświadczeń** albo oba. Pole **Używany klucz** pokazuje źródło: nazwę zmiennej, *Z pliku poświadczeń* lub twój klucz.
+
+W `project.toml` trafia to do tabeli `[ai.keys]` pod identyfikatorem dostawcy (pole **Id** pod **Nazwą** w formularzu dostawcy w **Plik › Ustawienia › AI**).
+
+- Najpierw sprawdzana jest zmienna środowiskowa, potem plik poświadczeń; gdy nigdzie nie ma klucza, okno używa twojego.
+- Plik poświadczeń to `.hikari/credentials.toml`. Przycisk **Utwórz plik poświadczeń** tworzy go z pustym wpisem dla każdej podanej nazwy oraz plik `.hikari/.gitignore` wykluczający go wraz z `project.local.toml` z Gita (istniejący `.gitignore` dostaje tylko brakujące wiersze). **Otwórz plik** pozwala wpisać klucze.
+- Wątki Agenta zachowują klucze projektu, w którym zostały rozpoczęte, nawet po otwarciu w innym oknie. Wątek rozpoczęty bez projektu używa twoich kluczy.
+- Adresy bazowe, budżety i włączanie dostawców zostają twoje; z projektu pochodzą wyłącznie klucze.
+- Klucze projektu działają dopiero po zaufaniu folderowi. Wcześniej strona informuje: *„My Show” nie jest zaufany, więc jego klucze nie są używane. Hikari AI korzysta w tym oknie z Twoich.* z przyciskiem **Zaufaj folderowi**.
+- Klucz wpisany bezpośrednio do `project.toml` zostaje pominięty, a pasek ostrzegawczy oferuje **Ustawienia projektu…**. Na stronie AI przycisk **Przenieś do pliku poświadczeń** przenosi go we właściwe miejsce. Jeśli `project.toml` został zacommitowany lub udostępniony, unieważnij klucz u dostawcy.
+- Zmienne środowiskowe pochodzą ze środowiska procesu HikariSub. Aplikacja uruchomiona z pulpitu nie widzi zmiennych z profilu powłoki, a zmiana zmiennej wymaga restartu.
+
+### Instrukcje dla agenta [#instructions-for-the-agent]
+
+Plik `AGENTS.md` w katalogu głównym projektu przekazuje agentowi AI instrukcje dotyczące projektu (po twoich własnych). Gdy są aktywne, panel Agenta wyświetla pasek informacyjny i pokazuje wątki projektu na górze listy. Zobacz [Instrukcje AGENTS.md](/pl/docs/ai/agent#agentsmd-instructions).
+
+### Zamykanie projektu [#closing-a-project]
+
+**Plik › Zamknij projekt** zamyka zakładki okna po zapytaniu o niezapisane zmiany i wraca na stronę startową bez projektu. W oknie bez projektu pozycja jest wyszarzona.
+
+HikariSub zapamiętuje zakładki otwarte w projekcie przy jego zamknięciu, zamknięciu okna lub zakończeniu aplikacji. Gdy następnym razem otworzysz projekt w oknie bez zakładek, karta **Kontynuuj** na stronie startowej podaje nazwę projektu, listę zakładek i przycisk **Otwórz ponownie ostatnie zakładki (3)**.
+
+**Otwórz folder…** i **Zamknij projekt** domyślnie nie mają skrótów — dodasz je w **Plik › Ustawienia › Skróty**.
+
+## Autozapis i odzyskiwanie [#autosave-and-recovery]
+
+HikariSub zapisuje kopie zmienianych plików podczas pracy (domyślnie 20 sekund po zmianie). Jeśli program zamknie się niespodziewanie, przy następnym uruchomieniu strona startowa od razu je proponuje. Podczas wylogowywania lub zamykania komputera HikariSub nie wstrzymuje systemu pytaniem o zapis, lecz zachowuje wszystkie niezapisane pliki wraz z ostatnim wpisywaniem w autozapisach, a przy kolejnym starcie wyświetla informację o niezapisanych kopiach. Odzyskiwane autozapisy plików `.hss` odczytują dołączone pliki z pakietu autozapisu, a jeśli ich tam brakuje, sięgają do oryginalnego folderu pliku.
+
+**Plik › Otwórz autozapis…** grupuje kopie według pliku i czasu. **Otwórz kopię** otwiera wybraną wersję jako nowy, niezapisany plik z dopiskiem „(odzyskany)”, nie ruszając oryginału. **Usuń starsze niż…** usuwa stare kopie. Na liście widać też autozapisy ze starszego HikariSub 0.0.x w trybie tylko do odczytu: zobacz [Przejście ze starszej wersji](/pl/docs/get-started/moving-from-legacy#what-does-not).
+
+**Plik › Ustawienia › Ogólne › Zapisywanie › Autozapis co** określa odstęp po zmianie (od 5 sekund do 1 godziny), a **Zachowywane pliki autozapisu** liczbę kopii na plik (od 2 do 1000000, domyślnie 3). Kopie starsze niż 30 dni są usuwane automatycznie, podobnie jak kopie pliku po jego zapisaniu i zamknięciu.
+
+### Wcześniejsze zapisy [#earlier-saves]
+
+Za każdym razem, gdy zapis nadpisuje istniejący plik, HikariSub zachowuje poprzednią wersję w folderze odzyskiwania na wypadek potrzeby powrotu. Dotyczy to **Zapisz**, **Zapisz jako…** na istniejący plik oraz nadpisania zmian z innego programu. Zapis identycznej zawartości albo utworzenie nowego pliku nie tworzy kopii.
+
+**Plik › Otwórz autozapis…** pokazuje je jako wiersze **Wcześniejszy zapis** (po jednym na plik, od najnowszej kopii). **Otwórz kopię** otwiera wersję w nowej, niezapisanej zakładce nazwanej jak plik, np. *backup.ass (wcześniejszy zapis)*, nie zmieniając pliku na dysku. **Usuń** usuwa wcześniejsze zapisy tego pliku. **Usuń starsze niż…** czyści wyłącznie autozapisy.
+
+**Plik › Ustawienia › Ogólne › Zapisywanie › Zachowywane kopie zapasowe** ustawia liczbę wcześniejszych zapisów na plik (od 0 do 100, domyślnie 3). Wartość 0 wyłącza ich tworzenie. Wcześniejsze zapisy nie wygasają z wiekiem, a zmniejszenie limitu zadziała przy kolejnym zapisie pliku.
+
+## Sesje [#sessions]
+
+Sesja to zestaw otwartych zakładek razem z ich wideo, audio i pozycjami. Menu **Plik › Ostatnia sesja** pozwala:
+
+- **Wczytaj ostatnią sesję** — otwiera zakładki z ostatniego zamknięcia programu,
+- **Wczytaj sesję z pliku…** lub **Zapisz sesję do pliku…** — jako plik `.hksession`,
+- wybrać zachowanie przy starcie w grupie *Przy uruchomieniu*: **Nie wczytuj ostatniej sesji**, **Pytaj** albo **Wczytaj ostatnią sesję** bez pytania. Przy opcji **Pytaj** strona startowa wyświetla pytanie o przywrócenie sesji z przełącznikiem automatycznego przywracania przy każdym starcie.
+
+Zamknięcie programu ze strony startowej przed otwarciem lub przywróceniem jakiegokolwiek pliku zachowuje ostatnią sesję pod przyciskiem **Przywróć** (nawet po awarii, gdy odrzucisz propozycję przywrócenia); zamknięcie ostatniej otwartej zakładki ją opróżnia.
+
+Jeśli plik z sesji zmienił lokalizację, pasek oferuje **Ponów**, **Wskaż plik…** lub **Usuń**.
+
+Sesja zapamiętuje również okna. Wczytanie jej przy starcie, przez **Plik › Ostatnia sesja**, z pliku albo po awarii odtwarza każde okno w jego położeniu, rozmiarze i stanie maksymalizacji wraz z kolejnością i aktywną zakładką. Okno z odłączonego monitora wraca na ekran główny. W środowisku Wayland pozycją okien zarządza pulpit, więc przywracany jest rozmiar i stan maksymalizacji. Odtwarza się także [projekt](#projects) każdego okna, o ile jego folder nadal istnieje. Zobacz [Okna w sesji](/pl/docs/customize/layouts#windows-in-a-session).
+
+**Wczytaj sesję z pliku…** otwiera też pliki `.kls` z HikariSub 0.0.x, choć nowy program nigdy ich nie zapisuje: nazwa zakończona na `.kls` zapisuje się jako `.hksession`. Otwarcie `.hksession` lub `.kls` z menedżera plików albo upuszczenie go na okno wczytuje sesję w ten sam sposób.
+
+Plik sesji to JSON z pełnymi ścieżkami plików i pozycjami każdej zakładki, więc sesja z jednego komputera zadziała na innym tylko przy identycznych ścieżkach.
+
+### Pliki na innym komputerze [#files-on-another-computer]
+
+Gdy sesja odwołuje się do zasobów sieciowych (np. `\\server\subs\ep01.ass`), HikariSub najpierw pyta, podając nazwy komputerów: „Ta sesja otwiera pliki na innym komputerze.”. Program nie nawiązuje żadnego połączenia do chwili kliknięcia **Otwórz** i łączy się wyłącznie z wymienionymi maszynami. **Anuluj** przerywa wczytywanie.
+
+### Ostatnia sesja [#the-last-session]
+
+Ostatnia sesja zapisuje się w `last-session.json` w [folderze użytkownika](/pl/docs/automation/user-folder). Starsze wersje używały `LastSession.txt`: przy pierwszym uruchomieniu nowsza wersja jednorazowo go konwertuje i zachowuje jako `LastSession.txt.old`, a przywracanie po awarii nadal działa. Jeśli `last-session.json` jest nieczytelny, zostaje przemianowany na `last-session.json.broken`, dziennik podaje plik i wiersz błędu, a zakładki nie są przywracane.

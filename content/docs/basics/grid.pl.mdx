@@ -1,0 +1,406 @@
+---
+title: "Lista napisów"
+description: "Zaznaczaj, wstawiaj, łącz, dziel, sortuj, filtruj i kopiuj linijki napisów na Liście napisów."
+---
+
+import gridLight from './images/grid-light.webp';
+import gridDark from './images/grid-dark.webp';
+import foldedLight from './images/grid-folded-light.webp';
+import foldedDark from './images/grid-folded-dark.webp';
+import gridMenuLight from './images/grid-menu-light.webp';
+import gridMenuDark from './images/grid-menu-dark.webp';
+import groupMenuLight from './images/line-groups-light.webp';
+import groupMenuDark from './images/line-groups-dark.webp';
+
+Lista napisów wyświetla każdą linijkę pliku jako osobny wiersz w kolejności zapisu. Kliknięta linijka staje się aktywną linijką, za którą podążają [Edytor linijki](/pl/docs/basics/line-editor), wideo oraz audio.
+
+<figure>
+  <ThemedImage
+    light={gridLight}
+    dark={gridDark}
+    alt="Lista napisów: kolumny #, Początek, Koniec, Styl, ZNS, Łamania i Tekst z aktywną linijką 18 i zaznaczonymi na czerwono łamaniami zbyt długich linijek"
+    width={1600}
+    height={342}
+    className="rounded-lg border"
+  />
+  <figcaption>Lista napisów z obramowaną aktywną linijką.</figcaption>
+</figure>
+
+## Kolumny [#columns]
+
+| Kolumna | Pokazuje |
+| --- | --- |
+| **#** | Numer linijki |
+| **W.** | Warstwa: wyższa warstwa rysuje się nad niższą |
+| **Początek**, **Koniec** | Czasy linijki |
+| **Styl**, **Aktor**, **Efekt** | Pola metadanych linijki |
+| **M.L.**, **M.P.**, **M.Pi.** | Marginesy zastępujące wartości ze stylu |
+| **ZNS** | Znaki na sekundę (CPS) |
+| **Łamania** | Sposób łamania tekstu na wiersze |
+| **Tekst** | Treść linijki |
+
+W plikach `.hss` Lista napisów dodaje także kolumny **Mówca** i **Status** (*Szkic*, *Przetłumaczona*, *Po korekcie*, *Sprawdzona* lub *Gotowa*) oraz oznacza linijki pochodzące z dołączonego pliku jako *tylko do odczytu* (kliknięcie takiej linijki prawym przyciskiem oferuje **Otwórz `<file>`**, aby otworzyć jej plik źródłowy). Menu kontekstowe linijki zawiera podmenu **Szczegóły linijki** (**Mówca…**, **Status**, **Wymuszona** i **Opis dźwięku**), a menu nagłówka Listy napisów zawiera **Pokaż tylko** do filtrowania według **Statusu** lub **Mówcy** (**Pokaż wszystkie linijki** czyści filtr). Linijki karaoke w pliku `.hss` pokazują swoje sylaby na bieżąco podczas pisania.
+
+Kolumna **ZNS** zaczyna przybierać kolor ostrzegawczy po przekroczeniu progu ostrzeżenia CPS i osiąga pełne nasycenie na progu błędu CPS, podobnie jak w Aegisubie. Kolumna **Łamania** podświetla się na kolor ostrzegawczy, gdy linijka przekracza limit znaków w wierszu albo maksymalną liczbę wierszy. Tagi i rysunki nie są liczone. Zobacz [Limity czytania](#reading-limits).
+
+### Limity czytania [#reading-limits]
+
+**Plik › Ustawienia › Lista napisów › Liczenie** określa progi sprawdzane przez Listę napisów i liczniki Edytora linijki:
+
+| Wiersz | Domyślnie |
+| --- | --- |
+| **Ostrzeżenie CPS** | 15 |
+| **Błąd CPS** | 30 |
+| **Znaków w wierszu** | 43 |
+| **Wiersze** | 2 |
+
+Opcje **Licz spacje i znaki interpunkcyjne dla CPS** oraz **Licz spacje i znaki interpunkcyjne dla łamań** decydują, czy spacje i interpunkcja są wliczane. Pojedynczy plik może mieć własne progi w [Właściwości skryptu › Limity czytania](/pl/docs/basics/files-and-formats#the-files-properties) — wtedy Lista napisów stosuje wartości z pliku.
+
+Opcja **Pokazuj problemy z limitami czytania** (domyślnie włączona) wypisuje ponadto każdą linijkę przekraczającą limit w [panelu Problemy](/pl/docs/checking/qc-notes#problems): błąd dla przekroczenia progu błędu CPS oraz ostrzeżenie dla progu ostrzeżenia CPS, limitu znaków w wierszu lub liczby wierszy. Komentarze są pomijane. Lista napisów sygnalizuje to już cieniowaniem, więc nie dodaje osobnych ikon na wierszach.
+
+Puste kolumny chowają się same: Warstwa, gdy wszystkie mają wartość 0; Aktor i Efekt, gdy są puste; oraz każdy margines, gdy wszędzie wynosi 0. Kolumna wraca natychmiast, gdy jakaś linijka jej użyje.
+
+Kliknij prawym przyciskiem pasek nagłówków kolumn, aby zobaczyć listę kolumn i ręcznie je pokazywać lub ukrywać. **Ukryj puste kolumny** włącza lub wyłącza powyższe automatyczne ukrywanie, a **Resetuj szerokości kolumn** przywraca domyślne szerokości. Tę samą listę znajdziesz w podmenu **Kolumny** przycisku **⋯** w nagłówku panelu.
+
+SRT i pozostałe proste formaty nie mają warstw, stylów, aktorów, marginesów ani efektów, więc te kolumny nie pojawiają się dla nich nigdy.
+
+## Co pokazują wiersze [#what-the-rows-show]
+
+- **Komentarze** (zapisywane w pliku, ale niewyświetlane na wideo) mają przyciemnione tło.
+- **Kropka** w kolumnie **#** oznacza linijkę zmienioną od otwarcia pliku, a **kółko** linijkę zmienioną i zapisaną od tamtej pory.
+- **Trójkąt** oznacza linijkę edytowaną w Edytorze linijki, której szkic nie został jeszcze zatwierdzony; wiersz pokazuje zmiany na bieżąco podczas pisania.
+- Bardzo długie linijki (np. złożone rysunki wektorowe lub gęste linijki karaoke) renderują na Liście napisów tylko widoczny początek, żeby przewijanie i edycja pozostały szybkie.
+
+### Linijki na bieżącej klatce [#lines-on-the-current-frame]
+
+Lista napisów lekko podświetla linijki wyświetlane na bieżącej klatce wideo i zaznacza je na pasku przewijania, podobnie jak podświetlenie napisów w klatce w Aegisubie. To te same linijki, które wybiera **Zaznacz linijki widoczne na wideo**. Zaznaczone linijki i komentarze zachowują własne kolory. Oznaczenia reagują na przewijanie i przeskoki klatek od razu, a podczas odtwarzania aktualizują się maksymalnie dziesięć razy na sekundę. Opcja **Widok › Oznaczaj linijki na bieżącej klatce** (domyślnie włączona) pozwala je wyłączyć.
+
+**Plik › Ustawienia › Lista napisów › Wyświetlanie › Pasek przewijania** wybiera między **Minimapą** pokazującą cały plik w miniaturze przy prawej krawędzi Listy napisów (najechanie na minimapę wyświetla numer i czasy linijki pod kursorem; gdy Lista napisów jest wąska lub niska, wraca zwykły pasek) a zwykłym **Paskiem przewijania**.
+
+## Zaznaczanie [#selecting]
+
+| Mysz lub klawisz | Działanie |
+| --- | --- |
+| Kliknięcie | Ustawia linijkę jako aktywną i jedyną zaznaczoną |
+| <kbd>Ctrl</kbd>+kliknięcie | Dodaje linijkę do zaznaczenia lub ją z niego usuwa |
+| <kbd>Shift</kbd>+kliknięcie | Zaznacza zakres od aktywnej linijki do klikniętej |
+| Przeciągnięcie | Zaznacza mijane wiersze |
+| Dwuklik | Przesuwa wideo na początek linijki, a w kolumnie Koniec — na jej koniec |
+| <kbd>Up</kbd> <kbd>Down</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Przesuwają aktywną linijkę; z <kbd>Shift</kbd> rozszerzają zaznaczenie |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Zaznacza wszystkie linijki |
+| <kbd>Ctrl</kbd>+<kbd>Up</kbd> <kbd>Ctrl</kbd>+<kbd>Down</kbd> | Poprzednia lub następna linijka z dowolnego miejsca |
+| <kbd>F2</kbd> | Zaznacza linijkę na bieżącym czasie wideo (albo otwiera **Zmień tylko tę linijkę…** na wygenerowanej linijce w pliku `.hss`) |
+
+Skróty Listy napisów działają, gdy wskaźnik myszy znajduje się nad panelem, bez konieczności klikania. Aby samo kliknięcie również przesuwało wideo, zmień **Plik › Ustawienia › Wideo › Odtwarzanie › Przesuń wideo do zaznaczonej linijki**. **Edycja › Zaznacz linijki…** zaznacza linijki według tekstu, stylu, pozostałych pól albo [nakładania się](/pl/docs/basics/find-and-replace#selecting-lines) na wcześniejszą linijkę.
+
+Większość poleceń działa na wszystkich zaznaczonych linijkach.
+
+## Menu kontekstowe [#the-right-click-menu]
+
+Kliknij linijkę prawym przyciskiem myszy albo naciśnij <kbd>Menu</kbd> lub <kbd>Shift</kbd>+<kbd>F10</kbd>, aby otworzyć menu Listy napisów. Podzielono je na siedem grup, a żadne podmenu nie ma zagnieżdżonych poziomów:
+
+<figure>
+  <ThemedImage
+    light={gridMenuLight}
+    dark={gridMenuDark}
+    alt="Menu kontekstowe Listy napisów dla dwóch zaznaczonych linijek: Wstaw, Duplikuj 2 linijki, Wytnij, Kopiuj, Wklej i Wklej specjalnie; Złącz, Podziel, Zamień linijki, Przenieś linijki w górę, Przenieś linijki w dół, Ustaw czasy jako ciągłe, Przyklej do sceny, Zapisz audio zaznaczonych linijek… i Utwórz grupę linijek; Podziały wierszy, Zmień wielkość liter, Zamień warianty dialogu i Usuń tagi…; Typesetting, Zmień wyrównanie, zachowaj pozycję i Wyrównaj i rozłóż; Zaznacz linijki widoczne na wideo, Pokaż podgląd napisów, Dopasowywanie tłumaczenia… i Dodaj notatkę QC…; na końcu Usuń tekst, Usuń tekst, zachowaj tagi i Usuń 2 linijki"
+    width={702}
+    height={836}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu kontekstowe Listy napisów dla dwóch zaznaczonych linijek.</figcaption>
+</figure>
+
+- **Wstaw ›** Przed lub Po, także z czasem wideo lub klatki wideo. **Duplikuj**, **Wytnij**, **Kopiuj** i **Wklej**. **Wklej specjalnie ›** Kopiuj kolumny, Wklej kolumny oraz [Wklej tłumaczenie z pliku…](/pl/docs/translation/line-matching#paste-a-translation-from-a-file).
+- **Złącz ›** Złącz, Zostaw pierwszą, Zostaw ostatnią lub [Jako karaoke](#karaoke-syllables). **Podziel ›** W czasie wideo, Na klatki wraz z przełącznikiem **Utrwal animacje**, Na znaki, Na słowa, Według łamań wierszy, [Na blokach tagów](#joining-and-splitting), [Według sylab karaoke](#karaoke-syllables) z przełącznikiem **Zachowaj układ** albo [Co N klatek lub sekund…](#splitting-every-n-frames-or-seconds). **Zamień linijki**, **Przenieś linijki w górę**, **Przenieś linijki w dół**, **Ustaw czasy jako ciągłe ›** z poprzednią lub następną linijką, [Przyklej do sceny](/pl/docs/basics/timing#timing-helpers), [Zapisz audio zaznaczonych linijek…](/pl/docs/basics/audio#opening-audio) i **Utwórz grupę linijek**. Polecenie [Konwertuj zwinięcia Aegisub na grupy linijek](#aegisub-folds) pojawia się tylko wtedy, gdy plik zawiera zwinięcia z Aegisuba.
+- [Podziały wierszy ›, Zmień wielkość liter ›, Zamień warianty dialogu](#line-breaks-case-and-dialogue-alternatives) oraz [Usuń tagi…](#removing-tags).
+- **Typesetting ›** [Warstwy rozmycia i poświaty…](/pl/docs/typesetting/visual-tools#blur-and-glow-layers) i **Zbuduj warstwy z ostatnich wartości**, [Graf typesettingu…](/pl/docs/karaoke/node-effects#typesetting-graphs), [Interpoluj między linijkami…](#interpolating-across-lines) oraz [Pozycja na marginesy i Marginesy na pozycję](#position-and-alignment). Poniżej [Zmień wyrównanie, zachowaj pozycję › oraz Wyrównaj i rozłóż ›](#position-and-alignment).
+- [Akcje AI ›](/pl/docs/ai/inline-actions) oraz **Zapytaj AI o zaznaczenie…** (<kbd>Ctrl</kbd>+<kbd>K</kbd>, otwierające [Szybkie akcje AI](/pl/docs/ai/agent#quick-ai-actions) z dołączonymi zaznaczonymi linijkami i bieżącą klatką).
+- **Zaznacz linijki widoczne na wideo**, **Pokaż podgląd napisów**, [Dopasowywanie tłumaczenia…](/pl/docs/translation/line-matching#line-up-the-translation) oraz [Dodaj notatkę QC…](/pl/docs/checking/qc-notes).
+- **Usuń tekst**, **Usuń tekst, zachowaj tagi** i na końcu **Usuń** z liczbą zaznaczonych linijek, np. **Usuń 3 linijki**. **Duplikuj** również podaje liczbę.
+
+Na linijce ze zmianą AI [czekającą w Przeglądzie](/pl/docs/ai/review) menu zaczyna się od **Zachowaj zmianę AI** i pozostałych akcji Przeglądu.
+
+Niedostępna w danej chwili pozycja jest wyszarzona z dopiskiem wyjaśniającym przyczynę: **Interpoluj między linijkami…** przypomina o zaznaczeniu co najmniej trzech linijek, a **Graf typesettingu…** informuje, gdy układ jest zablokowany.
+
+## Tworzenie i usuwanie linijek [#making-and-removing-lines]
+
+- **Wstaw › Przed** i **Po** dodają pustą linijkę obok aktywnej, z jej stylem i polami, o czasie dopasowanym do przerwy albo długości 4 sekund. Warianty **z czasem wideo** i **z czasem klatki wideo** zaczynają ją na bieżącej pozycji wideo.
+- **Duplikuj linijki** (<kbd>Ctrl</kbd>+<kbd>D</kbd>) powiela zaznaczone linijki i zaznacza kopie.
+- **Zamień linijki** zamienia miejscami dwie zaznaczone linijki.
+- **Przenieś linijki w górę** i **Przenieś linijki w dół** (<kbd>Alt</kbd>+<kbd>Up</kbd> i <kbd>Alt</kbd>+<kbd>Down</kbd>) przesuwają każdy spójny blok zaznaczonych linijek o jeden wiersz obok sąsiedniej linijki, jak w Aegisubie. Blok już na samej górze lub na dole zostaje na miejscu. Przy włączonym filtrze linijki przeskakują nad widocznymi wierszami. [Grupa linijek](#line-groups) przesuwa się w całości, a pojedyncza linijka nigdy nie opuszcza swojej grupy. Każde przesunięcie to jeden krok cofania (*Przenoszenie linijek*), a linijki pozostają zaznaczone. Pozycje są wyszarzone, gdy nic nie można przesunąć.
+- **Usuń linijki** (<kbd>Shift</kbd>+<kbd>Del</kbd>) usuwa zaznaczone linijki. **Usuń tekst** (<kbd>Alt</kbd>+<kbd>Del</kbd>) czyści sam tekst, zachowując czasy. **Usuń tekst, zachowaj tagi** usuwa same słowa i zostawia tagi, komentarze oraz rysunki jako jeden krok cofania.
+
+## Łączenie i dzielenie [#joining-and-splitting]
+
+- **Złącz linijki** scala zaznaczone linijki w jedną — od najwcześniejszego początku do najpóźniejszego końca, łącząc teksty podziałami wiersza.
+- **Zostaw pierwszą** i **Zostaw ostatnią** zachowują tekst tylko jednej z linijek.
+- <kbd>F4</kbd> i <kbd>F5</kbd> łączą aktywną linijkę z poprzednią albo następną.
+
+Niezaznaczone linijki leżące pomiędzy zaznaczonymi pozostają nietknięte.
+
+Aby podzielić pojedynczą linijkę w miejscu kursora, kliknij prawym przyciskiem w polu tekstowym Edytora linijki i wybierz **Podziel tutaj ›**. Linijka dzieli się na dwie, a druga zaczyna się od wszystkich tagów obowiązujących w miejscu podziału:
+
+- **Oszacuj czasy** dzieli czas trwania proporcjonalnie do liczby znaków po obu stronach (skrót <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>).
+- **Zachowaj czasy** daje obu linijkom pierwotny początek i koniec.
+- **Na klatce wideo** kończy pierwszą linijkę i zaczyna drugą na bieżącej klatce wideo (wymaga wideo).
+
+**Podziel** tnie linijkę w bieżącym czasie wideo albo rozbija ją na pojedyncze klatki, znaki, słowa, złamane wiersze lub bloki tagów. Podział na znaki, słowa, łamania lub bloki tagów nadaje każdej części jej własną pozycję, więc napis zostaje dokładnie tam, gdzie był na ekranie. Jeśli linijka jest obrócona za pomocą `\frx`, `\fry`, `\frz` lub kąta stylu i nie ma własnego `\org`, każda część otrzymuje `\org` w pozycji pierwotnej linijki, dzięki czemu obracają się wokół tego samego punktu i napis nie przeskakuje.
+
+**Podziel › Na blokach tagów** tworzy osobną linijkę dla każdego fragmentu tekstu wraz z poprzedzającym go blokiem tagów. Każda część zachowuje obowiązujące tagi — na przykład `{\b1}ab{\i1}cd` daje `{\pos(310,470)\an2\b1}ab` oraz `{\pos(330,470)\an2\b1\i1}cd`. Tag `\r` kasuje wcześniejsze tagi, a sylaby `\k` przed fragmentem sumują się w jedno początkowe opóźnienie `\k`. Linijka bez bloków tagów pozostaje bez zmian.
+
+Podział na znaki utrzymuje znaki razem z ich znakami łączącymi: tajskie samogłoski i znaczniki tonów, znaki diakrytyczne i sekwencje emoji nie są rozrywane. Na przykład `กินน้ำ` dzieli się na `กิ`, `น` i `น้ำ`, litera `é` złożona z `e` i akcentu zostaje w całości, a złożone emoji zajmuje jedną linijkę. Obsługę języka tajskiego przygotował Jibrill.
+
+### Utrwalanie animacji [#baking-animations]
+
+**Podziel › Na klatki** wymaga wideo. Tworzy po jednej linijce dla każdej klatki wyświetlania napisu, a przy włączonym przełączniku **Podziel › Utrwal animacje** (domyślnie włączonym) każda klatka otrzymuje wygląd dokładnie z tej chwili:
+
+- tagi `\t` przyjmują wartości osiągnięte na danej klatce z uwzględnieniem przyspieszenia; rozmiary, kolory, przezroczystości i wycinki prostokątne są interpolowane, a tagi nieciągłe (jak `\an`) wchodzą w życie po zakończeniu `\t`,
+- `\fad` i `\fade` są przeliczane na wartości alfa każdej klatki,
+- `\move` zamienia się w `\pos` dla danej klatki.
+
+Wyłącz **Utrwal animacje**, aby otrzymać klasyczny podział: każda klatka zachowuje oryginalne tagi `\t`, `\fad` i `\fade`, a tylko `\move` zmienia się w `\pos`. Pozycja w menu oraz **Plik › Ustawienia › Lista napisów › Dzielenie › Utrwalaj animacje przy dzieleniu na klatki** to to samo ustawienie. W obu trybach cały podział jest jednym krokiem cofania.
+
+### Sylaby karaoke [#karaoke-syllables]
+
+**Podziel › Według sylab karaoke** tworzy osobną linijkę dla każdej sylaby `\k` w zaznaczonych linijkach z czasem odpowiadającym tej sylabie. Ostatnia sylaba trwa do końca linijki. Każda nowa linijka przenosi aktywne w tym miejscu tagi bez samych tagów `\k`: z `{\k20}ab{\kf30}cd{\K50}ef` trwającej od 0:00:01.00 do 0:00:02.00 powstają `ab` (1.00–1.20), `cd` (1.20–1.50) i `ef` (1.50–2.00).
+
+Gdy zaznaczona jest opcja **Zachowaj układ**, każda linijka dostaje również `\pos` z dokładnego miejsca sylaby w oryginalnym napisie, więc słowa nie przesuwają się na wideo. Pozycja w menu i **Plik › Ustawienia › Lista napisów › Dzielenie › Zachowuj układ przy dzieleniu według sylab karaoke** to to samo ustawienie (domyślnie wyłączone).
+
+**Złącz › Jako karaoke** działa w przeciwną stronę: łączy zaznaczone linijki w jedną (od najwcześniejszego początku do najpóźniejszego końca) z sylabą `\k` dla tekstu każdej linijki. Przerwa między linijkami zamienia się w pustą sylabę `{\kN}`, zachowując oryginalny timing. Linijki 1.00–2.00, 5.00–6.00 i 6.50–8.00 z tekstami `a`, `b` i `c` dają `{\k100}a{\k300}{\k100}b{\k50}{\k150}c`. Istniejące już w linijce sylaby są zachowywane.
+
+Obie operacje można cofnąć jednym krokiem.
+
+### Dzielenie co N klatek lub sekund [#splitting-every-n-frames-or-seconds]
+
+**Podziel › Co N klatek lub sekund…** tnie każdą zaznaczoną linijkę na odcinki o długości podanej w polu **Co**, w **Klatkach** albo **Sekundach**. Klatki wymagają otwartego wideo i cięcia wypadają na początkach klatek; przy otwartym wideo sekundy również wyrównują się do najbliższego początku klatki. Pierwszy odcinek zachowuje początek linijki, a ostatni jej koniec.
+
+Czasy w `\move`, `\t`, `\fad` i `\fade` przesuwają się wstecz o przesunięcie początku każdego odcinka, więc animacja odtwarza się tak samo jak w oryginale. Pięciosekundowa linijka `{\move(0,0,100,0)\t(\frz90)}a` podzielona co 2 sekundy daje w drugiej części `{\move(0,0,100,0,-2000,3000)\t(-2000,3000,\frz90)}a`. Podział tworzy jeden krok cofania (*Dzielenie linijek*).
+
+Ani **Na blokach tagów**, ani **Co N klatek lub sekund…** nie ma domyślnego skrótu: kliknij polecenie w menu z <kbd>Shift</kbd> albo dodaj skrót w **Plik › Ustawienia › Skróty**.
+
+## Interpolacja między linijkami [#interpolating-across-lines]
+
+**Typesetting › Interpoluj między linijkami…** z menu kontekstowego Listy napisów wypełnia linijki między pierwszą a ostatnią zaznaczoną linijką pośrednimi wartościami tagów, dzięki czemu napis może płynnie się przesuwać, obracać lub zmieniać kolor z linijki na linijkę. Wymaga zaznaczenia co najmniej trzech linijek — na przykład po użyciu **Podziel › Na klatki**. Niezaznaczone oraz ukryte linijki nie biorą udziału w interpolacji.
+
+Każda linijka pośrednia otrzymuje wartość wynikającą ze swojej pozycji w serii. Jeśli pierwsza z trzech linijek ma `{\pos(0,0)}`, a trzecia `{\pos(100,50)}`, środkowa dostaje `{\pos(50,25)}`. Interpolacja obsługuje:
+
+- wartości liczbowe: rozmiary, skale, obwódki, obroty itd.,
+- kolory i przezroczystości, kanał po kanale,
+- `\pos` i `\org`,
+- wycinki prostokątne i wektorowe `\clip` oraz `\iclip` (rysunek przesuwa się punkt po punkcie, więc oba końce muszą mieć takie same polecenia i liczbę punktów),
+- tagi `\t` zapisane tak samo na obu końcach z tymi samymi tagami w środku (ich czasy, przyspieszenie i wartości).
+
+Zmieniają się tylko tagi, których wartości różnią się między pierwszą a ostatnią linijką. W każdej linijce pośredniej poprzednie wartości tego tagu są zastępowane nowymi (również wewnątrz `\t`), a pozostałe tagi i tekst zostają bez zmian. Gdy na jednym końcu brakuje tagu, pobierana jest wartość z wcześniejszego bloku tagów albo ze stylu; brakujący `\pos` bierze punkt początkowy z `\move` lub pozycję z wyrównania linijki. Tagi zachowują zapis użyty na końcach (`\1c` zostaje `\1c`, `\fr` zostaje `\fr`).
+
+Tagi w środku tekstu również są uwzględniane i dopasowywane po znakach, przed którymi stoją. Gdy pierwsza i ostatnia linijka mają różny tekst, interpolowane są wyłącznie tagi z bloku początkowego, o czym informuje okno.
+
+Lista w oknie pokazuje wszystkie zmieniające się tagi z wartością początkową i końcową; każdy jest domyślnie zaznaczony. Odznacz tag, żeby go pominąć. Wycinek albo `\t`, którego nie da się zinterpolować, jest wyszarzony z powodem (np. *Wycinki mają różne kształty.*). Pod listą znajdują się opcje:
+
+- **Przyspieszenie** — `1` daje równe kroki, powyżej `1` zaczyna wolno i przyspiesza, poniżej `1` zaczyna szybko i zwalnia.
+- **Obracaj najkrótszą drogą** — wybiera krótszy łuk okręgu: między `\frz350` a `\frz10` środkowa linijka dostanie `\frz180` bez tej opcji i `\frz0` z nią.
+- **Przekształcenia kaskadowo** — układa tagi `\t` kolejno jeden po drugim na przestrzeni całej linijki. W jednosekundowej linijce `{\t(\fscx200)\t(0,5,2,\frz30)}` zamienia się w `{\t(0,500,\fscx200)\t(500,1000,2,\frz30)}`. Przelicza także tagi `\t` na pierwszej i ostatniej linijce.
+- **Wynik** — podgląd nowego tekstu każdej linijki.
+
+Dopóki okno jest otwarte, wideo pokazuje podgląd wyniku, a zmiana zaznaczenia przelicza go na nowo. **Zastosuj** lub <kbd>Enter</kbd> zapisuje zmianę jako jeden krok cofania; **Anuluj** lub <kbd>Esc</kbd> nic nie zmienia. Domyślnie bez skrótu — dodasz go przez <kbd>Shift</kbd>+kliknięcie w menu.
+
+## Podziały wierszy, wielkość liter i warianty dialogu [#line-breaks-case-and-dialogue-alternatives]
+
+Polecenia **Podziały wierszy ›**, **Zmień wielkość liter ›** oraz **Zamień warianty dialogu** są dostępne zarówno w menu kontekstowym Listy napisów, jak i w menu kontekstowym tekstu w [Edytorze linijki](/pl/docs/basics/line-editor). Działają na widocznych zaznaczonych linijkach. Jeśli linijka ma [tekst tłumaczenia](/pl/docs/translation/translation-mode), zmieniają tłumaczenie; w przeciwnym razie tekst główny (w trybie tłumaczenia na linijce bez tłumaczenia zmieniany jest tekst oryginalny). Tagi pozostają nietknięte, a każde użycie to jeden krok cofania.
+
+**Podziały wierszy ›** zawiera:
+
+- **Wstaw zrównoważony podział** — usuwa istniejące `\N` i wstawia jeden podział tak, by obie połowy miały możliwie równą szerokość zmierzoną dla stylu i tagów linijki. Podział po `.`, `,`, `?`, `!`, `:` lub `;` (albo po `。`, `、`, `，`, `？`, `！`, `：` lub `；`) ma pierwszeństwo, jeśli mieści się w granicach jednej dziesiątej szerokości od optymalnego punktu, więc `it was late, so all went home` zmienia się w `it was late,\Nso all went home`. Podziały wypadają między słowami (także w języku tajskim, chińskim i japońskim) i nigdy nie rozdzielają znaku od jego znaków diakrytycznych.
+- **Przesuń podział w lewo** i **Przesuń podział w prawo** — przesuwają pierwszy `\N` w linijce o jedno słowo (`one two\Nthree four` staje się `one two three\Nfour`).
+- **Usuń podziały** — usuwa wszystkie `\N`, zamieniając je na spację (`one two\Nthree` daje `one two three`) albo na pusty ciąg między znakami chińskimi, japońskimi lub tajskimi.
+- **Zawijaj tylko przy \N (\q2)** — wstawia `\q2` do początkowego bloku tagów każdej linijki, by łamała się wyłącznie na `\N`: `{\b1}text` staje się `{\q2\b1}text`. Gdy wszystkie zaznaczone linijki już mają `\q2`, pozycja jest zaznaczona i jej wybór usuwa `\q2` ze wszystkich.
+
+**Zmień wielkość liter ›** oferuje **małe litery**, **WIELKIE LITERY**, **Wielkie Pierwsze Litery**, **Jak w zdaniu**, **Pełna szerokość** i **Połowa szerokości**:
+
+- **Wielkie Pierwsze Litery** zmienia `the lord of the rings` na `The Lord of the Rings`.
+- **Jak w zdaniu** zaczyna każde zdanie wielką literą (`my friend in Tokyo` staje się `My friend in Tokyo`). Pozostałe litery zamienia na małe tylko wtedy, gdy cała linijka jest zapisana wersalikami (`WHAT IS THIS. NOTHING.` daje `What is this. Nothing.`).
+- **Pełna szerokość** zamienia litery, cyfry i znaki na odpowiedniki pełnej szerokości, a **Połowa szerokości** przywraca zwykłą szerokość. `\N`, `\n`, `\h` oraz rysunki pozostają nietknięte (`a\Nb\hc\nd` staje się `ａ\Nｂ\hｃ\nｄ`). Połowa szerokości zostawia `｛`, `｝` i `＼` pełnej szerokości, by nie zamieniły się w tagi: `Ｈｅｌｌｏ　ｗｏｒｌｄ！ ｛＼Ｎ｝` daje `Hello world! ｛＼N｝`.
+
+**Zamień warianty dialogu** zamienia miejscami dwie wersje zapisu rozdzielone `{*}`. W `{*}Big brother{*Onii-chan}!` wyświetla się *Big brother*, a zamiana daje `{*}Onii-chan{*Big brother}!`. Zamiana `Tanaka{*}-san{*}` ukrywa *-san* jako `Tanaka{**-san}`, a kolejna zamiana je przywraca. Linijka z Efektem `***` przełącza się dodatkowo między komentarzem a dialogiem.
+
+Żadne z tych poleceń nie ma domyślnego skrótu: kliknij je w menu z <kbd>Shift</kbd> albo dodaj skrót w **Plik › Ustawienia › Skróty**.
+
+## Pozycja i wyrównanie [#position-and-alignment]
+
+Te polecenia ustawiają napisy ekranowe bez ręcznego przesuwania. Działają na widocznych zaznaczonych linijkach i zapisują się jako jeden krok w historii obejmujący wyłącznie przesunięte linijki.
+
+- **Zmień wyrównanie, zachowaj pozycję ›** ustawia `\an` na jedno z dziewięciu wyrównań — od **Góra-lewo (\an7)** po **Dół-prawo (\an3)** — bez zmiany miejsca, w którym napis wyświetla się na wideo. `\pos`, oba punkty `\move`, `\org` oraz wycinek przesuwają się razem z dokładnością do dwóch miejsc po przecinku. Linijka bez `\pos` otrzymuje go, a obrócona linijka bez `\org` dostaje `\org` w starej pozycji, by nadal obracała się wokół tego samego punktu.
+- **Wyrównaj i rozłóż ›** wyrównuje ramki tekstowe linijek (obrys samego tekstu bez obwódki i cienia). **Względem** wybiera punkt odniesienia: **Aktywnej linijki** albo **Klatki wideo** (wybór jest zapamiętywany). W grupie **Wyrównaj** opcje **Lewe krawędzie**, **Środki w poziomie** i **Prawe krawędzie** wyrównują w poziomie, a **Górne krawędzie**, **Środki w pionie** i **Dolne krawędzie** w pionie. `\pos`, `\move`, `\org` i wycinki przesuwają się razem.
+- W grupie **Rozłóż** w tym samym menu **W poziomie** i **W pionie** wymagają co najmniej trzech linijek. Dwie skrajne zostają na miejscu, a pozostałe rozkładają się równomiernie pomiędzy nimi według środków.
+- **Typesetting › Pozycja na marginesy** przelicza `\pos` każdej linijki na jej marginesy i usuwa `\pos`. Linijki z `\move` lub bez `\pos` są pomijane.
+- **Marginesy na pozycję** robi odwrotność: wstawia `\pos` w pełnych pikselach na podstawie marginesów i wyrównania w każdej linijce bez `\pos` i `\move`.
+
+Dwa kolejne narzędzia znajdziesz w Edytorze linijki: [Fantom](/pl/docs/basics/line-editor#phantom) oraz polecenia przełączania wartości tagów (bez pozycji w menu).
+
+### Przełączanie wartości tagów [#cycling-tags]
+
+Polecenia cyklicznego przełączania ustawiają w bloku początkowym zaznaczonych linijek kolejną wartość z listy: **Przełącz \blur**, **Przełącz \bord**, **Przełącz \shad**, **Przełącz \alpha**, **Przełącz \an** i **Przełącz \fsp**. Każde ma odpowiednik **wstecz** (np. **Przełącz \blur wstecz**), idący w drugą stronę. Linijka bez tego tagu otrzymuje pierwszą wartość z listy. Wartość spoza listy przeskakuje do najbliższej większej (lub mniejszej przy kroku wstecz). **Przełącz \an** zmienia wyrównanie bez zachowywania pozycji.
+
+Nie mają pozycji w menu ani domyślnych skrótów — przypiszesz im klawisze na stronie Skróty. Listy wartości edytujesz w **Plik › Ustawienia › Edycja › Wartości przełączania**, po jednym wierszu na tag z wartościami oddzielonymi przecinkami.
+
+## Kopiowanie i wklejanie [#copying-and-pasting]
+
+<kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> i <kbd>Ctrl</kbd>+<kbd>V</kbd> kopiują, wycinają i wklejają całe linijki. Wklejone linijki trafiają przed pierwszą zaznaczoną linijkę.
+
+**Kopiuj kolumny** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>) kopiuje tylko zaznaczone pola, na przykład same czasy albo tekst bez tagów. **Wklej kolumny** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>) wkleja je po kolei do tych samych pól zaznaczonych linijek. Przydaje się to m.in. do przenoszenia timingu z jednego zestawu linijek na drugi.
+
+Grupa **Tagi** kopiuje same tagi bez tekstu. Działa, gdy nie jest zaznaczony żaden wiersz tekstowy (taki jak **Tekst**):
+
+- **Początkowy blok tagów** kopiuje cały pierwszy blok `{…}`. Linijka bez takiego bloku kopiuje `{}`, żeby zachować zgodność wierszy.
+- **Wycinek (\clip lub \iclip)** kopiuje sam wycinek.
+- **Tylko te tagi** kopiuje wyłącznie tagi wpisane w polu obok.
+
+Wklejanie umieszcza każdy tag w bloku początkowym, zastępując istniejący tag tego samego rodzaju. Wklejony blok początkowy zastępuje cały blok, a wklejony wycinek zachowuje typ używany w docelowej linijce (`\clip` lub `\iclip`).
+
+## Usuwanie tagów [#removing-tags]
+
+**Usuń tagi…** w menu Listy napisów i menu kontekstowym Edytora linijki usuwa wybrane tagi. Domyślnie nie ma skrótu — dodasz go w **Plik › Ustawienia › Skróty**. Okno zawiera:
+
+- **Linijki:** **Zaznaczone linijki** albo **Cały plik, bez komentarzy**.
+- **Bloki:** **Wszystkie bloki**, **Blok początkowy** (tylko `{…}` na początku linijki) lub **Bloki w tekście** (pozostałe).
+- **Tagi:** grupy tagów do usunięcia, np. **Kolor** (`\c`, `\1c`–`\4c`), **Rozmycie** (`\blur`, `\be`) czy **Pozycja** (`\pos`, `\move`), oraz **Inne tagi** dla pozostałych. **Zaznacz wszystko** zaznacza wszystkie grupy.
+- **Porządkowanie:**
+  - **Usuń komentarze:** bloki bez żadnego tagu, np. `{uwaga}`.
+  - **Scal sąsiednie bloki tagów:** `{\b1}{\i1}` zmienia się w `{\b1\i1}`.
+  - **Usuń nadpisane tagi:** tag zastąpiony późniejszym w tym samym bloku oraz powtórzenia `\pos`, `\org`, `\an` i `\fad` w linijce (gdzie liczy się tylko pierwsze wystąpienie).
+  - **Reguły Clean Tags:** dokładny odpowiednik dołączonego skryptu Clean Tags, dający bajt w bajt identyczny wynik — scala bloki, przenosi tagi działające na całą linijkę na początek i usuwa puste bloki.
+  - **Usuń linijki, które zostały puste.**
+
+Podgląd pokazuje wynikowy tekst linijek oraz liczbę zmienionych i usuniętych wierszy. **Usuń** zatwierdza wszystko w jednym kroku cofania (*Usuń tagi*). Okno zapamiętuje ostatnie wybory. Skrypty Clean Tags i Strip tags nadal są dołączone w menu **Automatyzacja**.
+
+## Sortowanie [#sorting]
+
+**Edycja › Sortuj wszystkie linijki** i **Sortuj zaznaczone linijki** porządkują linijki według czasu początkowego, czasu końcowego, stylu, aktora, efektu, warstwy albo tekstu. Linijki o równej wartości zachowują swoją dotychczasową kolejność. Sortowanie zaznaczonych linijek przestawia je wyłącznie w obrębie ich własnych pozycji.
+
+Dostępne są dwa sposoby sortowania po tekście:
+
+- **Tekst** — sortuje według całej treści wraz z tagami.
+- **Tekst bez tagów** — pomija bloki `{…}`, sortując według samych słów.
+
+Każde sortowanie to jeden krok cofania. Domyślnie bez skrótów — dodasz je w **Plik › Ustawienia › Skróty**.
+
+## Ukrywanie linijek [#hiding-lines]
+
+Ukryte linijki zostają w pliku; Lista napisów po prostu ich nie wyświetla, a większość poleceń je pomija.
+
+Pole **Filtruj** w nagłówku panelu Listy napisów pokazuje tylko linijki, których tekst, aktor, efekt lub styl zawiera wpisany ciąg (bez rozróżniania wielkości liter i bez tagów; w trybie tłumaczenia przeszukuje także tłumaczenie). Zmienia wyłącznie widok: nie tworzy kroku cofania i niczego nie zapisuje.
+
+- Działa razem z poniższymi filtrami, a jego wyczyszczenie przywraca ich widok.
+- <kbd>Esc</kbd> czyści pole, a drugie <kbd>Esc</kbd> wraca na Listę napisów. <kbd>Enter</kbd> lub <kbd>Down</kbd> przechodzi do pierwszej widocznej linijki.
+- Gdy nic nie pasuje, pojawia się napis „Brak linijek pasujących do filtra”.
+- Polecenia takie jak Przesuwanie czasów i Zaznacz linijki pomijają linijki ukryte tym polem, tak samo jak ukryte filtrami poniżej. Kopiowanie nadal kopiuje wszystkie zaznaczone linijki.
+
+Filtry znajdują się w podmenu **Filtrowanie** pod przyciskiem **⋯** w nagłówku Listy napisów:
+
+- **Filtr ukrywa zaznaczone linijki** ukrywa je, dopóki jest zaznaczone. **Ukryj zaznaczone linijki teraz** (w Palecie poleceń i **Plik › Ustawienia › Skróty**) ukrywa je jednorazowo.
+- **Ukryj komentarze** oraz **Ukryj linijki ze stylami ›** chowają wskazane linijki, a **Pokaż niepewne** i **Pokaż nieprzetłumaczone** pokazują wyłącznie je. **Filtrowanie odwrócone** pokazuje przeciwny zestaw, a **Wyłącz filtrowanie** przywraca wszystkie linijki.
+- Znaczniki przy lewej krawędzi wskazują miejsca, gdzie kryją się ukryte linijki. Kliknięcie znacznika odkrywa albo ponownie chowa ten odcinek.
+- Opcja **Ignoruj filtrowanie przy niektórych akcjach** w tym samym menu **⋯** pozwala operacjom Zamień wszystko i Przesuwanie czasów obejmować także ukryte linijki.
+
+### Tagi na Liście napisów [#tags-in-the-grid]
+
+**Widok › Tagi na liście napisów ›** decyduje, jak kolumna Tekst wyświetla tagi:
+
+- **Pokaż** wyświetla je w pełnej postaci.
+- **Zastąp symbolem** zastępuje każdy blok tagów pojedynczym znakiem ☀ dla większej czytelności. Symbol zmienisz w **Plik › Ustawienia › Lista napisów › Zastępowanie tagów ASS**.
+- **Ukryj** całkowicie je chowa.
+
+Polecenie **Przełącz tagi na liście napisów** (domyślnie bez skrótu) przełącza kolejno te trzy tryby, a pasek stanu informuje o wybranym. Oznaczenia sprawdzania pisowni podążają za tekstem widocznym na liście.
+
+## Grupy linijek [#line-groups]
+
+**Utwórz grupę linijek** zbiera zaznaczone linijki pod wierszem opisu, który pozwala je rozwijać i zwijać jak folder. Kliknij wiersz opisu prawym przyciskiem (lub naciśnij <kbd>Menu</kbd>), aby skorzystać z **Zaznacz linijki grupy**, **Dodaj 3 zaznaczone linijki** (z bieżącą liczbą zaznaczonych), **Kopiuj grupę linijek**, **Zmień opis…**, **Konwertuj zwinięcia Aegisub na grupy linijek** (gdy plik zawiera zwinięcia) oraz oddzielonego na końcu **Rozgrupuj**. Edycja, która rozdzieliłaby linijki należące do jednej grupy, pyta o potwierdzenie albo zostaje odrzucona.
+
+<figure>
+  <ThemedImage
+    light={groupMenuLight}
+    dark={groupMenuDark}
+    alt="Wiersz opisu grupy linijek At the campsite z menu kontekstowym: Zaznacz linijki grupy, Dodaj zaznaczoną linijkę, Kopiuj grupę linijek, Zmień opis… oraz oddzielone Rozgrupuj"
+    width={720}
+    height={264}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu wiersza opisu grupy linijek.</figcaption>
+</figure>
+
+### Grupy wewnątrz grup [#groups-inside-groups]
+
+Grupy linijek można zagnieżdżać jedna w drugiej:
+
+- Zaznacz linijki wewnątrz grupy i wybierz **Utwórz grupę linijek**, aby utworzyć podgrupę w jej środku. Zaznacz całe grupy, aby objąć je nową grupą nadrzędną.
+- Każdy poziom ma nieco większe wcięcie w kolumnie Tekst. Każdą grupę rozwijasz i zwijasz osobno, a zwinięcie grupy chowa całą jej zawartość wraz z podgrupami.
+- **Rozgrupuj** usuwa wyłącznie tę jedną grupę, przesuwając jej zawartość o poziom wyżej.
+- **Zaznacz linijki grupy** rozwija grupę i zaznacza wszystko w środku, łącznie z podgrupami.
+- **Kopiuj grupę linijek** kopiuje grupę z całą zawartością. Wklejona grupa trafia na poziom miejsca wklejenia.
+- **Dodaj 3 zaznaczone linijki** działa na poziomie tej grupy; zaznaczenie wiersza opisu innej grupy przenosi do środka całą tamtą grupę.
+
+Każda z tych operacji to jeden krok cofania.
+
+W pliku linijka przechowuje w polu Aktor po jednym znaczniku `[tree_opened]` lub `[tree_closed]` dla każdej otaczającej ją grupy, od najbardziej zewnętrznej. Edytor linijki i skrypty widzą pole Aktor bez tych znaczników. Plik bez zagnieżdżonych grup zapisuje się dokładnie tak jak dawniej. HikariSub 0.0.x otwiera zagnieżdżone grupy jako płaskie, a po zapisaniu pliku traci zagnieżdżenie.
+
+### Zwinięcia Aegisub [#aegisub-folds]
+
+Zwinięcia (folds) utworzone w forku Aegisuba autorstwa arch1t3chta można zamienić na grupy linijek. Po otwarciu pliku ze zwinięciami pojawia się pasek *Ten plik ma 3 zwinięcia Aegisub.* z przyciskiem **Konwertuj na grupy linijek**. **Konwertuj zwinięcia Aegisub na grupy linijek** w menu **Napisy** i w menu kontekstowym Listy napisów robi to samo w dowolnym momencie (domyślnie bez skrótu). W menu **Napisy** (pod **Ustaw FPS ›**) polecenie jest wyszarzone z opisem *Brak zwinięć Aegisub w tym pliku*, gdy plik ich nie ma.
+
+- Każde zwinięcie staje się grupą linijek, a zagnieżdżone zwinięcia stają się zagnieżdżonymi grupami. Zwinięty blok trafia jako zamknięta grupa.
+- Przed każdą grupą powstaje linijka komentarza z treścią pierwszej linijki zwinięcia (bez tagów) jako opisem grupy.
+- Zwinięcia nachodzące na istniejącą grupę linijek oraz niesparowane znaczniki pozostają nietknięte. Powiadomienie podaje liczbę przekonwertowanych i pominiętych zwinięć.
+- Operacja jest jednym krokiem cofania.
+
+Po ponownym otwarciu pliku w Aegisubie przekonwertowane zwinięcia nie wyświetlają się już jako zwinięcia; pominięte pozostają jak dawniej.
+
+## Zwijanie wygenerowanych linijek [#folding-generated-lines]
+
+[Templater karaoke](/pl/docs/karaoke/templater) oznacza generowane linijki Efektem `fx`, a Kara Effector — `Effector [fx]`. Jedna piosenka potrafi dodać ich setki na Liście napisów. Aby je zwinąć, włącz **Zwijaj wygenerowane linijki** w menu przycisku **⋯** w nagłówku panelu (dostępnym też po kliknięciu nagłówka prawym przyciskiem). Każdy ciąg wygenerowanych linijek zwija się wtedy w jeden wiersz. [Układ Karaoke](/pl/docs/customize/layouts#karaoke-mode-and-folding) włącza zwijanie automatycznie. Opcja jest zapamiętywana.
+
+Zwinięty wiersz leży między przerywanymi liniami i podaje zakres numerów (np. 6–10), najwcześniejszy początek i najpóźniejszy koniec, style i efekty swoich linijek oraz ich liczbę, np. **5 wygenerowanych linijek**.
+
+<figure>
+  <ThemedImage
+    light={foldedLight}
+    dark={foldedDark}
+    alt="Lista napisów z włączoną opcją Zwijaj wygenerowane linijki: wiersz 6–10 to jeden zwinięty wiersz z efektem fx, strzałką w prawo i pogrubionym napisem 5 wygenerowanych linijek, a niżej wiersze 12 i 13 rozwiniętego ciągu ze strzałką w dół przy wierszu 12"
+    width={700}
+    height={193}
+    className="rounded-lg border"
+  />
+  <figcaption>Zwinięty aktywny ciąg oraz rozwinięty ciąg poniżej.</figcaption>
+</figure>
+
+- Strzałka na początku komórki Tekst rozwija ciąg, a strzałka w pierwszym wierszu rozwiniętego ciągu zwija go z powrotem.
+- <kbd>Right</kbd> na aktywnym zwiniętym wierszu rozwija go, a <kbd>Left</kbd> na pierwszym wierszu rozwiniętego ciągu zwija go. Na tych wierszach strzałki zwijają/rozwijają zamiast przewijać wideo o klatkę; na pozostałych działają normalnie.
+- Kliknięcie zwiniętego wiersza zaznacza wszystkie linijki ciągu, więc Usuń, Kopiuj i Przesuwanie czasów obejmują cały blok. <kbd>Ctrl</kbd>+kliknięcie usuwa cały ciąg z zaznaczenia.
+- Wyszukiwanie lub dowolna akcja uaktywniająca jedną z linijek w ciągu (albo zaznaczająca tylko jego część) automatycznie go rozwija.
+
+Zwijanie jedynie ukrywa wiersze w widoku — linijki pozostają w pliku i wyświetlają się na wideo. W przeciwieństwie do [ukrytych linijek](#hiding-lines) liczą się jako zaznaczone, a polecenia działają na wszystkich linijkach reprezentowanych przez zwinięty wiersz. Zwinięty wiersz jest widoczny, dopóki choć jedna z jego linijek przechodzi przez filtr; linijki odrzucone przez filtr pozostają ukryte.
+
+Wyłączenie opcji pokazuje wszystkie linijki, a ponowne włączenie zwija wszystkie ciągi.
+
+### Wygenerowane linijki w plikach `.hss` [#generated-lines-in-hss-files]
+
+W pliku `.hss` z blokami `[template]`, `[graph]`, `[effect]` lub `[motion]` (zobacz [Pliki źródłowe HikariSub (`.hss`)](/pl/docs/basics/hss)) wygenerowane linijki aktualizują się na żywo podczas edycji:
+
+- **Pokaż wygenerowane linijki** w nagłówku Listy napisów (także pod **Napisy › Wygenerowane linijki › Pokaż wygenerowane linijki**) przełącza na danej zakładce widok między wygenerowanymi a źródłowymi linijkami.
+- Etykieta na końcu komórki **Tekst** linijki źródłowej informuje o liczbie wygenerowanych linijek i generatorze (np. *52 · szablon syl*, `graf <nazwa>`, `gradient`, `warstwy`, `klatki` albo `ruch`). W trakcie pracy pokazuje *Generowanie…*, po przerwaniu *Zatrzymano*, a przy błędzie *! `<powód>`*. Kliknięcie etykiety rozwija lub zwija wygenerowane linijki tego źródła.
+- Ikona oka obok etykiety ukrywa wygenerowane linijki tego źródła na podglądzie wideo (*Ukryte na podglądzie; nadal uwzględniane w eksporcie*).
+- Kliknij prawym przyciskiem pojedynczą wygenerowaną linijkę (lub naciśnij <kbd>F2</kbd>) i wybierz **Zmień tylko tę linijkę…**, aby nadpisać jej tekst, czasy, warstwę lub styl albo ją pominąć z zachowaniem tej zmiany przy kolejnych edycjach źródła. Zmieniona linijka ma w menu opcję **Cofnij tę zmianę**.
+
+## Pozostałe polecenia [#other-commands]
+
+- **Ustaw czasy jako ciągłe z poprzednią linijką** i **z następną linijką** domykają przerwy między linijkami — zobacz [Timing](/pl/docs/basics/timing#lines-next-to-each-other).
+- **Napisy › Ustaw FPS › Ustaw nowe FPS…** i **Ustaw FPS z wideo** przeliczają czasy linijek z jednego klatkażu na inny.
+- **Zaznacz linijki widoczne na wideo** zaznacza linijki wyświetlane w bieżącym momencie wideo.
+- **Pokaż podgląd napisów** (<kbd>Ctrl</kbd>+<kbd>Q</kbd>) otwiera obok drugi plik do porównania albo tłumaczenia.
+- **Napisy › Zbierz czcionki…** zbiera czcionki używane przez plik.
+- **Napisy › Załączniki…** zarządza czcionkami i grafikami osadzonymi w plikach ASS; zobacz [Załączniki](/pl/docs/basics/muxing-and-chapters#attachments).
+- **Plik › Importuj napisy z MKV…** otwiera ścieżkę napisów z pliku wideo.
+- **Plik › Wmuksuj do MKV…** muksuje wideo, napisy, czcionki i rozdziały do pliku MKV; zobacz [Muksowanie i rozdziały](/pl/docs/basics/muxing-and-chapters).
+
+Wszystkie polecenia Listy napisów znajdziesz w [Odniesieniu skrótów](/pl/docs/reference/hotkeys#grid) — większość domyślnie nie ma skrótu, ale wystarczy kliknąć pozycję w menu z <kbd>Shift</kbd>, żeby go przypisać.
+
+<PageCredits commons />

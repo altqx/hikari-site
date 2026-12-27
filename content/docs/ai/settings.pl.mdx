@@ -1,0 +1,97 @@
+---
+title: "Ustawienia AI"
+description: "Włączanie i wyłączanie AI, dodawanie dostawców i kluczy API, przypisywanie modeli do ról oraz aktualizowanie komponentu AI."
+---
+
+**Plik › Ustawienia › AI** (między **Skrótami klawiszowymi** a **Aktualizacjami i prywatnością**) pozwala skonfigurować dostawców, klucze API, role modeli, zewnętrznych agentów, MCP oraz komponent AI. Wszystkie zmiany działają od razu.
+
+Sekcje tej strony obejmują:
+
+- **Funkcje AI**: [Włączanie AI](#turning-ai-on) i [Wyłączanie AI](#turning-ai-off)
+- **Dostawcy** i **Modele**: [Dostawcy](#providers) i [Modele](#models)
+- **Wyszukiwanie w sieci**: [Wyszukiwanie w sieci](/pl/docs/ai/agent#searching-the-web)
+- **Agenci zewnętrzni**: [Agenci na tym komputerze](/pl/docs/ai/agent#agents-on-this-computer) oraz [Aktualizowanie Claude Code i Codexa](#updating-claude-code-and-codex)
+- **MCP**: [Podłączanie agenta](/pl/docs/ai/connect-an-agent), [Serwery MCP](/pl/docs/ai/agent#mcp-servers) i **Pozwól im czytać Twoje umiejętności** (domyślnie wyłączone — zobacz [Agenci spoza HikariSub](/pl/docs/ai/skills#agents-outside-hikarisub))
+- **Agent**, **Umiejętności** i **Akcje w tekście**: [Ustawienia Agenta](/pl/docs/ai/agent#settings), [Umiejętności w Ustawieniach](/pl/docs/ai/skills#in-settings) oraz [Ustawienia akcji w tekście](/pl/docs/ai/inline-actions#settings)
+- **Komponenty AI**: [Komponenty AI](#ai-components)
+- **Prywatność**: **Nigdy nie wysyłaj do AI** (lista wykluczonych ścieżek z przyciskiem **Otwórz plik ustawień** do ich edycji), **Używaj buforowania promptów** oraz **Co jest wysyłane do dostawców** ([Co jest wysyłane](/pl/docs/help/what-is-sent#ai)). Jeśli plik `project.toml` lub `project.local.toml` Projektu istnieje, ale nie daje się odczytać, wszystkie pliki w tym Projekcie również nie trafiają do AI.
+
+## Włączanie AI [#turning-ai-on]
+
+Na świeżej instalacji AI jest wyłączone — nic związanego z AI nie pobiera się ani nie uruchamia, dopóki sam tego nie włączysz. Aktualizacje instalacji mających już dostawcę lub komponent AI zachowują AI włączone.
+
+Włączysz je przyciskiem **Włącz AI** w [panelu Agent](/pl/docs/ai/agent#opening-the-panel) (otwieranym przez **Edycja › Włącz AI…**) albo odznaczając **Wyłącz wszystkie funkcje AI** w **Plik › Ustawienia › AI**.
+
+AI uruchamia się bez restartu. Jeśli [komponent AI](#ai-components) nie jest jeszcze zainstalowany, HikariSub pobiera go od razu niezależnie od opcji **Aktualizuj komponenty AI automatycznie**, wyświetlając postęp w sekcji **Komponenty AI** i na pasku u góry panelu Agent. W razie błędu w obu miejscach pojawia się przycisk **Ponów**.
+
+## Dostawcy [#providers]
+
+HikariSub nie łączy się z żadnym dostawcą, dopóki sam go nie dodasz. **Dodaj dostawcę** obsługuje **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter** oraz **Własny punkt końcowy…**:
+
+- **Nazwa**: etykieta wyświetlana na listach modeli.
+- **Id**: stały identyfikator z przyciskiem kopiowania (`openrouter`, `openai`, `anthropic`, `gemini` lub `custom`, a dla kolejnych wpisów tego samego typu `-2`, `-3` itd.). Projekty odwołują się do Twoich dostawców po tym identyfikatorze w [modelach tłumacza i recenzenta](/pl/docs/ai/inline-actions#a-projects-models) oraz [kluczach AI projektu](/pl/docs/basics/files-and-formats#project-ai-keys).
+- **Klucz**: ukryty podczas wpisywania, z przyciskiem podglądu. **Google Gemini** przyjmuje klucz API Gemini (z linkiem do Google AI Studio); Vertex AI i logowanie Google Cloud nie są obsługiwane.
+- **Zaloguj się przez OpenRouter…**: otwiera `openrouter.ai` w przeglądarce, tworzy klucz dla HikariSub, zapisuje go w magazynie kluczy oraz od razu dodaje i testuje dostawcę.
+- **Bazowy URL** i **API** (**Chat Completions** lub **Responses**): dla własnych punktów końcowych. Klucz jest opcjonalny dla lokalnych serwerów takich jak Ollama czy LM Studio; klucze wysyłane są wyłącznie po HTTPS, na localhost albo do węzła Tailscale.
+- **Testuj połączenie** pobiera listę modeli dostawcy bez zapisywania; **Dodaj** zapisuje dostawcę.
+
+Jeśli brakuje jeszcze [komponentu AI](#ai-components), dodanie pierwszego dostawcy pobiera go (najpierw podając rozmiar). Dostawca zapisuje się dopiero po umieszczeniu klucza w magazynie kluczy; gdy magazyn kluczy jest niedostępny lub odmówiono dostępu, HikariSub zgłasza błąd i niczego nie zapisuje.
+
+Każdy wiersz dostawcy pokazuje wynik ostatniego testu (np. *Połączono*), liczbę modeli i status magazynu kluczy wraz z przyciskami **Testuj połączenie**, **Edytuj** i **Usuń**:
+
+- **Edytuj** pozostawia pole klucza puste, żeby zachować zapisany klucz; wpisanie nowego klucza nadpisuje stary. Zapisane klucze nigdy nie są pokazywane ponownie. Jeśli dostawca odrzuci klucz, wiersz podpowiada jego wymianę przez Edytuj.
+- **Wyloguj się** (w formularzu edycji dostawcy OpenRouter) usuwa klucz z tego komputera; w razie potrzeby usuń go osobno na stronie OpenRoutera.
+- **Usuń** prosi o potwierdzenie, kasuje klucz z magazynu kluczy i cofa role korzystające z modeli tego dostawcy z powrotem do modelu Czat.
+
+### Klucze w systemie Windows [#keys-on-windows]
+
+W Windowsie HikariSub zapisuje klucze AI i dane logowania w prywatnym folderze `ai/secrets` wewnątrz folderu użytkownika zamiast w Menedżerze poświadczeń systemu Windows. Każdy klucz jest osobnym plikiem zaszyfrowanym dla Twojego konta Windows, niedostępnym dla zewnętrznych agentów o obniżonych uprawnieniach. Jeśli folderu nie da się ograniczyć wyłącznie do Twojego konta (np. na dysku FAT32 lub exFAT), nic nie zostanie zapisane, a Ustawienia wyświetlają stosowne wyjaśnienie. W Linuksie klucze trafiają do systemowego magazynu kluczy.
+
+## Modele [#models]
+
+Sekcja **Modele** przypisuje model od Twoich dostawców do każdej roli:
+
+| Rola | Zastosowanie |
+| --- | --- |
+| **Czat** | [Agent](/pl/docs/ai/agent) oraz [akcje w tekście](/pl/docs/ai/inline-actions) poza Tłumaczeniem i Poprawianiem pisowni i gramatyki |
+| **Tłumacz** | Tłumaczenie |
+| **Recenzent** | Popraw pisownię i gramatykę (oraz weryfikacja tłumaczenia) |
+| **Obraz** | Modele obsługujące obrazy (lista odfiltrowana wyłącznie do modeli wizyjnych) |
+| **Sędzia** | [Sędzia](/pl/docs/ai/agent#the-judge) oceniający edycje agenta w trybie Automatycznym |
+
+Przycisk każdej roli otwiera ten sam przeszukiwalny [selektor modelu](/pl/docs/ai/agent#choosing-a-model) co panel Agent, ale zawiera tylko modele Twoich dostawców pogrupowane według dostawcy (bez grupy Ostatnie i bez agentów zewnętrznych). Możesz szukać po nazwie modelu, identyfikatorze lub nazwie dostawcy.
+
+Każdą rolę poza **Czat** można ustawić na **Taki sam jak Czat** (pierwszy wiersz), a pusta rola automatycznie korzysta z modelu Czat. **Odśwież modele** pobiera ponownie listy modeli od wszystkich dostawców. Pierwszy dodany dostawca automatycznie uzupełnia pustą rolę **Czat**, a dodanie lub zalogowanie dostawcy od razu aktualizuje listy tutaj oraz w panelu Agent.
+
+## Komponenty AI [#ai-components]
+
+Komponent AI pośredniczy w komunikacji z dostawcami. Nie znajduje się w instalatorze HikariSub — pobiera go [włączenie AI](#turning-ai-on). Sekcja **Komponenty AI** wyświetla:
+
+- wersję **Komponentu AI**, środowisko uruchomieniowe (wersję Bun) oraz **Biblioteki dostawców** (wersje SDK Anthropic, OpenAI i Google Gen AI)
+- **Stan**: niezainstalowany (z przyciskiem instalacji), pobieranie (z postępem i anulowaniem), przyczynę błędu (z przyciskiem ponowienia) albo po instalacji — stan aktualności z godziną ostatniego sprawdzenia, sprawdzanie, dostępną aktualizację (z rozmiarem i przyciskiem aktualizacji) lub gotowość do przełączenia po 2 minutach bezczynności AI
+- **Sprawdź teraz** (po instalacji) oraz **Co nowego** (informacje o wydaniu)
+
+Nieudane sprawdzenie zgłasza brak połączenia (z czasem ostatniego udanego sprawdzenia) albo nieprawidłowy podpis i zachowuje dotychczasową wersję. Informacja o najnowszej obsługiwanej wersji oznacza, że nowszy komponent wymaga aktualizacji samego HikariSub.
+
+Opcja **Aktualizuj komponenty AI automatycznie** jest domyślnie włączona. Gdy AI jest aktywne, HikariSub sprawdza aktualizacje co godzinę, pobiera je w tle i przełącza wersję po 2 minutach bezczynności AI. Po jej wyłączeniu program nadal sprawdza aktualizacje co godzinę, ale czeka na ręczne kliknięcie aktualizacji. Jeśli administrator zablokował automatyczne aktualizacje na tym komputerze, sekcja informuje o tym, pozostawiając działające ręczne sprawdzenie i aktualizację. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).
+
+Jeśli nowa wersja komponentu przestanie działać, HikariSub wraca do poprzedniej i blokuje wadliwą wersję (np. *Komponent AI 1.5.0 przestał działać. HikariSub wrócił do 1.4.0 i nie zainstaluje 1.5.0 ponownie.*). Przy włączonej opcji **Zawsze wysyłaj raporty awarii** dodaje informację o wysłaniu raportu. Pasek pozostaje widoczny do czasu zamknięcia.
+
+## Aktualizowanie Claude Code i Codexa [#updating-claude-code-and-codex]
+
+W sekcji **Agenci zewnętrzni** przy Claude Code i Codexie widać zainstalowaną wersję z `PATH`, najnowszą wersję, sposób instalacji i etykietę stanu: aktualna, dostępna aktualizacja, nieobsługiwana wersja lub znana wadliwa wersja. HikariSub sprawdza najnowszą wersję najwyżej raz dziennie przy otwartej tej stronie.
+
+- Przycisk aktualizacji pojawia się zawsze, gdy agent nie jest aktualny, i uruchamia oficjalny mechanizm aktualizacji odpowiedni dla sposobu instalacji (`claude update`, `codex update` lub właściwy menedżer pakietów). Aktywne wątki kończą pracę na starej wersji, a wiersz informuje, że aktualizacja zaczeka na ich zakończenie.
+- Jeśli po aktualizacji numer wersji się nie zmienił, pojawia się komunikat o niepowodzeniu wraz z poleceniem terminala do sprawdzenia przyczyny.
+- W przypadku menedżerów pakietów, których HikariSub sam nie wywołuje (takich jak WinGet lub Chocolatey), zamiast przycisku wyświetla się polecenie do skopiowania. Przy nieznanej metodzie instalacji wiersz przypomina, by zaktualizować agenta w taki sam sposób, w jaki został zainstalowany.
+
+## Wyłączanie AI [#turning-ai-off]
+
+Zaznacz **Wyłącz wszystkie funkcje AI**. AI wyłącza się bez restartu i zwija resztę strony, podsumowując, co zostaje, a co znika:
+
+- **Zachowane:** Twoi dostawcy, klucze w magazynie kluczy, wątki agenta i pobrany komponent AI.
+- **Ukryte:** akcje AI w tekście, pozycje AI w menu, polecenia AI w wyszukiwarce poleceń (razem z ich skrótami i przyciskami na paskach) oraz kroki AI w oknach Pierwsze kroki i Co nowego. Panel Agent pokazuje jedynie **Włącz AI**, a serwer MCP przestaje nasłuchiwać.
+
+Gdy AI jest wyłączone, nic związanego z AI nie pobiera się, nie uruchamia ani nie odczytuje magazynu kluczy. Odznacz pole, aby znów włączyć AI — zobacz [Włączanie AI](#turning-ai-on).
+
+**Przywróć stronę…** na tej stronie oraz **Przywróć wszystko…** również wyłączają AI, bo wyłączenie jest stanem domyślnym. Przy kolejnym uruchomieniu AI włączy się automatycznie, jeśli nadal masz skonfigurowanego dostawcę lub zainstalowany komponent AI.

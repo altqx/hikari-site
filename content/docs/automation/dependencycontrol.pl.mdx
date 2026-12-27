@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "Instaluj, aktualizuj i usuwaj skrypty automatyzacji z kanałów za pomocą wbudowanego DependencyControl Toolbox."
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl to menedżer pakietów dla skryptów automatyzacji. Skrypty deklarują potrzebne im moduły, a DependencyControl pobiera te moduły, sprawdza aktualizacje i instaluje pakiety z **kanałów** (plików JSON publikowanych przez autorów skryptów, najczęściej na GitHubie).
+
+HikariSub ma wbudowane DependencyControl 0.9.1 i **DependencyControl Toolbox** 0.9.0 wraz z popularnymi bibliotekami, takimi jak ASSFoundation, Functional i moduły Aegisub-Motion. Niczego nie trzeba instalować osobno.
+
+Własne komunikaty DependencyControl wciąż używają nazwy „Aegisub”; w HikariSub odnoszą się do HikariSub.
+
+## Makra Toolboxa [#the-toolbox-macros]
+
+Toolbox działa jako skrypt autoload w menu **Automatyzacja › DependencyControl**:
+
+| Makro | Działanie |
+| --- | --- |
+| **DependencyControl › Install Script** | Instaluje skrypt lub moduł z kanału |
+| **DependencyControl › Update Script** | Sprawdza i instaluje nowszą wersję zainstalowanego skryptu lub modułu |
+| **DependencyControl › Uninstall Script** | Usuwa zainstalowany skrypt lub moduł |
+| **DependencyControl › Manage Feeds** | Wyświetla znane kanały i pozwala im ufać, blokować je, usuwać albo dodawać nowe |
+| **DependencyControl › Macro Configuration** | Ustawia grupę menu (Menu Group) i własny kanał aktualizacji (Custom Update Feed) dla pojedynczego skryptu |
+| **DependencyControl › Package Source Configuration** | Wybiera źródło następnej aktualizacji pakietu bez jej uruchamiania |
+| **DependencyControl › Global Configuration** | Ustawienia DependencyControl; zobacz [Ustawienia](#settings) |
+
+Makra te działają jak każde inne: komunikaty pojawiają się na karcie postępu i w widoku **Uruchomienia** panelu Automatyzacja. Zobacz [Uruchamianie skryptów](/pl/docs/automation/running-scripts).
+
+## Instalowanie skryptu [#installing-a-script]
+
+1. Wybierz **Automatyzacja › DependencyControl › Install Script**.
+2. DependencyControl pobiera wszystkie znane kanały, wyświetlając „Scanning 21 available feeds...” (z bieżącą liczbą kanałów). Wymaga to dostępu do internetu i może potrwać minutę lub dłużej.
+3. Okno dialogowe wyświetla listy **Automation Scripts:** oraz **Modules:** w formacie nazwa i wersja, np. `Abacus v1.1.0`. Niestandardowe gałęzie kanałów widnieją w nawiasach kwadratowych, a już zainstalowane skrypty są pomijane.
+4. Wybierz skrypt, moduł albo po jednym z obu i kliknij **OK**.
+
+   DependencyControl pobierze pliki wraz z wymaganymi modułami, kończąc komunikatami „Installation of automation script 'Abacus' (v1.1.0) complete.” oraz „Please rescan your autoload directory for the changes to take effect.”
+
+5. Wybierz **Automatyzacja › Odśwież skrypty autoload**, aby nowe makra pojawiły się w menu.
+
+Jeśli pakiet dostępny jest tylko z niezaufanego kanału, DependencyControl pyta „The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust” wraz z adresem URL kanału. Wybierz **Trust this time**, **Always trust this feed**, **Never (block this feed)** albo **Cancel**.
+
+Jeśli pakiet podaje własny kanał, ale dostępny jest tylko w innym, DependencyControl pyta „… can only be satisfied from a feed other than the one it names” i pokazuje oba adresy URL. Wybierz **Install from this feed** lub **Cancel**.
+
+## Aktualizowanie skryptów [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="Okno Update Script z polami Automation Scripts i Modules. Rozwinięta lista Modules z polem filtrowania wymienia zainstalowane moduły wraz z wersjami i kanałami: a-mo.Log v1.0.0, a-mo.Math v1.0.0, ConfigHandler v1.1.4 [DepCtrl], DataHandler v1.0.5 [DepCtrl], DataWrapper v1.0.2 [DepCtrl], zaznaczone DependencyControl v0.9.1 [stable], dkjson v0.8.0 [stable] i Line v1.5.5 [DepCtrl]"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script pokazuje wszystko, co DependencyControl zainstalował lub wczytał.</figcaption>
+</figure>
+
+DependencyControl sprawdza aktualizacje samoczynnie. Przy starcie Toolbox sprawdza wszystkie znane moduły (w panelu Automatyzacja widać wtedy stan **Wczytywanie**), a każdy skrypt korzystający z DependencyControl sprawdza siebie przed uruchomieniem jednego ze swoich makr. Każdy pakiet jest sprawdzany najwyżej raz na trzy i pół dnia (**Check interval (s)** w Global Configuration).
+
+Aby zaktualizować od razu, wybierz **Automatyzacja › DependencyControl › Update Script**, wskaż skrypt lub moduł i kliknij **OK**. Dziennik kończy się komunikatem „Update of module '…' (v…) complete.” albo „The module '…' is up-to-date (v…).” Potem wybierz **Automatyzacja › Odśwież skrypty autoload** lub przeładuj skrypt w panelu Automatyzacja.
+
+Ponieważ HikariSub kopiuje dołączone skrypty i moduły do [folderu użytkownika](/pl/docs/automation/user-folder), DependencyControl potrafi aktualizować również wbudowane skrypty w każdej instalacji. Jeśli nowsze wydanie HikariSub zawiera nowszą wersję pliku zaktualizowanego wcześniej przez DependencyControl, HikariSub zachowuje Twoją kopię i odnotowuje to w Dzienniku; zobacz [Dołączone skrypty i słowniki](/pl/docs/automation/user-folder#bundled-scripts-and-dictionaries).
+
+Zainstalowany pakiet aktualizuje się wyłącznie z własnego kanału lub z kanału, z którego został zainstalowany. Aby zmienić źródło kolejnej aktualizacji, użyj **Package Source Configuration**.
+
+Aby usunąć skrypt lub moduł, uruchom **DependencyControl › Uninstall Script**, wskaż go (samego DependencyControl i jego wymaganych modułów nie można wybrać), a następnie wybierz **Automatyzacja › Odśwież skrypty autoload**.
+
+## Gdzie znajdują się pliki [#where-its-files-are]
+
+DependencyControl trzyma wszystkie pliki w Twoim [folderze użytkownika](/pl/docs/automation/user-folder) (**Pomoc › Otwórz folder użytkownika**):
+
+| Folder | Zawartość |
+| --- | --- |
+| `automation/autoload` | Zainstalowane skrypty autoload (wspólnie z dołączonymi i własnymi) |
+| `automation/include` | Zainstalowane moduły (wspólnie z dołączonymi i własnymi) |
+| `config` | `l0.DependencyControl.json` i ustawienia poszczególnych skryptów |
+| `cache/l0.DependencyControl/feeds` | Pamięć podręczna kanałów przechowywana przez **Feed cache lifetime (s)** i używana w trybie offline |
+| `log` | Pliki dziennika |
+| `temp` | Pliki w trakcie pobierania |
+
+## Sieć i certyfikaty [#network-and-certificates]
+
+DependencyControl pobiera wyłącznie przez `http` i `https`. W Windowsie używa systemowych ustawień sieci, serwera proxy i magazynu certyfikatów. W Linuksie korzysta z systemowej biblioteki `libcurl` i certyfikatów, odczytując proxy ze zmiennych `https_proxy` i `http_proxy`.
+
+Skrypty pobierające przez dołączony moduł `DM.DownloadManager` w Linuksie używają pliku certyfikatów wskazanego przez `SSL_CERT_FILE`, albo pierwszego istniejącego pliku z listy:
+
+- `/etc/ssl/certs/ca-certificates.crt` (Debian, Ubuntu, Arch)
+- `/etc/pki/tls/certs/ca-bundle.crt` (Fedora, RHEL)
+- `/etc/ssl/ca-bundle.pem` (openSUSE)
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+Jeśli Twój system trzyma certyfikaty CA w innej ścieżce, uruchom HikariSub ze zmienną `SSL_CERT_FILE` wskazującą ten plik.
+
+Opcja **Block private hosts** jest domyślnie włączona i blokuje pobieranie z komputera lokalnego oraz sieci lokalnej. Wyłącz ją w Global Configuration, jeśli korzystasz z lokalnego kanału.
+
+## Gdy coś pójdzie nie tak [#when-something-goes-wrong]
+
+Sprawdź błąd na karcie postępu lub w dzienniku w widoku **Uruchomienia**:
+
+| Komunikat | Znaczenie |
+| --- | --- |
+| „Failed to download feed: … (Could not connect to server)”, potem „no suitable package could be found” | Brak połączenia albo wymagane proxy. W Windowsie: „an internet connection is currently not available” |
+| „… can only be satisfied from a feed DependencyControl doesn't trust” | Odpowiedz na pytanie albo zaufaj kanałowi w **Manage Feeds** |
+| „… because you blocked the feed (…)” | Odblokuj kanał w **Manage Feeds › Block List** |
+| „Skipped update of … because its entry point (…) is in Aegisub's data automation directory” | Plik istnieje tylko w folderze programu, a nie w folderze użytkownika. Uruchom HikariSub ponownie, aby skopiował dołączone pliki, i spróbuj jeszcze raz |
+| „… another update initiated by … is already running” | Trwa aktualizacja innego skryptu. Spróbuj ponownie po jej zakończeniu |
+| „… because the updater is disabled” | Opcja **Update mode** w Global Configuration jest ustawiona na `off` |
+| „Refusing to download from a private, loopback, or link-local address …” | Zobacz **Block private hosts** powyżej |
+| „No download backend available.” | Linux: zainstaluj pakiet `libcurl` ze swojej dystrybucji |
+| „Please rescan your autoload directory for the changes to take effect.” | To nie błąd; wybierz **Automatyzacja › Odśwież skrypty autoload** |
+
+Więcej szczegółów znajdziesz w najnowszych plikach w folderze `log`, które zawierają też wiersze śledzenia ukryte na karcie postępu.
+
+## Skrypty korzystające z DependencyControl [#scripts-that-use-dependencycontrol]
+
+Skrypt rejestruje siebie i swoje zależności rekordem DependencyControl, odczytując nazwę, wersję i autora ze zmiennych globalnych skryptu oraz identyfikując się przez `script_namespace`:
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- Każdy wymagany moduł podaje się jako nazwę modułu albo tabelę z nazwą, minimalnym `version` i `feed`. Ustawienie `optional = true` pozwala załadować skrypt bez tego modułu.
+- `requireModules` zwraca moduły w tej samej kolejności, wcześniej instalując brakujące lub aktualizując nieaktualne.
+- `registerMacro` rejestruje makro pod nazwą i opisem skryptu oraz sprawdza aktualizacje przed uruchomieniem.
+
+`script_namespace` musi mieć co najmniej dwa człony rozdzielone kropką, złożone z liter, cyfr, `-` i `_`, a `script_version` powinno być numerem wersji, np. `1.0.0`. O modułach, `require` i reszcie API przeczytasz w [Pisaniu skryptów](/pl/docs/automation/writing-scripts#modules).
+
+Skrypty napisane dla DependencyControl 0.6 nadal działają. Jedna różnica: na czystym profilu skrypty, które dodają przykładowy preset tylko przy braku własnego pliku konfiguracyjnego (np. FbfTransform i GradientEverything od lygera), uruchamiają się bez tego presetu.
+
+## Ustawienia [#settings]
+
+**DependencyControl › Global Configuration** dzieli ustawienia na cztery kategorie. Pola pozostawione na wartościach domyślnych przejmują przyszłe domyślne wartości. Przycisk **Restore Defaults** po potwierdzeniu resetuje ustawienia, ale zachowuje listę kanałów.
+
+| Grupa | Ustawienia |
+| --- | --- |
+| Updates | **Update mode**: `off`, `user-requested`, `dependency-resolution` lub `auto-update` (domyślne). Każdy tryb obejmuje poprzednie: `user-requested` aktualizuje tylko na żądanie, `dependency-resolution` instaluje też wymagane moduły. Ponadto **Check interval (s)**, **Update wait (s)**, **Stale-lock timeout (s)**, limity pytań, **Offer all sources** i **Block private hosts** |
+| Feeds | **Fetch untrusted feeds** (`always`, `never` lub `prompt`), limity przeszukiwania, **Feed cache lifetime (s)**, **Max feed size (bytes)**, **Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)** (domyślnie 3), **Write logs to file** oraz limity liczby, wieku i rozmiaru dzienników |
+| Paths | **Config directory**, **Log directory** i **Cache directory**, np. `?user/config` (`?user` wskazuje Twój folder użytkownika) |
+
+Najedź na pole lub przenieś na nie fokus, aby przeczytać podpowiedź nad przyciskami okna.
+
+**Macro Configuration** pozwala ustawić dwie opcje dla każdego skryptu: **Menu Group** umieszcza makra w podmenu o tej nazwie w **Automatyzacja**, a **Custom Update Feed** ogranicza aktualizacje do wskazanego kanału.
