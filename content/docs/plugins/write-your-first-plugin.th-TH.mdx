@@ -1,0 +1,826 @@
+---
+title: "เขียนปลั๊กอินแรกของคุณ"
+description: "สร้างปลั๊กอิน WebAssembly ของ HikariSub ด้วย Rust ทดสอบและดีบักในโฟลเดอร์เดิม ตั้งค่า manifest และสิทธิ์ แล้วเผยแพร่ขึ้นมาร์เก็ตเพลส"
+---
+
+ดูรายละเอียดข้อกำหนดฉบับเต็มได้ที่ [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), อินเทอร์เฟซ WebAssembly Component Model ใน [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`), [ข้อมูลอ้างอิง Hikari API](/th-TH/docs/plugins/api-reference) และปลั๊กอินตัวอย่างที่ใช้งานได้จริงใน [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples)
+
+## ก่อนเริ่ม [#before-you-start]
+
+ปลั๊กอินโค้ดคือคอมโพเนนต์ WebAssembly (`wasm32-wasip2`) ที่รันบน Wasmtime 48 LTS ตาม WIT world `hikari:plugin@1.0.0` ตัวรัน LuaJIT ไม่ได้ถูกใช้เป็นโฮสต์ปลั๊กอินอีกต่อไป (ปลั๊กอิน Lua เดิมจะไม่รัน) และรูปแบบแพ็กเกจโปรแกรมเดี่ยวเป็นปลั๊กอินถูกยกเลิกแล้ว ภาษา Lua ยังคงใช้สำหรับ[สคริปต์อัตโนมัติ](/th-TH/docs/automation/running-scripts)และ[โหนดของเอฟเฟกต์โหนด](/th-TH/docs/karaoke/node-effects#nodes-from-plugins)ผ่าน `contributes.nodes` ส่วนปลั๊กอินสามารถแนบโปรแกรมภายนอก language server และเซิร์ฟเวอร์ MCP ได้ทาง `contributes.programs`
+
+คุณต้องมี HikariSub, ชุดเครื่องมือ Rust พร้อมทาร์เก็ต `wasm32-wasip2` (`rustup target add wasm32-wasip2`) และเครื่องมือสร้างไฟล์บีบอัด zip สำหรับแพ็กเกจที่ส่งเฉพาะเนื้อหาหรือ language server ไม่จำเป็นต้องมีโค้ด WebAssembly
+
+โฟลเดอร์ของปลั๊กอินโค้ดต้องมีอย่างน้อยสองไฟล์ คือ `hikari-plugin.json` (ไฟล์ manifest) และคอมโพเนนต์ `.wasm` ที่คอมไพล์แล้วซึ่งระบุชื่อไว้ใน `"wasm"` (เช่น `plugin.wasm`) บีบอัดไฟล์ข้างในโฟลเดอร์เป็นไฟล์ `.hikariplugin` เพื่อนำไปติดตั้ง
+
+## ขั้นที่ 1: สร้างคำสั่ง [#step-1-a-command]
+
+สร้างโฟลเดอร์ `first-plugin` พร้อม manifest นี้:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** เป็นชื่อรูปแบบ reverse-DNS ตัวพิมพ์เล็กและใช้เป็นชื่อโฟลเดอร์เก็บข้อมูลของปลั๊กอิน ไม่ควรเปลี่ยนภายหลัง
+- **`api`** กำหนดเวอร์ชันขั้นต่ำของ Hikari API (`1`) HikariSub รุ่นที่เก่ากว่าจะปฏิเสธแพ็กเกจพร้อมแจ้งเลขเวอร์ชันทั้งสองฝั่ง
+- **`hikari`** (ไม่บังคับ) กำหนดรุ่นเสถียรขั้นต่ำของ HikariSub (เช่น `">=0.1.0"` ห้ามใส่แท็กรุ่นก่อนเผยแพร่) โดยยังคง `"api": 1`
+- **`wasm`** ชี้ไปยังคอมโพเนนต์ `wasm32-wasip2` ที่คอมไพล์แล้วภายในแพ็กเกจ
+- **`$schema`** เปิดการตรวจสอบในตัวแก้ไขโค้ดกับ[สคีมาที่เผยแพร่ไว้](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) (ชี้ไปไฟล์ในเครื่องหรือละเว้นก็ได้)
+- **`contributes.commands`** ประกาศคำสั่งที่ปลั๊กอินเพิ่มเข้ามา
+
+สร้าง Rust library crate ข้างกันโดยใช้ [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) จาก [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk):
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+เขียนอิมพลีเมนต์ `HikariPlugin` ใน `src/lib.rs`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** รันตอนเริ่มปลั๊กอิน ใช้สมัครรับอีเวนต์และคืนรายการรหัสคำสั่งที่ปลั๊กอินรองรับ
+- **`call`** เรียกปฏิบัติการใดก็ได้บน Hikari API v1 (ตัวอย่างนี้คือ [`documents.get`](/th-TH/docs/plugins/api-reference#documentsget)) คืนค่าเป็น `Result<Value, ApiError>` ซึ่งมี `code`, `message` และ `data_json` (ถ้ามี)
+- **`notify_info`** (คู่กับ `notify_warning` และ `notify_error`) แสดงการแจ้งเตือนแบบ toast เมื่อ `toast` เป็น `true` และเขียนลงแผงล็อกภายใต้ชื่อปลั๊กอิน
+- **`export_plugin!`** สร้าง export ของ WebAssembly Component Model สำหรับ `hikari:plugin@1.0.0`
+
+บิลด์คอมโพเนนต์แล้วคัดลอกไปที่ `first-plugin/plugin.wasm`:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. บีบอัดไฟล์ภายในโฟลเดอร์ ไม่ใช่บีบอัดตัวโฟลเดอร์ชั้นนอก บน Linux:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   บน Windows ภายในโฟลเดอร์ `first-plugin`:
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. ใน HikariSub เปิด **สคริปต์อัตโนมัติ › ปลั๊กอิน** เลือก **⋯ › ติดตั้งจากไฟล์…** แล้วเลือกไฟล์บีบอัดนั้น
+3. เปิดไฟล์คำบรรยายแล้วรัน **สคริปต์อัตโนมัติ › First plugin › Count lines**
+
+หลังแก้ไขโค้ด ให้บิลด์ `plugin.wasm` ใหม่ เพิ่มเลข `version` แล้วใช้ **อัปเดตจากไฟล์…** หรือข้ามการแพ็กไฟล์ด้วยการ[พัฒนาและทดสอบทันทีในโฟลเดอร์เดิม](#work-on-it-in-place) ข้อผิดพลาดตอนเริ่มทำงานจะแสดงในรายละเอียดของปลั๊กอิน
+
+## ขั้นที่ 2: สร้างแผง [#step-2-a-panel]
+
+แผงเรนเดอร์แบบเนทีฟด้วย GPUI จากต้นไม้วิดเจ็ตแบบประกาศที่ใช้ดัชนีใน arena (`ui::WidgetTree` จำกัดที่ 2,000 โหนด, ความลึก 24 ชั้น, 20,000 แถวใน list/tree และ 10,000 คำสั่งวาดบน canvas โดยใช้บทบาทสีธีม 9 ชุดของ HikariSub) ประกาศแผงใน `hikari-plugin.json` โดยใส่ `icon` ได้ตามต้องการ (บทบาทในตัวหรือ `own:<id>` หากไม่ระบุจะใช้ `icon` ของปลั๊กอินและถอยไปเป็น `"plugins"`):
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+สมัครรับอีเวนต์ `document.changed` และ `panel.changed` ใน `init` แล้วส่งต้นไม้วิดเจ็ตด้วย `ui::panel_render`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` ลงทะเบียนรับอีเวนต์ของ Hikari API ที่ส่งเข้า `HikariPlugin::on_event` โดย [`document.changed`](/th-TH/docs/plugins/api-reference#documentchanged) จะยิงหลังการแก้ไข เลิกทำ และทำซ้ำทุกครั้ง ส่วน `ui::panel_render` ส่งต้นไม้วิดเจ็ตอัปเดตทุกครั้งที่แผงเปิดหรือเอกสารเปลี่ยน
+
+ชื่ออีเวนต์ที่รองรับคือ `document.changed`, [`document.saved`](/th-TH/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed` และ [`macro.ran`](/th-TH/docs/plugins/api-reference#macroran) ชื่อที่ไม่รู้จักจะถูกปฏิเสธ
+
+`document.saved` (ตั้งแต่ API เวอร์ชัน 1) ยิงเฉพาะหลังจาก Save, Save as, Save all หรือ Save translation เขียนไฟล์เสร็จสมบูรณ์พร้อมส่งพาธและเลข revision ที่เขียน หากยกเลิกหรือบันทึกล้มเหลวจะไม่ยิงอีเวนต์ เนื่องจาก `command.ran` รายงานแค่การกดเรียกคำสั่งไม่ใช่ผลลัพธ์ (ยิงแม้ตอนกดยกเลิกหน้าต่างบันทึก) จึงควรใช้ `document.saved` เมื่อต้องตอบสนองหลังการบันทึก
+
+แผงของปลั๊กอินจะปิดอยู่จนกว่าจะเปิดจาก **มุมมอง › แผง** โดยครั้งแรกจะเปิดในพื้นที่ `area` ที่ระบุใน manifest (`left` หรือ `right` สำหรับแถบด้านข้าง หรือ `bottom` สำหรับด้านล่าง) แล้วทำงานเหมือนแผงในตัว ดูชนิดวิดเจ็ตทั้งหมดได้ที่ [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) และ `interface ui` ใน [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit)
+
+## ขั้นที่ 3: แก้ไขบรรทัด [#step-3-an-edit]
+
+เพิ่มคำสั่งและปุ่มบนแผงเพื่อแทนที่ตัวขึ้นบรรทัดใหม่ `\N` ในบรรทัดที่เลือก ประกาศคำสั่งใน `hikari-plugin.json`:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+อ่านส่วนที่เลือกและรายการบรรทัด รวบรวมปฏิบัติการอัปเดต แล้วบันทึกพร้อมกันแบบอะตอมมิกด้วย `document.apply`:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` รวมทุกปฏิบัติการใน `ops` เป็นหนึ่งขั้นตอนเลิกทำที่ตั้งชื่อตามปลั๊กอินและ `undoName` ("First plugin: Join line breaks") หากต้องการรวมหลายการแก้ไข การรันแมโคร หรือคำสั่งเข้าเป็นขั้นตอนเลิกทำเดียว ให้ใช้[กลุ่มการเลิกทำ](#undo-groups) บรรทัดถูกอ้างอิงด้วย `id` ที่คงที่แทนหมายเลขแถว หากผู้ใช้แก้ไขไฟล์ก่อน `document.apply` ทำงาน จะไม่มีอะไรถูกนำไปใช้และการเรียกจะคืน `stale_revision` สำหรับลำดับงานที่ต้องอ่านแล้วแก้ไขหลายจังหวะ ให้ครอบด้วย `edit_lock::lock()` / `edit_lock::unlock()`
+
+จัดการคำสั่ง `"unbreak"` ใน `run_command` และลงทะเบียนใน `init`:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+เพิ่ม `ButtonWidget` ที่มี `id: Some("unbreak".to_owned())` เข้าไปในคอลัมน์ของแผงแล้วรับอีเวนต์คลิกใน `on_event` วิดเจ็ตที่โต้ตอบได้ทุกตัวต้องมี `id` ไม่ซ้ำกันในต้นไม้เพื่อให้อีเวนต์ระบุตัวได้
+
+### การแยกบรรทัดคาราโอเกะและบรรทัดที่นำเข้า [#telling-karaoke-and-included-lines-apart]
+
+ปลั๊กอินที่ตรวจหรือแก้ข้อความสามารถขอฟิลด์ `kind` และ `includedFrom` จาก `lines.list`, `lines.get` และ `lines.find` เพื่อข้ามบรรทัดคาราโอเกะ บรรทัดที่สร้างขึ้น และบรรทัดที่นำเข้า:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | ความหมาย |
+| --- | --- |
+| `line` | บรรทัดบทสนทนาทั่วไป |
+| `comment` | บรรทัดความคิดเห็น |
+| `karaoke` | บรรทัดคาราโอเกะ: บล็อกคาราโอเกะใน `.hss` หรือบรรทัดที่จัดเวลาด้วยแท็ก `\k` |
+| `karaoke_part` | ส่วนคันจิหรือข้อความแปลของบล็อกคาราโอเกะใน `.hss` |
+| `generated` | บรรทัดที่สร้างจากเทมเพลตคาราโอเกะ กราฟโหนด หรือเอฟเฟกต์ |
+| `template` | เทมเพลตคาราโอเกะ โค้ดของเทมเพลต หรือกราฟโหนดที่เก็บไว้ในความคิดเห็น |
+| `group` | ชื่อของกลุ่มบรรทัด |
+
+`includedFrom` คือพาธไฟล์ `.hss` ต้นทางแบบสัมพัทธ์กับไฟล์ที่เปิดอยู่ หรือ `null` สำหรับบรรทัดที่เป็นของไฟล์นี้เอง ส่วน `kind` สะท้อนชนิดของบรรทัดที่นำเข้าตามไฟล์ต้นทาง ทั้งสองฟิลด์อ่านได้อย่างเดียวและคำนวณทุกครั้งที่เรียก (ในไฟล์ `.ass` และบรรทัด `.hss` ที่ไม่ได้กำกับไว้ `kind` จะใช้กฎการนำเข้า ASS) บรรทัดที่นำเข้าและบล็อกคาราโอเกะใน `.hss` ไม่สามารถแก้ไขผ่าน API ได้
+
+## ขั้นที่ 4: เครื่องมือ AI [#step-4-ai-tools]
+
+เปิดเผยคำสั่งให้[เอเจนต์ AI](/th-TH/docs/ai/agent)ใช้งานผ่าน `contributes.aiTools`:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** อ้างถึงรหัสจาก `contributes.commands` ฝั่ง AI จะเห็นชื่อเครื่องมือเป็น `p_` ตามด้วยเลขฐานสิบหก 8 หลักที่คำนวณจากรหัสปลั๊กอินและคำสั่ง แล้วต่อด้วยชื่อคำสั่ง (เช่น `p_…_count`) โดยมีชื่อปลั๊กอินนำหน้า `description`
+- **`parameters`** เป็นออบเจกต์ JSON Schema ที่มี `additionalProperties: false` อาร์กิวเมนต์ที่ผ่านการตรวจสอบจะถูกส่งเข้า `run_command` เป็น `args`
+- **`result`** (ไม่บังคับ) ตรวจสอบ JSON ที่ `run_command` คืนค่าก่อนส่งต่อให้ AI
+- **`mark`** เป็น `read` สำหรับเครื่องมืออ่านอย่างเดียว หรือ `write` สำหรับเครื่องมือที่เปลี่ยนแปลงสถานะ
+
+ค่าที่ `run_command` คืนจะกลายเป็นผลลัพธ์ของเครื่องมือ ตรวจ `context["via"] == "ai"` เพื่อปิดการแสดง toast ระหว่างที่ AI เรียกใช้:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+จนกว่าผู้ใช้จะเปิด **เชื่อถือเครื่องหมายเครื่องมือจาก First plugin** (ปิดเป็นค่าเริ่มต้น) ในรายละเอียดปลั๊กอิน เครื่องมือทุกตัวจะใช้กฎการอนุมัติแบบเขียน เมื่อเชื่อถือแล้ว เครื่องมือ `read` จะรันได้โดยไม่ถาม และ HikariSub จะบังคับการแยกสิทธิ์อ่านอย่างเดียวด้วยการปฏิเสธการแก้ไข คำขอเครือข่าย การเขียนไฟล์ และการเปลี่ยนการตั้งค่าด้วยข้อผิดพลาด `read_tool` เครื่องมือทุกตัวทำงานภายใต้สิทธิ์เดิมของปลั๊กอินอย่างเคร่งครัด ดูที่ [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)
+
+## พัฒนาและทดสอบทันทีในโฟลเดอร์เดิม [#work-on-it-in-place]
+
+ไม่ต้องบีบอัดไฟล์ใหม่ทุกครั้งที่แก้โค้ด เพียงโหลดโฟลเดอร์ปลั๊กอินของคุณเป็นปลั๊กอิน Dev:
+
+1. เปิด **สคริปต์อัตโนมัติ › ปลั๊กอิน** เลือก **⋯ › ติดตั้งปลั๊กอิน Dev…** แล้วเลือกโฟลเดอร์ `first-plugin`
+2. ยืนยันการโหลดจากโฟลเดอร์ ปลั๊กอินจะรันจากดิสก์แบบไม่ได้ลงนามพร้อมป้าย **Dev**
+3. บิลด์ `plugin.wasm` ใหม่ หรือแก้ไข manifest หรือไฟล์เนื้อหาในโฟลเดอร์นั้นได้เลย HikariSub จะตรวจความถูกต้องและรีสตาร์ตปลั๊กอินหลังมีการเปลี่ยนแปลง 300 มิลลิวินาที
+
+ปลั๊กอิน Dev เก็บข้อมูล การตั้งค่า และโฟลเดอร์ที่จำไว้แยกของตัวเองข้ามการโหลดใหม่ ไม่ปนกับฉบับที่ติดตั้งไว้ซึ่งมีรหัสเดียวกัน ขณะที่โหลดอยู่จะทับฉบับที่ติดตั้งไว้ และคำสั่ง **เลิกโหลด…** จะนำปลั๊กอิน Dev ออก (เลือกลบข้อมูลได้) โดยไม่แตะโฟลเดอร์ซอร์สโค้ดของคุณแล้วคืนฉบับที่ติดตั้งไว้กลับมา
+
+หากการแก้ไขทำให้ตรวจสอบไม่ผ่าน HikariSub จะคงเวอร์ชันดีล่าสุดให้ทำงานต่อไปและบันทึกข้อผิดพลาดในรายละเอียดปลั๊กอินและแผงล็อก หากการแก้ manifest เพิ่มสิทธิ์ใหม่ การโหลดใหม่จะหยุดรอจนกว่าคุณจะคลิก **ตรวจทาน…** ในรายละเอียด การโหลดใหม่รองรับคอมโพเนนต์ `.wasm`, manifest, ตัวให้บริการเติมคำ/วางเมาส์, ธีมสี และไอคอน (รวมถึงนำธีมหรือไอคอนที่ลบออกจาก manifest ออกด้วย) ไฟล์และโฟลเดอร์ที่ขึ้นต้นด้วยจุดอย่าง `.git` จะถูกข้าม และไม่อนุญาตให้ใช้ symlink
+
+ปลั๊กอิน Dev ไม่อัปเดตอัตโนมัติและมาร์เก็ตเพลสจะไม่ยุ่งเกี่ยว ดูที่ [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)
+
+## การทดสอบ [#test-it]
+
+คำสั่ง `hikari-plugin-host --test-plugin` และ `hikarisub --test-plugin` ใช้รันการทดสอบแบบไม่เปิดหน้าต่างกับไฟล์คำบรรยายด้วยสคริปต์ `tests.jsonl` แบบหนึ่งคำสั่งต่อบรรทัด ตัวอย่างนี้ทดสอบคำสั่ง `unbreak` จากขั้นที่ 3 กับไฟล์สองบรรทัดที่มี `\N` ในบรรทัดที่ 1:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+รันกับคอมโพเนนต์ที่บิลด์แล้วด้วย `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+หรือรันผ่านไบนารีหลักของแอป:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+ตัวรันจะโหลดโฟลเดอร์ของคุณเป็นปลั๊กอิน Dev ภายในโฟลเดอร์ผู้ใช้ชั่วคราว (ซึ่งถูกลบเมื่อจบจึงไม่กระทบการตั้งค่า ปลั๊กอิน หรือพวงกุญแจของคุณ) อนุญาตสิทธิ์ทั้งหมดใน manifest โดยไม่ถาม และแสดงรายการสิทธิ์เหล่านั้นก่อนเริ่มรัน
+
+`run` เรียกคำสั่ง (ตรวจคีย์ที่คืนค่าด้วย `expect` ได้ เช่น `{"run": "greet", "expect": {"hello": "Ana"}}`), `call` เรียกปฏิบัติการของ [Hikari API](/th-TH/docs/plugins/api-reference) ในฐานะปลั๊กอิน และ `expectDocument` เทียบเอาต์พุต ASS ที่บันทึกกับไฟล์ตัวอย่าง ชนิดขั้นตอนอื่นรองรับการทดสอบอีเวนต์ การเติมคำ ทูลทิปเมื่อวางเมาส์ การส่งออก และกล่องถามผู้ใช้ โดยใส่คำตอบล่วงหน้าด้วย `answer` (เช่น `{"answer": {"text": "Bo"}}` หรือ `{"answer": {"pick": ["blue"]}}`) หากมีกล่องถามที่ไม่ได้เตรียมคำตอบไว้ ขั้นตอนนั้นจะล้มเหลว
+
+ขั้นตอนที่ล้มเหลวจะพิมพ์เลขบรรทัดใน `tests.jsonl` ผลที่ได้จริง และผลที่คาดหวัง รหัสออกคือ `0` (ผ่านทั้งหมด), `1` (ขั้นตอนล้มเหลว) และ `2` (ตัวรันหรือการโหลดล้มเหลว) ใส่ `--json` เพื่อรับเอาต์พุตสำหรับเครื่องอ่าน แต่ละขั้นตอนหมดเวลาใน 10 วินาที (เปลี่ยนได้ด้วย `--timeout <ms>`) แล้วรีสตาร์ตปลั๊กอินสำหรับขั้นตอนถัดไป ดูชนิดขั้นตอนทั้งหมดที่ [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)
+
+### ในระบบ CI ของคุณ [#in-your-ci]
+
+การทดสอบไม่ต้องใช้หน้าจอและรันบนเครื่อง CI ทั้ง Linux และ Windows ที่ติดตั้ง HikariSub ได้ บน Linux ให้รันคำสั่งด้านบนจาก AppImage หรือแพ็กเกจที่ติดตั้งไว้
+
+บน Windows ให้[ติดตั้ง HikariSub แบบเงียบ](/th-TH/docs/get-started/install#setup-recommended)ด้วย `/S /CURRENTUSER` เนื่องจาก `HikariSub.exe` เป็นโปรแกรมแบบหน้าต่าง ให้ส่งท่อเอาต์พุตเพื่อให้ PowerShell รอจนทำงานจบและคงค่า `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## ไฟล์ manifest [#the-manifest]
+
+[ข้อมูลอ้างอิง manifest](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) อธิบายทุกฟิลด์ นอกเหนือจากฟิลด์ที่ใช้ในขั้นที่ 1 ยังมี:
+
+- **`hikari`** (ไม่บังคับ) รุ่นเสถียรขั้นต่ำของ HikariSub ในรูปแบบ `">=MAJOR.MINOR.PATCH"` (ห้ามใส่แท็กรุ่นก่อนเผยแพร่) เมื่อพึ่งพาฟีเจอร์ที่เพิ่มเข้ามาใน API เวอร์ชัน 1
+- **`wasm`** (ไม่บังคับ) พาธของคอมโพเนนต์ `wasm32-wasip2` ภายในแพ็กเกจ ละเว้นได้สำหรับ[แพ็กเกจข้อมูลล้วน](#data-only-packages)หรือแพ็กเกจที่มีเฉพาะ language server / เซิร์ฟเวอร์ MCP
+- **`description`, `homepage`** แสดงในแผง **ปลั๊กอิน**
+- **`contributes.panels`** รับ `id`, `title`, `area` (ไม่บังคับ: `left`, `right` หรือ `bottom`), `icon` (ไม่บังคับ: บทบาทในตัวหรือ `own:<id>` แสดงบนแท็บแถบด้านข้าง แท็บยึดติด และหัวหน้าต่างลอย) และสำหรับปลั๊กอินเชื่อถือเต็มที่ รับ `entry` เป็นไฟล์ `.html` สำหรับแผงมุมมองเว็บ
+- **`contributes.settings`** เปิดการตั้งค่าใน **ไฟล์ › การตั้งค่า › ปลั๊กอิน** อ่านผ่าน `settings::get` การปิดหน้าต่างการตั้งค่าจะรักษาค่าที่พิมพ์ค้างไว้ในช่องข้อความ ตัวเลข ความลับ และรายการ การเรียก `settings.get` หรือ `settings.set` ผ่าน `api.call` กับรหัสการตั้งค่าแอปที่ไม่อยู่ใน `settings.list` (เช่น คีย์นำเข้ารุ่นเดิมที่ยกเลิกแล้ว) จะคืน `not_found`
+  - ชนิดที่รองรับ: `boolean`, `integer`, `number`, `string` (ใส่ `"multiline": true` ได้), `choice`, `list` (สตริงพร้อม `default` และ `maxItems` สูงสุด 256) และ `secret`
+  - ตัวเลือกแต่ละข้อของ `choice` คือ `{value, title}` โดยเก็บและคืนค่า `value` ตัวพิมพ์เล็กผ่าน `settings::get` ส่วน `title` แปลสำหรับแสดงผล
+  - `secret` ไม่มีค่าเริ่มต้น เก็บในพวงกุญแจของ OS (ไม่อยู่ใน `plugins.json` หรือโปรเจกต์) คืน `None` จนกว่าจะโหลดตอนเริ่มทำงาน (ตามด้วย `plugin_settings.changed`) เขียนได้ผ่าน `settings::set` ถูกซ่อนจากผู้เรียก Hikari API รายอื่น และถูกลบเมื่อถอนการติดตั้ง
+  - โปรเจกต์ที่เชื่อถือสามารถกำหนดค่าทับการตั้งค่าที่ไม่ใช่ความลับได้ในแท็บ **โปรเจกต์** เว้นแต่ตั้ง `"projectable": false`
+- **`contributes.commands`** รับ `description`, `icon` และ `when` (เงื่อนไขที่ต้องเป็นจริงทั้งหมด เช่น `["selection", "!video"]`) ได้ด้วย `run_command` รับ `(id, args, context)` โดย `context["via"]` คือ `menu`, `key`, `palette`, `status`, `api` หรือ `ai` ดูที่[เมนู รายการแถบสถานะ และปุ่มลัด](#menus-status-items-and-shortcuts)
+- **`contributes.nodes`** โหนด Lua สำหรับ[เอฟเฟกต์โหนด](/th-TH/docs/karaoke/node-effects#nodes-from-plugins) แต่ละตัวประกาศ `file`, `inputs` และ `outputs` ปรากฏใน **เพิ่มโหนด** ใต้ชื่อปลั๊กอิน และรันในแซนด์บ็อกซ์โหนด Lua โดยไม่มีสิทธิ์เข้าถึง Hikari API ดูที่ [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) และ [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`** เนื้อหาแบบคงที่ที่ HikariSub อ่านโดยตรง ดูที่[ชุดเนื้อหา](#content-packs)
+- **`contributes.providers`** ตัวช่วยเติมคำและทูลทิปวางเมาส์ในตัวแก้ไขบรรทัด ดูที่[การเติมคำ การวางเมาส์ และปัญหา](#completions-hovers-and-problems)
+- **`contributes.formats`** รูปแบบนำเข้า/ส่งออกคำบรรยาย ดูที่[รูปแบบไฟล์](#formats)
+- **`contributes.programs`, `languageServers`, `mcpServers`** โปรแกรมภายนอกและเซิร์ฟเวอร์ ดูที่[โปรแกรม](#programs)
+- **`permissions`** คำขอสิทธิ์พร้อมเหตุผลที่แสดงต่อผู้ใช้ ดูรายละเอียดด้านล่าง
+- **`summary`, `icon`, `screenshots`** ข้อมูลเมตาสำหรับมาร์เก็ตเพลส (ไฟล์ `README.md` ที่รากจะใช้เป็นหน้ารายละเอียด)
+- **การแปลภาษา** ไฟล์ `i18n/<locale>.json` ที่โหลดผ่าน `i18n::t` และตัวแทนใน manifest ดูที่[การแปลภาษา](#translations)
+
+## สิทธิ์และระดับความน่าเชื่อถือ [#permissions-and-tiers]
+
+ปลั๊กอินได้รับเฉพาะสิทธิ์ที่ประกาศใน manifest เท่านั้น ผู้ใช้จะยืนยันสิทธิ์ตอนติดตั้งและทุกครั้งที่อัปเดตขอสิทธิ์เพิ่ม
+
+- **เอกสารที่ใช้งานอยู่:** ทุกปลั๊กอินอ่านและแก้ไขไฟล์คำบรรยายปัจจุบันได้ ขอ `documents.all` เพื่อเข้าถึงแท็บอื่นที่เปิดอยู่
+- **ไฟล์:** ปลั๊กอินได้โฟลเดอร์ข้อมูลและแคชส่วนตัว รวมถึง `project` สำหรับโฟลเดอร์[โปรเจกต์](/th-TH/docs/basics/files-and-formats#projects)ที่เชื่อถือ (คืน `not_found` จนกว่าจะเชื่อถือ) ใช้ `files::call` สำหรับ I/O ไฟล์ และ `project.info` เพื่อตรวจ `name` กับ `trusted` พร้อมฟัง `project.changed` สำหรับการเปลี่ยนแปลง ปลั๊กอินยังเข้าถึงไฟล์และโฟลเดอร์ที่ผู้ใช้เลือกหรือลากวางซึ่งประกาศใน `permissions.files` ผ่านแฮนเดิลทึบได้โดยไม่เห็นพาธจริง ดูที่ [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files)
+- **เครือข่าย:** HikariSub ส่งต่อคำขอ HTTPS ผ่าน `net::call` เฉพาะไปยังโฮสต์ที่อยู่ใน `permissions.network` ดูที่ [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network)
+- **Git:** `"vcs.read": "<reason>"` อ่านที่เก็บที่เปิดอยู่ (สถานะ diff สาขา แท็ก คอมมิต ประวัติบรรทัด สแตช รีโมต), `"vcs.write": "<reason>"` แก้ไขที่เก็บในโฟลเดอร์ที่เชื่อถือ และ `"hosts": "<reason>"` อ่านและเขียน Pull Request ผ่านบัญชีโฮสต์ของผู้ใช้โดยไม่เปิดเผยโทเค็น ดูที่ [Git](#git)
+- **แบบจำกัดสิทธิ์ (ระดับเริ่มต้น):** รันเป็นคอมโพเนนต์ WebAssembly ในแซนด์บ็อกซ์ (`wasm32-wasip2`, Wasmtime 48 LTS, หน่วยความจำสูงสุด 2 GB, ตารางสูงสุด 10,000 รายการ, ตัวจับเวลาต่ำสุด 100 มิลลิวินาที) ภายในโพรเซส `hikari-plugin-host` ที่อยู่ในแซนด์บ็อกซ์ OS เมื่อรองรับ ข้อผิดพลาดหน่วยความจำเต็มหรือ panic จะหยุดการเรียกนั้นด้วยข้อความบรรทัดเดียว และคำสั่งถัดไปจะรีสตาร์ตปลั๊กอิน
+- **เบื้องหลัง:** `"background": "<reason>"` เริ่มปลั๊กอินพร้อม HikariSub และปลดล็อก `timers::after`, `timers::every` และ `timers::cancel` (บังคับอย่างน้อย 100 มิลลิวินาที) ส่งเข้า `HikariPlugin::on_timer` (ข้อความตอนติดตั้ง: *ทำงานเบื้องหลังขณะที่ HikariSub เปิดอยู่:*) หากไม่มีสิทธิ์นี้ การเรียก timer จะคืน `not_granted`
+- **โปรแกรม:** ต้องมี `"programs": "<reason>"` ทุกครั้งที่ `contributes.programs` ไม่ว่าง ดูที่[โปรแกรม](#programs)
+- **สถานะ Discord:** `"presence": "<reason>"` ปลดล็อกการตั้งข้อความสถานะ Discord แบบสั้น ดูที่[ข้อความสถานะ Discord](#discord-status-text)
+- **เชื่อถือเต็มที่:** `"tier": "unrestricted"` ยังคงรันใน WebAssembly ภายใต้แซนด์บ็อกซ์ OS เมื่อรองรับ แต่เปิดใช้แผงมุมมองเว็บ (`entry` `.html` ใน `contributes.panels`) และสิทธิ์ที่กว้างขึ้น ควรขอเฉพาะเมื่อระดับจำกัดสิทธิ์และแผงวิดเจ็ตไม่สามารถทำงานนั้นได้
+
+การเรียกที่ไม่ได้รับสิทธิ์จะคืน `not_granted` ดูรหัสข้อผิดพลาดทั้งหมดได้ที่ [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors)
+
+## งานที่ใช้เวลานาน [#long-jobs]
+
+คำสั่งหรือการกระทำบนแผงที่รันนานเกิน 10 วินาที (เช่น การสแกนเฟรมวิดีโอ) ควรเรียก `jobs::begin`:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+ระหว่าง `jobs::begin` จนจบฟังก์ชัน การ์ดเหนือแถบสถานะจะแสดงชื่อปลั๊กอิน ชื่องาน แถบความคืบหน้า (ส่งค่าติดลบหากต้องการแถบแบบไม่ระบุสัดส่วน) และปุ่ม **ยกเลิก** ควรตรวจ `jobs::cancelled(job_id)` บ่อยๆ หากตัวจัดการยังไม่จบภายใน 5 วินาทีหลังกด **ยกเลิก** การ์ดจะแสดงปุ่ม **หยุด** ซึ่งจะยุติปลั๊กอินและทิ้งงานที่ยังไม่ได้นำไปใช้ เริ่มงานได้เฉพาะจากคำสั่ง คอลแบ็กตัวจับเวลาเบื้องหลัง หรือการคลิกในแผงหรือกล่องโต้ตอบของปลั๊กอินเท่านั้น และได้หนึ่งงานต่อการเรียก
+
+อีเวนต์และคำสั่งอื่นของปลั๊กอินนั้นจะเข้าคิวรองานที่กำลังทำงานอยู่ ส่วนงานจากหลายปลั๊กอินจะวางซ้อนกันโดยงานล่าสุดอยู่บนสุด
+
+การเรียกของปลั๊กอินจะไม่ถูกยุติอัตโนมัติหลัง 10 วินาที การโหลด คำสั่ง อีเวนต์ หรือตัวจับเวลาที่ไม่ได้เริ่มงานและรันเกิน 10 วินาทีจะแสดงการ์ดแจ้งว่าปลั๊กอินยังทำงานอยู่พร้อมปุ่ม **หยุด**
+
+## เครื่องหมายแถวในตาราง [#grid-row-marks]
+
+ไฮไลต์แถวในตารางด้วยแถบสีข้างหมายเลขแถว (เช่น บรรทัดที่เปลี่ยนไปจาก Git ref):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` รับบทบาทสีของธีม (`accent`, `warning`, `danger`, `success` หรือ `muted`) และ `tooltip` (1 ถึง 200 อักขระ) จะแสดงเมื่อวางเมาส์ต่อจากชื่อปลั๊กอิน รวมถึงอ่านให้โปรแกรมอ่านหน้าจอฟัง การทำเครื่องหมายซ้ำบนบรรทัดเดิมจะแทนที่ของปลั๊กอินนั้น หากหลายปลั๊กอินทำเครื่องหมายบรรทัดเดียวกัน แถบสีจะแบ่งส่วนกัน แต่ละปลั๊กอินทำเครื่องหมายได้สูงสุด 20,000 บรรทัดต่อไฟล์ ใช้ `marks.clear` เพื่อลบและ `marks.list` เพื่ออ่านกลับ
+
+เครื่องหมายเป็นข้อมูลชั่วคราว (ไม่บันทึกและไม่เข้าประวัติเลิกทำ) และจะถูกล้างเมื่อปลั๊กอินหยุด ถูกปิด หรือปิดไฟล์ แผง **ปลั๊กอิน** จะแสดงเครื่องหมายที่ใช้งานอยู่แยกตามไฟล์พร้อมปุ่ม **ล้างเครื่องหมาย**
+
+## แมโคร คีย์เฟรม และเฟรมวิดีโอ [#macros-keyframes-and-frames]
+
+ปฏิบัติการเหล่านี้ทุกปลั๊กอินเรียกผ่าน `call` ได้โดยไม่ต้องขอสิทธิ์เพิ่ม:
+
+- **`automation.macros` และ `automation.run_macro`:** แสดงรายการแมโครสคริปต์อัตโนมัติที่โหลดอยู่และรันบนส่วนที่เลือกของแท็บปัจจุบันเป็นหนึ่งขั้นตอนเลิกทำ (ตั้งส่วนที่เลือกก่อนด้วย `selection.set`) ส่ง `answers` เป็นออบเจกต์ `{key, values, button, controls}` ตามรูปแบบของ [`macro.ran`](/th-TH/docs/plugins/api-reference#macroran) เพื่อตอบกล่องโต้ตอบที่ตรงกันล่วงหน้าโดยไม่ต้องแสดงหน้าต่าง (เว้นแต่ตั้ง `show = "prefilled"` ส่วนคำถามที่มีเฉพาะปุ่มและกล่องโต้ตอบที่โครงสร้างเปลี่ยนจะแสดงเสมอ) คำตอบที่ไม่มี `key` (เช่น พรีเซ็ตที่นำเข้า) จะจับคู่ตามชนิดและชื่อของ `controls` ตามลำดับ หากมีทั้งสองอย่างจะใช้ `key` ก่อนเพื่อให้คีย์เก่าเปิดกล่องโต้ตอบ ค่าที่คืนจะมี `dialogs` ของการรันนั้นเสมอเมื่อปลั๊กอินมองเห็นไฟล์เป้าหมาย แม้อีเวนต์ `macro.ran` หลายตัวจะถูกยุบรวมกัน ผู้เรียกฝั่ง AI ไม่สามารถรันแมโครที่ติดตั้งไว้ได้
+- **`controls` ใน `macro.ran`:** แสดงรายชื่อตัวควบคุมที่เก็บค่าของแต่ละกล่องโต้ตอบตามลำดับ (`name`, `kind`, `label` ของเช็กบ็อกซ์, `hint`, `items` ของดรอปดาวน์ และ `min`, `max`, `step` ของตัวเลข) ซึ่งมีข้อมูลพอให้สร้างกล่องถามซ้ำในกล่องโต้ตอบของคุณเอง
+- **`video.set_keyframes`:** แทนที่คีย์เฟรมของวิดีโอเหมือนคำสั่งเปิดคีย์เฟรม หรือเขียนและเปิดไฟล์คีย์เฟรมแบบ Aegisub เมื่อส่งแฮนเดิล `file` ที่เขียนได้
+- **`video.frames`:** คืนเฟรมสูงสุด 256 เฟรมต่อการเรียก (ทุกเฟรมที่หาร `stride` ลงตัว ย่อขนาดตาม `maxEdge` ระหว่าง 16 ถึง 512 ค่าเริ่มต้น 64) เป็น base64 แบบ luma 1 ไบต์ หรือ BGRA เมื่อไม่รวมคำบรรยาย (ค่าเริ่มต้น) เฟรมจะถอดรหัสแบบขนานเบื้องหลัง แต่เมื่อตั้ง `subtitles: true` เฟรมจะเรนเดอร์เรียงตามลำดับพร้อมฝังคำบรรยาย
+
+### กลุ่มการเลิกทำ [#undo-groups]
+
+ครอบการเขียนหลายจังหวะด้วย `document.group_begin` (เช่น `{"name": "Clean up"}`) และ `document.group_end` เพื่อยุบทุกการแก้ไขบนเอกสารเป้าหมายระหว่างนั้น (จาก `document.apply`, `automation.run_macro`, `commands.run` หรือการเขียนอื่น) ให้เป็นหนึ่งขั้นตอนเลิกทำที่ตั้งชื่อตามปลั๊กอินและ `name` (เช่น "First plugin: Clean up")
+
+กลุ่มจะปิดเองโดยอัตโนมัติเมื่อตัวจัดการจบการทำงาน เมื่อปลั๊กอินหยุด หรือเมื่อผู้กระทำอื่น (เช่น ผู้ใช้พิมพ์หรือกดเลิกทำ) แก้ไขไฟล์ เพื่อแยกการแก้ไขก่อนหน้ากับภายหลังออกจากกัน แต่ละปลั๊กอินเปิดกลุ่มค้างไว้ได้ทีละหนึ่งกลุ่ม (การเรียก `group_begin` ซ้อนจะคืน `invalid_params`) และปลั๊กอินตัวที่สองที่พยายามเปิดกลุ่มบนไฟล์เดียวกันจะได้ `busy` ใช้ได้สำหรับปลั๊กอินตั้งแต่ API เวอร์ชัน 1 ส่วนเอเจนต์ AI และผู้เรียกอื่นเปิดกลุ่มการเลิกทำไม่ได้
+
+## Git [#git]
+
+เนื่องจากปลั๊กอินไม่สามารถเรียกโปรแกรมบนเครื่องโดยตรง HikariSub จึงรัน `git` แทนภายใต้สิทธิ์สามข้อที่ต้องระบุเหตุผล:
+
+| สิทธิ์ | ข้อความที่แสดงต่อผู้ใช้ | สิ่งที่เปิดให้ใช้ |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *อ่านที่เก็บ Git ที่เปิดอยู่ (การเปลี่ยนแปลง สาขา แท็ก และประวัติ):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` และอีเวนต์ `vcs.changed` |
+| `"vcs.write": "<reason>"` | *แก้ไขที่เก็บ Git ที่เปิดอยู่ (สเตจ คอมมิต สลับสาขา สแตช ดึง และพุช) HikariSub จะถามก่อนละทิ้งหรือพุช:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve` |
+| `"hosts": "<reason>"` | *ใช้บัญชีโฮสต์ Git ของคุณเพื่ออ่าน Pull Request และเมื่อคุณอนุมัติในแต่ละครั้ง สามารถแสดงความเห็น รีวิว สร้าง และผสานได้ โดยไม่เห็นโทเค็นของคุณ:* | ทุกปฏิบัติการใต้ `hosts.` ด้วยบัญชีโฮสต์ของผู้ใช้ และอีเวนต์ `hosts.pull_requests_changed` โดยปลั๊กอินไม่มีทางเห็นโทเค็น |
+
+ดูพารามิเตอร์ของแต่ละปฏิบัติการได้ที่[ข้อมูลอ้างอิง Hikari API](/th-TH/docs/plugins/api-reference)
+
+- การกระทำที่ส่งออกหรือละทิ้งงาน (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, การแก้คอมมิต `amend`, การบังคับลบสาขา `force`, การสเตจข้อขัดแย้ง, การสเตจ/ยกเลิกสเตจที่ทับฉบับที่สเตจไว้ และการเขียนทั้งหมดใต้ `hosts.`) จะถามด้วยปุ่ม **อนุญาตครั้งนี้** และ **ไม่อนุญาต** การปฏิเสธคืน `refused` (`denied`) เปิดกล่องถามได้ทีละหนึ่งกล่องต่อปลั๊กอิน การเรียกซ้อนจะคืน `busy` เช่นเดียวกับการลองใหม่ภายใน 5 วินาทีหลังถูกปฏิเสธ (และเพิ่มระยะรอสูงสุดถึง 5 นาทีหากถูกปฏิเสธซ้ำ) การหยุดปลั๊กอินจะปิดกล่องถามที่เปิดอยู่
+- หากสาขา คอมมิต URL ของรีโมต ไฟล์ที่ขัดแย้ง หรือ Pull Request เปลี่ยนไประหว่างที่กล่องถามเปิดอยู่ การเรียกจะถูกยกเลิกด้วย `refused` (`changed_meanwhile`)
+- การเขียนทำงานเฉพาะในโฟลเดอร์ที่เชื่อถือ (มิฉะนั้นคืน `refused` พร้อม `untrusted`) ไม่เคยบังคับเขียนทับคอมมิตรีโมต และคืน `busy` (`locked`) ขณะผู้ใช้กำลังแก้ไขที่เก็บ `vcs.merge_resolve` เริ่มจากฉบับของทั้งสองสาขาและย้ายไฟล์ที่แก้ด้วยมือลงถังขยะก่อน ไฟล์ที่ซ่อนจาก AI ก็จะถูกซ่อนจากปลั๊กอินเช่นกัน
+- `vcs.changed` และ `hosts.pull_requests_changed` ส่ง `{repository}` (ยุบรวมเป็นอีเวนต์ล่าสุดเมื่อไม่ว่าง) หากละเว้น `repository` ในคำสั่ง Git ระบบจะใช้ที่เก็บเดียวที่เปิดอยู่
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** คืน `{root, path, head, branches, tags, commits}` สำหรับที่เก็บของไฟล์ที่ใช้งานอยู่ (หรือ `document`) โดยมี `head` เป็น `{ref, commit}` (`ref` เป็น null เมื่อ detached และ `head` เป็น null ก่อนคอมมิตแรก) สาขาสูงสุด 500 รายการ แท็กสูงสุด 500 รายการเรียงจากใหม่สุด และคอมมิตจาก HEAD สูงสุด `limit` รายการ (ค่าเริ่มต้น 50 สูงสุด 200) ในรูป `{commit, summary, author, time}` ไฟล์ที่ยังไม่บันทึกจะใช้ที่เก็บของโปรเจกต์แทนพร้อม `path: null`
+- **`vcs.show`** คืนไฟล์คำบรรยาย UTF-8 ณ `ref` ในรูป `{ref, commit, path, text}` โดย `ref` รับชื่อสาขา แท็ก คอมมิต หรือ revision เช่น `HEAD~2` และห้ามขึ้นต้นด้วย `-`, `:` หรือมีช่องว่าง
+
+สำหรับ `vcs.refs` และ `vcs.show` HikariSub จะเรียก `git` จาก `PATH` (Git for Windows บน Windows) โดยปิด system config, pager, hook, การตรวจลายเซ็น, filter, textconv, external diff และ network transport (คง config ของผู้ใช้ไว้เฉพาะ `safe.directory`) พร้อมจำกัดเวลา 10 วินาทีและขนาดไฟล์ 16 MiB
+
+ข้อผิดพลาดจะแนบ `reason` มาด้วย:
+
+- `unavailable`: `no_git` (ไม่พบ `git` ใน `PATH`), `timed_out` หรือ `failed`
+- `not_found`: `no_repository`, `no_ref`, `no_file` (ไม่มีไฟล์ใน ref นั้น เช่น หลังเปลี่ยนชื่อ) หรือ `no_path` (ไฟล์ยังไม่ได้บันทึก)
+- `refused`: `unsafe_repository` (เพิ่มลง `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile` หรือ `untrusted`
+- `busy`: `locked` (ที่เก็บกำลังถูกแก้ไขโดยผู้ใช้หรือเครื่องมือภายนอก)
+
+## เมนู รายการแถบสถานะ และปุ่มลัด [#menus-status-items-and-shortcuts]
+
+ปลั๊กอินวางคำสั่งในเมนู เพิ่มรายการบนแถบสถานะ และเสนอปุ่มลัดเริ่มต้นได้:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** ค่า `location` ได้แก่ `grid.context` (เมนูคลิกขวาตาราง), `lineEditor.context` (เมนูคลิกขวาตัวแก้ไขบรรทัด) หรือ `menuBar` (เมนู **สคริปต์อัตโนมัติ** ถัดจาก **ปลั๊กอิน**) รายการเรียงตามลำดับใน manifest พร้อมเส้นคั่นระหว่างกลุ่มและปลั๊กอิน และทุกคำสั่งยังคงอยู่ในเมนูย่อยของปลั๊กอินใต้ **สคริปต์อัตโนมัติ**
+- **เงื่อนไข `when`:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke` และ `translation` (เติม `!` ข้างหน้าเพื่อนิเสธ) เมื่อเงื่อนไขไม่ครบ คำสั่งจะเป็นสีเทาพร้อมเหตุผลและระงับปุ่มลัด
+- **`statusItems`:** สูงสุด 4 รายการต่อปลั๊กอินที่ท้ายแถบสถานะ แสดง `text`, `icon` หรือทั้งสองอย่าง พร้อมคำสั่งเมื่อคลิก อัปเดตผ่าน `status.set` (`{id, text, icon, tooltip, tone, visible}` โดย `tone` คือ `normal`, `warning` หรือ `danger`) ผู้ใช้สลับการแสดงผลตาม `title` ได้จากเมนูคลิกขวาแถบสถานะ และรายการจะถูกล้างเมื่อปลั๊กอินหยุด
+- **`keybindings`:** หนึ่งปุ่มลัดต่อรายการ เรียงปุ่มปรับแต่งเป็น `Ctrl`, `Alt`, `Shift`, `Meta` โดยต้องมี `Ctrl` หรือ `Alt` (หรือ `F1`–`F24`) ค่าเริ่มต้นทำงานขณะปลั๊กอินเปิด เว้นแต่ผู้ใช้กำหนดทับหรือล้างคำสั่งนั้นเอง หรือมีเจ้าของอื่นถือปุ่มนั้นอยู่แล้ว (แสดงในรายละเอียดปลั๊กอิน)
+
+manifest ที่อ้างถึงคำสั่งที่ไม่ได้ประกาศ ผูกปุ่มเดียวกันซ้ำ หรือวางคำสั่งเดิมสองครั้งในตำแหน่งเมนูเดียวกันจะถูกปฏิเสธตอนติดตั้ง ดูที่ [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts)
+
+## รายการเลือกด่วนและกล่องรับข้อความ [#quick-picks-and-input-boxes]
+
+เปิดป๊อปอัปรายการและกล่องข้อความสไตล์แผงคำสั่งของ HikariSub ด้วย `ui::quick_pick` และ `ui::input_box`:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** รอจนผู้ใช้เลือกแล้วคืนรหัสที่เลือก (หรือสถานะยกเลิก / ย้อนกลับ) เป็น JSON รองรับการเลือกหลายรายการด้วย `many: true` และขั้นตอนต่อเนื่องด้วย `step: {current, total}` กับ `back: true`
+- **`ui::input_box(spec_json)`** คืนข้อความที่กรอกเป็น JSON รองรับการบังรหัสผ่าน `password: true` และการตรวจสอบสด `validation: {pattern, message, min_length, max_length}`
+
+ป๊อปอัปเปิดได้เฉพาะขณะตอบสนองการกระทำที่ผู้ใช้เป็นผู้เริ่ม (คำสั่งจากเมนู ปุ่มลัด แผงคำสั่ง หรือแถบสถานะ การคลิกในแผง/กล่องโต้ตอบ หรืองานที่เริ่มจากสิ่งเหล่านั้น) การเรียกจากตัวจับเวลา อีเวนต์ หรือ `plugins.run` จะคืน `refused` (`not_user_initiated`) ส่วนผู้เรียก AI/MCP จะได้ `not_granted` แสดงได้ครั้งละหนึ่งป๊อปอัปโดยมีชื่อปลั๊กอินเป็นหัวข้อเสมอ ดูที่ [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes)
+
+## การเติมคำ การวางเมาส์ และปัญหา [#completions-hovers-and-problems]
+
+ปลั๊กอินให้บริการเติมคำ ทูลทิปเมื่อวางเมาส์ และรายงานปัญหาในช่องข้อความและช่องข้อความแปลของ[ตัวแก้ไขบรรทัด](/th-TH/docs/basics/line-editor)ได้
+
+ประกาศตัวให้บริการเติมคำและวางเมาส์ใน `hikari-plugin.json`:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` ระบุอักขระที่เปิดป๊อปอัปนอกเหนือจาก <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**เรียกการเติมคำอัตโนมัติ**) ส่วน `fields` รับ `text`, `translation` หรือทั้งสองอย่าง (ค่าเริ่มต้น `["text"]`) อิมพลีเมนต์ `provide_completion` และ `provide_hover` ใน `HikariPlugin`:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+รายการเติมคำจะแสดงต่อจากแท็กในตัวพร้อม `label`, `detail` และชื่อปลั๊กอิน (สูงสุด 200 รายการที่ถูกต้อง รับได้ทั้ง `{"items": [...]}` หรืออาเรย์เปล่า รายการที่โครงสร้างผิด เช่น มี `from` แต่ไม่มี `to` จะถูกตัดทิ้ง) เมื่อเลือกจะแทนที่ช่วงออฟเซ็ต UTF-16 `from`..`to` ด้วย `insert` (หรือ `label`) การตั้ง `snippet: true` เปิดใช้จุดหยุดแท็บเหมือน[สนิปเป็ตใน manifest](#content-packs)
+
+คำขอวางเมาส์จะทำงานเมื่อพักเคอร์เซอร์บนข้อความครบ 500 มิลลิวินาที ปลั๊กอินตัวแรกที่ตอบกลับ (ตามลำดับการติดตั้ง) จะแสดง *text · plugin* ทั้งตัวเติมคำและตัววางเมาส์มีเวลาจำกัด 1 วินาที คำตอบที่มาช้าจะถูกทิ้งและคำขอใหม่จะแทนที่คำขอที่ค้างอยู่
+
+เมื่อต้องการรายงานปัญหาในแผงปัญหา เส้นหยักในตัวแก้ไขบรรทัด และเครื่องหมายในตาราง ให้เรียก `problems.set`:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+แต่ละปัญหาระบุ `line`, `field` (ไม่บังคับ ค่าเริ่มต้น `text`), ช่วง UTF-16 `from`–`to` (ไม่บังคับ หากละเว้นจะครอบทั้งบรรทัด), `severity` (`error`, `warning`, `info` หรือ `hint`), `message`, `code` (ไม่บังคับ) และ `fixes` สูงสุด 8 รายการ (`title` และ `edits` ของฟิลด์) `problems.set` แทนที่รายการปัญหาของปลั๊กอินภายใต้ `set` สำหรับไฟล์นั้น (สูงสุด 20,000 รายการต่อไฟล์) และปฏิเสธหาก `revision` ไม่ตรงด้วย `stale_revision` ใช้ `problems.clear` เพื่อลบ `problems.list` เพื่อดูทุกแหล่งที่มา `problems.fix` เพื่อใช้การแก้ไขเป็นหนึ่งขั้นตอนเลิกทำ และ `problems.changed` เพื่อติดตามความเปลี่ยนแปลง
+
+ปัญหาไม่ถูกบันทึกและไม่เข้าประวัติเลิกทำ การแก้ไขฟิลด์ของบรรทัดจะล้างปัญหาของบรรทัดนั้นจนกว่าจะส่งใหม่ (มักทำเมื่อเกิด `document.changed`) และการหยุดปลั๊กอินจะล้างปัญหาทั้งหมดของมัน `problems.set` และ `problems.clear` ใช้ได้เฉพาะปลั๊กอิน ดูที่ [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) และ [`problems.set`](/th-TH/docs/plugins/api-reference#problemsset)
+
+## ชุดเนื้อหา [#content-packs]
+
+ปลั๊กอินสามารถส่งเนื้อหาแบบคงที่อ่านอย่างเดียวโดยไม่ต้องมีโค้ด ซึ่งจะแสดงร่วมกับรายการในตัวพร้อมชื่อปลั๊กอินและถูกลบออกเมื่อปิดใช้งานหรือถอนการติดตั้ง:
+
+| คีย์ | โครงสร้างแต่ละรายการ | แสดงที่ |
+| --- | --- | --- |
+| `styles` | `{id, title, path}` แคตตาล็อก `.sty` ที่มีบรรทัด `Style:` | แคตตาล็อกในตัวจัดการสไตล์ใต้ *จากปลั๊กอิน* เป็น `<title> (<plugin>)` กด **คัดลอกไปยังแคตตาล็อกของฉัน** เพื่อทำสำเนาแก้ไขได้ |
+| `karaokePresets` | `{id, path}` ไฟล์พรีเซ็ต `.ass` ที่มี Title และ Description | ตัวแก้ไขเทมเพลต **ใหม่ › จากพรีเซ็ต** ต่อจากพรีเซ็ตในตัว |
+| `graphs` | `{id, title, path}` ไฟล์ `.json` ของกราฟเอฟเฟกต์โหนด | โหมดเอฟเฟกต์โหนด **จากไลบรารี** ในเมนูย่อยชื่อตามปลั๊กอิน |
+| `snippets` | `{id, title, prefix, insert, description}` ใน manifest (`prefix` เช่น `\fad`, `insert` เป็นแท็ก ASS บรรทัดเดียวที่มีจุดหยุดแท็บได้ และ `description` ไม่บังคับ) | รายการแท็กใน `{…}` ของตัวแก้ไขบรรทัด ต่อจากแท็กในตัว พร้อมแสดง `title`, `description` และชื่อปลั๊กอิน |
+| `dictionaries` | `{language, title, aff, dic}` คู่ไฟล์ Hunspell เช่น `en_US` | ภาษาของตัวตรวจการสะกดเป็น `<title> (<plugin>)` ต่อจากพจนานุกรมผู้ใช้และของโปรแกรม (ไม่ทับภาษาที่มีอยู่แล้ว) |
+| `layouts` | `{id, title, path}` ไฟล์ `.json` จัดวางแผง | **มุมมอง › เค้าโครง**, ตัวสลับเค้าโครง และ **จัดการเค้าโครง** เป็น `<title> (<plugin>)` (เค้าโครงผู้ใช้ชื่อเดียวกันมีสิทธิ์เหนือกว่า) |
+
+ไฟล์ที่ขาด ไฟล์เนื้อหาที่ผิดรูปแบบ หรือสนิปเป็ตที่มีจุดหยุดแท็บไม่ถูกต้องจะทำให้แพ็กเกจถูกปฏิเสธตอนติดตั้งพร้อมระบุชื่อไฟล์ที่เป็นปัญหา ดูที่ [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs)
+
+สนิปเป็ตจะปรากฏเมื่อ `prefix` ตรงกับแท็กที่กำลังพิมพ์ (เช่น `\fa` จะแสดง `\fad`):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+ใช้ `$1`–`$9` สำหรับจุดหยุดแท็บ, `${1:200}` สำหรับค่าเริ่มต้น (ซ้อนกันแบบ `${1:${2:0},${3:500}}` ได้ และหมายเลขซ้ำจะคัดลอกข้อความตามกัน) และ `$0` สำหรับตำแหน่งเคอร์เซอร์สุดท้าย การแทรกสนิปเป็ตจะเติมค่าเริ่มต้นและเลือกจุดหยุดแรก กด <kbd>Tab</kbd> และ <kbd>Shift</kbd>+<kbd>Tab</kbd> เพื่อเลื่อนตามจุดหยุดจนจบที่ `$0` (หรือท้ายข้อความ) การกด <kbd>Esc</kbd> คลิกด้านนอก หรือลบสนิปเป็ตจะออกจากโหมดจุดหยุดแท็บและคืนการทำงานปกติของ <kbd>Tab</kbd> และ <kbd>Esc</kbd>
+
+## รูปแบบไฟล์ [#formats]
+
+ประกาศรูปแบบนำเข้า/ส่งออกคำบรรยายใน `contributes.formats` เป็น `{id, title, extensions, import, export}` (เปิด `import`, `export` หรือทั้งสองอย่าง) แล้วอิมพลีเมนต์ `export_format` และ `import_format` ใน `HikariPlugin`:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **ส่งออก:** แสดงใน **ไฟล์ › ส่งออกเป็น…** และ **ไฟล์ › บันทึกเป็น…** เป็น `<title> (<plugin>)` `export_format` คืนไบต์ไฟล์ดิบให้ HikariSub เขียนลงดิสก์ (โดยรับบรรทัดที่เลือกไว้ใน **ส่งออกเป็น…**)
+- **นำเข้า:** เปิดผ่าน **ไฟล์ › เปิดคำบรรยาย…** และลากวาง รูปแบบในตัวที่ตรงนามสกุลจะลองก่อน ตามด้วยรูปแบบจากปลั๊กอินตามลำดับการติดตั้ง คืนรายการบรรทัดตามโครงสร้าง `insert_line` ของ `document.apply`, สไตล์ตาม `set_style` และ Script Info เป็นคู่คีย์-ค่าสตริง หากโครงสร้างไม่ตรงสคีมา การเปิดจะล้มเหลวพร้อมระบุชื่อปลั๊กอินและ JSON path (เช่น `/lines/3/start`)
+- **การบันทึกและขีดจำกัด:** ไฟล์ที่เปิดผ่านปลั๊กอินจะบันทึกกลับผ่านปลั๊กอินนั้นหากรองรับ `export` ขนาดข้อมูลจำกัดที่ 48 MiB ต่อฝั่ง ตัวจัดการรูปแบบไม่มีขีดจำกัดเวลาและสามารถเริ่มงานยาวได้
+
+ใน `formats.list` และฟิลด์ `format` ของ `documents.list` รูปแบบจากปลั๊กอินจะใช้ชื่อ `plugin:<plugin id>/<format id>` ดูที่ [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats)
+
+## โปรแกรม [#programs]
+
+แนบหรือดาวน์โหลดโปรแกรมช่วยภายนอกใน `contributes.programs` (พร้อม `permissions.programs` ระบุเหตุผล) สำหรับ language server, เซิร์ฟเวอร์ MCP หรือเครื่องมือ CLI ที่เรียกจาก WebAssembly ผ่าน `programs.run` แต่ละรายการจับคู่แพลตฟอร์มเป้าหมาย (`linux-x64`, `windows-x64` ฯลฯ) กับ `path` ที่แนบมา หรือ `download` (`url`, `sha256`, `size` พร้อม `archive` และ `entry` สำหรับ zip/tar.gz หากจำเป็น)
+
+การดาวน์โหลดดึงผ่าน HTTPS เมื่อปลั๊กอินเริ่มทำงานครั้งแรก ตรวจสอบ `size` (สูงสุด 1 GiB) และ `sha256` แล้วแตกไฟล์โดยห้าม symlink ขณะที่ปิด "อนุญาตให้ปลั๊กอินเชื่อมต่ออินเทอร์เน็ต" จะไม่มีการดาวน์โหลดและแผง **ปลั๊กอิน** จะแสดงปุ่ม **ดาวน์โหลดตอนนี้** หน้าต่างยืนยันการติดตั้งจะแสดงโฮสต์และขนาดของการดาวน์โหลดทุกไฟล์ และโฟลเดอร์ดาวน์โหลดที่ไม่ใช้แล้วจะถูกล้างเมื่อทั้งเวอร์ชันปัจจุบันและเวอร์ชันย้อนกลับไม่ต้องการใช้ (หรือหลังโพรเซสที่รันอยู่ปิดลง)
+
+แพลตฟอร์มที่ไม่มีรายการรองรับจะแสดง *ไม่พร้อมใช้งานบนคอมพิวเตอร์เครื่องนี้* ในแผง **ปลั๊กอิน** มาร์เก็ตเพลสยังรองรับการเผยแพร่แพ็กเกจแยกตามแพลตฟอร์มภายใต้ manifest ลงนามชุดเดียวกัน และแสดง *ไม่พร้อมใช้งานบนคอมพิวเตอร์เครื่องนี้* เมื่อไม่มีแพ็กเกจที่ตรงกัน
+
+ทุกโปรแกรมรันภายในแซนด์บ็อกซ์ OS ของ HikariSub (แม้สำหรับปลั๊กอินเชื่อถือเต็มที่) โดยจำกัดเฉพาะโฟลเดอร์ของตัวเอง โฟลเดอร์ข้อมูลกับแคชของปลั๊กอิน และไฟล์ที่ส่งให้ สิทธิ์เครือข่ายต้องประกาศ `"network": true` บน Windows โปรแกรมรันใน AppContainer เว้นแต่ระบุ `"confinement": "lowIntegrity"` สำหรับรันไทม์ที่ทำงานใน AppContainer ไม่ได้ หากตั้งแซนด์บ็อกซ์ไม่ได้ โปรแกรมจะปฏิเสธการเริ่มทำงาน ดูที่ [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs)
+
+### Language server [#language-servers]
+
+โปรแกรม language server สื่อสารด้วย LSP 3.17 ผ่าน stdin/stdout ประกาศโปรแกรมใน `contributes.programs` แล้วอ้างถึงจาก `contributes.languageServers` (แพ็กเกจที่มีเฉพาะ language server ไม่ต้องมีคอมโพเนนต์ `"wasm"`) ตัวอย่างเช่น [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) รัน `typos-lsp` บนช่องข้อความและข้อความแปล:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+ฟิลด์บังคับมีเพียง `id`, `title` และ `program` ค่าเริ่มต้นคือ `fields: ["text"]`, `tags: "blank"`, `scope: "document"` และ `languageId: "plaintext"` ค่า `initializationOptions` จะถูกส่งต่อไปตรงๆ manifest ที่อ้างถึงโปรแกรมที่ไม่ได้ประกาศหรือมีรหัสเซิร์ฟเวอร์ซ้ำจะถูกปฏิเสธ
+
+HikariSub ทำหน้าที่เป็น LSP client ภายในแซนด์บ็อกซ์ของโปรแกรม:
+
+- เมื่อใช้ `"scope": "document"` แต่ละฟิลด์ใน `fields` จะเปิดเป็นหนึ่งเอกสารข้อความต่อไฟล์คำบรรยายที่เปิดอยู่ (บรรทัดที่ *n* ตรงกับบรรทัดคำบรรยายที่ *n* โดยทำบรรทัดความคิดเห็นให้ว่างเพื่อคงเลขบรรทัด) เมื่อใช้ `"scope": "line"` จะเปิดเฉพาะบรรทัดที่ใช้งานอยู่ในตัวแก้ไขบรรทัด และส่งอัปเดตทั้งบรรทัดหลังหยุดพิมพ์ 250 มิลลิวินาที
+- `"tags": "blank"` แทนที่บล็อกแท็ก `\N`, `\n` และ `\h` ด้วยช่องว่างความยาวเท่าเดิม เพื่อให้ออฟเซ็ตอักขระตรงกันและการแก้ไขด่วนไม่แตะแท็ก ส่วน `"keep"` ส่งข้อความดิบสำหรับเซิร์ฟเวอร์ที่เข้าใจแท็ก
+- การวินิจฉัยจะแสดงในแผง[ปัญหา](/th-TH/docs/checking/qc-notes#problems)ใต้ชื่อ `title` และเป็นเส้นหยักในตัวแก้ไขบรรทัด มีการแก้ไขด่วนได้สูงสุด 8 รายการต่อจุดผ่าน **แก้ไขด่วน** (<kbd>Alt</kbd>+<kbd>Enter</kbd>) โดยเรียงตัวเลือกแนะนำไว้ก่อน และกรองการแก้ไขหลายบรรทัดหรือ (ภายใต้ `"tags": "blank"`) การแก้ไขที่แตะแท็กออก
+- คำแนะนำการเติมคำจะต่อท้ายคำแนะนำในตัวและของปลั๊กอินในป๊อปอัปตัวแก้ไขบรรทัด (เมื่อพิมพ์อักขระกระตุ้นหรือกด <kbd>Ctrl</kbd>+<kbd>Space</kbd>, หมดเวลา 1 วินาที) และแสดงทูลทิปวางเมาส์เมื่อไม่มีปลั๊กอินตอบกลับ
+- `workspace/configuration` คืนการตั้งค่าของปลั๊กอิน ส่วน LSP log/showMessage และ stderr จะส่งไปยังแผงล็อกภายใต้ชื่อปลั๊กอิน
+- เซิร์ฟเวอร์จะเริ่มเมื่อเปิดเอกสารแรก หยุดเมื่อปลั๊กอินหยุดหรือถูกปิด รีสตาร์ตเมื่ออัปเดต เปลี่ยนการตั้งค่า หรือดาวน์โหลดเสร็จ และรีสตาร์ตอัตโนมัติสูงสุด 3 ครั้งใน 5 นาทีเมื่อขัดข้องก่อนหยุดพร้อมปุ่ม **เริ่มใหม่**
+
+ดูที่ [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems)
+
+### เซิร์ฟเวอร์ MCP [#mcp-servers]
+
+ประกาศเซิร์ฟเวอร์ MCP ใน `contributes.mcpServers` เป็น `{id, title, description, program}` โดยอ้างอิงโปรแกรมที่ประกาศไว้ เซิร์ฟเวอร์จะปรากฏใน **ไฟล์ › การตั้งค่า › AI › MCP › เซิร์ฟเวอร์ MCP** เป็น `<title> (<plugin>)` เริ่มต้นในสถานะปิดจนกว่าผู้ใช้จะเปิด รันในแซนด์บ็อกซ์ของโปรแกรม ขยายค่าตั้งค่าปลั๊กอินในสภาพแวดล้อมผ่าน `${setting:<id>}` และถือว่าเครื่องมือยังไม่เชื่อถือจนกว่าจะอนุมัติ การเพิ่มเซิร์ฟเวอร์ในอัปเดตจะกระตุ้นให้ผู้ใช้ตรวจทานสิทธิ์ใหม่ ดูที่ [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)
+
+## ข้อความสถานะ Discord [#discord-status-text]
+
+เมื่อมีสิทธิ์ `permissions.presence` ให้เรียก `call("presence.set_text", json!({ "text": "..." }))` เพื่อตั้งข้อความธรรมดาบรรทัดเดียวไม่เกิน 64 อักขระ (สตริงว่างหรือ `null` เพื่อล้าง) ข้อความจะแสดงเฉพาะจุดที่ผู้ใช้วาง `{plugin}` ในเทมเพลตสถานะและเมื่อเลือกปลั๊กอินของคุณไว้ใน **ข้อความจากปลั๊กอิน** ข้อความจะถูกรีเซ็ตเมื่อปิดโปรแกรมหรือปิดปลั๊กอิน และ HikariSub จำกัดความถี่การอัปเดตสถานะที่หนึ่งครั้งทุก 4 วินาทีโดยไม่คืนข้อผิดพลาดหากเรียกถี่กว่านั้น ดูที่ [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text)
+
+## แพ็กเกจข้อมูลล้วน [#data-only-packages]
+
+แพ็กเกจที่ไม่มีทั้ง `wasm` และ `programs` จะไม่รันโค้ดโฮสต์ใดๆ และมีได้เฉพาะ `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes` และ `icons` โดยไม่สามารถกำหนด `"tier": "unrestricted"`, `permissions` หรือ `settings` และหน้าต่างติดตั้งจะแสดงเพียงสิ่งที่เพิ่มและผู้ลงนาม ปลั๊กอินโค้ดก็สามารถแนบธีมและไอคอนมาพร้อมโค้ดได้เช่นกัน
+
+- **`contributes.themes`:** ธีมสี (`{id, title, type, path}`) ตามสคีมาธีมและผ่านการตรวจคอนทราสต์ของ HikariSub แสดงใน **ไฟล์ › การตั้งค่า › ลักษณะที่ปรากฏ** และ **เริ่มต้นใช้งาน › จากปลั๊กอิน** ในรูป `plugin:<plugin id>/<theme id>`
+- **`contributes.iconThemes`:** `{id, title, path}` โดย `path` ต้องมีไฟล์ `<role>.svg` ครบทุกบทบาทใน [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (ขาดบทบาทใดแพ็กเกจจะถูกปฏิเสธ) เมื่อเปิดใช้งานจะเพิ่มหมวด **ไอคอน** ใน **ไฟล์ › การตั้งค่า › ลักษณะที่ปรากฏ** และ **เริ่มต้นใช้งาน** แสดง **HikariSub** และ `<title> — <plugin>` (เช่น *Round — Looks*) บันทึกไว้ใน `appearance.iconTheme` บทบาทใหม่ที่เพิ่มใน HikariSub รุ่นอนาคตจะใช้ไอคอนในตัวแทน
+- **`contributes.icons`:** ไอคอนเฉพาะของปลั๊กอิน (`{id, path}`) อ้างถึงด้วย `own:<id>` ในคำสั่ง แผง หรือรายการแถบสถานะโดยไม่ชนกับปลั๊กอินอื่น
+
+การปิด ถอนการติดตั้ง หรือเพิกถอนปลั๊กอินจะคืนธีมสีกลับเป็นธีมในตัวประเภทเดียวกันและรีเซ็ต `appearance.iconTheme` เป็น `hikarisub` พร้อมการแจ้งเตือน ธีมจะยังคงทำงานต่อระหว่างการอัปเดต
+
+หากต้องการสร้างโครงปลั๊กอินธีมจากธีมปัจจุบันของคุณ เปิด **ปลั๊กอิน › ⋯ › บันทึกสำเนาเป็นปลั๊กอินธีม…** แล้วเลือกโฟลเดอร์ โปรแกรมจะสร้าง `<theme>-copy` (หรือ `-copy-2` ฯลฯ) พร้อม `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, ชื่อธีม `<title> copy`, ไม่มี `wasm`) และ `themes/<theme>.json` แล้วโหลดเป็นปลั๊กอิน Dev เพื่อให้คุณ[แก้ไขในโฟลเดอร์เดิม](#work-on-it-in-place)ได้ทันที ธีมที่ส่งออกจะคงค่าสีที่คำนวณแล้วไว้พร้อมละเว้นคีย์ที่คำนวณจากสีเน้นเพื่อให้ยังคงปรับตามสีเน้นของผู้ใช้
+
+ไฟล์ SVG ของไอคอนทุกไฟล์ต้องใช้ `viewBox="0 0 16 16"`, วาดด้วย `currentColor` เท่านั้น, ไม่มีอิลิเมนต์ `<style>`, ไม่ใช้ symlink, ขนาดไม่เกิน 64 KiB ต่อไฟล์ และไม่เกิน 4 MiB ต่อธีม ทั้ง HikariSub และมาร์เก็ตเพลสบังคับกฎเหล่านี้ตอนติดตั้งและโหลด ดูที่ [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons)
+
+## การแปลภาษา [#translations]
+
+ข้อความใน manifest สามารถโหลดจากไฟล์ `i18n/<locale>.json` สตริงใดที่เขียนในรูปแบบ `%key%` (เช่น `"title": "%count.title%"`) จะถูกค้นหาจาก `i18n/<locale>.json` ตามด้วย `i18n/<language>.json` แล้วจึงเป็น `i18n/en.json` (ตรงกับ `i18n::t`) สตริงอื่นจะแสดงตามตัวอักษร
+
+ฟิลด์ที่แปลได้ประกอบด้วย `name`, `description`, `summary`, คำบรรยายภาพหน้าจอ, เหตุผลของสิทธิ์ และชื่อ/คำอธิบายของคำสั่ง รายการแถบสถานะ แผง การตั้งค่า และส่วนเพิ่มอื่นๆ ดูที่ [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text) แพ็กเกจที่ขาดคีย์ที่อ้างถึงใน `i18n/en.json` หรือมีไฟล์ `i18n/*.json` ที่ไม่ใช่ออบเจกต์จะถูกปฏิเสธ คำอธิบายของ[เครื่องมือ AI](#step-4-ai-tools)และชื่อปลั๊กอินที่นำหน้าจะอ่านจาก `i18n/en.json` เสมอ
+
+การเปลี่ยนภาษาของ HikariSub จะอัปเดตแผง **ปลั๊กอิน** แผงคำสั่ง เมนู แถบสถานะ แผง และการตั้งค่าทันที ขณะที่ปลั๊กอินที่รันอยู่จะคงค่า `InitContext.locale` เดิมจนกว่าจะรีสตาร์ต มาร์เก็ตเพลสใช้ `i18n/en.json` สำหรับภาษาอังกฤษและไฟล์ `i18n/` อื่นสำหรับชื่อ สรุป คำอธิบาย คำบรรยายภาพ และเหตุผลสิทธิ์ในภาษานั้น โดยถอยกลับเป็นภาษาอังกฤษหากไม่มี คำแปลจะไม่เปลี่ยนรหัส เวอร์ชัน การดาวน์โหลด หรือสิทธิ์
+
+## อินเทอร์เฟซ WIT และ Rust SDK [#wit-interface-and-rust-sdk]
+
+เวิร์กสเปซ [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) มีเครต `hikari-plugin-api` และตัวอย่างปลั๊กอิน WebAssembly ฉบับสมบูรณ์ (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` และ `macro-chains`) ที่สร้างตรงกับ [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+ภาษาใดก็ตามที่มีเครื่องมือสำหรับ WebAssembly Component Model (`wasm32-wasip2`) สามารถสร้าง binding จาก `hikari-plugin.wit` เพื่อพัฒนาตาม world `hikari:plugin@1.0.0` ได้
+
+## การลงนามแพ็กเกจ [#sign-it]
+
+การลงนามช่วยยืนยันผู้สร้างแพ็กเกจและทำให้ HikariSub ตรวจได้ว่าอัปเดตมาจากผู้เขียนคนเดิม:
+
+1. สร้างคู่คีย์ [minisign](https://jedisct1.github.io/minisign/) ครั้งเดียวและเก็บคีย์ลับไว้ให้ปลอดภัย (การเปลี่ยนคีย์ต้องติดต่อทีมมาร์เก็ตเพลส):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. เพิ่มบรรทัด base64 จาก `you.pub` ลงใน `hikari-plugin.json` ที่ฟิลด์ `publicKey`
+3. ลงนามไฟล์แพ็กเกจทุกรุ่นและเผยแพร่ `<archive>.minisig` คู่กัน:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+HikariSub ตรวจการติดตั้งที่ลงนามครั้งแรกกับ `publicKey` และตรึงคีย์นั้นไว้ หากอัปเดตลงนามด้วยคีย์อื่น โปรแกรมจะถามผู้ใช้ให้ยืนยันความเชื่อถือใหม่
+
+## การเผยแพร่ [#publish-it]
+
+มาร์เก็ตเพลสสร้างดัชนีจาก [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) (ดูรายละเอียดเต็มใน README ของที่เก็บนั้น):
+
+1. ขึ้นต้น `id` ของปลั๊กอินด้วยชื่อผู้ใช้ GitHub ของคุณ เช่น `alice.line-tools`
+2. ใส่ `summary`, สัญญาอนุญาตแบบ SPDX ใน `license` และไฟล์ `README.md` ที่รากของแพ็กเกจ
+3. เปิด pull request เพิ่ม `plugins/<id>.json` พร้อมคีย์สาธารณะของคุณ รายการแรกจะได้รับการตรวจทานด้วยคน
+4. เผยแพร่ GitHub release ที่มี `<id>-<version>.hikariplugin` และไฟล์ `.minisig` รีจิสทรีจะตรวจสอบและเผยแพร่ภายใน 30 นาที โดยใช้ release notes เป็นบันทึกการเปลี่ยนแปลงและส่งอัปเดตอัตโนมัติให้ผู้ใช้มาร์เก็ตเพลส
+5. อัปเดตที่ขอสิทธิ์เพิ่มเติมจะรอการตรวจทาน และผู้ใช้ที่ติดตั้งอยู่แล้วต้องยืนยันสิทธิ์ใหม่ก่อนอัปเดต
+
+## ขั้นต่อไป [#next]
+
+- [การใช้งานปลั๊กอิน](/th-TH/docs/plugins/using-plugins) ครอบคลุมการติดตั้ง อัปเดต และใช้งานปลั๊กอินในมุมผู้ใช้
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) อธิบายกล่องโต้ตอบ อีเวนต์ ไฟล์ เครือข่าย แผง และตัวจัดการปลั๊กอิน
+- [ข้อมูลอ้างอิง Hikari API](/th-TH/docs/plugins/api-reference) แสดงรายการปฏิบัติการ อีเวนต์ และชนิดข้อมูลทั้งหมดของ v1 พร้อมสคีมาซึ่งสร้างจาก HikariSub
+- [Plugin SDK และตัวอย่าง](https://github.com/altqx/hikari/tree/main/plugin-sdk) เก็บ `hikari-plugin-api` และปลั๊กอิน WebAssembly ฉบับสมบูรณ์ (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` และ `macro-chains`)
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) แสดงตัวอย่างปลั๊กอินที่เพิ่มโหนดเอฟเฟกต์โหนดด้วย Lua
