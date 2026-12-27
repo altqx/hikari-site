@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "透過內建的 DependencyControl Toolbox 從套件來源安裝、更新與移除自動化指令碼。"
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl 是自動化指令碼的套件管理員。指令碼只需宣告所需的相依模組，DependencyControl 就會自動從**來源（feed）**（由作者發佈的 JSON 檔，通常託管於 GitHub）下載模組、檢查更新並完成安裝。
+
+HikariSub 已內建 DependencyControl 0.9.1 與 **DependencyControl Toolbox** 0.9.0，以及 ASSFoundation、Functional 與 Aegisub-Motion 模組等常用函式庫，無須另外安裝。
+
+DependencyControl 自身的提示訊息仍會出現「Aegisub」字樣，在 HikariSub 中即指 HikariSub 本身。
+
+## Toolbox 巨集 [#the-toolbox-macros]
+
+Toolbox 屬於自動載入指令碼，位於**自動化 › DependencyControl** 子功能表下：
+
+| 巨集 | 功能 |
+| --- | --- |
+| **DependencyControl › Install Script** | 從來源安裝指令碼或模組 |
+| **DependencyControl › Update Script** | 檢查並安裝已安裝指令碼或模組的新版本 |
+| **DependencyControl › Uninstall Script** | 移除已安裝的指令碼或模組 |
+| **DependencyControl › Manage Feeds** | 列出已知來源，並進行信任、封鎖、移除或新增 |
+| **DependencyControl › Macro Configuration** | 為個別指令碼設定 Menu Group 與 Custom Update Feed |
+| **DependencyControl › Package Source Configuration** | 指定套件下次更新的來源（不立即執行更新） |
+| **DependencyControl › Global Configuration** | DependencyControl 的全域設定，詳見[設定](#settings) |
+
+這些巨集的運作方式與一般巨集相同，輸出會顯示在進度卡片與自動化面板的**執行紀錄**檢視中，詳見[執行指令碼](/zh-Hant/docs/automation/running-scripts)。
+
+## 安裝指令碼 [#installing-a-script]
+
+1. 選擇**自動化 › DependencyControl › Install Script**。
+2. DependencyControl 會抓取所有已知來源，並顯示「Scanning 21 available feeds...」（或目前來源數量）。此步驟需要網際網路連線，可能耗時一分鐘以上。
+3. 對話方塊會列出 **Automation Scripts:** 與 **Modules:** 的名稱及版本（例如 `Abacus v1.1.0`）。非預設頻道會以方括號標示，已安裝的指令碼不會重複列出。
+4. 選擇一個指令碼、一個模組（或各選一個），按 **OK**。
+
+   DependencyControl 會下載檔案與所有相依模組，結束時顯示「Installation of automation script 'Abacus' (v1.1.0) complete.」與「Please rescan your autoload directory for the changes to take effect.」。
+
+5. 選擇**自動化 › 重新整理自動載入指令碼**，讓新巨集出現在功能表中。
+
+若套件僅能從不受信任的來源取得，DependencyControl 會跳出提示「The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust」並顯示來源網址。可選擇 **Trust this time**（僅信任此次）、**Always trust this feed**（永遠信任此來源）、**Never (block this feed)**（封鎖此來源）或 **Cancel**。
+
+若套件指定了自身來源，但只有另一個來源提供該套件，DependencyControl 會詢問「… can only be satisfied from a feed other than the one it names」並列出兩組網址，可選擇 **Install from this feed** 或 **Cancel**。
+
+## 更新指令碼 [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="「Update Script」對話方塊包含 Automation Scripts 與 Modules 欄位。展開的 Modules 下拉選單上方帶有篩選欄，列出已安裝模組及其版本與頻道：a-mo.Log v1.0.0、a-mo.Math v1.0.0、ConfigHandler v1.1.4 [DepCtrl]、DataHandler v1.0.5 [DepCtrl]、DataWrapper v1.0.2 [DepCtrl]、選中的 DependencyControl v0.9.1 [stable]、dkjson v0.8.0 [stable] 與 Line v1.5.5 [DepCtrl]"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script 會列出 DependencyControl 已安裝或載入的項目。</figcaption>
+</figure>
+
+DependencyControl 會自動定期檢查更新。啟動時 Toolbox 會檢查所有已知模組（執行期間在自動化面板中顯示為**載入中**），使用 DependencyControl 的指令碼也會在執行巨集時自行檢查。每個套件最多每三天半檢查一次（對應 Global Configuration 中的 **Check interval (s)**）。
+
+若要立即更新，請執行**自動化 › DependencyControl › Update Script**，選取目標指令碼或模組並按 **OK**。記錄尾端會顯示「Update of module '…' (v…) complete.」或「The module '…' is up-to-date (v…).」。接著執行**自動化 › 重新整理自動載入指令碼**，或在自動化面板中重新載入該指令碼。
+
+由於 HikariSub 會將內建指令碼與模組複製至[使用者資料夾](/zh-Hant/docs/automation/user-folder)，無論哪種安裝方式，DependencyControl 都能直接更新內建指令碼。若後續 HikariSub 新版隨附了更新的檔案，而使用者資料夾中的檔案已先由 DependencyControl 更新過，HikariSub 會保留更新後的版本並在記錄中備註，詳見[內建指令碼與字典](/zh-Hant/docs/automation/user-folder#bundled-scripts-and-dictionaries)。
+
+已安裝的套件只會從自身宣告的來源或當初安裝它的來源接收更新。若要切換下次更新的來源，請使用 **Package Source Configuration**。
+
+若要移除指令碼或模組，執行 **DependencyControl › Uninstall Script** 挑選目標（DependencyControl 本身及其核心相依模組不會列出），完成後再執行**自動化 › 重新整理自動載入指令碼**。
+
+## 檔案存放位置 [#where-its-files-are]
+
+DependencyControl 的所有檔案皆存放於[使用者資料夾](/zh-Hant/docs/automation/user-folder)內（**說明 › 開啟使用者資料夾**）：
+
+| 資料夾 | 存放內容 |
+| --- | --- |
+| `automation/autoload` | 已安裝的自動載入指令碼（與內建及自訂指令碼共用） |
+| `automation/include` | 已安裝的模組（與內建及自訂模組共用） |
+| `config` | `l0.DependencyControl.json` 與個別指令碼設定 |
+| `cache/l0.DependencyControl/feeds` | 來源快取，保存時間由 **Feed cache lifetime (s)** 決定，離線時可重複使用 |
+| `log` | 記錄檔 |
+| `temp` | 下載中的暫存檔 |
+
+## 網路與憑證 [#network-and-certificates]
+
+DependencyControl 僅透過 `http` 與 `https` 下載。在 Windows 上使用系統網際網路設定、Proxy 與憑證存放區；在 Linux 上使用系統 `libcurl` 與憑證，並從 `https_proxy` 與 `http_proxy` 讀取 Proxy 設定。
+
+在 Linux 上透過內建 `DM.DownloadManager` 模組下載的指令碼，會優先使用 `SSL_CERT_FILE` 指定的憑證檔，若未設定則依序尋找下列第一個存在的檔案：
+
+- `/etc/ssl/certs/ca-certificates.crt`（Debian、Ubuntu、Arch）
+- `/etc/pki/tls/certs/ca-bundle.crt`（Fedora、RHEL）
+- `/etc/ssl/ca-bundle.pem`（openSUSE）
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+若系統將 CA 憑證存放在其他路徑，請在啟動 HikariSub 時設定 `SSL_CERT_FILE` 指向該檔案。
+
+**Block private hosts** 預設開啟，會封鎖來自本機或區域網路的下載。若需連線至本機架設的來源，請在 Global Configuration 中關閉此選項。
+
+## 疑難排解 [#when-something-goes-wrong]
+
+請查看進度卡片或**執行紀錄**中的錯誤訊息：
+
+| 訊息 | 說明與處理方式 |
+| --- | --- |
+| "Failed to download feed: … (Could not connect to server)" 接著 "no suitable package could be found" | 無網路連線或需要設定 Proxy。Windows 上可能顯示 "an internet connection is currently not available" |
+| "… can only be satisfied from a feed DependencyControl doesn't trust" | 回覆提示視窗，或在 **Manage Feeds** 中信任該來源 |
+| "… because you blocked the feed (…)" | 前往 **Manage Feeds › Block List** 解除封鎖 |
+| "Skipped update of … because its entry point (…) is in Aegisub's data automation directory" | 檔案僅存在程式目錄而未複製至使用者資料夾。重新啟動 HikariSub 讓其自動複製後再重試 |
+| "… another update initiated by … is already running" | 另一個指令碼正在更新，待其完成後再試 |
+| "… because the updater is disabled" | Global Configuration 中的 **Update mode** 設為 `off` |
+| "Refusing to download from a private, loopback, or link-local address …" | 見上方 **Block private hosts** 說明 |
+| "No download backend available." | Linux：安裝發行版提供的 `libcurl` 套件 |
+| "Please rescan your autoload directory for the changes to take effect." | 這不是錯誤；執行**自動化 › 重新整理自動載入指令碼**即可 |
+
+如需更完整的追蹤細節，請檢視 `log` 資料夾中最新的記錄檔，內含進度卡片未顯示的追蹤層級訊息。
+
+## 在指令碼中使用 DependencyControl [#scripts-that-use-dependencycontrol]
+
+指令碼透過建立 DependencyControl 紀錄來宣告自身資訊與相依模組，並從全域變數讀取名稱、版本與作者，以 `script_namespace` 作為唯一識別：
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- 每個相依模組可直接寫模組名稱，或以資料表指定名稱、最低 `version` 與 `feed`。設定 `optional = true` 可讓指令碼在缺少該模組時依然載入。
+- `requireModules` 會先安裝缺失模組或更新過舊版本，再依原順序回傳模組。
+- `registerMacro` 會以指令碼的名稱與說明註冊巨集，並在每次執行前檢查更新。
+
+`script_namespace` 須包含至少兩段以 `.` 分隔的名稱（僅限英文字母、數字、`-` 與 `_`），`script_version` 應為版本號（例如 `1.0.0`）。關於模組載入、`require` 與完整 API，請參閱[撰寫指令碼](/zh-Hant/docs/automation/writing-scripts#modules)。
+
+針對 DependencyControl 0.6 撰寫的舊指令碼皆可正常運作。唯一差異在於全新設定檔環境下，原本僅在找不到自有設定檔時才會建立範例預設集的指令碼（例如 lyger 的 FbfTransform 與 GradientEverything），啟動時不會預先產生該範例預設集。
+
+## 設定 [#settings]
+
+**DependencyControl › Global Configuration** 將設定分為四個群組。保留預設值的欄位會持續跟隨未來版本的預設變更；點擊 **Restore Defaults** 經確認後會重設所有設定，同時保留來源清單。
+
+| 群組 | 設定項目 |
+| --- | --- |
+| Updates | **Update mode**：`off`、`user-requested`、`dependency-resolution` 或 `auto-update`（預設）。每個模式包含前一層行為：`user-requested` 僅手動更新，`dependency-resolution` 會一併安裝相依模組。另含 **Check interval (s)**、**Update wait (s)**、**Stale-lock timeout (s)**、提示上限、**Offer all sources** 與 **Block private hosts** |
+| Feeds | **Fetch untrusted feeds**（`always`、`never` 或 `prompt`）、抓取限制、**Feed cache lifetime (s)**、**Max feed size (bytes)**、**Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)**（預設為 3）、**Write logs to file**，以及記錄檔保留數量、天數與大小上限 |
+| Paths | **Config directory**、**Log directory** 與 **Cache directory**，例如 `?user/config`（`?user` 指向使用者資料夾） |
+
+將滑鼠移至任一欄位或切換焦點至該欄位，即可在對話方塊按鈕上方閱讀提示說明。
+
+**Macro Configuration** 可針對單一指令碼設定兩項選項：**Menu Group** 將該指令碼的巨集歸入**自動化**下的指定子功能表，**Custom Update Feed** 則限定僅從指定來源接收更新。

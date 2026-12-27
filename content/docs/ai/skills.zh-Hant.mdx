@@ -1,0 +1,72 @@
+---
+title: "技能"
+description: "在使用者資料夾或專案中新增可重複使用的純文字指示，供 AI 代理程式依需求載入。"
+---
+
+技能是存放指示文件的資料夾，當要求符合某項任務時，[代理程式](/zh-Hant/docs/ai/agent)便會載入對應技能。HikariSub 內建九個技能：**bulk-code-edit**、**episode-swarm**、**fonts-and-typography**、**hss-authoring**、**karaoke-templater**、**node-editor**、**translation**、**typesetting** 與 **video-cut-mux-burn**。此外，也可在使用者資料夾加入個人技能，或由專案共用專屬技能。
+
+每個對話串都會先看到所有技能的名稱與說明。當任務相符時，代理程式才會載入該技能的完整指示，並按需讀取資料夾內的其他參考檔案。
+
+技能皆為純文字，不執行任何程式碼，也不授予任何權限；閱讀技能後採取的操作一律仍受對話串[模式](/zh-Hant/docs/ai/agent#modes)規範。勾選**關閉所有 AI 功能**時，不會載入任何技能。
+
+執行於 [Claude Code、Codex 或 ACP 代理程式](/zh-Hant/docs/ai/agent#agents-on-this-computer)上的對話串，會取得與一般供應商對話串完全相同的技能（包含專案技能）。外部 MCP 代理程式則需手動開啟授權才看得到技能：詳見[HikariSub 外部的代理程式](#agents-outside-hikarisub)。
+
+## 新增個人技能 [#adding-your-own]
+
+在[使用者資料夾](/zh-Hant/docs/automation/user-folder#whats-in-it)的 `ai/skills` 下建立一個資料夾，並在其中放置 `SKILL.md`。技能遵循 [Agent Skills 格式](https://agentskills.io/specification)，因此為其他代理程式撰寫的技能也能直接沿用。
+
+```md
+---
+name: sign-colours
+description: Matching sign colours to the video. Use it when the user asks to colour a sign like the one on screen.
+---
+
+# Sign colours
+
+1. Take the colour from the frame under the sign.
+2. …
+```
+
+- `name` 必須與資料夾名稱一致：僅限小寫英文字母、數字與連字號，最長 64 個字元。
+- `description` 說明該技能涵蓋的任務與使用時機，最長 1,024 個字元。代理程式僅依 `description` 決定是否啟用該技能。
+- 資料夾內的其他檔案（例如 `references/terms.md`）會在需要時以純文字讀取；技能內的任何檔案都不會被執行。
+
+新增或修改的技能會在下一個對話串生效。格式無效的技能（例如缺少說明）會自動略過。
+
+## 專案技能 [#a-projects-skills]
+
+[專案](/zh-Hant/docs/basics/files-and-formats#projects)可在 `.hikari/skills` 以相同格式存放共用技能。
+
+對話串使用啟動所在視窗的專案技能，即使之後在別的視窗重新開啟該對話串，仍會沿用原專案；在未開啟專案的視窗中建立的對話串則不含專案技能。因為技能僅為純文字且不授予權限，不論專案資料夾是否受信任皆會載入。HikariSub 會明確標示哪些技能來自專案、哪些屬於個人，並在每份技能上方提醒代理程式該內容僅供參考。若 `.hikari` 或 `.hikari/skills` 是符號連結，系統會忽略專案技能。
+
+## 優先順序 [#which-one-wins]
+
+當多個技能同名時，優先順序為「專案」高於「個人」，「個人」高於「內建」；優先層級較高者會隱藏下層的同名技能：
+
+- 在個人資料夾建立與內建技能同名的技能可將其覆寫，方便複製內建技能後自行微調。
+- 專案技能會覆寫個人與內建版本。
+- 無效的技能絕不會覆寫有效的技能。
+
+## 在設定中檢視 [#in-settings]
+
+**檔案 › 設定 › AI › 技能**會列出目前視窗對話串可用的技能（在專案視窗中位於**個人**分頁），此清單為唯讀：
+
+- 技能依**目前專案**（`.hikari/skills`，開啟專案時顯示）、**個人**（`ai/skills`）與**內建**分組，每項顯示**專案**、**個人**或**內建**標籤、說明與檔案數。
+- 被覆寫的技能仍會保留在清單中並加上刪除線，標註*已被專案技能覆寫。*或*已被個人技能覆寫。*
+- 無效技能會顯示警告與原因（例如*SKILL.md 缺少說明（description）。*），清單底部並統計略過的技能數。
+- 超過檔案數上限的技能會標示實際提供的檔案數量。
+- **開啟資料夾**會開啟 `ai/skills`（不存在時自動建立），**開啟專案資料夾**則開啟 `.hikari/skills`。只有使用者能寫入這些資料夾，AI 無法寫入。
+- **重新讀取資料夾**會重新整理清單；每次開啟此設定頁時也會自動重新整理。
+- **關於技能**會開啟本指南頁面。
+
+## HikariSub 外部的代理程式 [#agents-outside-hikarisub]
+
+[透過 MCP 連線](/zh-Hant/docs/ai/connect-an-agent)的代理程式預設看不到任何技能。啟用**允許 HikariSub 外部的代理程式透過 MCP 編輯**後，勾選**檔案 › 設定 › AI › MCP › 允許讀取您的技能**，即可透過 SEP-2640 MCP 方法（`skills/list`、`skills/get` 與 `skill://<name>/<path>`，並以 `read_skill` 作為後備）將個人技能、九個內建技能以及目前視窗的專案技能公開給外部代理程式。技能同樣不會授予外部代理程式任何額外權限。
+
+## 限制 [#limits]
+
+每個技能資料夾最多載入 100 個技能、每個技能最多 100 個檔案、目錄深度最多 4 層，且單檔上限為 256 KiB。系統會略過隱藏檔案、隱藏資料夾與符號連結，防止技能存取目錄以外的路徑。若單一技能超過 100 個檔案，系統一律納入 `SKILL.md` 並依字母順序取前 100 個檔案，確保 Linux 與 Windows 的載入結果一致。
+
+## 傳送的資料 [#what-is-sent]
+
+每個對話串請求都會附帶所有可用技能的名稱與說明；技能檔案正文只有在代理程式實際讀取時才會傳送。詳見[傳送的資料](/zh-Hant/docs/help/what-is-sent#ai)。

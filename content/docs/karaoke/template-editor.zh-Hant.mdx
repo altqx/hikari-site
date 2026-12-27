@@ -1,0 +1,183 @@
+---
+title: "範本編輯器"
+description: "在即時單列預覽下編寫卡拉OK 範本，並套用至整首歌曲。"
+---
+
+import editorLight from './images/template-editor-light.webp';
+import editorDark from './images/template-editor-dark.webp';
+import videoLight from './images/template-video-light.webp';
+import videoDark from './images/template-video-dark.webp';
+import problemLight from './images/template-problem-light.webp';
+import problemDark from './images/template-problem-dark.webp';
+import trustLight from './images/template-trust-light.webp';
+import trustDark from './images/template-trust-dark.webp';
+import variablesLight from './images/template-variables-light.webp';
+import variablesDark from './images/template-variables-dark.webp';
+
+在 `.ass` 檔案中，卡拉OK 範本是特效欄位以 `template` 或 `code` 開頭的註解列，按下**套用範本**之前不會產生輸出。在 [HikariSub 原始檔（`.hss`）](/zh-Hant/docs/basics/hss) 中，範本存於 `[template]` 區塊，會隨輸入即時更新產生列，因此沒有**套用範本**按鈕。範本編輯器會列出文件內的所有範本，提供單一範本編輯介面，並在輸入同時於目前卡拉OK 列上即時預覽結果。
+
+範本採用與 Aegisub 3.2.2 相容的標準 Karaoke Templater 語法（並可選用 karaOK 語法）。
+
+## 開啟面板 [#opening-the-panel]
+
+選擇 **檢視 › 面板 › 範本編輯器 › 顯示**（無預設快速鍵）。面板預設停駐在字幕列編輯器旁，可像其他面板一樣拖曳或浮動。[卡拉OK 版面配置](/zh-Hant/docs/customize/layouts)會將它擺在影片旁、字幕列編輯器之前。
+
+內建[卡拉OK 範本處理器](/zh-Hant/docs/karaoke/templater)於啟動完成載入後，面板即會啟用。預覽只在面板可見時執行，隱藏於背景分頁時不佔用 CPU。
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="範本編輯器面板：左側列出四個範本，右側編輯目前範本的特效、樣式、圖層與文字，下方顯示預覽產生的六列字幕與「套用範本」按鈕"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>目前編輯第 3 列範本，並以第 5 列卡拉OK 進行即時預覽。</figcaption>
+</figure>
+
+面板左側為範本清單，右側為目前範本的編輯區：
+
+- **清單**依檔案順序顯示每個範本列與程式碼列，包含特效（例如 `template syl`）、樣式與角色（若有）。小圓點標示自上次套用後已有修改，紅色代表有錯誤。滑鼠移過可查看列號與預覽產生列數，點擊任一列（或在字幕清單選取範本列）即可開始編輯。底部統計範本列、程式碼列與卡拉OK 列數量，並放置**新增**按鈕。
+- **第 N 列**編輯目前範本的**特效**、**樣式**、**圖層**與範本文字。
+- **預覽第 N 列**列出目前預覽卡拉OK 列產生的字幕列（圖層、開始、結束與文字），並以左側色條標出屬於目前編輯中範本的輸出。
+
+標題列提供**在影片上預覽**（眼睛圖示）與**循環處理字幕列**（重複播放該卡拉OK 列直到暫停、停止或跳轉）。在 `.ass` 檔案中，右側另放有**套用範本**與 **⋯** 功能表（**套用至選取列**與**範本語言**）。
+
+沒有範本的檔案會顯示*此檔案沒有範本*（`.ass` 附註*套用時，範本會從卡拉OK 列產生特效字幕列。*；`.hss` 附註*範本會從卡拉OK 列產生特效字幕列，並自動即時更新。*），並提供**新增範本**與**從預設集建立…**。
+
+## 範本語言 [#the-template-language]
+
+面板 **⋯** 功能表中的**範本語言**可在 **karaOK** 與 **Aegisub 3.2.2** 規則之間切換（對應[範本處理器](/zh-Hant/docs/karaoke/templater#karaok-templates)），並以單一「Set template mode」復原步驟在 `[Script Info]` 寫入 `Karaoke Templater: karaOK` 或 `Karaoke Templater: Aegisub 3.2.2`。工具提示會說明該語言是明確寫在檔案內還是由範本推斷而來。
+
+## 新增範本 [#adding-a-template]
+
+點擊**新增**可插入範本列或程式碼列：
+
+| 項目 | 寫入的特效欄位 |
+| --- | --- |
+| 每個音節的範本 | `template syl` |
+| 每個字幕列的範本 | `template line` |
+| 每個字幕列前的範本 | `template pre-line` |
+| 每個字元的範本 | `template char` |
+| 每個振假名音節的範本 | `template furi` |
+| 僅執行一次的程式碼 | `code once` |
+| 每個字幕列的程式碼 | `code line` |
+| 每個音節的程式碼 | `code syl` |
+| 每個振假名音節的程式碼 | `code furi` |
+
+在 `.ass` 檔案中，新列會以空白註解插在第一個卡拉OK 列上方、沿用該列樣式並成為目前列。在 `.hss` 檔案中，新範本會附加於現有範本之後並沿用第一個卡拉OK 列的樣式（在清單任一列按右鍵可選擇**刪除範本**）。振假名範本用於 `漢|かん` 讀音（見[振假名](/zh-Hant/docs/karaoke/furigana#furigana-templates)）。
+
+在 karaOK 檔案中，選單與**執行單位**選擇器會自動改寫為 karaOK 關鍵字：**每個字幕列的範本**寫入 `template lsyl`，**每個字幕列前的範本**寫入 `template line`。在尚無範本的新檔案中插入第一列時，會於同一復原步驟一併寫入 `Karaoke Templater: karaOK`。
+
+在 `.hss` 檔案中，**新增**還包含**卡拉OK 範本…**，開啟以目前卡拉OK 列即時算繪的視覺化效果庫，分為**此檔案中**、**您的範本**、**來自 HikariSub** 與**來自外掛程式**。底部的**從預設集建立**可插入 20 種內建效果或外掛預設集作為可編輯範本（見[預設集](/zh-Hant/docs/karaoke/presets)）。
+
+## 編輯範本 [#editing-a-template]
+
+可直接輸入**特效**欄位，或點擊一旁的下拉箭頭（**選擇範本套用的對象**）以視覺化方式勾選：
+
+- **執行單位**選擇類別，例如**音節**（`syl`）或**字幕列（早於音節）**（`pre-line`）。程式碼列提供**單次**、**字幕列**、**音節**與**振假名音節**。
+- **修飾詞：**
+
+| 修飾詞 | 寫入關鍵字 | 程式碼列是否可用 |
+| --- | --- | --- |
+| 略過空白音節 | `noblank` | 是 |
+| 保留字幕列的覆寫標籤 | `keeptags` | 否 |
+| 所有樣式，不限於 *目前樣式* | `all` | 是 |
+| 重複 | `loop 2` | 是 |
+| 僅標記有特效的音節 | `fx name` | 否 |
+| 不含文字，僅輸出標籤 | `notext` | 否 |
+
+選擇器純粹用來改寫特效欄位文字，關鍵字仍可按任意合法順序手動輸入。`multi`（依漢字對時器的 `#` 高亮逐次執行）與 `fxgroup` 不在選擇器內，請直接輸入。
+
+**樣式**與**圖層**設定範本的套用樣式與圖層（支援負數圖層）。
+
+文字編輯區具備與字幕列編輯器相同的語法醒目提示。輸入 `$` 會彈出變數自動補完，並顯示目前預覽列第一音節的即時數值；輸入 `!` 則提示範本函式（`retime`、`relayer` 等）。只要程式碼列載入了 `ln.kara`，輸入 `ln.` 就會列出 [ln.kara](/zh-Hant/docs/karaoke/templater#the-lnkara-library) 模組、函式與參數範例（呼叫 `ln.init(tenv)` 後也會補完 `st`、`sd` 等簡寫）。以 <kbd>↑</kbd>、<kbd>↓</kbd> 瀏覽、<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入、<kbd>Esc</kbd> 關閉。
+
+<figure>
+  <ThemedImage
+    light={variablesLight}
+    dark={variablesDark}
+    alt="範本文字下方展開的音節變數清單，每項皆列出第 5 列第 1 音節的即時數值與簡短說明"
+    width={672}
+    height={376}
+    className="rounded-lg border"
+  />
+  <figcaption>音節變數清單，顯示第 5 列第一個音節的數值。</figcaption>
+</figure>
+
+編輯會自動寫回範本列：打字停頓 0.8 秒後寫入，變更樣式或圖層則立即寫入，每次皆計為單一復原步驟（*Edit template*、*New template* 或 *New template from preset*）。在 `.ass` 中，產生列仍需等待套用；在 `.hss` 中則會自動同步更新。
+
+## 即時預覽 [#the-preview]
+
+每次編輯（以及樣式、指令碼屬性、影片或音訊選取變更時），預覽都會在不修改檔案的前提下，針對單一卡拉OK 列執行：
+
+- 若目前列本身是卡拉OK 列，預覽該列（直接使用字幕列編輯器當下文字）；
+- 若選取的是產生列，預覽其來源卡拉OK 列；
+- 否則預覽上一次預覽的卡拉OK 列，或檔案的第一個卡拉OK 列。
+
+在 `.ass` 檔案中，預覽輸出會在影片上暫時取代該列的既有產生列，並在角落加上徽章（可由眼睛按鈕開關）。在 `.hss` 檔案中，產生列本身已即時呈現在影片上，因此只有在發生錯誤、保留前一次成功結果時才會顯示徽章。
+
+<figure>
+  <ThemedImage
+    light={videoLight}
+    dark={videoDark}
+    alt="影片角落顯示「預覽 · 第 5 列 · 尚未套用」徽章，畫面上方顯示預覽中的卡拉OK 字幕列"
+    width={661}
+    height={468}
+    className="rounded-lg border"
+  />
+</figure>
+
+由於預覽只單獨執行一列卡拉OK，由 `code` 列維護的跨列狀態（例如計數器或 `remember` 暫存值）每次預覽都會重置；執行完整套用時才會跨整首歌累計。
+
+### 信任檔案 [#trusting-a-file]
+
+範本中的 Lua 程式碼會以使用者權限執行，因此開啟含範本的檔案時，預覽會先暫停並顯示提示列*此檔案會以您的權限執行 Lua 程式碼。*點擊**預覽**即可信任並執行，點擊**詳細資訊**可查看有幾個範本含 Lua 並開啟[Lua 信任設定](/zh-Hant/docs/karaoke/node-effects#lua-trust)說明。未信任前，預覽區會顯示*在您信任此檔案前不會執行 Lua 程式碼。請在上方列選擇「預覽」。*
+
+<figure>
+  <ThemedImage
+    light={trustLight}
+    dark={trustDark}
+    alt="剛開啟檔案的範本編輯器：頂部顯示檔案會以使用者權限執行 Lua 的提示列及「預覽」與「詳細資訊」按鈕，下方預覽區等待信任"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+</figure>
+
+信任狀態在檔案保持開啟期間會同時套用於範本與[節點特效](/zh-Hant/docs/karaoke/node-effects#lua-trust)。從磁碟重新載入檔案，或在此面板外編輯範本（例如貼上或在字幕列編輯器修改）會重新詢問；在面板內自行編輯則不會。在 `.hss` 檔案中，文件頂部警告列會以**執行範本**（或**執行範本與節點圖**）與**信任資料夾…**把關 Lua 執行。
+
+## 問題處理 [#problems]
+
+發生錯誤的範本在清單中會標紅（提示*問題*），在出錯的運算式下方加上紅底線，並在下方列出列號與訊息（例如 *Template Line: 3, in !math.rnd(1,5)!: Runtime error in template expression: attempt to call field 'rnd' (a nil value)*；過長時移上滑鼠可看全文）。
+
+<figure>
+  <ThemedImage
+    light={problemLight}
+    dark={problemDark}
+    alt="發生問題的範本：清單中的名稱呈紅色、運算式標有紅底線、下方錯誤訊息指出第 3 列範本，且「套用範本」按鈕呈停用"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>`math.rnd` 不是 Lua 函式，正確名稱為 `math.random`。</figcaption>
+</figure>
+
+預覽區會以半透明保留上次成功執行的輸出並標註*上次成功執行的結果*（影片徽章亦同）。錯誤修復前，**套用範本**會保持停用，工具提示會說明原因。
+
+## 套用範本 [#applying]
+
+在 `.ass` 檔案中，點擊**套用範本**會對所有卡拉OK 列執行**Apply karaoke template**，取代舊有產生列並將每個來源卡拉OK 列加上 `karaoke` 特效轉為註解。**⋯** 功能表的**套用至選取列**則只重新產生字幕清單中已選取的卡拉OK 列。
+
+在 [`.hss` 檔案](/zh-Hant/docs/basics/hss) 中沒有**套用範本**按鈕，因為產生列隨編輯即時更新。可透過 **字幕 › 產生列**（**顯示產生列** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>、**複製特效**、**貼上特效**、**全部烘焙**、**全部重新擲骰**、**更新規則…**與**執行範本**）或字幕清單右鍵功能表（**重新擲骰**、附六組動態預覽的**重新擲骰…**、**烘焙**、**在預覽中隱藏**、**僅變更此列…** <kbd>F2</kbd>，以及高開銷來源列上的**播放緩慢**）管理產生列。
+
+執行 `.ass` 套用期間，標題列下方會顯示*正在套用範本*進度列與**停止**鈕，完成後回報產生列數與來源列數。每次套用記為單一復原步驟（*Automation: apply karaoke template*）。
+
+若範本只在部分列上失敗，其餘列仍會照常寫入，狀態列會點名第一筆錯誤（例如*範本套用完成但發生問題：code once，第 3 列：…*）並提供**顯示該列**與**詳細資訊**（開啟[自動化面板](/zh-Hant/docs/automation/automation-panel)）。若執行提前中止，則顯示*未套用範本：*與原因，不寫入任何內容。
+
+套用後若再修改任一範本，既有產生列會標記為過期，直到下次完整套用為止。
+
+## 窄版面板 [#a-narrow-panel]
+
+面板寬度小於 520 px 時，左側清單會縮窄，預覽區會折疊為單一可點擊列；面板最窄可縮至 360 px。

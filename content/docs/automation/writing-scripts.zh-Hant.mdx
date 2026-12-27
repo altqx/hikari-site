@@ -1,0 +1,278 @@
+---
+title: "撰寫指令碼"
+description: "使用 HikariSub 的 Automation 4 API 撰寫 Lua 與 MoonScript 自動化指令碼。"
+---
+
+HikariSub 支援以 Aegisub 的 Automation 4 API 執行 Lua 與 MoonScript 指令碼，多數既有指令碼無須修改即可使用。執行環境為 **LuaJIT 2.1**（Lua 5.1 加上 LuaJIT 的 Lua 5.2 擴充與 FFI）與 **MoonScript 0.7.0**，與 Aegisub 3.5 一致。
+
+## 第一個巨集 [#a-first-macro]
+
+巨集是負責編輯字幕的函式。下方範例會在每個選取列開頭加上 `\be1`：
+
+```lua title="add-edgeblur.lua"
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_author = "You"
+script_version = "1"
+
+local function add_edgeblur(subs, selected, active)
+  for _, i in ipairs(selected) do
+    local line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+  end
+end
+
+aegisub.register_macro(script_name, script_description, add_edgeblur)
+```
+
+以 MoonScript 撰寫相同巨集時，使用 `export` 將指令碼全域變數匯出給 HikariSub：
+
+```coffee title="add-edgeblur.moon"
+export script_name = "Add edgeblur"
+export script_description = "Adds \\be1 to the selected lines"
+export script_author = "You"
+export script_version = "1"
+
+add_edgeblur = (subs, selected, active) ->
+  for i in *selected
+    line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+
+aegisub.register_macro script_name, script_description, add_edgeblur
+```
+
+儲存檔案後，透過**自動化 › 載入指令碼…**載入，即可從自動化功能表執行 **Add edgeblur**。其變更會合併為單一復原步驟，名稱為 *Automation: Add edgeblur*。
+
+## 指令碼存放位置 [#where-scripts-live]
+
+`.moon` 檔會以 MoonScript 編譯執行，其餘指令碼檔案則以 Lua 執行。
+
+- **自動載入**指令碼於啟動時自[使用者資料夾](/zh-Hant/docs/automation/user-folder)內的 `automation/autoload` 載入（**說明 › 開啟使用者資料夾**）：
+  - Windows：`%APPDATA%\HikariSub\automation\autoload`
+  - Linux：`~/.config/hikarisub/automation/autoload`
+  - 可攜版：解壓縮目錄內的 `user/automation/autoload`
+
+  內建指令碼也會複製到此目錄；同名檔案會覆蓋內建版本。
+- **自動化 › 載入指令碼…**會為目前字幕檔案載入指令碼，並將路徑寫入 `Automation Scripts` 標頭，以便下次一併載入。開啟含有未載入指令碼清單的檔案時，自動化面板會提供載入提示。
+
+在自動化面板點擊**重新載入**、選擇**自動化 › 重新整理自動載入指令碼**，或在檔案於磁碟變更後開啟自動化功能表，皆會重新載入指令碼並從頭執行其頂層程式碼。
+
+## 指令碼全域變數 [#script-globals]
+
+指令碼頂層執行完畢後，HikariSub 會讀取下列全域變數：
+
+| 全域變數 | 顯示用途 |
+| --- | --- |
+| `script_name` | 自動化面板中顯示的指令碼名稱（空白時回退使用檔名）。 |
+| `script_description` | 指令碼的工具提示說明。 |
+| `script_author` | |
+| `script_version` | |
+
+HikariSub 會忽略 `script_namespace`，該欄位供 DependencyControl 使用。
+
+## 註冊巨集 [#registering-macros]
+
+```lua
+aegisub.register_macro(name, description, process [, validate [, is_active]])
+```
+
+- `name` 決定功能表標籤。名稱中的 `/` 會建立子功能表（例如 `"Typesetting/Move"` 會顯示為**自動化 › Typesetting › Move**），相同前綴會共用子功能表。與 Aegisub 不同的是，各層級維持註冊順序而非依字母排序，且同名巨集與子功能表可以並存。
+- `description` 會被接受，但目前不顯示。
+- `process(subs, selected, active)` 執行實際處理邏輯。
+- `validate(subs, selected, active)`（選用）檢查巨集是否能套用於目前選取範圍。回傳 `true`（可附帶狀態列說明字串）表示允許執行；回傳 `false` 與原因字串則會停用該項目。開啟自動化功能表或命令面板時會執行一次，正式執行 `process` 前會再執行一次；若執行前遭拒或發生錯誤，會中止執行不做變更，並在進度卡片顯示原因。
+- `is_active(subs, selected, active)`（選用）於開啟功能表時執行，回傳 `true` 時會在巨集旁顯示勾選記號。
+
+開啟功能表時，每次 `validate` 與 `is_active` 呼叫皆有 500 ms 時間上限，逾時會維持啟用。在這些檢查函式內開啟對話方塊會拋出錯誤、對 `subs` 的修改會被捨棄，且宿主請求會回傳不可用。
+
+單一指令碼可在頂層註冊多個名稱互異的巨集。
+
+`aegisub.register_filter(name, description, priority, process, config)` 可為**匯出為**註冊自動化匯出篩選器。`process` 會收到字幕副本與以控制項名稱為鍵的設定表；若有提供 `config`，則回傳顯示於該匯出步驟的對話方塊定義表。詳見[匯出](/zh-Hant/docs/basics/export)。
+
+## 巨集參數與回傳值 [#the-macros-arguments-and-result]
+
+`process` 會收到三個參數：
+
+- `subs`：字幕物件。
+- `selected`：目前選取對話列在 `subs` 中的索引陣列。
+- `active`：目前列的索引，無選取時為 `0`。
+
+回傳 `selected_indices, active_index` 可更新選取範圍，不回傳則維持原選取。若僅回傳選取陣列而未指定 `active_index`，會以第一個選取列作為目前列。
+
+巨集操作的是文件副本。唯有 `process` 正常結束時，HikariSub 才會套用結果；發生錯誤或取消時原文件維持不變。除非巨集呼叫 `aegisub.set_undo_point(description)`（見[復原點](#undo-points)），否則所有修改會合併為單一復原步驟。巨集執行期間目標檔案為唯讀，其餘開啟檔案仍可編輯。同一時間僅能執行一個巨集。
+
+### 復原點 [#undo-points]
+
+只要自上一個復原點起有過修改，呼叫 `aegisub.set_undo_point(description)` 就會封裝出一個名為 *Automation: * 加上 `description` 的復原步驟（未做修改時呼叫則無效果）。最後一個復原點之後的變更會另行封裝為以巨集名稱命名的步驟；因此在結尾呼叫一次即可產生單一自訂名稱的復原步驟。失敗或取消的執行不會套用任何步驟。在驗證期間或巨集之外呼叫會引發錯誤：「Attempt to set an undo point in a context where it makes no sense to do so.」。
+
+## 字幕物件 [#the-subtitles-object]
+
+`subs` 依檔案順序保存所有列（先是 `[Script Info]`，再來是樣式，最後是對話列），索引從 1 開始。
+
+| 操作 | 說明 |
+| --- | --- |
+| `subs[i]` | 取得第 `i` 列的資料表副本；超出範圍回傳 `nil`。 |
+| `#subs`、`subs.n` | 總列數。 |
+| `ipairs(subs)` | 依序走訪索引與列。 |
+| `subs[i] = line` | 取代第 `i` 列（須維持相同的 `class`）。 |
+| `subs[0] = line` | 在尾端附加一列。 |
+| `subs[-i] = line` | 在第 `i` 列之前插入一列。 |
+| `subs[i] = nil` | 刪除第 `i` 列。 |
+| `subs.append(line, ...)` | 在尾端附加多列。 |
+| `subs.insert(i, line, ...)` | 在第 `i` 列之前插入多列。 |
+| `subs.delete(i, ...)` 或 `subs.delete({i, ...})` | 刪除指定列。 |
+| `subs.deleterange(first, last)` | 刪除第 `first` 至 `last` 列。 |
+| `subs.lengths()` | HikariSub 專用：回傳 info、style 與 dialogue 列數。 |
+| `subs.script_resolution()` | HikariSub 專用：回傳 PlayResX 與 PlayResY（若缺失則詢問並寫入）。 |
+
+呼叫方法時請使用點號（`subs.delete(i)`），而非冒號。讀取 `subs[i]` 取得的是副本，修改欄位後必須重新指派回 `subs[i]` 才會生效。
+
+### 字幕列結構 [#lines]
+
+每一個列資料表都包含 `class`、`section` 與 `raw`，其餘欄位依 `class` 而異：
+
+**對話列**（`class = "dialogue"`）：
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| `comment` | boolean | 是否為註解列。 |
+| `layer` | number | 圖層。 |
+| `start_time`、`end_time` | number | 毫秒。 |
+| `style`、`actor`、`effect` | string | 樣式、角色、特效。 |
+| `margin_l`、`margin_r`、`margin_t` | number | `margin_t` 為垂直邊界；`margin_b` 讀取相同值。 |
+| `text` | string | 標籤與文字。 |
+| `text_translation` | string | 僅於翻譯模式下存在，此時 `text` 為譯文，`text_translation` 為原文。 |
+| `extra` | table | 以字串鍵值對儲存的 extradata（相容 Aegisub 3.5）；修改後會取代並儲存該列的 extradata。 |
+
+**樣式列**（`class = "style"`）：包含 `name`、`fontname`、`fontsize`、`color1` 至 `color4`（`&HAABBGGRR&`）、`bold`、`italic`、`underline`、`strikeout`（布林值）、`scale_x`、`scale_y`、`spacing`、`angle`、`borderstyle`、`outline`、`shadow`、`align`、`margin_l`、`margin_r`、`margin_t`、`margin_b`、`encoding`。`borderstyle` 採用 ASS 數值（1 = 邊框、3 = 不透明底框、4 = 逐行不透明底框），寫回時保留原數值。
+
+**資訊列**（`class = "info"`）：對應 `[Script Info]` 項目（如 `PlayResX: 1280`）的 `key` 與 `value`。
+
+若要建立新列，請複製既有同類別列再修改欄位；寫入的資料表必須齊備該類別的所有欄位。
+
+## 對話方塊 [#dialogs]
+
+```lua
+local pressed, results = aegisub.dialog.display(controls [, buttons [, button_ids]])
+```
+
+`controls` 為資料表陣列，每項包含 `class`、`name`、格線座標 `x`、`y`、`width`、`height`（預設 0、0、1、1）以及選用的工具提示 `hint`：
+
+| `class` | 欄位 | 回傳值 |
+| --- | --- | --- |
+| `label` | `label` | 無 |
+| `edit`、`textbox` | `value` | 字串 |
+| `intedit` | `value`、`min`、`max` | 整數 |
+| `floatedit` | `value`、`min`、`max`、`step`（箭頭步進值） | 數值 |
+| `checkbox` | `label`、`value` | 布林值 |
+| `dropdown` | `items`、`value` | 字串 |
+| `color`、`coloralpha`、`alpha` | `value`（`&HBBGGRR&`、`#RRGGBB` 或數值） | `#RRGGBB`；`coloralpha` 在透明度非零時回傳 `#AARRGGBB` |
+
+省略 `buttons` 時會顯示確定與取消按鈕。`pressed` 為點擊按鈕的標籤字串（預設確定按鈕回傳 `""`，取消或關閉視窗回傳 `false`）。不論對話方塊以何種方式關閉，`results` 皆會回傳每個控制項名稱對應的值。`button_ids` 可將 `ok` 與 `cancel` 等識別碼對應到按鈕標籤，讓 <kbd>Enter</kbd> 觸發 `ok`、`cancel` 回傳 `false`。
+
+```lua
+local pressed, results = aegisub.dialog.display({
+  { class = "label", label = "Blur", x = 0, y = 0 },
+  { class = "floatedit", name = "blur", value = 1, min = 0, max = 20, step = 0.5, x = 1, y = 0 },
+}, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
+if not pressed then aegisub.cancel() end
+```
+
+對話方塊標題採用巨集名稱。HikariSub 會記住填寫結果，供預設集與**自動化 › 重複上次執行**使用。
+
+檔案選擇器以起始資料夾在前、預設檔名在後的順序傳參，回傳選取的路徑（`multiple` 為 `true` 時回傳路徑陣列），取消則回傳 `nil`：
+
+```lua
+aegisub.dialog.open(title, folder, file, filter [, multiple [, must_exist]])
+aegisub.dialog.save(title, folder, file, filter [, dont_prompt_overwrite])
+```
+
+## 進度回報與取消 [#progress-and-cancelling]
+
+```lua
+aegisub.progress.title("Blurring")
+for n, i in ipairs(selected) do
+  if aegisub.progress.is_cancelled() then aegisub.cancel() end
+  aegisub.progress.task(("Line %d"):format(n))
+  aegisub.progress.set(n / #selected * 100)
+  -- ...
+end
+```
+
+執行滿一秒或首次寫入記錄時，畫面會顯示進度卡片。點擊**取消**後，指令碼會在下次讀寫 `subs`、呼叫 `aegisub` 函式或檢查 `is_cancelled()` 時停止。密集迴圈中應定期檢查 `is_cancelled()`；按下**取消**三秒後若仍未結束，卡片會提供**強制停止**。在指令碼中呼叫 `aegisub.cancel()` 則會主動以取消狀態結束巨集。
+
+## 記錄與錯誤 [#log-and-errors]
+
+```lua
+aegisub.log("Changed %d lines\n", count)
+aegisub.debug.out(2, "Style %s not found\n", name)
+```
+
+`aegisub.log` 與 `aegisub.debug.out` 完全相同。第一個參數若為數字，代表訊息層級：0 嚴重錯誤、1 錯誤、2 警告、3 提示（預設）；層級 4 與 5 預設隱藏。後續參數會以 `string.format` 格式化。
+
+記錄列會出現在進度卡片與自動化面板的**執行紀錄**檢視（保存最近 20 次執行）。`print` 的輸出不會顯示。
+
+載入錯誤會顯示於自動化面板的指令碼列並附**顯示完整錯誤**按鈕；巨集執行錯誤會在進度卡片顯示追蹤堆疊（MoonScript 會對應 `.moon` 行號）；驗證錯誤則送往**記錄**面板。
+
+`aegisub.progress`、`aegisub.debug`、`aegisub.log` 與 `aegisub.dialog` 僅在巨集執行期間可用，不可於頂層呼叫；進度與記錄在驗證函式期間亦無法使用。
+
+## 其他函式 [#other-functions]
+
+| 函式 | 回傳值與用途 |
+| --- | --- |
+| `aegisub.text_extents(style, text)` | 以 `style`（樣式列）算繪 `text` 的 `width, height, descent, external_leading`。 |
+| `aegisub.frame_from_ms(ms)`、`aegisub.ms_from_frame(frame)` | 時間戳記與影格編號互轉，採與 Aegisub 相同的四捨五入邏輯（無影片時為 `nil`）。 |
+| `aegisub.video_size()` | `width, height, aspect_ratio, aspect_type`（無影片時為 `nil`）。 |
+| `aegisub.keyframes()` | 關鍵影格編號陣列。 |
+| `aegisub.get_audio_selection()` | 目前列的開始與結束時間（無音訊時為 `nil`）。 |
+| `aegisub.get_frame(frame [, with_subtitles])` | 影片影格物件，提供 `:width()`、`:height()`、`:getPixel(x, y)`（`r, g, b`）、`:getPixelFormatted(x, y)`（`&HBBGGRR&`）與 `:data()`（BGRA FFI 指標、位元組跨距，以及表示未翻轉的 `false`，於影格存活期間有效）。 |
+| `aegisub.parse_karaoke_data(line)` | 從索引 0 開始的卡拉OK 音節陣列，每項含 `duration`、`start_time`、`end_time`、`tag`、`text` 與 `text_stripped`。不含卡拉OK 標籤的列會比照 Aegisub 回傳橫跨整列長度的單一音節。 |
+| `aegisub.file_name()` | 字幕檔名，或 `nil`。 |
+| `aegisub.project_properties()` | 影片、音訊與關鍵影格路徑、影片位置、`video_zoom`（無影片時為 1）及 `timecodes_file`（無則為空字串）。 |
+| `aegisub.decode_path(path)` | 展開 `?` 路徑前綴（見下表）。 |
+| `aegisub.gettext(text)` | 供隨附翻譯的指令碼取得翻譯字串。 |
+| `aegisub.set_status_text(text)` | HikariSub 專用：設定狀態列文字。 |
+| `aegisub.gui.get_cursor()`、`set_cursor(pos)`、`get_selection()`、`set_selection(start, end)` | 字幕列編輯器中以 1 為起始的游標與選取偏移量。 |
+
+| `decode_path` 前綴 | 對應資料夾 |
+| --- | --- |
+| `?script` | 字幕檔案所在資料夾 |
+| `?video`、`?audio` | 影片或音訊所在資料夾 |
+| `?user`、`?local` | [使用者資料夾](/zh-Hant/docs/automation/user-folder) |
+| `?data` | HikariSub 內建的自動化資料夾 |
+| `?temp` | 使用者資料夾內的 `temp` |
+| `?dictionary` | HikariSub 內建的 `Dictionary` 資料夾 |
+
+## 模組 [#modules]
+
+`require` 會依序搜尋指令碼所在資料夾、使用者資料夾的 `automation/include`，以及 HikariSub 內建的 `automation/Include`；同名時 `.moon` 優先於 `.lua`。`include("file.lua")` 會在相同搜尋路徑中執行檔案。不提供 `dofile` 與 `loadfile`。
+
+自 0.1.0-beta.3 起，HikariSub 的核心內建模組（`karaskel`、`util`、`moonscript` 等）一律從 HikariSub 自身的 `automation/Include` 載入，不會被使用者副本遮蔽。由 DependencyControl 管理的套件（`l0`、`a-mo`、`BM`、`DM`、`PT`、`requireffi`、`SubInspector`、`json`、`Yutils` 與 `lyger`）則維持正常搜尋順序，以便 DependencyControl 的更新能覆蓋內建副本。
+
+內建模組包含 `karaskel`、`utils`、`cleantags`、`unicode`、`re`、`lfs`、`json`、`Yutils`、`aegisub.clipboard`、`aegisub.util`、DependencyControl 與其常用函式庫，以及位於 `automation/Include/clipper2/clipper2/` 的 ILL `clipper2` 原生函式庫（供 `requireffi` 載入；ILL 的 Lua 模組請照常安裝於 `automation/include`）。
+
+HikariSub 內建的 `Yutils` 已將 `Yutils.shape.bounding`、`flatten`、`move`、`transform`、`to_outline` 與 `to_pixels` 改以原生程式加速，數值結果完全一致，邊緣情況自動回退至 Lua 實作。透過 DependencyControl 等方式自行安裝的 `Yutils` 則不受改動。
+
+內建的 `karaskel` 亦以原生實作加速 `karaskel.collect_head` 與 `karaskel.preproc_line`，`aegisub.util` 則加速了字串版的 `extract_color`、`trim`、`headtail` 與三數值版的 `HSL_to_RGB`。建基於它們的輔助函式（`interpolate_color`、`words`）同步受惠，回傳的資料表、順序與錯誤皆與原版一致，遇到非預期輸入（如不完整的樣式表）時自動回退至 Lua。
+
+## 指令碼執行方式 [#how-scripts-run]
+
+每個已載入的指令碼皆在獨立的作業系統程序中執行：
+
+- 單一指令碼當機不會影響其他指令碼或主程式；HikariSub 會將其標為**已停止**，直到重新載入。
+- 指令碼全域變數會跨次巨集執行保留至重新載入為止，且與其他指令碼彼此隔離。
+- 巨集沒有執行時間上限。
+- 指令碼不受沙箱限制：`io`、`os`、FFI 與原生函式庫均以目前使用者權限執行，且取消巨集不會復原已寫入磁碟的檔案。
+
+## 從 Aegisub 轉移 [#coming-from-aegisub]
+
+指令碼會看到 Aegisub 3.5.1 的 API（`aegisub.version` 為 `3.5.1`）以及 arch1t3cht 分支的擴充。移植指令碼時請留意下列差異：
+
+- 復原步驟名稱會自動加上 *Automation: * 前綴（Aegisub 不會加）。
+- 不顯示巨集說明文字，且 `/` 子功能表維持註冊順序而非字母排序。
+- `dialog.open` 與 `dialog.save` 的參數順序為資料夾在前、檔名在後。
+- 預設確定按鈕回傳 `""` 而非 `true`（`if pressed then` 仍判定為真）。
+- `coloralpha` 回傳格式為 `#AARRGGBB`。
+- 層級高於 3 的記錄預設隱藏，且不顯示 `print` 輸出。
+- 不支援 Automation 3 指令碼。

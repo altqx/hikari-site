@@ -1,0 +1,826 @@
+---
+title: "撰寫第一個外掛程式"
+description: "以 Rust 建置 HikariSub WebAssembly 外掛程式、就地測試與除錯、設定資訊清單與權限，以及簽署並上架發佈。"
+---
+
+完整合約規範請參閱 [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md)、位於 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的 WebAssembly Component Model 介面（`hikari:plugin@1.0.0`）、[Hikari API 參考](/zh-Hant/docs/plugins/api-reference)，以及 [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples) 中的完整實作範例。
+
+## 開始之前 [#before-you-start]
+
+程式碼外掛是以 `hikari:plugin@1.0.0` WIT world 為目標、運行於 Wasmtime 48 LTS 的 WebAssembly 元件（`wasm32-wasip2`）。LuaJIT 已不再作為外掛宿主執行階段（舊版 Lua 外掛無法執行），獨立程式充當外掛的封裝格式亦已淘汰。Lua 仍繼續用於[自動化指令碼](/zh-Hant/docs/automation/running-scripts)與 `contributes.nodes` 的[節點特效節點](/zh-Hant/docs/karaoke/node-effects#nodes-from-plugins)，外掛亦可透過 `contributes.programs` 隨附外部程式、語言伺服器與 MCP 伺服器。
+
+開發環境需要 HikariSub、安裝 `wasm32-wasip2` 目標的 Rust 工具鏈（`rustup target add wasm32-wasip2`）以及 zip 壓縮工具。純提供靜態內容或語言伺服器的封裝檔不需要 WebAssembly 程式碼。
+
+程式碼外掛資料夾最少需要兩個檔案：`hikari-plugin.json`（資訊清單）以及 `"wasm"` 欄位指定的已編譯 `.wasm` 元件（例如 `plugin.wasm`）。將資料夾內容壓縮為 `.hikariplugin` 即可安裝。
+
+## 步驟 1：建立命令 [#step-1-a-command]
+
+建立 `first-plugin` 資料夾並寫入資訊清單：
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`**：全小寫反向網域名稱，同時作為外掛資料夾名稱，發佈後請勿更改。
+- **`api`**：所需的最低 Hikari API 版本（`1`）。較舊的 HikariSub 版本會回報雙方版本號並拒絕安裝。
+- **`hikari`**（選用）：維持 `"api": 1` 的同時，指定最低穩定版 HikariSub（例如 `">=0.1.0"`，不可使用搶先體驗版標籤）。
+- **`wasm`**：指向封裝內已編譯的 `wasm32-wasip2` 元件路徑。
+- **`$schema`**：在編輯器中啟用對應[公開結構描述](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json)的驗證（可改指本機檔案或省略）。
+- **`contributes.commands`**：宣告外掛新增的命令清單。
+
+接著在旁建立 Rust 函式庫 crate，引入 [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 中的 [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api)：
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+在 `src/lib.rs` 中實作 `HikariPlugin`：
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`**：啟動時執行，用於訂閱事件並回傳此外掛處理的命令 ID 清單。
+- **`call`**：呼叫已凍結的 Hikari API v1 作業（此處為 [`documents.get`](/zh-Hant/docs/plugins/api-reference#documentsget)），回傳 `Result<Value, ApiError>`（含 `code`、`message` 與選用 `data_json`）。
+- **`notify_info`**（另有 `notify_warning` 與 `notify_error`）：`toast` 為 `true` 時顯示通知，並於記錄面板的外掛名稱下留存記錄。
+- **`export_plugin!`**：產生符合 `hikari:plugin@1.0.0` 的 WebAssembly Component Model 匯出介面。
+
+編譯元件並複製到 `first-plugin/plugin.wasm`：
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. 壓縮資料夾內的檔案（不要把外層資料夾包進去）。Linux：
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   Windows（在 `first-plugin` 目錄內執行）：
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. 在 HikariSub 開啟**自動化 › 外掛程式**，選擇 **⋯ › 從檔案安裝…**並選取封裝檔。
+3. 開啟一份字幕檔，執行**自動化 › First plugin › Count lines**。
+
+後續修改後，重新編譯 `plugin.wasm`、調高 `version` 並透過**從檔案更新…**套用；或略過打包步驟，直接[就地開發](#work-on-it-in-place)。啟動錯誤會顯示於外掛詳細資料中。
+
+## 步驟 2：新增面板 [#step-2-a-panel]
+
+外掛面板以 GPUI 原生算繪，透過索引陣列形式的宣告式元件樹（`ui::WidgetTree`）描述介面（上限 2,000 個節點、深度 24、20,000 筆清單／樹狀列與 10,000 筆畫布繪圖指令，套用 HikariSub 的 9 個主題色角色）。在 `hikari-plugin.json` 中宣告面板，可選填 `icon`（內建圖示角色或 `own:<id>`，缺省時回退使用外掛 `icon`，再回退至 `"plugins"`）：
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+在 `init` 中訂閱 `document.changed` 與 `panel.changed`，並透過 `ui::panel_render` 送出元件樹：
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` 訂閱的 Hikari API 事件會派發至 `HikariPlugin::on_event`；[`document.changed`](/zh-Hant/docs/plugins/api-reference#documentchanged) 在每次編輯、復原與重做後觸發。`ui::panel_render` 則在面板開啟或文件更新時推送最新的元件樹。
+
+合法的事件名稱包括 `document.changed`、[`document.saved`](/zh-Hant/docs/plugins/api-reference#documentsaved)、`selection.changed`、`documents.changed`、`panel.changed`、`command.ran`、`project.changed` 與 [`macro.ran`](/zh-Hant/docs/plugins/api-reference#macroran)，未知事件名稱會遭拒絕。
+
+`document.saved`（自 API 版本 1 起提供）僅在儲存、另存新檔、全部儲存或儲存譯文實際寫入完成後觸發，並攜帶路徑與寫入修訂號；取消或失敗的儲存不會發送事件。由於 `command.ran` 回報的是觸發而非結果（即使取消儲存對話方塊也會觸發），監聽存檔請務必使用 `document.saved`。
+
+外掛面板在從**檢視 › 面板**開啟前保持關閉，首次開啟會出現在資訊清單指定的 `area`（`left` 或 `right` 側邊欄，或 `bottom` 停駐區），之後的行為與內建面板完全一致。完整元件種類請見 [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) 與 [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 中的 `interface ui`。
+
+## 步驟 3：修改字幕內容 [#step-3-an-edit]
+
+接著新增一個命令與面板按鈕，將選取列中的 `\N` 強制換行替換為空白。先在 `hikari-plugin.json` 宣告命令：
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+讀取選取範圍與字幕列、收集更新作業，再以 `document.apply` 原子套用：
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` 會將 `ops` 中的所有操作合併為單一復原步驟，名稱為外掛名稱加上 `undoName`（例如「First plugin: Join line breaks」）；若需把多次編輯、巨集或命令合併成一個步驟，請使用[復原群組](#undo-groups)。字幕列一律透過穩定的 `id`（而非列索引）定位。如果在 `document.apply` 執行前使用者編輯了檔案，系統不會套用任何變更並回傳 `stale_revision`；跨多次讀取與套用的流程應以 `edit_lock::lock()` 與 `edit_lock::unlock()` 包裹。
+
+在 `run_command` 處理 `"unbreak"` 並於 `init` 註冊：
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+在面板的 `Column` 中加入帶有 `id: Some("unbreak".to_owned())` 的 `ButtonWidget`，並於 `on_event` 處理點擊事件。每個可互動元件在樹中皆須有唯一 `id`，以便事件辨識來源。
+
+### 區分卡拉OK 列與引入的字幕列 [#telling-karaoke-and-included-lines-apart]
+
+檢查或修改文字的外掛可向 `lines.list`、`lines.get` 與 `lines.find` 請求 `kind` 與 `includedFrom` 欄位，以略過卡拉OK、產生列與外部引入的字幕列：
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | 意義 |
+| --- | --- |
+| `line` | 一般對話字幕列 |
+| `comment` | 註解列 |
+| `karaoke` | 卡拉OK 列：`.hss` 卡拉OK 區塊或帶有 `\k` 標籤的字幕列 |
+| `karaoke_part` | `.hss` 卡拉OK 區塊中的漢字或譯文部分 |
+| `generated` | 由卡拉OK 範本、節點圖或特效產生的產生列 |
+| `template` | 儲存在註解列中的卡拉OK 範本、程式碼列或節點圖 |
+| `group` | 字幕列群組名稱列 |
+
+`includedFrom` 為相對於目前檔案的來源 `.hss` 路徑，屬於本檔案的字幕列則為 `null`；`kind` 會反映該引入列在其來源檔案中的實際類型。兩個欄位皆為唯讀並於每次呼叫即時計算（在 `.ass` 與未標記的 `.hss` 列上，`kind` 遵循 ASS 匯入規則）。引入列與 `.hss` 卡拉OK 區塊不可透過 API 修改。
+
+## 步驟 4：開放 AI 工具 [#step-4-ai-tools]
+
+在 `contributes.aiTools` 中將命令開放給 [AI 代理程式](/zh-Hant/docs/ai/agent)：
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`**：對應 `contributes.commands` 中宣告的命令 ID。AI 看到的工具名稱格式為 `p_` 加上由外掛 ID 與命令算出的 8 位十六進位雜湊及命令名稱（如 `p_…_count`），`description` 前方則會自動加上外掛名稱。
+- **`parameters`**：須設定 `additionalProperties: false` 的 JSON Schema 物件，通過驗證的引數會作為 `args` 傳入 `run_command`。
+- **`result`**（選用）：在回傳給 AI 前先驗證 `run_command` 輸出的 JSON。
+- **`mark`**：唯讀工具填 `read`，會修改狀態的工具填 `write`。
+
+`run_command` 的回傳值即為工具結果。可檢查 `context["via"] == "ai"`，避免由 AI 呼叫時彈出介面通知：
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+在外掛詳細資料開啟**信任來自 First plugin 的工具標記**（預設關閉）之前，所有工具皆依寫入核准規則處理。信任後，`read` 工具會直接執行不另詢問，同時由 HikariSub 強制執行唯讀隔離，凡嘗試編輯、連網、寫檔或變更設定皆回傳 `read_tool` 錯誤。所有工具仍受該外掛原有權限約束。詳見 [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)。
+
+## 就地開發與熱重載 [#work-on-it-in-place]
+
+將外掛資料夾載入為開發中外掛即可免去每次重打包的麻煩：
+
+1. 開啟**自動化 › 外掛程式**，選擇 **⋯ › 安裝開發中外掛程式…**並挑選 `first-plugin` 資料夾。
+2. 確認*要從資料夾載入「First plugin」0.1.0 嗎？*後，外掛會以未簽署狀態直接從磁碟執行，並附帶 **Dev** 徽章。
+3. 直接重新編譯 `plugin.wasm`，或修改資訊清單與靜態內容檔。變更後 300 ms，HikariSub 會自動重新驗證並重啟外掛。
+
+開發中外掛在重載之間保留獨立的資料、設定與已記住資料夾，與同 ID 的正式安裝版本互不干擾。載入期間會暫時覆蓋正式版（提示*在卸載開發中外掛前，已安裝的 0.1.0 會暫時被覆蓋。*）；點擊**卸載…**會移除開發版（可選是否刪除其資料）並恢復原安裝版，不會更動原始碼資料夾。
+
+若修改導致驗證失敗，HikariSub 會維持最後一次正常版本運作，並於外掛詳細資料與記錄面板寫入錯誤。若資訊清單新增了權限，重載會暫停，須於詳細資料點擊**檢視…**核准。熱重載涵蓋 `.wasm` 元件、資訊清單、補全與懸停提供者、色彩主題與圖示（自資訊清單移除的主題或圖示亦會同步撤除）。會自動忽略 `.git` 等點開頭的檔案與目錄，並拒絕符號連結。
+
+開發中外掛不參與自動更新，也會被外掛市集忽略。詳見 [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)。
+
+## 測試外掛程式 [#test-it]
+
+`hikari-plugin-host --test-plugin` 與 `hikarisub --test-plugin` 可搭配逐行 JSON 格式的 `tests.jsonl` 指令檔，對字幕檔案執行無頭自動化測試。下例針對第 1 列含 `\N` 的兩列檔案測試步驟 3 的 `unbreak` 命令：
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+直接透過 `hikari-plugin-host` 測試編譯出的元件：
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+或透過完整主程式執行檔測試：
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+測試執行器會在暫存使用者資料夾中將該資料夾載入為開發中外掛（結束後自動刪除，不影響個人設定、外掛與鑰匙圈），免詢問授予所有資訊清單權限，並在開跑前列印授權清單。
+
+`run` 執行外掛命令（可搭配 `expect` 比對回傳鍵值，如 `{"run": "greet", "expect": {"hello": "Ana"}}`）；`call` 以外掛身分呼叫 [Hikari API](/zh-Hant/docs/plugins/api-reference) 作業；`expectDocument` 將存出的 ASS 結果與基準檔比對。其他步驟類型亦支援測試事件、補全、懸停、匯出與使用者詢問：使用 `answer` 預先排入詢問回覆（例如 `{"answer": {"text": "Bo"}}` 或 `{"answer": {"pick": ["blue"]}}`），未預排回覆的詢問會導致步驟失敗。
+
+失敗的步驟會印出 `tests.jsonl` 行號、實際結果與預期結果。結束代碼分別為 `0`（全數通過）、`1`（步驟失敗）與 `2`（測試架構或載入失敗）；加上 `--json` 可輸出機器可讀格式。每一步驟逾時為 10 秒（可用 `--timeout <ms>` 調整），逾時後會重啟外掛再跑後續步驟。完整步驟規格請見 [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)。
+
+### 在 CI 中執行 [#in-your-ci]
+
+測試無須圖形介面，可直接在已安裝 HikariSub 的 Linux 或 Windows CI 執行器上執行。Linux 可直接使用 AppImage 或已安裝套件執行上述命令。
+
+Windows 可透過 `/S /CURRENTUSER` [靜默安裝 HikariSub](/zh-Hant/docs/get-started/install#setup-recommended)。由於 `HikariSub.exe` 為視窗執行檔，請將輸出導入管線，確保 PowerShell 等待執行結束並保留 `$LASTEXITCODE`：
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## 資訊清單 [#the-manifest]
+
+[資訊清單參考文件](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest)詳載所有欄位。除步驟 1 使用的欄位外，常見欄位包括：
+
+- **`hikari`**（選用）：當外掛依賴 API 版本 1 內新增的功能時，以 `">=MAJOR.MINOR.PATCH"`（不含搶先體驗標籤）指定最低穩定版 HikariSub。
+- **`wasm`**（選用）：封裝內 `wasm32-wasip2` 元件路徑。[純資料封裝檔](#data-only-packages)或純語言伺服器／MCP 伺服器封裝檔可省略。
+- **`description`、`homepage`**：顯示於**外掛程式**面板中。
+- **`contributes.panels`**：包含 `id`、`title`、選用 `area`（`left`、`right` 或 `bottom`）、選用 `icon`（內建角色或 `own:<id>`，顯示於側邊欄分頁、停駐分頁與浮動視窗標題）；完全信任外掛可另設 `entry` `.html` 檔以提供自訂網頁檢視面板。
+- **`contributes.settings`**：在**檔案 › 設定 › 外掛程式**中呈現設定項目，於程式碼內透過 `settings::get` 讀取。關閉設定視窗時，聚焦中的文字、數值、密鑰與清單欄位修改皆會保留。若透過 `api.call` 對不在 `settings.list` 中的應用程式設定 ID（如已淘汰的舊版匯入鍵）呼叫 `settings.get` 或 `settings.set`，會回傳 `not_found`。
+  - 支援型別：`boolean`、`integer`、`number`、`string`（可選 `"multiline": true`）、`choice`、`list`（字串陣列，支援 `default` 與最多 256 項 `maxItems`）與 `secret`。
+  - `choice` 每個選項為 `{value, title}`：小寫的 `value` 用於儲存與 `settings::get` 回傳，`title` 則作為可翻譯的顯示文字。
+  - `secret` 沒有預設值，儲存於作業系統鑰匙圈（絕不寫入 `plugins.json` 或專案檔）；啟動載入前先回傳 `None`（載入後觸發 `plugin_settings.changed`），可透過 `settings::set` 寫入，對其他 Hikari API 呼叫端完全隱藏，解除安裝時同步刪除。
+  - 除非設定 `"projectable": false`，否則受信任專案可在其**專案**分頁覆寫非機密設定。
+- **`contributes.commands`**：另支援 `description`、`icon` 與 `when`（須全部滿足的條件陣列，如 `["selection", "!video"]`）。`run_command` 接收 `(id, args, context)`，其中 `context["via"]` 為 `menu`、`key`、`palette`、`status`、`api` 或 `ai`；見[功能表、狀態列項目與快速鍵](#menus-status-items-and-shortcuts)。
+- **`contributes.nodes`**：用於[節點特效](/zh-Hant/docs/karaoke/node-effects#nodes-from-plugins)的 Lua 節點。每項宣告 `file`、`inputs` 與 `outputs`，會出現在**新增節點**的外掛名稱子功能表下，並在無 Hikari API 存取權的 Lua 節點沙箱中執行。見 [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) 與 [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)。
+- **`contributes.styles`、`karaokePresets`、`graphs`、`snippets`、`dictionaries`、`layouts`**：供 HikariSub 直接讀取的靜態內容；見[內容套件](#content-packs)。
+- **`contributes.providers`**：字幕列編輯器補全與懸停提供者；見[補全、懸停與問題](#completions-hovers-and-problems)。
+- **`contributes.formats`**：字幕匯入／匯出格式；見[字幕格式](#formats)。
+- **`contributes.programs`、`languageServers`、`mcpServers`**：外部程式與伺服器；見[外部程式](#programs)。
+- **`permissions`**：權限請求與面向使用者的理由說明，見下文。
+- **`summary`、`icon`、`screenshots`**：外掛市集中繼資料（根目錄 `README.md` 會作為市集介紹頁）。
+- **翻譯**：透過 `i18n/<locale>.json` 搭配 `i18n::t` 與資訊清單佔位符多語化；見[多語翻譯](#translations)。
+
+## 權限與信任層級 [#permissions-and-tiers]
+
+外掛僅取得資訊清單宣告的權限；使用者在安裝時與更新新增權限時會逐項確認。
+
+- **目前文件**：所有外掛預設可讀寫目前使用中的字幕檔案；若要存取其他開啟分頁，須宣告 `documents.all`。
+- **檔案**：外掛擁有私人的資料與快取資料夾，以及受信任[專案](/zh-Hant/docs/basics/files-and-formats#projects)的 `project` 空間（專案未信任前呼叫會回傳 `not_found`）。檔案 I/O 透過 `files::call` 執行，可呼叫 `project.info` 檢查 `name` 與 `trusted` 並監聽 `project.changed`。外掛亦可透過不透明控制代碼存取使用者挑選／拖放的檔案，以及 `permissions.files` 宣告的資料夾，永遠拿不到原始磁碟路徑。見 [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files)。
+- **網路**：由 HikariSub 透過 `net::call` 代理 HTTPS 請求，僅限連往 `permissions.network` 列出的主機。見 [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network)。
+- **Git**：`"vcs.read": "<reason>"` 讀取開啟的存放庫（狀態、差異、分支、標籤、提交、字幕列歷程、儲藏、遠端）；`"vcs.write": "<reason>"` 修改受信任資料夾內的存放庫；`"hosts": "<reason>"` 透過使用者託管帳戶讀寫提取要求而不接觸權杖。見 [Git](#git)。
+- **受限層級（預設）**：以沙箱化 WebAssembly 元件（`wasm32-wasip2`、Wasmtime 48 LTS、2 GB 記憶體上限、10,000 表格元素上限、100 ms 最短計時器間隔）執行於受支援系統的作業系統沙箱 `hikari-plugin-host` 程序內。記憶體不足或 panic 會以單行錯誤中止呼叫，下次執行命令時自動重啟。
+- **背景執行**：`"background": "<reason>"` 讓外掛隨 HikariSub 啟動，並解鎖 `timers::after`、`timers::every` 與 `timers::cancel`（間隔下限 100 ms），觸發 `HikariPlugin::on_timer`（安裝標籤為*在 HikariSub 開啟期間於背景執行*）。未宣告時呼叫計時器會回傳 `not_granted`。
+- **外部程式**：凡 `contributes.programs` 非空皆須宣告 `"programs": "<reason>"`；見[外部程式](#programs)。
+- **Discord 狀態**：`"presence": "<reason>"` 解鎖設定簡短 Discord 狀態文字；見[Discord 狀態文字](#discord-status-text)。
+- **完全信任**：`"tier": "unrestricted"` 在受支援系統上仍執行於 WebAssembly 與作業系統沙箱內，但解鎖自訂網頁檢視面板（`contributes.panels` 中的 `entry` `.html`）與更寬廣的權限。請僅在受限層級與原生元件面板確實無法達成需求時才宣告。
+
+未獲授權的呼叫一律回傳 `not_granted`；完整錯誤碼請見 [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors)。
+
+## 長時作業 [#long-jobs]
+
+執行時間可能超過 10 秒的命令或面板動作（例如掃描影片影格）應呼叫 `jobs::begin`：
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+從 `jobs::begin` 到函式回傳期間，狀態列上方會顯示包含外掛名稱、作業標題、進度條（傳入負數可顯示不確定進度條）與**取消**按鈕的卡片。迴圈中應頻繁檢查 `jobs::cancelled(job_id)`；按下**取消** 5 秒後若仍未結束，卡片會顯示**停止**，點擊後會中止外掛並捨棄未套用的結果。僅命令、背景計時器回呼，或面板／對話方塊點擊事件能啟動作業，且每次呼叫限啟動一次。
+
+作業執行期間，該外掛的其他事件與命令會排隊等候；來自多個外掛的作業卡片則依最新順序堆疊顯示。
+
+外掛呼叫超過 10 秒時不會被自動中止；非作業型態的載入、命令、事件或計時器若超過 10 秒，會顯示*First plugin 仍在處理中*卡片與**停止**按鈕。
+
+## 字幕清單列標記 [#grid-row-marks]
+
+可在字幕清單的行號旁加上彩色標記條（例如標出某個 Git 修訂版之後有變動的字幕列）：
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` 接受主題色角色（`accent`、`warning`、`danger`、`success` 或 `muted`）；`tooltip`（1 至 200 字元）在滑鼠懸停時會接在外掛名稱後顯示，螢幕報讀程式亦會朗讀標記來源與提示內容。重複標記同一列會覆寫該外掛原有的標記；多個外掛同時標記同一列時則平分標記條。每個外掛在單一檔案最多可標記 20,000 列。呼叫 `marks.clear` 可清除標記，`marks.list` 可讀回目前標記。
+
+標記為暫時狀態（不寫入檔案、不進入復原歷程），於外掛停止、停用或關閉檔案時自動清除。**外掛程式**面板會依檔案列出作用中標記（如*在 ep01.ass 中標記了 3 列*）並提供**清除標記**。
+
+## 巨集、關鍵影格與影片影格 [#macros-keyframes-and-frames]
+
+下列作業不需額外權限，所有外掛皆可直接透過 `call` 呼叫：
+
+- **`automation.macros` 與 `automation.run_macro`**：列出已載入的自動化巨集，並在目前分頁的選取範圍上以單一復原步驟執行（可先呼叫 `selection.set` 設定選取範圍）。傳入符合 [`macro.ran`](/zh-Hant/docs/plugins/api-reference#macroran) 結構的 `answers`（`{key, values, button, controls}` 物件陣列），即可預先回覆相符的對話方塊而不彈出視窗（除非設為 `show = "prefilled"`；純按鈕詢問與結構已變動的對話方塊仍會顯示）。未帶 `key` 的回覆（如匯入的預設集）會依序比對 `controls` 的類型與名稱；兩者皆有則以 `key` 為準，因此過期 `key` 會照常開啟對話方塊。只要外掛可讀取目標檔案，回傳值都會附上該次執行的 `dialogs`（即使多筆 `macro.ran` 事件已合併）。AI 呼叫端不得執行已安裝的巨集。
+- **`macro.ran` 上的 `controls`**：依序列出每個對話方塊帶有數值的控制項（`name`、`kind`、核取方塊 `label`、`hint`、下拉選單 `items` 與數值 `min`、`max`、`step`），足以讓外掛在自家對話方塊重建相同介面。
+- **`video.set_keyframes`**：比照**影片 › 開啟關鍵影格…**替換影片關鍵影格；若傳入可寫入的 `file` 控制代碼，則同時寫出並載入 Aegisub 關鍵影格檔。
+- **`video.frames`**：每次呼叫最多回傳 256 個影格（每 `stride` 格取一格，縮放至 `maxEdge` 範圍 16 至 512，預設 64），以 base64 編碼輸出 1 位元組亮度或 BGRA 資料。預設不含字幕並於背景平行解碼；設為 `subtitles: true` 則依序將字幕燒錄算繪後輸出。
+
+### 復原群組 [#undo-groups]
+
+以 `document.group_begin`（例如 `{"name": "Clean up"}`）與 `document.group_end` 包裹多步驟寫入，可將期間內對編輯目標套用的所有變更（來自 `document.apply`、`automation.run_macro`、`commands.run` 或其他寫入作業）收攏為單一復原步驟，名稱為外掛名稱加上 `name`（例如「First plugin: Clean up」）。
+
+當處理函式回傳、外掛停止，或有其他操作者（如使用者手動輸入或復原）中途編輯文件時，群組也會自動關閉，將前後兩段編輯拆開。每個外掛同一時間只能開啟一個群組（巢狀呼叫 `group_begin` 回傳 `invalid_params`），另一個外掛若嘗試對同一檔案開群組則會收到 `busy`。此功能自 API 版本 1 起專供外掛使用，AI 代理程式與其他呼叫端無法開啟復原群組。
+
+## Git [#git]
+
+由於外掛無法直接呼叫宿主執行檔，HikariSub 會依據資訊清單中附帶理由宣告的三項權限代為執行 `git`：
+
+| 權限 | 顯示給使用者的說明 | 開放作業與事件 |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *讀取已開啟的 Git 存放庫（變更、分支、標籤與歷程記錄）：* | `vcs.refs`、`vcs.show`、`vcs.repositories`、`vcs.status`、`vcs.diff`、`vcs.log`、`vcs.line_history`、`vcs.stashes`、`vcs.remotes`，以及 `vcs.changed` 事件。 |
+| `"vcs.write": "<reason>"` | *修改已開啟的 Git 存放庫（暫存、提交、切換分支、儲藏、提取與推送）。捨棄或推送前 HikariSub 會先詢問：* | `vcs.stage`、`vcs.unstage`、`vcs.discard`、`vcs.commit`、`vcs.branch_create`、`vcs.branch_delete`、`vcs.switch`、`vcs.stash_push`、`vcs.stash_apply`、`vcs.stash_drop`、`vcs.fetch`、`vcs.pull`、`vcs.push`、`vcs.init`、`vcs.clone`、`vcs.merge_resolve`。 |
+| `"hosts": "<reason>"` | *使用您的 Git 託管帳戶讀取提取要求，並在每次經您同意後留言、審查、建立與合併。絕不會接觸您的權杖：* | 使用者託管帳戶下的所有 `hosts.` 作業，以及 `hosts.pull_requests_changed` 事件。外掛永遠接觸不到權杖。 |
+
+各作業參數請參閱 [Hikari API 參考](/zh-Hant/docs/plugins/api-reference)。
+
+- 會對外傳送或捨棄資料的動作（`vcs.push`、`vcs.discard`、`vcs.stash_drop`、`vcs.clone`、`vcs.merge_resolve`、`amend` 提交、`force` 刪除分支、暫存衝突、會覆寫暫存版本的暫存／取消暫存，以及所有 `hosts.` 寫入作業）會跳出**僅此次允許**與**不允許**確認視窗。遭拒時回傳 `refused`（`denied`）。每個外掛同時只能開啟一個詢問視窗，併發請求會回傳 `busy`；遭拒後 5 秒內重試同樣回傳 `busy`（重複遭拒時退避最長達 5 分鐘）。外掛停止時會關閉開啟中的視窗。
+- 若詢問視窗開啟期間分支、提交、遠端網址、衝突檔或提取要求發生變化，呼叫會中止並回傳 `refused`（`changed_meanwhile`）。
+- 寫入僅限於受信任資料夾（否則回傳 `refused` / `untrusted`），絕不強制覆寫遠端提交，且在使用者修改存放庫期間回傳 `busy`（`locked`）。`vcs.merge_resolve` 會從雙邊分支版本重新計算，並先將手動編輯過的檔案移至垃圾桶。對 AI 隱藏的檔案對外掛同樣隱藏。
+- `vcs.changed` 與 `hosts.pull_requests_changed` 攜帶 `{repository}`（忙碌期間會合併為最新事件）。呼叫 Git 作業時若省略 `repository`，會自動指向唯一開啟的存放庫。
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`**：針對目前檔案（或指定 `document`）所屬存放庫回傳 `{root, path, head, branches, tags, commits}`；其中 `head` 為 `{ref, commit}`（分離 HEAD 時 `ref` 為 null，首次提交前 `head` 為 null），分支與標籤各最多 500 筆（由新至舊），提交由 HEAD 起最多 `limit` 筆（預設 50、上限 200），格式為 `{commit, summary, author, time}`。未儲存的檔案會回退至專案存放庫並設 `path: null`。
+- **`vcs.show`**：以 `{ref, commit, path, text}` 回傳指定 `ref` 下的 UTF-8 字幕檔案內容。`ref` 接受分支、標籤、提交或修訂表達式（如 `HEAD~2`），不允許開頭為 `-`、包含 `:` 或空白。
+
+執行 `vcs.refs` 與 `vcs.show` 時，HikariSub 會從 `PATH` 呼叫 `git`（Windows 為 Git for Windows），並停用系統設定、分頁器、hooks、fsmonitor、簽章檢查、filters、textconv、外部 diff 與網路傳輸（保留使用者的 `safe.directory` 設定），逾時上限為 10 秒、檔案大小上限 16 MiB。
+
+錯誤回應會附上 `reason`：
+
+- `unavailable`：`no_git`（`PATH` 中找不到 `git`）、`timed_out` 或 `failed`。
+- `not_found`：`no_repository`、`no_ref`、`no_file`（該修訂版無此檔，如更名後）或 `no_path`（檔案尚未儲存）。
+- `refused`：`unsafe_repository`（需加入 `safe.directory`）、`too_large`、`not_text`、`denied`、`changed_meanwhile` 或 `untrusted`。
+- `busy`：`locked`（使用者或外部工具正在修改存放庫）。
+
+## 功能表、狀態列項目與快速鍵 [#menus-status-items-and-shortcuts]
+
+外掛可將命令加入功能表、在狀態列新增項目，以及建議預設快速鍵：
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`**：`location` 可為 `grid.context`（字幕清單右鍵功能表）、`lineEditor.context`（字幕列編輯器右鍵功能表）或 `menuBar`（**自動化**功能表中**外掛程式**之後）。項目依資訊清單順序排列，群組與外掛之間自動加分隔線；所有命令同時仍會列於外掛自身的**自動化**子功能表。
+- **`when` 條件**：支援 `document`、`selection`、`multipleLines`、`video`、`audio`、`karaoke` 與 `translation`（前方加 `!` 代表反向條件）。條件不成立時命令會呈現停用並附原因（如*需要選取字幕列*），其快速鍵亦不觸發。
+- **`statusItems`**：每個外掛最多在狀態列尾端放置 4 項，支援 `text`、`icon` 或兩者並用，並可選綁點擊 `command`。透過 `status.set`（`{id, text, icon, tooltip, tone, visible}`，其中 `tone` 為 `normal`、`warning` 或 `danger`）即時更新。使用者可從狀態列右鍵功能表依 `title` 切換顯示；外掛停止時項目自動清除。
+- **`keybindings`**：每項設定一組快速鍵，修飾鍵順序為 `Ctrl`、`Alt`、`Shift`、`Meta`，且須含 `Ctrl` 或 `Alt`（或使用 `F1`–`F24`）。外掛執行時預設鍵即會套用，除非使用者自行覆寫或清除（清除後的預設鍵維持清除），或該鍵已被其他命令佔用（於詳細資料標示*Ctrl+Alt+K 已被 … 使用*）。
+
+資訊清單若引用未宣告的命令、重複繫結同一按鍵，或將同一命令放進同個功能表位置兩次，安裝時會直接拒絕。見 [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts)。
+
+## 快速選單與輸入框 [#quick-picks-and-input-boxes]
+
+透過 `ui::quick_pick` 與 `ui::input_box` 可開啟與 HikariSub 命令面板風格一致的清單與文字彈窗：
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`**：阻塞等待選取，並以 JSON 回傳選中的 ID（或取消／上一步狀態）。支援 `many: true` 多選核取方塊，以及透過 `step: {current, total}` 與 `back: true` 建構多步驟流程。
+- **`ui::input_box(spec_json)`**：以 JSON 回傳輸入文字，支援 `password: true` 密碼遮蔽與即時驗證 `validation: {pattern, message, min_length, max_length}`。
+
+彈窗僅允許在處理使用者觸發的動作期間開啟（經功能表、快速鍵、命令面板或狀態列項目執行的命令、面板／對話方塊按鈕點擊，或由其啟動的長時作業）。從計時器、事件或 `plugins.run` 呼叫會回傳 `refused`（`not_user_initiated`），AI／MCP 呼叫端則收到 `not_granted`。同一時間僅顯示一個彈窗，標題固定為外掛名稱。見 [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes)。
+
+## 補全、懸停與問題 [#completions-hovers-and-problems]
+
+外掛可在[字幕列編輯器](/zh-Hant/docs/basics/line-editor)的文字與譯文欄位提供自動補全、懸停說明與問題診斷。
+
+在 `hikari-plugin.json` 中宣告補全與懸停提供者：
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` 指定除 <kbd>Ctrl</kbd>+<kbd>Space</kbd>（**觸發自動完成**）外會彈出補全選單的觸發字元；`fields` 接受 `text`、`translation` 或兩者（預設 `["text"]`）。在 `HikariPlugin` 上實作 `provide_completion` 與 `provide_hover`：
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+補全項目會顯示於內建標籤之後，呈現 `label`、`detail` 與外掛名稱（最多 200 筆有效項目，支援 `{"items": [...]}` 或純陣列；格式有誤的項目如只有 `from` 沒有 `to` 會自動略過）。選取後會以 `insert`（或 `label`）取代 UTF-16 偏移量 `from`..`to`；設為 `snippet: true` 即可啟用與[資訊清單片段](#content-packs)相同的 Tab 停駐點。
+
+滑鼠游標停在文字上滿 500 ms 後會發送懸停請求，依安裝順序由第一個回應的外掛顯示 *文字 · 外掛名稱*。補全與懸停處理常式皆有 1 秒逾時；逾時回覆會被忽略，新請求會自動取代待處理的舊請求。
+
+若要在問題面板、字幕列編輯器波浪底線與字幕清單標記中回報問題，呼叫 `problems.set`：
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+每筆問題指定 `line`、選用 `field`（預設 `text`）、選用 UTF-16 `from`–`to` 範圍（省略代表整列）、`severity`（`error`、`warning`、`info` 或 `hint`）、`message`、選用 `code`，以及最多 8 筆快速修正 `fixes`（含 `title` 與欄位 `edits`）。`problems.set` 會覆蓋該外掛在指定 `set` 下於該檔案的所有問題（每檔上限 20,000 筆），`revision` 不符時回傳 `stale_revision`。搭配 `problems.clear` 清除、`problems.list` 檢視全部來源、`problems.fix` 以單一復原步驟套用修正，以及 `problems.changed` 監聽變動。
+
+問題不存檔也不進入復原歷程；編輯字幕列欄位時會先清除其問題直到重新回報（通常於 `document.changed` 中更新），外掛停止時則全部清除。`problems.set` 與 `problems.clear` 僅限外掛呼叫。見 [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) 與 [`problems.set`](/zh-Hant/docs/plugins/api-reference#problemsset)。
+
+## 內容套件 [#content-packs]
+
+外掛可在無須程式碼的情況下提供唯讀靜態資源，與內建項目並列並標註外掛名稱，於外掛停用或解除安裝時移除：
+
+| 鍵名 | 項目格式 | 顯示位置 |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`，包含 `Style:` 列的 `.sty` 目錄 | 樣式管理員目錄清單的*來自外掛程式*區段，顯示為 `<title> (<plugin>)`；點擊**複製到我的目錄**可建立可編輯副本。 |
+| `karaokePresets` | `{id, path}`，附標題與說明的預設集 `.ass` | 範本編輯器**新增 › 從預設集**，排於內建預設集之後。 |
+| `graphs` | `{id, title, path}`，節點特效圖 `.json` | 節點特效**從函式庫載入**的外掛名稱子功能表。 |
+| `snippets` | 直接寫在資訊清單內的 `{id, title, prefix, insert, description}`（如 `\fad` 等 `prefix`、帶 Tab 停駐點的單行 ASS `insert`、選用 `description`） | 字幕列編輯器 `{…}` 內的標籤補全清單（內建標籤之後），顯示 `title`、`description` 與外掛名稱。 |
+| `dictionaries` | `{language, title, aff, dic}`，如 `en_US` 的 Hunspell 字典組 | 拼字檢查語言清單，顯示為 `<title> (<plugin>)`，排於個人與內建字典之後（不覆蓋既有語言）。 |
+| `layouts` | `{id, title, path}`，面板配置 `.json` | **檢視 › 版面配置**、版面配置切換器與**管理版面配置**，顯示為 `<title> (<plugin>)`（與使用者自訂同名時以使用者版本為優先）。 |
+
+若缺少檔案、資源檔無法解析或片段的 Tab 停駐點語法錯誤，安裝時會直接拒絕並指明問題檔案。見 [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs)。
+
+只要輸入的標籤符合 `prefix`（例如輸入 `\fa` 即帶出 `\fad`），片段就會出現在補全選單中：
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+使用 `$1`–`$9` 標記 Tab 停駐點、`${1:200}` 指定預設值（支援巢狀如 `${1:${2:0},${3:500}}`，相同編號會同步鏡像文字），並以 `$0` 指定最終游標落點。插入後會填入預設值並反白第一個停駐點；按 <kbd>Tab</kbd> 與 <kbd>Shift</kbd>+<kbd>Tab</kbd> 依序切換，最後停在 `$0`（或片段尾端）。按 <kbd>Esc</kbd>、點擊外部或刪除片段即離開停駐點模式並恢復原本的 <kbd>Tab</kbd> 與 <kbd>Esc</kbd> 功能。
+
+## 字幕格式 [#formats]
+
+在 `contributes.formats` 以 `{id, title, extensions, import, export}` 宣告匯入／匯出格式（可啟用 `import`、`export` 或兩者），並在 `HikariPlugin` 實作 `export_format` 與 `import_format`：
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **匯出**：以 `<title> (<plugin>)` 出現在**檔案 › 匯出為…**與**檔案 › 另存新檔…**。`export_format` 接收**匯出為…**所選取的字幕列並回傳原始檔案位元組，由 HikariSub 寫入磁碟。
+- **匯入**：透過**檔案 › 開啟字幕…**與拖放載入。符合副檔名的內建格式會先嘗試，接著依安裝順序嘗試外掛格式。回傳的字幕列須符合 `document.apply` 的 `insert_line` 結構、樣式符合 `set_style`、Script Info 為字串鍵值對；結構不符時會開啟失敗並回報外掛名稱與 JSON 路徑（如 `/lines/3/start`）。
+- **儲存與上限**：經外掛開啟的檔案若同時支援 `export`，即可直接存回原檔。單向資料上限為 48 MiB；格式處理常式無逾時限制，亦可啟動長時作業。
+
+在 `formats.list` 與 `documents.list` 的 `format` 欄位中，外掛格式以 `plugin:<plugin id>/<format id>` 表示。見 [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats)。
+
+## 外部程式 [#programs]
+
+在 `contributes.programs` 中宣告隨附或下載的外部輔助程式（並於 `permissions.programs` 說明理由），供語言伺服器、MCP 伺服器，或透過 `programs.run` 從 WebAssembly 呼叫的 CLI 工具使用。每項會將目標平台（`linux-x64`、`windows-x64` 等）對應至封裝內的 `path`，或遠端 `download`（含 `url`、`sha256`、`size`，壓縮檔另加選用的 `archive` 與 `entry` 支援 zip／tar.gz）。
+
+遠端下載於外掛首次啟動時透過 HTTPS 抓取，校驗 `size`（上限 1 GiB）與 `sha256`，並禁止符號連結解壓縮。當「允許外掛程式連線至網際網路」關閉時不會下載，**外掛程式**面板會提供**立即下載**。安裝提示會詳列下載主機與檔案大小；不再為現行版本或回復版本所需的下載目錄會於無程序佔用時自動清理。
+
+缺少對應平台項目的程式在**外掛程式**面板中會顯示*不適用於此電腦*。外掛市集亦支援同一份簽署資訊清單發佈多平台個別封裝檔，無對應平台時顯示*不適用於此電腦*。
+
+所有外部程式（包含完全信任外掛）均執行於 HikariSub 的作業系統沙箱內，僅能存取自身目錄、該外掛的資料與快取資料夾及交付檔案。連網須宣告 `"network": true`。Windows 預設執行於 AppContainer，僅當執行階段無法在 AppContainer 中運行時才宣告 `"confinement": "lowIntegrity"`。若無法套用沙箱，程式會直接拒絕啟動。見 [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs)。
+
+### 語言伺服器 [#language-servers]
+
+語言伺服器程式透過 stdin／stdout 使用 LSP 3.17 通訊。先在 `contributes.programs` 宣告程式，再於 `contributes.languageServers` 引用（純語言伺服器外掛不需要 `"wasm"` 元件）。例如 [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) 針對文字與譯文執行 `typos-lsp`：
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+僅 `id`、`title` 與 `program` 為必填；預設值為 `fields: ["text"]`、`tags: "blank"`、`scope: "document"` 與 `languageId: "plaintext"`，`initializationOptions` 則原樣轉傳。引用未宣告程式或重複伺服器 ID 的資訊清單會遭拒絕。
+
+HikariSub 會在外部程式沙箱內擔任 LSP 用戶端：
+
+- `"scope": "document"` 會將 `fields` 中每個欄位對應為每份開啟字幕檔的一份文字文件（第 *n* 列對應字幕第 *n* 列，註解列以空白占位以維持列號對齊）；`"scope": "line"` 則僅開啟字幕列編輯器中的目前列，於停止輸入 250 ms 後送出完整更新。
+- `"tags": "blank"` 會將標籤區塊、`\N`、`\n` 與 `\h` 替換為等長空白，使字元偏移維持對齊且快速修正絕不破壞標籤；`"keep"` 則傳送原始文字供可解析標籤的伺服器使用。
+- 診斷結果以 `title` 顯示於[問題](/zh-Hant/docs/checking/qc-notes#problems)面板並於字幕列編輯器加上波浪底線。每筆診斷最多 8 個快速修正會出現在**快速修正**（<kbd>Alt</kbd>+<kbd>Enter</kbd>），偏好的修正排在最前，並自動過濾多行編輯或（在 `"tags": "blank"` 下）觸及標籤的修改。
+- 補全項目接於內建與外掛補全之後（觸發字元或 <kbd>Ctrl</kbd>+<kbd>Space</kbd>，逾時 1 秒）；若無其他外掛回應懸停，也會顯示語言伺服器的懸停提示。
+- `workspace/configuration` 會回傳外掛的設定值；LSP 的 log／showMessage 通知與 stderr 會送往記錄面板的外掛名稱下。
+- 伺服器在第一份文件開啟時啟動、外掛停止或停用時關閉，更新／改設定／下載完成時重啟；當機時於 5 分鐘內自動重啟最多 3 次，超過後停止並顯示*Typos 已停止。*與**重新啟動**。
+
+見 [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems)。
+
+### MCP 伺服器 [#mcp-servers]
+
+在 `contributes.mcpServers` 中以 `{id, title, description, program}` 引用已宣告的程式即可註冊 MCP 伺服器。它們會以 `<title> (<plugin>)` 列在**檔案 › 設定 › AI › MCP › MCP 伺服器**中，預設停用直到使用者開啟，執行於外部程式沙箱內，支援在環境變數中以 `${setting:<id>}` 展開外掛設定，且在核准前工具一律視為未信任。更新時新增伺服器會觸發權限審查。見 [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)。
+
+## Discord 狀態文字 [#discord-status-text]
+
+具備 `permissions.presence` 時，呼叫 `call("presence.set_text", json!({ "text": "..." }))` 可設定最長 64 字元的單行純文字（空字串或 `null` 清除）。該文字僅在使用者的動態範本包含 `{plugin}` 且於**外掛程式提供的文字**選中此外掛時顯示。程式關閉或外掛停用時自動重設，且 HikariSub 會將狀態更新節流至每 4 秒一次（更快呼叫不會報錯）。見 [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text)。
+
+## 純資料封裝檔 [#data-only-packages]
+
+不含 `wasm` 與 `programs` 的封裝檔不執行任何宿主程式碼，僅能包含 `styles`、`karaokePresets`、`graphs`、`snippets`、`dictionaries`、`layouts`、`nodes`、`themes`、`iconThemes` 與 `icons`。不可設定 `"tier": "unrestricted"`、`permissions` 或 `settings`，安裝提示也只會列出新增內容與簽署者。程式碼外掛同樣可一併附帶主題與圖示。
+
+- **`contributes.themes`**：符合主題結構描述並通過 HikariSub 對比度檢查的色彩主題（`{id, title, type, path}`），會以 `plugin:<plugin id>/<theme id>` 列於**檔案 › 設定 › 外觀**與**快速入門 › 來自外掛程式**。
+- **`contributes.iconThemes`**：`{id, title, path}`，其中 `path` 資料夾必須為 [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) 內列出的每一個角色提供 `<role>.svg`（缺漏任一角色皆會拒絕安裝）。啟用後，**檔案 › 設定 › 外觀**與**快速入門**會出現**圖示**區段，列出 **HikariSub** 與 `<title> — <plugin>`（如 *Round — Looks*），設定存於 `appearance.iconTheme`。未來新版 HikariSub 新增的圖示角色會自動回退使用內建圖示。
+- **`contributes.icons`**：外掛專屬自訂圖示（`{id, path}`），於命令、面板或狀態列項目中以 `own:<id>` 引用，不會與其他外掛衝突。
+
+停用、解除安裝或撤銷外掛時，色彩主題會回退至同類型內建主題，`appearance.iconTheme` 重設為 `hikarisub`，並跳出對應通知。外掛更新期間主題會保持啟用。
+
+若想以目前主題為藍本快速建立主題外掛，請開啟**外掛程式 › ⋯ › 另存副本為主題外掛程式…**並挑選資料夾。HikariSub 會建立 `<theme>-copy`（或 `-copy-2` 等），產生 `hikari-plugin.json`（`id` 為 `local.<theme>-copy`、`version` 為 `1.0.0`、主題標題 `<title> copy`、不含 `wasm`）與 `themes/<theme>.json`，並自動以開發中外掛載入以供[就地編輯](#work-on-it-in-place)。匯出的主題會保留解析後的色彩，但刻意省略由強調色衍生的鍵值，讓它們繼續跟隨使用者的強調色設定。
+
+每張圖示 SVG 必須使用 `viewBox="0 0 16 16"`、僅以 `currentColor` 繪製、不含 `<style>` 元素、不可為符號連結，且單檔不超過 64 KiB、整個主題不超過 4 MiB。HikariSub 與外掛市集會在安裝與載入時強制把關。見 [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons)。
+
+## 多語翻譯 [#translations]
+
+資訊清單字串可從 `i18n/<locale>.json` 載入。任何寫成 `%key%` 格式的字串（例如 `"title": "%count.title%"`）會依序從 `i18n/<locale>.json`、`i18n/<language>.json` 與 `i18n/en.json` 解析（邏輯同 `i18n::t`）；其餘字串則原樣顯示。
+
+支援翻譯的欄位包括 `name`、`description`、`summary`、截圖說明、權限理由，以及命令、狀態列項目、面板、設定與其他貢獻項目的標題與說明；見 [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text)。若 `i18n/en.json` 缺少被引用的鍵，或 `i18n/*.json` 不是 JSON 物件，封裝檔會遭拒絕。[AI 工具](#step-4-ai-tools)的說明與外掛名稱前綴一律從 `i18n/en.json` 讀取。
+
+切換 HikariSub 介面語言時，**外掛程式**面板、命令面板、功能表、狀態列、面板與設定會立即更新，執行中的外掛則維持原有 `InitContext.locale` 直到重啟。外掛市集以 `i18n/en.json` 作為英文基底，並使用其餘 `i18n/` 檔顯示各語系的名稱、簡介、說明、截圖說明與權限理由（缺漏時回退英文）；翻譯絕不會更動 ID、版本、下載連結或權限。
+
+## WIT 介面與 Rust SDK [#wit-interface-and-rust-sdk]
+
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作區提供 `hikari-plugin-api` crate 以及對應 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 外掛範例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）：
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+任何具備 WebAssembly Component Model（`wasm32-wasip2`）工具鏈的程式語言，皆可從 `hikari-plugin.wit` 產生繫結並編譯出符合 `hikari:plugin@1.0.0` world 的元件。
+
+## 簽署外掛程式 [#sign-it]
+
+數位簽章可證明封裝檔的作者身分，並讓 HikariSub 確認後續更新確實出自同一作者：
+
+1. 建立一組 [minisign](https://jedisct1.github.io/minisign/) 金鑰對並妥善保管私鑰（日後更換金鑰須聯繫外掛市集處理）：
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. 將 `you.pub` 中的 base64 公鑰列加入 `hikari-plugin.json` 的 `publicKey` 欄位。
+3. 為每個發佈版本的壓縮檔簽章，並將產生的 `<archive>.minisig` 與壓縮檔一同發佈：
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+首次安裝已簽署外掛時，HikariSub 會以 `publicKey` 驗證並釘選該把金鑰；若未來更新改由不同金鑰簽署，系統會先詢問使用者是否重新信任。
+
+## 發佈至外掛市集 [#publish-it]
+
+外掛市集的索引由 [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) 建置（完整規則見其 README）：
+
+1. 外掛 `id` 須以 GitHub 帳號作為前綴，例如 `alice.line-tools`。
+2. 封裝檔內須包含 `summary`、SPDX 格式的 `license`，以及根目錄的 `README.md`。
+3. 開啟提取要求新增含公鑰的 `plugins/<id>.json`；首次上架會進行人工審核。
+4. 發佈包含 `<id>-<version>.hikariplugin` 與對應 `.minisig` 的 GitHub Release。登錄庫會在 30 分鐘內完成驗證並上架，將 Release Notes 作為更新日誌，並推送自動更新給市集使用者。
+5. 新增權限的更新會等候審核，已安裝的使用者也會先確認新權限後才套用更新。
+
+## 延伸閱讀 [#next]
+
+- [使用外掛程式](/zh-Hant/docs/plugins/using-plugins)：從使用者角度說明安裝、更新與使用外掛。
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md)：涵蓋對話方塊、事件、檔案、網路、面板與外掛管理員的完整規格。
+- [Hikari API 參考](/zh-Hant/docs/plugins/api-reference)：由 HikariSub 自動產生的 v1 全部作業、事件與型別結構描述。
+- [Plugin SDK 與範例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 與完整 WebAssembly 官方外掛範例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）。
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)：示範如何透過外掛提供自訂 Lua 節點特效節點。

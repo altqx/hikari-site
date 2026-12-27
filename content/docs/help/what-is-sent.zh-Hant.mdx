@@ -1,0 +1,397 @@
+---
+title: "傳送內容說明"
+description: "完整列出 HikariSub 傳送的每項事件與屬性、絕不離開本機的資料，以及關閉傳送的方式。"
+---
+
+import updatesLight from './images/settings-updates-light.webp';
+import updatesDark from './images/settings-updates-dark.webp';
+
+HikariSub 會傳送**匿名使用統計資料**（功能使用情況、錯誤與當機紀錄及開啟耗時），讓開發重心聚焦在實際常用功能、故障項目與效能瓶頸。檔案、檔名與字幕文字絕不會被傳送。
+
+傳送功能**預設開啟**，即使從舊版本更新或匯入舊版設定也維持開啟。本頁涵蓋 HikariSub 桌面應用程式；網站本身則使用不含 Cookie 的 Cloudflare Web Analytics。
+
+[Discord 動態顯示](#discord-presence)與 [HikariSub 帳戶與同步](#hikarisub-accounts-and-sync)為獨立功能，在手動開啟或登入前均維持關閉。
+
+## 關閉傳送 [#turning-it-off]
+
+以下任一方式皆可關閉匿名使用統計資料：
+
+- 取消勾選 **檔案 › 設定 › 更新與隱私 › 隱私 › 傳送匿名使用統計資料**（立即生效）。
+- 在[快速入門視窗](/zh-Hant/docs/get-started/getting-started-window#updates-and-privacy)的「更新與隱私權」步驟取消勾選**傳送匿名使用資料**（按下**完成**後儲存）。
+- 設定環境變數 `DO_NOT_TRACK` 為 `0` 以外的任意值，針對該次執行停用傳送。在 Linux 上可執行 `DO_NOT_TRACK=1 hikarisub` 或寫入 Shell 設定檔；在 Windows 上可新增值為 `1` 的使用者環境變數 `DO_NOT_TRACK`。設定視窗中的核取方塊仍會顯示原先儲存的偏好。
+
+<figure>
+  <ThemedImage
+    light={updatesLight}
+    dark={updatesDark}
+    alt="設定視窗的「更新與隱私」頁面：包含「檢查更新」區段（未勾選自動檢查更新與僅限穩定版本）、「安裝」區段（顯示此複本不會自行安裝更新）、「外掛程式」區段（已勾選檢查外掛更新與自動安裝更新），以及「隱私」區段（已勾選傳送匿名使用統計資料，附說明文字與「傳送內容說明」連結、未勾選一律自動傳送當機報告、已勾選允許外掛程式連線至網際網路）與下方 Discord 區段"
+    width={960}
+    height={1000}
+    className="rounded-lg border"
+  />
+  <figcaption>「檔案 › 設定 › 更新與隱私」（此為不支援自行安裝更新的組建畫面）。</figcaption>
+</figure>
+
+設定與快速入門中的兩個開關控制同一項設定，且兩處皆附有連往本頁的**傳送內容說明**連結。
+
+只有正式發行組建會傳送使用統計資料。所有官方套件（安裝程式、可攜版 zip、AppImage、Flatpak、deb、rpm 與 tar.gz）均嵌入專案金鑰，並在開關開啟時傳送資料；自行編譯的原始碼組建、分支或測試組建不含金鑰，即使介面看得到開關也不會排入佇列或傳送任何資料。
+
+在**更新與隱私**頁面執行**重設此頁…**或執行**全部重設…**會將匿名使用統計資料重新設回預設的開啟狀態。
+
+### 關閉後會發生什麼事 [#what-turning-it-off-does]
+
+關閉後會立即生效：
+
+- 不再將任何新事件排入佇列或送出，正在進行中的上傳會立即取消。
+- 記憶體與快取資料夾中尚未送出的佇列事件會全部刪除。
+- [匿名識別碼](#the-anonymous-id)會被刪除。
+
+先前已送出的事件不會被回溯刪除。[當機與凍結報告](#crash-and-freeze-reports)不受此設定影響，只在按下**傳送報告**或勾選**一律自動傳送當機報告**時才會傳送。
+
+首次上傳會在啟動後等待 60 秒才觸發。若在這之前關閉傳送（例如在初次啟動的快速入門視窗中關閉），則完全不會送出任何資料。
+
+若以 `DO_NOT_TRACK` 環境變數停用，啟動時會清除先前執行遺留的佇列事件，但會保留原本的匿名識別碼。
+
+之後若重新開啟傳送，系統會產生一組全新的匿名識別碼，`app_closed` 中的工作階段時長與影格計數也會從該時刻重新起算。
+
+## 資料傳送路徑 [#where-it-goes]
+
+事件會經由 HikariSub 自建的 Cloudflare 代理伺服器 `https://i.hikarisub.org` 轉送至 PostHog Cloud EU。此代理伺服器不留存任何記錄，並會剝除用戶端 IP 標頭，因此 PostHog 看到的只有代理伺服器的位址而非使用者 IP。系統不設直連備援：若代理伺服器無法連線，資料不會改傳至 PostHog 端點，而是留在佇列中待下次重試。
+
+`0.1.0-beta.3` 及更早版本曾直接傳送至 `https://eu.i.posthog.com`，當時 PostHog 會收到一般連線 IP，並由 HikariSub 專案設定將其捨棄。
+
+- 每筆事件皆停用 IP 地理位置查詢（`$geoip_disable`）與個人檔案建立（`$process_person_profile`）。
+- 每筆請求皆攜帶 HikariSub 共用專案金鑰與使用者代理字串 `HikariSub/<version>`。
+
+## 匿名識別碼 [#the-anonymous-id]
+
+事件採用於 HikariSub 首次排入事件時隨機產生的 UUID。此識別碼不依據硬體或個人身分衍生，也不與任何其他系統關聯。
+
+它存放在[使用者資料夾](/zh-Hant/docs/automation/user-folder#settings-files)內 `state.json` 的 `privacy.usageDataId` 欄位。將**傳送匿名使用統計資料**關閉再重新開啟（或執行**全部重設…**）即可更換新識別碼。
+
+每次啟動還會另外產生一組臨時的隨機工作階段 ID，絕不寫入設定檔。
+
+## 傳送時機 [#when-it-is-sent]
+
+- 事件暫存在記憶體與快取資料夾內的 `analytics-queue.json`（Windows 為 `%LOCALAPPDATA%\HikariSub\cache`，Linux 為 `~/.cache/hikarisub`，可攜版亦同）。
+- 佇列上限為 1,000 筆事件或 1 MB，超出上限時會捨棄最舊的事件。
+- HikariSub 每次最多上傳 100 筆事件：首次在啟動 60 秒後，之後每 5 分鐘一次。
+- 結束程式關閉視窗後，會進行最後一次傳送嘗試，逾時上限為 2 秒。
+- 上傳絕不阻塞介面，傳送失敗也不會跳出通知；離線期間累積的事件會留在佇列中待下次啟動傳送。
+- 若 PostHog 拒絕某批次資料，系統會直接捨棄該批次而不再重試。
+- 啟動時，HikariSub 會依下方的允許清單重新驗證佇列中的事件，並丟棄任何不符規格的項目。
+
+## 絕不傳送的內容 [#what-is-never-sent]
+
+- 檔案名稱與路徑（字幕、影片、音訊、指令碼或其他任何檔案）
+- 字幕文字、指令碼內容或使用者輸入的任何文字
+- 樣式名稱與字型名稱
+- 除了隨附內建指令碼以外的指令碼名稱
+- 自訂儲存的版面配置名稱
+- 在快速入門視窗中選取的具體設定值
+- 自動化巨集的快速鍵
+
+所有屬性均嚴格限制在固定允許清單的 ID、區間（bucket）、布林值、版本號或計數。事件排入佇列前都會先經過允許清單檢查，凡超出範圍的項目一律捨棄。
+
+## 事件清單 [#every-event]
+
+### 每筆事件皆附帶的屬性 [#on-every-event]
+
+| 屬性 | 數值 |
+| --- | --- |
+| `distinct_id` | [匿名識別碼](#the-anonymous-id) |
+| `$process_person_profile` | `false`：PostHog 不會建立個人檔案 |
+| `$geoip_disable` | `true`：PostHog 不會進行地理位置查詢 |
+| `$session_id` | 本次執行的隨機工作階段 ID |
+| `$lib` | `hikarisub` |
+| `$lib_version` | 應用程式版本號，例如 `0.1.0-beta.1` |
+
+每筆事件亦會攜帶事件名稱與精確至秒的 UTC 時間戳記。
+
+### 啟動與結束 [#start-and-quit]
+
+| 事件 | 傳送時機 | 屬性 |
+| --- | --- | --- |
+| `app_started` | 主視窗首次顯示時 | 見下表 |
+| `app_closed` | 結束程式時 | `session_length` 與下方影格計數 |
+
+`app_started` 屬性：
+
+| 屬性 | 數值 |
+| --- | --- |
+| `version` | 應用程式版本號 |
+| `channel` | `stable` 或 `prerelease` |
+| `$os` | `windows`、`linux` 或 `other` |
+| `$os_version` | 作業系統版本，如 `11` 或 `24.04`（若超過 24 字元或含字母、數字、`.`、`_`、`-` 以外的字元則記為 `other`） |
+| `arch` | `x86_64`、`arm64` 或 `other` |
+| `package` | `installer`、`portable`、`appimage`、`deb`、`rpm`、`aur`（待 AUR 套件推出後）或 `build_tree` |
+| `qt_version` | 介面框架版本（如 `0.3.0`），沿用早期測試版的 `qt_version` 鍵名 |
+| `language` | 介面語言：`en`、`ko_KR`、`pl`、`ta` 或 `th_TH` |
+| `theme` | `light`、`dark`、`high_contrast_white` 或 `high_contrast_black` |
+| `theme_follows_system` | `true` 或 `false` |
+| `layout` | 啟動時的版面配置：`editing`、`timing`、`translation`、`typesetting`、`karaoke`、`saved`（自訂儲存的配置，不含名稱）或 `custom` |
+| `screens` | `1`、`2` 或 `3+` |
+| `scale` | 視窗顯示縮放比例：`1x`、`1.25x`、`1.5x`、`2x` 或 `3x+` |
+| `startup_time` | 從啟動到視窗顯示的耗時區間 |
+| `ai_component_version`、`ai_runtime_version`、`ai_anthropic_version`、`ai_openai_version`、`ai_google_version` | 僅在開啟 AI 且已安裝 [AI 元件](#ai)時附帶：AI 元件、Bun 執行環境以及 Anthropic、OpenAI 與 Google Gen AI 函式庫版本 |
+
+`app_closed` 屬性：
+
+| 屬性 | 數值 |
+| --- | --- |
+| `session_length` | `<1m`、`1-5m`、`5-15m`、`15-60m`、`1-3h` 或 `3h+`，自啟動或開啟傳送起計算 |
+| `render_frames_lt8ms`、`render_frames_8_16ms`、`render_frames_16_33ms`、`render_frames_33_66ms`、`render_frames_66_200ms`、`render_frames_200ms_plus` | 本次執行且開啟傳送期間，各算繪耗時區間（8 ms 以下至 200 ms 以上）所繪製的字幕影格數 |
+
+`startup_time` 與 `open_time` 使用的時間區間為：`<250ms`、`250-500ms`、`0.5-1s`、`1-2s`、`2-5s`、`5-15s`、`15-60s` 與 `60s+`。
+
+### 功能使用情況 [#features-used]
+
+| 事件 | 傳送時機 | 屬性 |
+| --- | --- | --- |
+| `command_used` | 執行命令時 | `command`、`via` |
+| `panel_opened` | 從檢視功能表、面板功能表或按鈕開啟面板時 | `panel` |
+| `dialog_opened` | 開啟對話方塊或視窗時 | `dialog` |
+| `layout_changed` | 切換版面配置時 | `layout` |
+| `getting_started_finished` | 在快速入門按下**完成**時 | `pages_changed` |
+| `getting_started_skipped` | 按下**略過設定**、<kbd>Esc</kbd> 或關閉快速入門視窗時 | 無 |
+| `star_prompt_shown` | 顯示 [GitHub 標星建議](#star-on-github-suggestion)時（終身最多兩次） | 無 |
+| `star_prompt_clicked` | 點擊**在 GitHub 標星**時 | 無 |
+
+- `command`：快速鍵清單中的內建命令 ID（例如 `GLOBAL_SAVE_SUBS` 或 `AUDIO_PLAY`）。絕不傳送自動化巨集。
+- `via`：`key` 表示透過鍵盤快速鍵，`pointer` 表示透過功能表、工具列或面板按鈕。
+- `panel`：`video`、`audio`、`editor`、`grid`、`reference`、`timing`、`search`、`automation`、`original`、`log`、`styles`、`template` 或 `spellchecker`。
+- `dialog`：`about`、`alignToVideo`、`allTagsEdition`、`aspectRatio`、`attachments`、`autosaves`、`columns`、`crashReport`、`credits`、`dummyVideo`、`extendTracking`、`findFade`、`fontCatalogClashes`、`fontCatalogs`、`fontCollector`、`fontPicker`、`fontsFromSubtitles`、`gettingStarted`、`history`、`hotkeyCapture`、`kanjiTimer`、`karaokeCheck`、`listChooser`、`manageLayouts`、`motionData`、`movePanel`、`perspectiveTracking`、`reportIssue`、`resample`、`saveLayout`、`scriptInfoOnSave`、`scriptProperties`、`selectLines`、`setNewFps`、`settings`、`settingsImport`、`shapesEdition`、`spellAddedWords`、`styleClashes`、`styleManager`、`trackColour`、`translationShift`、`unsavedChanges`、`updateAvailable`、`videoDetails` 或 `whatsNew`。所有指令碼對話方塊一律回報為 `automation_script`。
+- `layout`：`editing`、`timing`、`translation`、`typesetting`、`karaoke` 或 `saved`（絕不含自訂版面配置名稱）。
+- `pages_changed`：按下**完成**時快速入門實際修改的步驟（`language`、`import`、`look`、`layout`、`media`、`editing`、`ai`、`updates`），不含選取的具體值。若在「更新與隱私權」步驟關閉了傳送，則不會送出此事件。
+
+單次執行的頻率上限：`command_used` 每個 `(command, via)` 組合僅送一次；`panel_opened` 與 `dialog_opened` 每個面板或對話方塊僅送一次；`layout_changed` 最多送出 20 次。
+
+### 錯誤與當機 [#errors-and-crashes]
+
+| 事件 | 傳送時機 | 屬性 |
+| --- | --- | --- |
+| `automation_error` | 巨集失敗、指令碼處理程序中斷或遭強制停止，或指令碼載入失敗時 | `kind`、`script` |
+| `$exception` | 當機或凍結強制關閉後的下次啟動，以及從凍結恢復時 | `$exception_list`、`$debug_images`、`$exception_level`、`crashed_version`、`report_id`、`freeze_seconds`、`freeze_phase`、`freeze_cpu_ms`、`freeze_load`、`freeze_memory_stall_ms`、`freeze_memory_load`、`freeze_diagnosis`、`$exception_fingerprint`、`freezes_skipped`、`longest_skipped_seconds` |
+| `ai_component_rolled_back` | 新版 AI 元件啟動失敗或在 10 分鐘內當機兩次而回退時 | `ai_failed_version`、`ai_failure`，以及使用中的 AI 元件版本（同 `app_started`） |
+
+- `kind`：`failed`、`lost`、`stopped` 或 `load_failed`。
+- `script`：僅當指令碼內容仍與隨附版本相符時，才回報內建指令碼檔名（空格替換為 `_`，如 `strip-tags.lua` 或 `skew_gradient.lua`）。所有其他指令碼一律回報為 `user script` 而不含檔名。巨集若因驗證條件不符而拒絕執行，不屬於錯誤也不會送出事件。
+- `$exception_list`：包含一筆記載當機類型、攔截機制與堆疊影格的項目；若為凍結且有算繪執行緒資料，會附加第二筆項目（`APP_HANG_RENDER_THREAD`）：
+  - 類型：Linux 訊號（`SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGFPE`、`SIGILL`）、Windows 例外名稱（`EXCEPTION_ACCESS_VIOLATION`）或十六進位代碼（`0x…`）、凍結為 `APP_HANG`，[啟動緩慢](/zh-Hant/docs/help/reporting-problems#freezes)為 `APP_SLOW_START`；
+  - 攔截機制：`signal`、`seh` 或 `watchdog`（未處理）；
+  - 最多 32 層堆疊影格，每層僅記模組名稱與十六進位位移。只會具名 HikariSub 檔案與系統函式庫（`/usr`、`/lib`、Windows 目錄），其餘一律標記為 `other`；
+  - 自 `0.1.0-beta.2` 起，具名模組影格亦包含 `image_addr`（模組載入位址）與 `instruction_addr`（載入位址加位移）；`other` 影格不附帶這兩欄。
+- `$debug_images`（自 `0.1.0-beta.2` 起）：每個具名模組的檔名（`code_file`）、載入位址（`image_addr`）與組建偵錯 ID（Linux GNU build-id 或 Windows PDB GUID 與 age），供 PostHog 還原發行組建符號。這只識別二進位組建，無法識別個人電腦。
+- `$exception_level`：`fatal`，若為自行恢復的凍結則為 `error`。
+- `crashed_version`：發生當機或凍結的版本號。
+- `report_id`：與對應 [`crash_report`](#crash-and-freeze-reports) 相符的隨機 UUID。
+- `freeze_seconds`：視窗無回應的秒數。
+- `freeze_phase`：`startup`（主視窗首次顯示前）或 `running`。
+- 凍結系統指標（僅含數值；作業系統未提供時省略）：
+  - `freeze_cpu_ms`：凍結期間該卡住執行緒消耗的 CPU 毫秒數；
+  - `freeze_load`（Linux）：1 分鐘平均負載除以 CPU 核心數；
+  - `freeze_memory_stall_ms`（Linux，支援 PSI 時）：工作因等待記憶體而停頓的毫秒數；
+  - `freeze_memory_load`（Windows）：記憶體使用百分比；
+  - `freeze_diagnosis`：`busy`（執行緒至少運行超過凍結時間一半）、`starved`（在 CPU 或記憶體壓力下運行不到五分之一）或 `blocked`（等待其他資源）；若無法取得 `freeze_cpu_ms` 則省略；
+  - `$exception_fingerprint`：依類型、階段、診斷結果與（非 `starved` 時）首個 HikariSub 堆疊影格將同類凍結歸組，例如 `APP_HANG running busy hikarisub+0x31c0a8`。
+- `freezes_skipped` 與 `longest_skipped_seconds`：自上次報告以來略過的凍結次數與最長持續秒數；詳見[凍結報告的頻率限制](#one-freeze-report-at-a-time)。
+- `ai_failed_version` 與 `ai_failure`：遭回退的 AI 元件版本，以及失敗階段為 `initialize` 或 `crashed`。
+
+### 開啟影片與音訊 [#opening-video-and-audio]
+
+| 事件 | 傳送時機 | 屬性 |
+| --- | --- | --- |
+| `video_opened` | 影片開啟完成時 | `open_time`、`outcome`、`kind` |
+| `audio_opened` | 音訊載入完成或失敗時 | `open_time`、`outcome`、`kind` |
+
+- `open_time`：耗時區間。
+- `outcome`：`ready` 或 `failed`。
+- `kind`：影片為 `file` 或 `dummy`；音訊為 `file`、`from_video` 或 `dummy`。
+
+若音訊尚未載入完成即被關閉或替換，則不會送出事件。
+
+## 當機與凍結報告 [#crash-and-freeze-reports]
+
+不論匿名使用統計資料是否開啟，每當 HikariSub 當機或無回應達 10 秒，程式都會在快取資料夾寫入一份簡短紀錄（版本、當機類型或凍結秒數、堆疊影格，以及算繪執行緒影格與凍結指標）。這不是記憶體傾印檔，也不含任何檔名或文字。下次啟動或從凍結恢復時，HikariSub 會將紀錄整理成報告並詢問處理方式；詳見[當機與凍結報告](/zh-Hant/docs/help/reporting-problems#crash-and-freeze-reports)。
+
+報告僅在點擊**傳送報告**或已勾選**一律自動傳送當機報告**時送出一次，即使關閉匿名使用統計資料也一樣：
+
+- **開啟使用統計資料時：**精簡紀錄已預先排為 `$exception`，因此點擊**傳送報告**只會傳送 `crash_report`（補充說明、去識別化記錄與設定摘要），並以 `report_id` 關聯。若在紀錄排入佇列後關閉了使用統計資料，按下**傳送報告**時會再次一併附上 `$exception`。
+- **關閉使用統計資料或設定 `DO_NOT_TRACK` 時：**點擊**傳送報告**會以一組不存檔的一次性隨機 ID 同時傳送 `$exception` 與 `crash_report`，不附帶[匿名識別碼](#the-anonymous-id)或工作階段 ID。
+
+報告會直接上傳至相同的代理伺服器，使用相同專案金鑰與使用者代理，不經佇列暫存。僅限正式發行組建。
+
+`crash_report` 屬性：
+
+| 屬性 | 數值 |
+| --- | --- |
+| `report_id` | 與對應 `$exception` 相同的隨機 UUID |
+| `kind` | `crash`、`freeze` 或 `ai_component`（用於[回退的 AI 元件](#ai-component-reports)） |
+| `note` | 選填的補充說明（最多 4,000 字元）；留空時省略 |
+| `log` | 最後 200 列已替換檔名、引號文字、字型名與路徑的記錄 |
+| `settings` | 固定允許清單中的純值設定摘要；絕不含資料夾、字型或名稱 |
+| `windows` | 依建立順序列出已開啟視窗的非首頁分頁數與作用中狀態（例如 `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`），絕不含檔名、路徑、標題或文字 |
+| `version`、`channel`、`$os`、`$os_version`、`arch`、`package`、`qt_version`、AI 版本 | 與 `app_started` 相同 |
+| `ai_failed_version`、`ai_failure` | 與 `ai_component_rolled_back` 相同（僅 `ai_component` 報告附帶） |
+
+完整的設定清單與記錄去識別化規則見[報告包含的內容](/zh-Hant/docs/help/reporting-problems#what-a-report-holds)，工作階段復原見[當機後復原](/zh-Hant/docs/help/troubleshooting#after-a-crash)。
+
+### 凍結報告的頻率限制 [#one-freeze-report-at-a-time]
+
+在單一工作階段內，第一次自行恢復的凍結會送出 `$exception`，之後每 30 分鐘最多再送出一次（並以 `freezes_skipped` 與 `longest_skipped_seconds` 記錄期間略過的次數與最長秒數）。被略過的凍結若經手動提交或啟用了**一律自動傳送當機報告**，只會送出 `crash_report`。每次凍結仍會照常顯示通知，而啟動緩慢則不受頻率限制。
+
+### AI 元件報告 [#ai-component-reports]
+
+當新版 AI 元件啟動失敗或在 10 分鐘內當機兩次，HikariSub 會自動回退至前一版本。若已開啟**一律自動傳送當機報告**，系統會自動傳送一筆類型為 `ai_component` 的 `crash_report`（含系統資訊、設定摘要、視窗計數、使用中的 AI 版本、`ai_failed_version` 與 `ai_failure`，不含記錄文字、補充說明，也不跳出視窗），並在 **檔案 › 設定 › AI › AI 元件** 顯示*已傳送當機報告。* 關閉該選項時則不會傳送任何資料。
+
+## Discord 動態顯示 [#discord-presence]
+
+HikariSub 可在 Discord 顯示目前的作業狀態。此功能**預設關閉**，可在 **檔案 › 設定 › 更新與隱私 › Discord › 在 Discord 顯示目前狀態** 開啟，選項旁附有預覽呈現狀態與按鈕的大致外觀。
+
+HikariSub 只會與本機的 Discord 用戶端通訊，絕不連線至任何 HikariSub 伺服器。若 Discord 未執行，HikariSub 每 20 秒重新偵測一次，且狀態更新頻率最多每 4 秒一次。
+
+### 顯示的內容 [#what-it-shows]
+
+| 顯示位置 | 內容 | 對應設定列 |
+| --- | --- | --- |
+| 第一列 | 「編輯字幕中」，或自訂的**詳細資訊**列 | **文字** |
+| 第二列 | 將已勾選的模式、檔案名稱與專案名稱以「 · 」串接，或自訂的**狀態**列 | **顯示項目**、**文字** |
+| 時間 | 自啟動起、自開啟目前檔案起的經過時間，或不顯示 | **顯示經過時間** |
+| 圖示 | HikariSub 圖示與模式圖示 | **模式圖示** |
+| 按鈕 | **取得 HikariSub**（[hikarisub.org](https://hikarisub.org)）外加一組選用的自訂連結 | **按鈕** |
+
+在**顯示項目**中，**目前模式**與**模式圖示**預設開啟，**專案名稱**與**檔案名稱**預設關閉。傳送檔名時僅送出基本檔名，絕不含所在資料夾路徑。顯示文字會跟隨 HikariSub 的介面語言。
+
+**目前模式**依目前的版面配置決定（編輯、時間軸、翻譯、排版或卡拉OK；自訂儲存的版面配置會回報其所基於的內建配置）。進行特定作業時，模式會依以下優先順序切換至第一個符合的活動：觀看中、特效製作中、調整樣式中、拼字檢查中、檢閱中、匯出中、使用 AI 代理中（取消勾選任一活動即可維持原本的版面配置模式；「使用 AI 代理中」預設未勾選）。未開啟分頁時會顯示「在 HikariSub 中」與「首頁」。
+
+### 自訂文字 [#your-own-text]
+
+在 **文字 › 自訂** 中，可自行撰寫**詳細資訊（第一列）**與**狀態（第二列）**文字（各最多 128 字元），並搭配以下預留位置：
+
+| 預留位置 | 替換內容 |
+| --- | --- |
+| `{mode}` | 目前模式（須開啟**目前模式**） |
+| `{file}` | 目前分頁的檔案名稱（須開啟**檔案名稱**） |
+| `{project}` | 專案資料夾名稱（須開啟**專案名稱**） |
+| `{show}` | 專案的**作品名稱**，或檔案指令碼資訊中的標題 |
+| `{episode}` | 從檔名解析出的集數（如 `- 03`、`E03`、`S01E03`，須開啟**檔案名稱**） |
+| `{title}` | 檔案指令碼資訊中的標題 |
+| `{plugin}` | 在**外掛程式提供的文字**中所選外掛提供的文字 |
+
+長度少於 2 個字元的列不會送出。外掛程式必須在安裝時獲准權限才能提供狀態文字，且僅在選定了該單一外掛並使用 `{plugin}` 時才會顯示。
+
+### 閒置與離開狀態 [#idle-and-away]
+
+在 HikariSub 連續 10 分鐘無操作後（**無操作分鐘數**，範圍 1 至 120），**閒置時**可選擇改為顯示「閒置」、清除狀態或維持顯示。**HikariSub 在背景執行時也套用相同行為**（預設關閉）則會在沒有任何 HikariSub 視窗處於前景時同樣計算閒置時間。
+
+### 在專案中的行為 [#in-a-project]
+
+在[專案分頁](/zh-Hant/docs/basics/files-and-formats#the-project-tab)的 **更新與隱私 › Discord › 在此專案中**，可設定切換至該專案的分頁時立即隱藏 Discord 狀態，或套用專案設定的**作品名稱**、詳細資訊與狀態列（須先信任該專案資料夾）。**顯示項目**仍由使用者掌控，專案設定無法強制公開檔名或專案名稱。
+
+Discord 動態顯示絕不傳送路徑、字幕文字、影片或音訊名稱、字幕列數或進度。關閉功能或退出 HikariSub 時，Discord 狀態會立即清除。
+
+## GitHub 標星建議 [#star-on-github-suggestion]
+
+持續使用一段時間後，畫面可能會跳出簡短提示建議替 HikariSub 按星：**喜歡 HikariSub 嗎？**「在 GitHub 上加星能讓更多人發現它。」點擊**在 GitHub 標星**會開啟 [GitHub 上的 HikariSub](https://github.com/altqx/hikari)，點擊**暫時不要**則會關閉。此提示絕不要求評分、登入或提供電子郵件。
+
+提示終身最多出現兩次，且一旦點擊**在 GitHub 標星**便不再出現：
+
+- 僅在累計至少 5 個不同日期開啟過 HikariSub、開啟檔案的活躍操作時間累計滿 3 小時，且本次執行已滿 10 分鐘後才會顯示；
+- 絕不在首次啟動或更新後的首次啟動顯示；
+- 絕不在播放影片／音訊、全螢幕、開啟對話方塊，或最後一次按鍵後 10 秒內打斷操作；
+- 無論上次如何關閉，兩次提示之間至少間隔 30 天。
+
+由於最多只會出現兩次，因此不另設停用開關。計數器保存在[使用者資料夾](/zh-Hant/docs/automation/user-folder#settings-files)的 `state.json` 中；除非開啟匿名使用統計資料（屆時僅記錄不含屬性的 [`star_prompt_shown` 與 `star_prompt_clicked`](#features-used)），否則不會傳送任何資料。
+
+## AI [#ai]
+
+在 **檔案 › 設定 › AI** 設定供應商之前，HikariSub 不會向任何 AI 供應商傳送資料。全新安裝時 AI 預設關閉（僅當既有安裝原本已設定供應商或安裝過 AI 元件時才維持開啟）。只要勾選**關閉所有 AI 功能**，HikariSub 便不讀取任何金鑰、不下載任何元件，也不啟動任何 AI 處理程序。詳見[開啟 AI 功能](/zh-Hant/docs/ai/settings#turning-ai-on)。
+
+- **AI 元件：**開啟 AI 且尚未安裝 AI 元件時，會從 HikariSub 的 GitHub 發行頁面下載（若下載失敗，日後測試／新增供應商、啟用 MCP，或在 **檔案 › 設定 › AI › AI 元件** 點擊**安裝**／**重試**時會再度觸發下載，事前會顯示檔案大小）。
+  - **檢查更新：**AI 開啟期間，HikariSub 會在啟動時及每小時檢查一次更新，以使用者代理 `HikariSub-AI` 與目前的 ETag 抓取一份小型簽章檔，不攜帶個人資訊、供應商或字幕內容。
+  - **更新機制：**更新於背景下載，在 AI 閒置 2 分鐘後自動切換，若新版本無法啟動或在 10 分鐘內當機兩次則自動回退。
+  - **簽章驗證：**比照主程式更新，透過 HikariSub 發行金鑰驗證簽章（見[驗證下載檔案](/zh-Hant/docs/get-started/install#checking-a-download)）。
+  - **停用自動更新：**取消勾選 **檔案 › 設定 › AI › AI 元件 › 自動更新 AI 元件**（預設開啟）。系統管理員亦可透過環境變數 `HIKARI_AI_AUTO_UPDATE=0`、Linux 的 `/etc/hikarisub/policy.json`（`ai_auto_update: false`）或 Windows 登錄檔 `HKLM\SOFTWARE\Policies\HikariSub` 下的 `AiAutoUpdate=0` 進行全機停用。停用後僅在手動點擊**立即更新**時才會檢查與下載；勾選**關閉所有 AI 功能**也會同步停止所有檢查。
+- **測試供應商：**點擊**測試連線**、**新增**與**重新整理模型**時，會將 API 金鑰傳送至該供應商以取得模型清單，不包含任何字幕資料。
+- **帳號登入：** **使用 ChatGPT 登入…**（Codex）與**使用 OpenRouter 登入…**由 HikariSub 本身直接透過 HTTPS 與 `auth.openai.com`、`openrouter.ai` 通訊（不使用 Cookie 或快取，不經由 AI 元件）。瀏覽器完成後會回呼至 `127.0.0.1` 的一次性本機監聽器，收到回呼立即關閉。開啟 **檔案 › 設定 › AI** 時，HikariSub 會向 `auth.openai.com` 更新過期的 Codex 登入憑證。**從 ~/.codex 匯入（唯讀）**僅讀取本機登入檔，不產生網路流量也不修改 `~/.codex`。
+- **金鑰與登入憑證：**在 Linux 上儲存於作業系統鑰匙圈；在 Windows 上存放於使用者資料夾內的 `ai/secrets`，每個檔案皆以目前 Windows 帳戶加密，低權限代理無法讀取或列出（若所在檔案系統無法限制權限，如 FAT32 或 exFAT，則拒絕儲存）。除了下方所述的 Codex／Antigravity 暫存執行檔與專案金鑰檔 `.hikari/credentials.toml` 之外，金鑰不會寫入任何其他位置。金鑰只會透過 HTTPS 傳往對應供應商（自訂端點若指向 localhost 或 Tailscale 節點則允許純 HTTP）。點擊**登出**會移除本機憑證；透過登入建立的 OpenRouter 金鑰仍保留在 OpenRouter 帳戶中，須至該網站撤銷。
+- **[專案金鑰](/zh-Hant/docs/basics/files-and-formats#project-ai-keys)：**由 HikariSub 直接注入發往供應商的請求標頭，AI 元件只會看到預留位置，模型絕不會接觸到金鑰本身。Hikari AI 不會讀取或傳送 `.hikari/credentials.toml`，以環境變數指定的金鑰也只會送往其對應供應商。
+- **MCP 伺服器：** **允許外部代理透過 MCP 編輯**預設關閉。開啟後，HikariSub 僅在本機監聽（限目前使用者存取的本機 Socket，若勾選**同時監聽 http://127.0.0.1** 則加開附帶 Bearer 權杖的本機 HTTP），不會主動發起對外連線。連線進來的外部代理會將什麼傳送給自己的供應商，則受該代理與其帳戶條款規範。權杖與連接埠存放在[使用者資料夾](/zh-Hant/docs/automation/user-folder)下僅限目前使用者讀取的 `ai/mcp.json`。
+- **提示詞快取：**位於**隱私**區段的**啟用提示詞快取**（預設開啟）會請求供應商將對話前綴快取數分鐘至一小時，以降低後續回合的 Token 費用，本機不會額外儲存資料。關閉後 HikariSub 不再主動要求快取，但 OpenAI 與 Google Gemini 在伺服器端仍會自動快取。
+- **代理面板：**在[代理面板](/zh-Hant/docs/ai/agent)送出訊息前，不會向供應商傳送任何內容。每次對話回合會將目前的對話歷程、HikariSub 系統指引、個人的 [AGENTS.md](/zh-Hant/docs/ai/agent#agentsmd-instructions) 與專案的指引檔、工具定義以及工具執行結果送至該對話串所選模型的供應商：
+  - **字幕：**僅限目前分頁與明確附加的分頁，包含標題、本機完整路徑、字幕列、樣式、指令碼資訊與選取範圍；其他已開啟的分頁不會曝光。
+  - **影片與音訊（目前分頁）：**解析度尺寸、影格編號、時間戳記、關鍵影格、算繪影格圖片（全部、單一或不含字幕列）、算繪邊界與取樣色彩；音訊長度、取樣率、聲道數與指定區間響度。
+  - **設定：**部分設定值（例如已設定的資料夾），但排除最近檔案／專案、隱私設定（如 `usageDataId`）、API 金鑰與登入憑證。
+  - **命令與面板：**名稱、啟用狀態與快速鍵。
+  - **卡拉OK：**範本處理器音節拆分、音訊人聲起點時間、卡拉OK 檢查問題、讀音字典建議、範本輸出，以及節點特效圖（含問題清單與產生列）。使用 [WhisperX 或 Montreal Forced Aligner](/zh-Hant/docs/ai/agent#whisperx-and-the-montreal-forced-aligner) 時，只會回傳字詞時間戳記，音訊檔案留在本地。
+  - **執行的 Lua 指令碼：**針對[代理撰寫的指令碼](/zh-Hant/docs/ai/agent#lua-scripts)，會回傳檔名、結束狀態與巨集記錄輸出；若拒絕執行，只會回傳拒絕決定。
+  - **外掛程式：**已安裝外掛的中繼資料（名稱、版本、說明、來源、簽章、啟用／完全信任／撤銷狀態、命令），以及受讀取時的 `hikari-plugin.json`。自 `0.1.0-beta.8` 起，AI 無法撰寫新外掛，僅能協助安裝使用者提供的外掛檔（僅接收安裝與否的決定與選填訊息）。
+  - **專案檔案：**開啟[專案](/zh-Hant/docs/basics/files-and-formats#projects)時，代理不須逐次確認即可列出並讀取專案資料夾內不超過 16 MiB 的檔案（未信任的專案亦同）。任何寫入在[檢閱面板](/zh-Hant/docs/ai/review#project-files)按下**保留**前都不會寫入磁碟，修改 `.hikari` 目錄內的檔案則一律先詢問。代理無法看見 `.hikari/credentials.toml`、`.env`、`*.key`、`.git`、`.hikari/project.local.toml`，以及 `[ai] exclude` 所列路徑（專案清單只能追加排除項，不可移除既有排除）。影片與音訊檔禁止以原始檔案形式讀取，指向專案資料夾外的符號連結也會遭到阻擋。外部 MCP 代理與非專案視窗皆無檔案存取權。
+- **子代理：**每個[子代理](/zh-Hant/docs/ai/agent#sub-agents)都在獨立對話串中運作，將提示詞與工具結果傳送給所設模型或外部代理。審查子代理編輯時，評審模型只會看到父對話串的訊息與子代理任務說明，不會看到讀取的檔案或原始工具輸出。
+- **技能：**每次代理面板請求都會附上可用[技能](/zh-Hant/docs/ai/skills)的名稱與說明（總長度超過約 20,000 字元後，其餘技能僅傳名稱）；Claude Code、Codex 與 ACP 代理會在指令中收到清單，MCP 代理則僅在開啟 **設定 › AI › MCP › 允許讀取技能** 時取得。一旦代理讀取某項技能（來自 `.hikari/skills`、使用者技能資料夾或內建技能），該技能的 `SKILL.md` 與所請求的檔案便會進入對話串。勾選**關閉所有 AI 功能**時不讀取也不傳送任何技能。
+- **Claude Code：**使用本機 `claude` 執行檔並以個人 Claude 帳戶執行，僅開放 HikariSub 的工具（停用 Claude Code 自帶工具、設定、MCP 伺服器與非必要遙測）。發往 Anthropic 的連線受 `claude` 與個人 Claude 帳戶規範。
+- **Codex：**以 HikariSub 的 ChatGPT 登入憑證與獨立主目錄（`ai/agents/codex/home`，非 `~/.codex`）執行本機 `codex` 執行檔，並停用 Codex 自帶的命令與檔案寫入。Codex 透過單次執行權杖經由 `127.0.0.1`（Linux）或私有管道（Windows）呼叫 HikariSub 工具。在 Windows 上，Codex 以低完整性等級（而非 AppContainer）執行：它雖可讀取使用者檔案與其他應用程式儲存的密碼，但僅能寫入自身資料夾、無法讀取 HikariSub 的 `ai/secrets`，且只能透過 HikariSub 工具編輯字幕。同時執行的其他低完整性代理可互相存取資料夾（含 Codex 的執行期暫存登入檔）；當最後一個 Codex 程序結束時，HikariSub 會將更新後的權杖存回鑰匙圈並刪除該暫存檔。Codex 僅回報 Token 數量而不回報美元費用（顯示*未回報費用*，不計入費用上限，依個人 ChatGPT 方案額度計算）。
+- **ACP 代理：**[ACP 代理](/zh-Hant/docs/ai/agent#acp-agents)（如 OpenCode 或 Antigravity）在各自帳戶下執行、使用 HikariSub 工具，且僅能寫入自身資料夾。在支援 Landlock 的 Linux 系統上，讀取範圍亦受限於自身資料夾與系統函式庫（無 Landlock 的系統不具此限制）；在 Windows 上以低完整性等級執行，隔離邊界同上方的 Codex。使用 Antigravity 時，HikariSub 會將 Google 登入憑證存於鑰匙圈，執行期間暫寫入 `ai/agents` 下僅限目前使用者的檔案（Windows 上同期的低完整性代理可讀取），並在最後一個 Antigravity 程序結束時刪除。
+- **Claude Agent SDK：**首次使用 Claude Code 時，HikariSub 會從 `registry.npmjs.org` 下載 Claude Agent SDK（不傳送金鑰或個人資料）、驗證內建雜湊值並存於 `ai/vendor`，僅在 AI 元件更新提高版本需求時才更新。
+- **外部代理版本檢查：**開啟 **檔案 › 設定** 時，每天最多檢查一次本機已安裝的 Claude Code 與 Codex 版本（查詢 `registry.npmjs.org`、`formulae.brew.sh` 或 `downloads.claude.ai`，使用者代理為 `HikariSub`，不含金鑰或個人資料），並將結果快取於 `ai/agent-versions.json` 供 **檔案 › 設定 › AI › 外部代理** 顯示。勾選**關閉所有 AI 功能**時即停止檢查。
+- **對話壓縮：**自動或手動[壓縮](/zh-Hant/docs/ai/agent#long-conversations)，或執行**從摘要開啟新對話串**時，會將較早的回合（或整份對話串）與摘要指令傳送給對話串模型的供應商。
+- **評審模型：**在自動模式下，每項提案編輯與使用者訊息會傳送給**評審**模型的供應商，絕不傳送讀取過的檔案或原始工具輸出。
+- **行內動作：**除非主動在字幕清單或字幕列編輯器的右鍵功能表執行 **AI 動作**，否則不會傳送資料。每筆選取列會傳往對應模型（翻譯使用**翻譯模型**、修正拼字與文法使用**審校模型**、其餘使用**對話模型**），附帶 HikariSub 指引、動作提示詞、字幕列內容（覆寫標籤以編號標記取代，含時間、樣式、角色）以及最多前後各兩列（**上下文列數**，設為 `0` 可關閉）。不會傳送檔名、路徑、其他字幕列、樣式、指令碼資訊、影片或音訊；註解列、空列、純標籤列、繪圖列與卡拉OK 列會直接略過；也不執行工具或網路搜尋。**翻譯**功能會將多列批次送往**翻譯模型**與**審校模型**（不附前後文列），但會加入角色、引用到的術語／角色表條目、術語表中的風格備註與故事大綱、前五列譯文（翻譯模式中），以及於 **檔案 › 設定 › 專案 › 翻譯** 中設定的專案來源語言。
+- **網路搜尋：**開啟**允許 AI 搜尋網路**時，模型會透過供應商內建搜尋或自訂的**搜尋服務**送出查詢字詞或網頁網址（絕不傳送檔案）。關閉後從下一則訊息起立即停用兩者。每回合結束後，已儲存的對話串會清除原始搜尋服務回傳內容，僅保留查詢詞、網址、引用來源與 Google 搜尋建議（Anthropic 的加密搜尋結果會保留以維持引用有效）。顯示引用不產生網路請求，點擊時才會在瀏覽器開啟 `http`/`https` 連結。
+- **MCP 伺服器：**自行設定的外部 MCP 伺服器會收到代理發出的工具呼叫與參數，而伺服器的回應也會進入 AI 供應商的對話內容。`search_tools` 僅揭露各伺服器名稱的前 40 個字元，個別工具要待 `search_tools` 比對符合後才載入。伺服器權杖與環境變數皆存於系統鑰匙圈，且權杖只會送往對應設定的伺服器網址。
+
+## 外掛程式 [#plugins]
+
+外掛程式會在兩種情況下連網：[外掛程式管理員](/zh-Hant/docs/plugins/using-plugins)的**外掛市集**下載目錄，以及已安裝的外掛為自身功能（如翻譯 API）發出的網路請求。
+
+### 外掛市集與外掛更新 [#the-marketplace-and-plugin-updates]
+
+所有外掛市集下載均使用純 HTTPS GET 請求連線至 `https://marketplace.hikarisub.org`，不附帶查詢字串、Cookie 或重新導向，使用者代理為 `HikariSub/<version>`（伺服器會照常看到連線 IP）。HikariSub 會下載完整的 `index.json` 與其 `index.json.minisig` 簽章檔，接著完全在本機比對清單與更新，因此伺服器不會知道使用者安裝了哪些外掛。
+
+- **抓取 `index.json` 的時機：**開啟**檢查外掛更新**（預設開啟）時於啟動及每天一次；手動點擊**檢查更新**或**重試**時；本次執行尚未快取清單而開啟**外掛市集**時；以及透過**在 HikariSub 中安裝**連結喚起 HikariSub 時。
+- **翻譯版清單：**當介面非英文時，每次索引更新會額外抓取一次 `index-i18n.json` 與 `index-i18n.json.minisig`，且僅在簽章符合該版索引時採用。
+- **搜尋與分類：**完全在下載後的本機索引上執行，絕不傳送搜尋關鍵字。
+- **安裝與更新：**點擊**安裝**、**更新至**或**移至外掛市集**，或是由**自動安裝更新**更新市集外掛時，只會下載該單一外掛套件。
+- **圖示與擷圖：**僅在瀏覽**外掛市集**頁面時按需抓取（絕不向其他主機抓取，也不在**已安裝**頁面抓取），通過驗證後僅暫存於記憶體。
+- **關閉檢查：**在外掛管理員（**外掛更新**）或 **檔案 › 設定 › 更新與隱私 › 外掛程式** 中取消勾選**檢查外掛更新**。市集中的外部連結（如外掛存放庫）僅在手動點擊時才會於瀏覽器開啟。
+
+匿名使用統計資料不記錄任何外掛市集事件。
+
+### 外掛程式連線至網際網路 [#plugins-connecting-to-the-internet]
+
+**檔案 › 設定 › 更新與隱私 › 隱私 › 允許外掛程式連線至網際網路** 預設為**開啟**。關閉後會阻擋所有外掛發出的網路請求，但不影響外掛市集本身的瀏覽與下載。
+
+一般外掛（非[完全信任外掛程式](#full-trust-plugins)）無法直接存取網路，而是由 HikariSub 代為轉發請求，同時在 Linux 與 Windows 上透過作業系統沙盒隔離。在缺少 Landlock 或 seccomp 的系統上，HikariSub 仍會強制套用相同的代理規則，並在外掛詳細資訊標註：*HikariSub 會將其限制在這些權限內，但此系統不支援沙盒隔離。*
+
+- **目標主機：**僅限外掛在清單中宣告的主機（於安裝與外掛管理員中顯示），跨主機重新導向一律封鎖。
+- **通訊協定：**僅限連接埠 443 的 HTTPS。
+- **傳送內容：**僅傳送外掛的請求酬載，使用者代理固定為 `HikariSub/<version>` 且不帶 Cookie。
+- **留存資料：**無；回應不予快取，請求逾時上限為 30 秒或隨外掛停止而中止。
+
+匿名使用統計資料不記錄任何外掛網路活動或外掛命令（開啟外掛管理員本身記為內建的**外掛程式**命令）。
+
+### 外掛程式下載的外部程式 [#programs-that-plugins-download]
+
+當外掛啟動時若宣告了本機尚未存在的外部程式，HikariSub 會透過 HTTPS（無 Cookie）從已簽章套件指定的網址下載，並驗證檔案大小與 SHA-256（安裝提示中會事先標示主機與大小）。關閉**允許外掛程式連線至網際網路**時不會下載任何檔案。
+
+若外部程式在安裝提示中標有*連線至網際網路*，該程式可在沙盒內自行連線至任意主機；關閉**允許外掛程式連線至網際網路**時則會在無網路環境下啟動。在 Windows 上，標有*可讀取您的檔案*的外部程式在該開關關閉時會完全禁止啟動。
+
+### 完全信任外掛程式 [#full-trust-plugins]
+
+標記為**完全信任**的外掛在安裝時會以**以完整存取權安裝**提示確認，並於沙盒外以 HikariSub 自身權限執行，因此即使關閉**允許外掛程式連線至網際網路**仍可連網。請務必僅安裝來自可信賴作者的完全信任外掛。
+
+## 原始碼控制 [#source-control]
+
+**原始碼控制**與**提取要求**僅在連結託管平台、登入或執行抓取、拉取、推送時，才會連線至 GitHub、GitLab、Forgejo 或 Git 遠端存放庫，其餘時間不與任何 Git 主機通訊。匿名使用統計資料不含原始碼控制事件，絕不傳送存放庫名稱、分支、提交訊息或遠端網址。
+
+## HikariSub 帳戶與同步 [#hikarisub-accounts-and-sync]
+
+[HikariSub 帳戶](/zh-Hant/docs/customize/accounts)完全為選用功能；未登入前，HikariSub 不會向 `https://accounts.hikarisub.org` 發出任何請求。
+
+- **登入流程：**採用 GitHub OAuth（僅申請 `read:user` 權限），搭配 PKCE `S256` 透過 `127.0.0.1` 本機回呼完成驗證。伺服器僅讀取 GitHub ID、帳號名稱、顯示名稱與頭像網址，隨即丟棄 GitHub OAuth 權杖。
+- **工作階段憑證儲存：**存取與重新整理權杖存於不漫遊的本機憑證存放區（Windows 本機憑證或 Linux 本機鑰匙圈），絕不寫入純文字檔或記錄。
+- **伺服器端託管加密：**所有同步快照（包含選擇同步的設定、快速鍵、版面配置、個人片段／節點庫、預設集、樣式目錄與外掛清單／非機密設定）與雲端樣式在 `accounts.hikarisub.org` 靜態儲存時，皆以 HikariSub 託管的金鑰進行每帳戶獨立的 `AES-256-GCM` 信封加密，僅在回應已驗證請求時於記憶體解密。**此加密並非端對端加密。**
+- **絕不同步的內容：**API 金鑰、登入權杖、外掛機密、Git 託管帳戶、信任的資料夾與指令碼、AI 設定與對話串、本機檔案路徑、硬體裝置選項、最近開啟的檔案與開啟中的工作階段，都不會透過同步離開本機。雲端樣式僅記錄字型名稱，絕不上傳字型檔案。
+- **GitHub 複製：**在 **檔案 › 設定 › 帳戶 › GitHub 複製** 連結私人存放庫時，會安裝唯讀的 **HikariSub Repository Reader** GitHub App（僅具備 `Contents: read`、`Metadata: read` 權限）。其短期權杖僅透過 HTTPS 交給 Git 用於 `https://github.com`，絕不交給外掛程式或 AI 工具。
+- **與使用資料及當機報告完全隔離：**發往 `accounts.hikarisub.org` 的請求絕不攜帶 `privacy.usageDataId`、裝置 ID 或當機 ID；使用統計資料與當機報告亦絕不含帳戶 ID 或 GitHub 帳號名稱。當機報告去識別化程序會在傳送前自動抹除帳戶與 GitHub 權杖前綴（`hka_`、`hkr_`、`ghu_`、`ghr_`）。
+- **匯出與刪除：**在 **檔案 › 設定 › 帳戶** 中可透過**下載我的資料…**將伺服器端儲存的全部帳戶資料匯出為 JSON，或透過**刪除我的帳戶…**永久刪除伺服器上的帳戶、同步快照與雲端樣式，同時保留本機檔案不動。
