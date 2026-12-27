@@ -1,0 +1,172 @@
+---
+title: "インストール"
+description: "Windows と Linux で HikariSub をダウンロード、インストール、検証、アップデート、アンインストールする方法です。"
+---
+
+HikariSub 0.1 は 64 ビットの Windows と Linux（x64 および ARM64）で動作します。
+
+<DownloadTable />
+
+パッケージにはコード署名を付けていません。各リリースには全パッケージの SHA-256 チェックサムを記した `SHA256SUMS` が同梱されており、0.1.0-beta.4 以降は HikariSub のリリース鍵で署名されています。詳しくは[ダウンロードの検証](#checking-a-download)をご覧ください。
+
+## 動作環境 [#what-you-need]
+
+- **Windows**：x64 は Windows 10 バージョン 1809 以降または Windows 11、ARM64 は Windows 11（ビルド 22000 以降）。これより古い Windows や 32 ビット版ではインストーラーが実行を中止します。
+- **Linux**：glibc 2.34 以降の `x86_64` または `aarch64`（ARM64）ディストリビューション（Ubuntu 22.04、Debian 12、Fedora、openSUSE Tumbleweed、Arch Linux、AlmaLinux 9 以降など）。X11 と Wayland の両方で動作し、Vulkan（`libvulkan1` / `vulkan-loader`）が必要です。
+
+## Windows [#windows]
+
+`0.1.0-beta.6` からの移行であれば、そのまま上書きインストールできます。
+
+### セットアップ（推奨） [#setup-recommended]
+
+`HikariSub-<version>-windows-x64-setup.exe`（Windows 11 ARM64 の場合は `HikariSub-<version>-windows-arm64-setup.exe`）をダウンロードして実行します。インストーラーにコード署名がないため、Windows から発行元不明の警告が表示される場合があります。
+
+1. **インストール対象**：管理者権限なしで `%LOCALAPPDATA%\Programs\HikariSub` に導入する場合は **現在のユーザーのみ**、Program Files に導入する場合は **すべてのユーザー**（管理者承認が一度必要）を選びます。
+2. **コンポーネント**：**字幕ファイルとフォルダーを開く** は既定でオン（`.hss`、`.ass`、`.ssa`、`.srt`、`.sub` を関連付け）、**デスクトップショートカット** はオフです。他のアプリに関連付けられていないファイル形式のみ、HikariSub が既定アプリになります。このコンポーネントを選ぶと、フォルダーや開いたフォルダー内の空白部分を右クリックしたときのメニューに **HikariSub で開く** が追加され、そのフォルダーを[プロジェクト](/ja/docs/basics/files-and-formats#projects)として開けます。Windows 11 では **その他のオプションを表示** の中に表示されます。
+3. インストール先フォルダーを選んでインストールを完了し、最後の画面で **HikariSub を起動** にチェックを入れるとすぐに起動します。
+
+セットアップを実行するとスタートメニューに HikariSub が登録され、内蔵の **ソース管理** パネル向けに Git（Git Credential Manager を除く `MinGit`）と Git LFS が同梱されます。さらに MKV の Mux 用に MKVToolNix 104.0 も同梱されます（Windows ARM64 では Windows 11 の Prism エミュレーションで動作します）。すでに HikariSub が入っている場合は、0.1.0-beta.6 以降を含めそのまま上書き更新されます。実行中の HikariSub はあらかじめ終了してください（終了するまでセットアップが待機します）。
+
+**現在のユーザーのみ** と **すべてのユーザー** を切り替えるには、先にアンインストールしてください。新しいバージョンの上から古いバージョンをインストールしようとすると確認が表示されます。
+
+<details>
+<summary>サイレントインストール</summary>
+
+セットアップは以下のスイッチを受け付けます。
+
+| スイッチ | 効果 |
+| --- | --- |
+| `/S` | ウィンドウを表示せずにインストールします。 |
+| `/CURRENTUSER`、`/ALLUSERS` | 現在のユーザーのみ、またはすべてのユーザーを指定します。 |
+| `/COMPONENTS=assoc,desktop` | インストールするコンポーネントを指定します。既定は `assoc` です。 |
+| `/D=<folder>` | インストール先フォルダーを指定します。末尾に配置する必要があります。 |
+
+終了コード：0 完了、1 キャンセル、2 失敗、3 HikariSub が実行中、4 管理者承認の拒否または不足、5 より新しいバージョンがインストール済み、6 別のスコープでインストール済み。
+
+</details>
+
+### ポータブル zip [#portable-zip]
+
+`HikariSub-<version>-windows-x64.zip`（または `HikariSub-<version>-windows-arm64.zip`）をダウンロードして任意の場所に展開し、`HikariSub_x64\HikariSub.exe`（または `HikariSub_arm64\HikariSub.exe`）を実行します。システムへのインストールや管理者権限は不要です。セットアップ版と同じく、Git（`MinGit`）、Git LFS、MKVToolNix 104.0 が同梱されています。
+
+ポータブル版では実行ファイルと同じ場所の `user` フォルダーに設定・スクリプト・自動保存が保存されます。詳しくは[ユーザーフォルダー](/ja/docs/automation/user-folder)をご覧ください。新しいリリースへ移行するときは、この `user` フォルダーをコピーします。ポータブル版は自動更新されず、新しいバージョンが公開されるとダウンロードページを開きます。
+
+### HikariSub の起動 [#starting-hikarisub]
+
+Windows でも Linux でも、スプラッシュ画面を出さずにメインウィンドウがすぐ開きます。以前のベータ版（0.1.0-beta.3〜0.1.0-beta.6）では、Qt ランタイムの読み込み中にスプラッシュ画面が表示されていました。
+
+## Linux [#linux]
+
+`0.1.0-beta.6` からの移行であれば、そのまま上書きインストールできます。
+
+### AppImage [#appimage]
+
+`HikariSub-<version>-linux-x86_64.AppImage`（ARM64 は `HikariSub-<version>-linux-aarch64.AppImage`）をダウンロードし、実行権限を付けて起動します。
+
+```sh
+chmod +x HikariSub-*-linux-*.AppImage
+./HikariSub-*-linux-*.AppImage
+```
+
+FUSE がなく AppImage が起動しない場合は、コマンドの先頭に `APPIMAGE_EXTRACT_AND_RUN=1` を付けて実行します。
+
+AppImage にはネイティブライブラリと補助プログラムが同梱されており、グラフィックドライバー（Vulkan を含む）、音声、フォント、glibc はシステム側のものを使用します。完全な信頼を付与したプラグインが Web ビューパネルを開く際は、任意の WebView アドオン（WebKitGTK 4.1 を使う `libhikari_webview.so`、1.6 MiB）が使用されます。AppImage 単体ではアプリケーションメニューへの登録やファイル形式（`.hss` ソースファイルや `.hksession` セッションを含む）の関連付けを行わないため、必要なら Gear Lever や AppImageLauncher を利用してください。AppImage は自身を書き換えてアップデートする（[アップデート](#updates)を参照）ため、書き込み可能なフォルダーに配置してください。
+
+### Flatpak [#flatpak]
+
+`HikariSub-<version>-linux-x86_64.flatpak`（または `HikariSub-<version>-linux-aarch64.flatpak`）をダウンロードしてインストールします。
+
+```sh
+flatpak install ./HikariSub-<version>-linux-x86_64.flatpak
+```
+
+アプリケーションメニューから起動するか、`flatpak run io.github.altqx.HikariSub` で起動します。GNOME 48 ランタイム（`org.gnome.Platform//48`）を使用し、デスクトップエントリ・アイコン・字幕ファイルの関連付けを登録します。アップデートするには、リリースページから新しい `.flatpak` バンドルをインストールしてください。
+
+### Debian・Ubuntu（.deb） [#debian-and-ubuntu-deb]
+
+`hikarisub-<version>-linux-amd64.deb`（または `hikarisub-<version>-linux-arm64.deb`）をダウンロードしてインストールします。
+
+```sh
+sudo apt install ./hikarisub-<version>-linux-amd64.deb
+```
+
+### Fedora・openSUSE（.rpm） [#fedora-and-opensuse-rpm]
+
+`hikarisub-<version>-linux-x86_64.rpm`（または `hikarisub-<version>-linux-aarch64.rpm`）をダウンロードしてインストールします。
+
+```sh
+sudo dnf install ./hikarisub-<version>-linux-x86_64.rpm
+sudo zypper install ./hikarisub-<version>-linux-x86_64.rpm
+```
+
+これらのパッケージには GPG 署名が付いていません。確認を求められたら、`dnf` では `--nogpgcheck`、`zypper` では `--allow-unsigned-rpm` を追加してください。
+
+`.deb` と `.rpm` はどちらも `/opt/hikarisub` に HikariSub をインストールし、`hikarisub` コマンド、デスクトップエントリ、アイコン、および `.hss`、`.ass`、`.ssa`、`.srt`、`.sub`、`.hksession` の関連付けを登録します。ランチャーアイコンを右クリックすると **フォルダーを開く…** が表示され、フォルダーを[プロジェクト](/ja/docs/basics/files-and-formats#projects)として開けます。
+
+### ポータブル tar.gz [#portable-targz]
+
+`hikarisub-<version>-linux-x86_64.tar.gz`（または `hikarisub-<version>-linux-aarch64.tar.gz`）をダウンロードして展開し、`hikarisub-linux-x86_64/hikarisub`（または `hikarisub-linux-aarch64/hikarisub`）を実行します。`.deb` や `.rpm` と同様、システム側のライブラリを使用します。
+
+メニュー項目、アイコン、**フォルダーを開く…**、ファイル関連付け（`.hss` と `.hksession` を含む）を追加するには、同梱のスクリプトを実行します。書き込み先は `~/.local/share` のみで、root 権限は不要です。
+
+```sh
+./install-desktop-integration.sh
+```
+
+デスクトップエントリはスクリプトを実行した場所のフォルダーを参照するため、HikariSub を移動した場合は再実行してください。登録を削除するには `./install-desktop-integration.sh --uninstall` を実行します。
+
+## ダウンロードの検証 [#checking-a-download]
+
+0.1.0-beta.4 以降の各リリースには HikariSub のリリース鍵で作成した 2 つの [minisign](https://jedisct1.github.io/minisign/) 署名が含まれています。`SHA256SUMS` に対する `SHA256SUMS.minisig` と、アップデートフィードに対する `hikarisub-update.json.minisig` です。
+
+リリース公開鍵（鍵 ID `A97C7A20EFD98999`）は次のとおりです。
+
+```
+RWSZidnvIHp8qW7ynpUV8iDc/FH3riGpLuA+tz6zSeqwE3Q9Y+jmY5TH
+```
+
+ダウンロードしたパッケージと、同じリリースの `SHA256SUMS` および `SHA256SUMS.minisig` を同じフォルダーに置き、以下を実行します。
+
+```sh
+minisign -Vm SHA256SUMS -P RWSZidnvIHp8qW7ynpUV8iDc/FH3riGpLuA+tz6zSeqwE3Q9Y+jmY5TH
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+1 つ目のコマンドで `SHA256SUMS` がリリース鍵で署名されているか検証され、`hikarisub`、リリースタグ、`SHA256SUMS` を記した信頼コメントが表示されます。タグがダウンロードしたリリースと一致することを確認してください。2 つ目のコマンドでパッケージを `SHA256SUMS` と照合します。Windows では PowerShell の `Get-FileHash` を実行し、`SHA256SUMS` 内の該当行とハッシュ値を比較してください。
+
+## アップデート [#updates]
+
+HikariSub は起動時に 1 日 1 回 GitHub で新バージョンを確認できます。この確認は既定で **オフ** です。有効にするには **ファイル › 設定 › アップデートとプライバシー › アップデートを自動で定期的に確認** をオンにするか、[はじめにウィンドウ](/ja/docs/get-started/getting-started-window#updates-and-privacy)の「アップデートとプライバシー」ステップで設定します。手動で確認するには **ヘルプ › アップデートを確認** を選びます。
+
+- **安定版のみ**：インストールしたビルドに合わせて初期値が決まります。ベータ版やリリース候補ではオフ（次のプレリリース版を案内）、安定版ではオンです。ベータ版を使っていても安定版だけを受け取りたい場合はオンにしてください。変更した設定はアップデート後も引き継がれます。
+- **アップデートを自動でインストール**（既定でオン）：アップデートをバックグラウンドでダウンロードし、アプリ終了時にインストールします。準備が整うと通知バーに **今すぐ再起動** または **あとで** が表示されます。
+
+アップデートの適用方法はパッケージによって異なります。
+
+| パッケージ | アップデート方法 |
+| --- | --- |
+| セットアップ | 自動でダウンロードしてインストールします。「すべてのユーザー」で導入した場合は管理者承認を求めます。 |
+| AppImage | AppImage ファイルをその場で置き換えます。新バージョンが起動しない場合は旧バージョンへ戻します。 |
+| deb、rpm | パッケージをダウンロードし、パスワード入力後にインストールします。 |
+| Flatpak、ポータブル zip、tar.gz | ダウンロードページを開きます。 |
+
+ダウンロードしたファイルはインストール前に必ず SHA-256 チェックサムで検証されます。0.1.0-beta.4 以降、HikariSub はリリース鍵で署名されたアップデートのみをインストールします。署名がないリリースや署名が不正なリリースはスキップされ、アップデートマニフェストのないリリースはページへのリンク付きで案内のみ表示されます。0.1.0-beta.6 から 0.1.0-beta.8 以降へは、0.1.0-beta.7 を経由せず直接アップデートできます。現在のバージョンとパッケージ種別は **ヘルプ › HikariSub について** で確認できます。
+
+同じ **アップデートとプライバシー** 設定ページには **匿名の利用状況データを送信**（既定でオン）もあります。詳しくは[送信されるデータ](/ja/docs/help/what-is-sent)をご覧ください。
+
+## アンインストール [#uninstall]
+
+- **セットアップ**：Windows の「設定 › アプリ」から HikariSub を削除するか、インストール先フォルダー内の `Uninstall HikariSub.exe` を実行します。
+- **AppImage、ポータブル zip、tar.gz**：ファイルまたはフォルダーを削除します。ポータブル版のフォルダーを削除すると中の `user` フォルダーも消去されます。tar.gz でデスクトップ統合を登録した場合は、先に `./install-desktop-integration.sh --uninstall` を実行してください。
+- **deb、rpm**：`sudo apt remove hikarisub`、`sudo dnf remove hikarisub`、または `sudo zypper remove hikarisub` を実行します。
+- **Flatpak**：`flatpak uninstall io.github.altqx.HikariSub` を実行します。
+
+アンインストールしても[ユーザーフォルダー](/ja/docs/automation/user-folder)内の設定、自動保存、スクリプトは残ります。これらも削除するには、ユーザーフォルダーとキャッシュフォルダーの両方を削除してください。
+
+- Windows：`%APPDATA%\HikariSub` と `%LOCALAPPDATA%\HikariSub\cache`
+- Linux：`~/.config/hikarisub` と `~/.cache/hikarisub`
+
+## 0.0.x からの移行 [#coming-from-00x]
+
+インストール版の HikariSub 0.1 はインストール先フォルダーとパッケージ名が同じため、インストール済みの 0.0.x を置き換えます。0.0.x の設定は別の場所にそのまま残ります。詳しくは[旧版からの移行](/ja/docs/get-started/moving-from-legacy)をご覧ください。

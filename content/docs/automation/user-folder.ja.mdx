@@ -1,0 +1,200 @@
+---
+title: "ユーザーフォルダー"
+description: "HikariSub のユーザーフォルダーの場所、各ファイルとサブフォルダーの役割、バックアップや別環境への移行手順を説明します。"
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+設定、ショートカット、自動化スクリプトとモジュール、辞書、カタログ、保存済みレイアウト、自動保存はすべて 1 つの**ユーザーフォルダー**にまとまっています。このフォルダーをバックアップしておけば環境全体を保存できます。HikariSub をアップデートまたはアンインストールしても、ユーザーフォルダーは削除されません。
+
+自動化スクリプトでは Aegisub と同じく `?user` がこのフォルダーを指します。
+
+## ユーザーフォルダーの場所 [#where-it-is]
+
+| 配布形式 | ユーザーフォルダー |
+| --- | --- |
+| Windows インストーラー | `%APPDATA%\HikariSub` |
+| Linux（AppImage、deb、rpm） | `~/.config/hikarisub`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/hikarisub`） |
+| Linux（Flatpak） | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| ポータブル版 zip / tar.gz | 展開先フォルダー内の `user` |
+
+**ヘルプ › ユーザーフォルダーを開く**、**ファイル › 設定 › 一般 › フォルダー › ユーザーフォルダー**の**開く**、または[はじめにウィンドウ](/ja/docs/get-started/getting-started-window#your-files)の**設定ファイル**ステップにある**フォルダーを開く**から開けます。
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="ホーム画面の上に開いたヘルプメニュー。はじめに、ユーザーガイド（F1）、新機能、問題を報告…、ユーザーフォルダーを開く（選択中）、アップデートを確認、HikariSub について、クレジットが並んでいます"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>ヘルプ › ユーザーフォルダーを開く。</figcaption>
+</figure>
+
+動画インデックスと音声キャッシュは再構築できるためユーザーフォルダーの外に置かれます。場所は Windows では `%LOCALAPPDATA%\HikariSub\cache`、Linux（ポータブル版を含む）では `~/.cache/hikarisub` です。このキャッシュフォルダーには[クラッシュレポートとフリーズレポート](/ja/docs/help/reporting-problems#crash-and-freeze-reports)や送信待ちの[利用状況データ](/ja/docs/help/what-is-sent)も保存されます。
+
+保存先を変えたい場合は、`HIKARISUB_USER_DIR` に別のフォルダーを指定して HikariSub を起動してください。
+
+## フォルダーの中身 [#whats-in-it]
+
+```text
+settings.toml           your settings
+hotkeys.toml            your shortcuts
+state.json              what HikariSub remembers: window places, recent files and more
+layout.json             the current panel layout
+last-session.json       the last session
+shapes.toml             your shapes from Edit shapes
+tags.toml               your tags from Edit tags
+AGENTS.md               your instructions for the agent, if you write them
+ai/                     what HikariSub's AI keeps: threads, the MCP token and more
+  secrets/              encrypted AI keys on Windows
+  skills/               your skills for the agent, one folder each with a SKILL.md
+  scripts/              the Lua scripts the agent wrote and you ran
+automation/
+  autoload/             scripts that load at start: the bundled ones and yours
+  include/              modules that scripts require
+plugins/                installed WebAssembly plugins
+plugin-data/            each plugin's private storage folder
+plugin-programs/        downloaded external programs declared by plugins
+plugins.json            installed plugins, enabled state and non-secret plugin settings
+dictionaries/           spelling dictionaries (.dic and .aff) and UserDic.udic
+Harper/                 the grammar checker's dictionary and data, kept by harper-ls
+Import/                 the legacy settings import's snapshots, for Roll back…
+ReplaceBackup/          copies of files made before Replace in files changes them
+catalogs/               style catalogues (.sty) and fonts.toml, your font catalogues
+presets/                layouts.json (saved layouts) and ai-workflows/ (synced Studio workflows)
+mux-presets/            your personal MKV mux presets (.toml)
+mux-queue/              persistent Mux queue state (queue.json)
+node-effects/           your node effects library: one file per graph, from Save to the library
+recovery/               autosaved copies of your files, and earlier saves in saves/
+automation-backup-<date>/  your old automation and config folders, from the automation folder reset
+config/  cache/         what scripts keep, DependencyControl's settings and feeds among them
+log/  temp/  autosave/  folders scripts write to
+.bundled-files          which bundled version each copied file came from
+.old-folders            hidden: the earlier folders were moved in, so it isn't done again
+.automation-reset       hidden: the automation folder reset ran, so it isn't done again
+```
+
+一部のファイルやフォルダーは、対応する機能を使ったあとで初めて作られます。アップグレードした環境では `hikari.ini.old` や `ShapesSettings.txt.old` のような旧バージョン由来の `.old` コピーが残っていることもあります。
+
+[前回のインポートを取り消す…](/ja/docs/get-started/moving-from-legacy)は `Import` を参照し、[フォルダー内の置換](/ja/docs/basics/find-and-replace#searching-a-folder)は `ReplaceBackup` にバックアップを保存します（不要になった古いバックアップは削除して構いません）。[旧バージョンからの移行](#moving-in-from-earlier-versions)が再実行されないよう、`.old-folders` は消さずに残してください。`node-effects` には[ノードエフェクトライブラリ](/ja/docs/karaoke/node-effects#the-library)が入り、**ライブラリに保存**で `<name>.json` が書かれ、**ライブラリから作成…** でグラフを読み込みます。
+
+自作の自動読み込みスクリプトは `automation/autoload` に、追加の Hunspell 辞書（`.dic` と `.aff`）は `dictionaries` に配置します。詳しくは[スクリプトの作成](/ja/docs/automation/writing-scripts#where-scripts-live)と[スペルチェック](/ja/docs/checking/spelling#dictionaries)を参照してください。
+
+## 設定ファイル [#settings-files]
+
+設定は 3 つのファイルに分かれ、それぞれ既定値から変更された項目だけを保存します。
+
+| ファイル | 保存される内容 |
+| --- | --- |
+| `settings.toml` | 設定ページの各項目、タグボタン、ツールバー、スクリプトダイアログのプリセット |
+| `hotkeys.toml` | スコープごとの変更済みショートカット（`[global]`、`[grid]`、`[editor]`、`[video]`、`[audio]`、`[nodeGraph]`、およびスクリプト・プラグイン用の `[automation]`） |
+| `state.json` | 記憶された UI 状態（ウィンドウとダイアログの位置、ファイル選択フォルダー、最近使ったファイル、検索履歴、色、前回のスクリプトダイアログ入力値、スキップしたアップデート、利用状況データ ID） |
+
+各ファイルの先頭には `version = 1`（`state.json` では `"version": 1`）が入ります。`settings.toml` ではドット区切りのキーがセクションになり、たとえば `audio.cacheFilesLimit` は `[audio]` 配下の `cacheFilesLimit` になります。`hotkeys.toml` では、各行にコマンドとショートカット、コマンド名のコメントが並びます。
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+`""` を指定すると既定ショートカットを解除できます。1 つのコマンドに割り当てられるショートカットはウィンドウにつき 1 つだけです。リストで複数書いても先頭 1 件だけが使われ、残りは無視された旨がログに記録されます。通常は**ファイル › 設定 › ショートカット**から変更するほうが簡単です（[ショートカット](/ja/docs/customize/hotkeys)を参照）。
+
+### 手動で編集する [#editing-them-by-hand]
+
+HikariSub は `settings.toml` の変更を監視しており、再起動なしで即座に反映して設定ウィンドウも更新します。**ファイル › 設定**の**設定ファイルを開く**を押すと `settings.toml`（**ショートカット**ページからは `hotkeys.toml`）を開けます。次に HikariSub がファイルを書き出す際、手書きのコメントは取り除かれますが、未知のキーは保持されます。
+
+編集した `settings.toml` に構文エラーがあると、HikariSub は最後に読み込めた有効な値を保ち、設定ウィンドウに「settings.toml の N 行目にエラーがあります。」と表示して、再び読み込めるようになるまで UI 側からの変更を保留します。
+
+変更監視の対象は `settings.toml` だけです。`hotkeys.toml` と `state.json` は HikariSub を終了した状態で編集してください。起動中に編集するとメモリ上の内容で上書きされます。
+
+起動時にこれらのファイルを読み込めなかった場合（`version` がない場合や `1` より新しい場合を含む）、HikariSub はファイルを上書きしません。元のファイルを `settings.toml.broken`（すでに存在する場合は `.broken-2` など）にリネームして初期値にリセットし、「settings.toml を読み込めなかったため設定を初期値にリセットしました。元のファイルは settings.toml.broken として保存してあります。復元するには HikariSub を終了して修正し、元の名前に戻してください。」と行・列の情報付きで表示します。HikariSub を終了し、ファイルを直して元の名前に戻してください。
+
+### hikari.ini からの移行 [#from-hikariini]
+
+旧バージョンでは設定とショートカットが `hikari.ini` に保存されていました。`settings.toml` がない状態で新しいバージョンを初めて起動すると、`hikari.ini` が 3 つのファイルへ 1 回だけ変換されて `hikari.ini.old` にリネームされ、「hikari.ini の設定を settings.toml、hotkeys.toml、state.json に移行しました。バックアップは hikari.ini.old として残しています。」とログに記録されます。設定を確認できたら `hikari.ini.old` は削除して構いません。
+
+**ファイル › 設定 › 一般 › 旧版 › 設定をインポート…** は引き続き HikariSub 0.0.x の設定をこれらのファイルへ取り込め、Aegisub のショートカットも読み込めます（[Aegisub のショートカット](/ja/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)を参照）。
+
+### リストファイル [#list-files]
+
+保存済みのリストも `version = 1` の TOML 形式です。
+
+| ファイル | 保存される内容 | 旧ファイル名 |
+| --- | --- | --- |
+| `shapes.toml` | [図形を編集](/ja/docs/typesetting/shapes-and-tags-editors)の図形（1 件ごとに `[[shape]]`） | `ShapesSettings.txt` |
+| `tags.toml` | [タグを編集](/ja/docs/typesetting/shapes-and-tags-editors)のタグ（1 件ごとに `[[tag]]`） | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [フォントカタログ](/ja/docs/typesetting/fonts#where-catalogues-are-kept)（1 件ごとに `[[catalog]]`、バックアップ `fonts.autosave-0.toml`〜`fonts.autosave-2.toml` 付き） | `FontCatalogs.txt`、`FontCatalogsAutosave0.txt`〜`2.txt` |
+
+TOML 形式のリストファイルがない場合、起動時に一度だけ対応する `.txt` ファイルを変換して旧ファイルに `.old` を付け（`ShapesSettings.txt.old` など）、「ShapesSettings.txt を shapes.toml に移動しました。元のファイルは ShapesSettings.txt.old として残しています。」のようにログへ記録します。旧ファイルの解析に失敗した場合は手つかずのまま初期値を読み込み、次回起動時に再試行します。
+
+リストファイルは HikariSub を閉じているときにだけ編集してください。読み込めないリストファイルも `.broken` の復元手順に従います（「shapes.toml を読み込めなかったため初期値にリセットしました。」）。起動中に読み込めなくなった場合は、次の保存時に壊れたファイルを `.broken` へ退避し、メモリ上のリストを書き出して「shapes.toml を読み込めませんでした。バックアップを shapes.toml.broken に残し、新しいファイルを作成しました。」と通知します。
+
+## 同梱スクリプトと辞書 [#bundled-scripts-and-dictionaries]
+
+ユーザーが編集したり [DependencyControl](/ja/docs/automation/dependencycontrol) で更新したりできるよう、HikariSub は同梱のスクリプト、モジュール、スペルチェック辞書をユーザーフォルダーへコピーします。起動のたびに同梱ファイルとユーザーフォルダー内のコピーを比較し、次のように扱います。
+
+- 消えているファイルはコピーし直します。同梱スクリプトを削除せずに無効化したい場合は、[自動化パネル](/ja/docs/automation/automation-panel#script-rows)でチェックを外してください。
+- 未変更のファイルは HikariSub に新しいバージョンが同梱されたときに置き換わります。
+- ユーザーが編集したファイルや DependencyControl が更新したファイルは上書きせずに残し、ログに一度だけ「変更済みの … は同梱版で上書きせず保持しました。」と記録します。
+- 新しいリリースで廃止されたファイルは、未変更なら削除され、編集済みならそのまま残ります。
+
+編集済みの同梱ファイルを初期状態へ戻したいときは、そのコピーをユーザーフォルダーから外へ移動してから HikariSub を再起動してください。
+
+HikariSub はユーザーフォルダーのあとにプログラムフォルダーも探すため、同名のファイルはユーザーフォルダー側が優先されます。[ふりがな辞書](/ja/docs/karaoke/furigana#the-reading-dictionary)はコピーされず、プログラム側に残ります。
+
+## 旧バージョンからの移行 [#moving-in-from-earlier-versions]
+
+以前のバージョンではユーザーファイルが 2 つのディレクトリに分かれていました。
+
+| | Windows | Linux |
+| --- | --- | --- |
+| 設定 | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| データ（自動保存・スクリプト） | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+設定ファイル（`settings.toml`、`hikari.ini`、`hikari.ini.old`）がまだないユーザーフォルダーで初回起動すると、それらのフォルダーから一度だけ移行し、「設定とファイルを … に移動しました。」という通知とともに**詳細**へ移動元を表示します。
+
+- `hikari.ini` は[前述のとおり](#from-hikariini)変換されます。`Dictionary` は `dictionaries` へ、`Catalog` とフォントカタログは `catalogs` へ、保存済みレイアウトは `presets` へ、`Recovery` は `recovery` へ移動し、自動化フォルダーの中身はトップレベルへ移って `automation/Autoload` と `Include` が `autoload` と `include` に統合されます。
+- 動画インデックスと音声キャッシュはキャッシュフォルダーへ移ります。
+- ユーザーフォルダー内の既存ファイルと名前が重なる項目は移動せず、**詳細**の**未移動**に表示されます。
+- 古い DependencyControl のファイルは元の場所に残されます（「HikariSub に新しいバージョンが同梱されているため、古い DependencyControl は残しました。」）。
+- 空になった旧フォルダーは削除されます。残ったものは使われないため、確認後に削除して問題ありません。Windows では旧データフォルダーが新ユーザーフォルダーの内側にあるため、スキップされたファイルが `HikariSub` サブフォルダーに残ることがあります。
+
+ポータブル版や `HIKARISUB_USER_DIR` を指定した起動ではこの移行は行われません。HikariSub 0.0.x のフォルダーは移動も変更もされないため、**ファイル › 設定 › 一般 › 旧版 › 設定をインポート…** から取り込んでください（[旧版からの移行](/ja/docs/get-started/moving-from-legacy)を参照）。
+
+## 自動化フォルダーのリセット [#the-automation-folder-reset]
+
+HikariSub 0.1.0-beta.4 では、カラオケテンプレーターといくつかのスクリプトが本体に組み込まれ、古いコピーが残っていると競合するため、`automation` と `config` フォルダーを一度だけリセットします。
+
+0.1.0-beta.4 以降の初回起動時、既存の `automation` と `config` フォルダーはユーザーフォルダー内の `automation-backup-<date>`（同名のフォルダーがあれば `-2`、`-3` を付加）へ移動し、同梱スクリプト入りの新しい `automation` フォルダーを作ります。他のファイルには触れず、何も削除しません。同梱スクリプトしか入っていなかった場合は、バックアップもダイアログも作らずに最新化します。
+
+追加ファイルが移動されたときは、*自動化フォルダーをリセットしました* ダイアログの**移動済み**にファイル一覧、**バックアップ**に退避先パスが表示され、**バックアップフォルダーを開く**と **OK** ボタンが使えます。
+
+- DependencyControl でインストールしていたスクリプトがある場合、**再インストール**（件数付き）からスクリプトと必要なライブラリを最新版で再インストールできます。スクリプトごとの進捗が表示され、失敗時は**再試行**できます。
+- 組み込み機能に置き換わったスクリプトは**組み込み済み**欄に代替コマンド名とあわせて表示され、再インストールされません。
+- 手動でコピーしたスクリプトはバックアップフォルダーに残ります。引き続き必要なものだけコピーし直してください。
+
+隠しファイル `.automation-reset` により、再インストールや設定リセットを経てもこの処理は 1 回だけ実行されます。フォルダーの移動に失敗した場合は何も変更せず *自動化フォルダーをリセットできませんでした* と理由を表示し、次回起動時に再試行します。
+
+## バックアップと別のコンピューターへの移行 [#backing-up-and-moving-to-another-computer]
+
+1. HikariSub を終了します。
+2. 隠しファイルを含めてユーザーフォルダー全体をコピーします。
+3. 移行先のコンピューターでも HikariSub を終了し、そのユーザーフォルダーをコピーしたもので置き換えます。
+
+`.bundled-files` も一緒にコピーしてください。これがないと旧バージョンの同梱ファイルがローカル編集扱いになり、自動更新されなくなります。
+
+ポータブル版では展開した新しいバージョンのフォルダーへ `user` フォルダーをコピーしてください。
+
+## うまくいかないとき [#when-something-goes-wrong]
+
+| 症状 | 対処方法 |
+| --- | --- |
+| アップデート後に設定が初期値に戻った | ポータブル版は旧フォルダーから自動移行せず、すでに設定があるユーザーフォルダーでも移行はスキップされます。HikariSub を閉じた状態で手動コピーしてください |
+| 「settings.toml を読み込めませんでした」（または他の設定・リストファイル）と通知が出た | ファイルに構文エラーがあります。[手動で編集する](#editing-them-by-hand)を参照してください |
+| 一部の項目が元の場所にとどまったと通知が出た | ユーザーフォルダーに同名のファイルがすでにあります。**詳細**の**未移動**を確認し、必要なファイルをコピーしてください |
+| 編集した同梱スクリプトに HikariSub 側の修正が反映されない | 変更済みのコピーは保持されます。自分のコピーをユーザーフォルダーの外へ移して再起動すると同梱版に戻ります |
+| 削除した同梱スクリプトが何度も復活する | 起動時に不足した同梱ファイルが復元されます。削除する代わりに[自動化パネル](/ja/docs/automation/automation-panel#script-rows)でチェックを外してください |
+| ログに「同梱の … をユーザーフォルダーにコピーできませんでした。」と出た | ディスクの空き容量とフォルダーの書き込み権限を確認してください。次回起動時に再試行されます |

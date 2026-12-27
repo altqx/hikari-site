@@ -1,0 +1,273 @@
+---
+title: "ASS オーバーライドタグ"
+description: "libass が描画するすべての ASS オーバーライドタグのリファレンスです。編集可能なライブプレビュー付きで確認できます。"
+---
+
+オーバーライドタグは行の一部の見た目を変えます。波かっこ内に先頭のバックスラッシュ付きで書きます（例：`{\b1\fs80}Big and bold`）。プレビューは HikariSub と同じ libass で描画されます。どの行も自由に書き換えて試せ、**行をコピー** でスクリプトへ貼り付けられます。
+
+すべてのプレビューは 1280×720 のスクリプトに K2D SemiBold 64・白文字・暗い縁取り・中央下配置の Default スタイルを使用しています。
+
+## タグの仕組み [#how-tags-work]
+
+- タグは記述した位置から行末まで、または別のタグで同じ項目を上書きするまで効きます。`{\b1}Bold {\b0}regular` と書くと 1 語だけ太字になります。
+- 値を省略したタグは行のスタイル設定に戻します。`{\fs}` はスタイルのフォントサイズへ戻します。
+- `\pos`、`\move`、`\org`、`\an`、`\a`、`\fad`、`\fade`、ベクター形式の `\clip` は記述位置にかかわらず行全体に適用され、最初に書いたものだけが有効です。矩形の `\clip` と `\iclip` は最後に書いたものが有効です。
+- 位置、サイズ、描画の単位は動画の解像度に関係なくスクリプトピクセル（スクリプトの PlayResX × PlayResY 座標）です。
+- 色は青・緑・赤の順で `&HBBGGRR&` と書きます（`&H0000FF&` が赤）。透明度は別のタグで、`&H00&`（不透明）から `&HFF&`（完全透明）まで指定します。
+- タグ名は大文字と小文字を区別し、未知のタグは無視されます。波かっこ内に書いたタグ以外の文字列はコメント扱いになり表示されません。
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## テキスト [#text]
+
+### `\b`：太字 [#b-bold]
+
+`\b1` で太字、`\b0` で解除します。100 以上の数値を指定すると、`\b300`（細字）のように対応するフォントウェイトを要求します。
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`：斜体 [#i-italic]
+
+`\i1` で斜体、`\i0` で解除します。斜体字形を持たないフォントでは文字を傾けて表示します。
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`、`\s`：下線と取り消し線 [#u-s-underline-and-strikeout]
+
+`\u1` で下線、`\s1` で取り消し線を引き、`0` で解除します。
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`：フォント [#fn-font]
+
+`\fn<name>` でフォントファミリーを指定します。名前は次のバックスラッシュまたは閉じ波かっこまで空白も含めて読み取られます。HikariSub の **フォントを収集** を使うとスクリプトが参照するフォントをまとめて集められます。
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`：フォントサイズ [#fs-font-size]
+
+`\fs<size>` でフォントサイズをスクリプトピクセル単位で指定します。`\fs+<n>` と `\fs-<n>` は 10 分の 1 刻みで相対変更します（`\fs+2` で 20% 拡大）。
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`：文字間隔 [#fsp-letter-spacing]
+
+`\fsp<n>` は文字間に n スクリプトピクセルの間隔を加えます。負の値にすると詰まります。
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`：文字エンコーディング [#fe-encoding]
+
+`\fe<n>` で行のフォントエンコーディング（文字セット）を指定します。libass では文字方向の判定にのみ使われ、`\fe-1` でテキストから自動検出します。通常は指定不要です。
+
+### `\q`：折り返し [#q-wrapping]
+
+長い行の折り返し方を行全体に設定します。`\q0` は上行が広めになる均等折り返し、`\q1` は行末での折り返し、`\q2` は自動折り返しなし（`\N` と `\n` のみで改行）、`\q3` は下行が広めになる均等折り返しです。指定しないときはスクリプトの **折り返し方式** に従います。
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`：リセット [#r-reset]
+
+`\r` はそれまでのタグを行のスタイルへ戻し、`\r<style>` は別のスタイルへ戻します。行全体に効くタグ（`\pos`、`\move`、`\clip`、`\an` など）はリセットされません。
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## 拡大縮小、回転、シアー [#scale-rotation-and-shear]
+
+### `\fscx`、`\fscy`：拡大縮小 [#fscx-fscy-scale]
+
+横方向と縦方向の倍率をパーセントで指定します。100 が等倍です。
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`：回転 [#frz-rotation]
+
+`\frz<degrees>` で画面平面上にテキストを回転させます。正の値は反時計回りです。`\fr` も同じタグです。回転の中心は配置基準点、または `\org` の座標になります。
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`、`\fry`：3D 回転 [#frx-fry-3d-rotation]
+
+`\frx` は水平軸まわりに奥へ傾ける回転、`\fry` は垂直軸まわりの回転です。いずれも配置基準点または `\org` を中心に固定の透視投影で回転します。
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`、`\fay`：シアー [#fax-fay-shear]
+
+`\fax<factor>` で横方向、`\fay<factor>` で縦方向に文字を傾けます。角度ではなく係数で指定し、`\fax0.5` では高さの半分だけ横にずれます。
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`：回転の中心 [#org-origin-of-rotation]
+
+`\org(x,y)` で `\frx`、`\fry`、`\frz` の回転中心を指定します。最初の `\org` だけが有効です。下のプレビューを再生すると、左側の点を中心に文字が回ります。
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## 位置と配置 [#position-and-alignment]
+
+### `\pos`：位置 [#pos-position]
+
+`\pos(x,y)` は行の配置基準点を座標 `(x, y)` に置きます。最初の `\pos` または `\move` だけが有効です。位置を指定した行は他の行を避けて自動移動しません。
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`：移動 [#move-movement]
+
+`\move(x1,y1,x2,y2)` は行の表示時間全体をかけて `(x1, y1)` から `(x2, y2)` へ移動します。`\move(x1,y1,x2,y2,t1,t2)` では行頭からのミリ秒 `t1` から `t2` の間だけ移動し、`t1` より前は始点、`t2` より後は終点にとどまります。
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`：配置 [#an-alignment]
+
+`\an1`〜`\an9` はテンキー配列と同じ位置に行を配置します。1〜3 が下、4〜6 が中央、7〜9 が上で、それぞれ左・中央・右です。余白も適用されます。`\pos` が基準にする点も `\an` で決まります。最初の `\an` だけが有効です。
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`：旧式の配置 [#a-alignment-old-style]
+
+SSA 方式の番号です。`\a1`、`\a2`、`\a3` が左下・中央下・右下で、4 を足すと上（`\a5`〜`\a7`）、8 を足すと中央（`\a9`〜`\a11`）になります。通常は `\an` を使ってください。
+
+<AssPreview line="{\a6}Top centre" />
+
+## 色と透明度 [#colour-and-transparency]
+
+### `\1c`、`\2c`、`\3c`、`\4c`：色 [#1c-2c-3c-4c-colours]
+
+`\1c` は基本色（塗りつぶし）、`\2c` はカラオケの歌唱前の補助色、`\3c` は縁取り色、`\4c` は影色です。`\c` は `\1c` と同じです。色は `&HBBGGRR&` 形式で書きます。
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`、`\1a`〜`\4a`：透明度 [#alpha-1a-to-4a-transparency]
+
+`\alpha` は 4 色すべての透明度を一括設定し、`\1a`〜`\4a` はそれぞれ個別に設定します。`&H00&` が不透明、`&HFF&` が完全透明です。色タグでは透明度は変わらないため、`\c` の中ではなくこれらのタグで指定してください。
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## 縁取り、影、ぼかし [#border-shadow-and-blur]
+
+### `\bord`：縁取り [#bord-border]
+
+`\bord<width>` で縁取りの幅を指定し、`\bord0` で消します。`\xbord` と `\ybord` で横・縦を個別に指定できます。
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`：影 [#shad-shadow]
+
+`\shad<distance>` で右下方向への影の距離を指定し、`\shad0` で消します。`\xshad` と `\yshad` で各方向を個別に指定でき、負の値も使えます。
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`：エッジぼかし [#be-soft-edges]
+
+`\be<n>` は輪郭を n 回ぼかします。0〜127 の整数を取ります。縁取りがあるときは文字本体ではなく縁取りをぼかします。
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`：ガウスぼかし [#blur-blur]
+
+`\blur<radius>` で輪郭にガウスぼかしを掛けます。100 までの小数を指定できます。縁取りがあるときは縁取りをぼかすため、太めの色付き縁取りに `\blur` を掛けると発光表現になります。ぼかしは描画負荷が高いため、**動画 › レンダリング負荷** で使用行数を把握できます。
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## アニメーション [#animation]
+
+### `\t`：タグのアニメーション [#t-animated-tags]
+
+`\t(t1,t2,accel,\tags)` は行頭からのミリ秒 `t1` から `t2` にかけて内側のタグを滑らかに変化させます。`t2` に `0` を指定すると行末までになります。`t1` と `t2` を省くと行全体で変化し、`accel` を省くと等速になります。`accel` が 1 より大きいと最初はゆっくり、1 未満だと最初は速く変化します。複数の `\t` を続けて書けます。
+
+アニメーション可能なタグは `\fs`、`\fsp`、`\fscx`、`\fscy`、`\frx`、`\fry`、`\frz`、`\fax`、`\fay`、各種色・透明度、`\bord`、`\xbord`、`\ybord`、`\shad`、`\xshad`、`\yshad`、`\be`、`\blur`、矩形の `\clip` と `\iclip` です。
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`：フェードイン・アウト [#fad-fade-in-and-out]
+
+`\fad(in,out)` は最初の `in` ミリ秒でフェードインし、最後の `out` ミリ秒でフェードアウトします。`\t` は不要です。
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`：詳細フェード [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)` は `t1`〜`t2` で透明度 `a1` から `a2` へ、`t3`〜`t4` で `a3` へ変化させます。ここでの透明度は 10 進数の 0（不透明）〜255（完全透明）です。
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## カラオケ [#karaoke]
+
+カラオケタグは音節の開始位置に置き、長さを**センチ秒**（1/100 秒）で指定します（`\k50` で 0.5 秒）。音節は行頭から順に続きます。タイミングが来る前は補助色（`\2c`）、来ると基本色（`\1c`）で表示されます。音節のタイミングは音声パネルで調整します。詳しくはカラオケのガイドを参照してください。
+
+### `\k`：カラオケ [#k-karaoke]
+
+音節の色が一瞬で切り替わります。
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`、`\K`：カラオケワイプ [#kf-k-karaoke-fill]
+
+音節の長さにかけて左から右へ色が塗り替わります。`\K` も同じタグです。
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`：カラオケ輪郭 [#ko-karaoke-outline]
+
+`\k` と似ていますが、タイミングが来るまで縁取りが非表示になります。
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`：カラオケ開始時刻 [#kt-karaoke-start-time]
+
+`\kt<cs>` は直前の音節の終了位置ではなく行頭から指定したセンチ秒の位置で次の音節を開始します。
+
+## クリップ [#clipping]
+
+### `\clip`、`\iclip`：矩形 [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)` は指定した矩形の内側だけを表示し、`\iclip` は逆に内側を隠します。値は整数のスクリプトピクセルです。どちらも `\t` でアニメーションできます。
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`、`\iclip`：ベクター図形 [#clip-iclip-shape]
+
+`\clip(<drawing>)` は `\p` の描画コマンドで作った図形の内側だけを表示し、`\iclip(<drawing>)` はその図形の内側を隠します。`\clip(<scale>,<drawing>)` は `\p` と同じ倍率指定で図形を縮小します。ベクター図形クリップは最初の 1 つだけが有効で、アニメーションには対応していません。
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## 描画 [#drawing]
+
+### `\p`：描画モード [#p-drawing-mode]
+
+`\p1` から `\p0` までのテキストをベクター図形として描画します。図形には行の色、縁取り、影、ぼかし、拡大縮小、回転が適用され、`\pos` で配置します。`\p2` 以上にすると座標を 1/2、1/4… と縮小して細かい座標を扱えます。
+
+| コマンド | 描画内容 |
+| --- | --- |
+| `m x y` | `(x, y)` へ移動して新しい図形を開始します。 |
+| `n x y` | 図形を閉じずに `(x, y)` へ移動します。 |
+| `l x y …` | 各座標へ直線を引きます。 |
+| `b x1 y1 x2 y2 x3 y3 …` | 3 次ベジェ曲線を描きます。 |
+| `s x1 y1 x2 y2 x3 y3 …` | 3 点以上を通る B-スプラインを描きます。`p …` で延長、`c` で閉じます。 |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`：描画ベースライン [#pbo-drawing-baseline]
+
+`\pbo<n>` はテキストと高さを合わせるため、図形を独自の座標単位で n だけ下へずらします。
+
+## 改行と空白 [#line-breaks-and-spaces]
+
+波かっこの外（本文テキスト内）に記述します。
+
+- `\N` は常に改行します。
+- `\n` は折り返し方式 2（`\q2`）のときだけ改行し、それ以外では空白になります。
+- `\h` は折り返しで分割されないノーブレークスペースです。
+
+<AssPreview line="First line\NSecond line" />
+
+## libass が描画しないタグ [#tags-libass-does-not-draw]
+
+VSFilterMod には `\fsvp`、`\frs`、`\rnd`、`\z`、`\distort`、`\jitter`、`\moves3`、`\1img` や、グラデーション用の `\1vc`・`\1va` などの独自タグがあります。libass はこれらを描画できず、一部は別のタグとして誤解釈します（`\frs` を `\frz0`、`\rnd` を `\r` など）。Windows 版・Linux 版ともに `0.1.0-beta.8` から `libass` と並んで `vsfiltermod_textsub` を同梱しているため、**ファイル › 設定 › 動画 › 動画上の字幕 › 字幕レンダラー** で切り替えるか、**動画 › 次の字幕レンダラー** で循環切替できます（`libass` より低速なため、VSFilterMod タグが必要なスクリプトだけで使ってください）。行エディターのタグ一覧にこれらを表示するには **VSFilterMod タグを表示** をオンにします。

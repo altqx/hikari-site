@@ -1,0 +1,118 @@
+---
+title: "プリセット"
+description: "20 種類の組み込みカラオケプリセットを編集可能なテンプレート行として挿入し、プレビュー・適用する方法を解説します。"
+---
+
+import menuLight from './images/template-presets-light.webp';
+import menuDark from './images/template-presets-dark.webp';
+import lettersLight from './images/template-preset-letters-light.webp';
+import lettersDark from './images/template-preset-letters-dark.webp';
+
+HikariSub には 20 種類のカラオケプリセットが標準収録されています。どのプリセットも [テンプレートエディター](/ja/docs/karaoke/template-editor) からテンプレート行とコード行のセットとして挿入でき、自作のテンプレートと同じようにプレビュー、編集、適用できます。
+
+最初の 10 種類は外部ライブラリを使わない標準のカラオケテンプレーター構文で書かれており、Aegisub 3.2.2 でも同じ行を生成します。残りの 10 種類は [karaOK](/ja/docs/karaoke/templater#karaok-templates) 構文（うち 3 種類は [ln.kara](/ja/docs/karaoke/templater#the-lnkara-library) を読み込みます）を使っており、Aegisub で動かすには karaOK テンプレーターが必要です。20 種類すべて HikariSub 向けに新規作成されたものです。
+
+## プリセットを挿入する [#inserting-a-preset]
+
+テンプレートエディターで **新規 › プリセットから作成** を開きます。項目にカーソルを合わせるとツールチップとステータスバーに概要が表示され、クリックすると挿入されます。
+
+karaOK プリセットには「(i)」マークが付きます。Aegisub 3.2.2 用に設定されたファイルでは無効表示になり、*karaOK テンプレート構文を使用しています。使うにはテンプレート言語を karaOK に切り替えてください。* と表示されます（[テンプレート言語](/ja/docs/karaoke/template-editor#the-template-language) を参照）。テンプレートも `Karaoke Templater` ヘッダーもないファイルに karaOK プリセットを挿入すると、同じ元に戻すステップ内で `Karaoke Templater: karaOK` も書き込まれます。
+
+karaOK ファイルでは最初の 10 種類のプリセットも挿入時に karaOK のキーワードへ変換されます（`pre-line` → `line`、`line` → `lsyl`、`syl` + `char` → `char`。たとえば「落下文字」の `template syl noblank char` は `template char noblank` になります）。コード行は変わりません。
+
+最初の 10 種類は [ノードエフェクト](/ja/docs/karaoke/node-effects#presets) の **プリセットから作成** にもグラフ版が用意されています。
+
+[HikariSub ソースファイル（`.hss`）](/ja/docs/basics/hss) では、カラオケ行上の字幕グリッド右クリックメニューまたはテンプレートエディターの **新規** メニューにある **カラオケテンプレート…** からビジュアルギャラリーが開きます。**このファイル内**、**個人テンプレート**、**HikariSub 標準**、**プラグイン提供** の各カードで自分のカラオケ行を使ったプレビューを確認でき、カードを選んで **適用** を押すとそのスタイルへ `[template]` ブロックが紐付いてリアルタイム生成されます（他行のグラフは維持され、同じカラオケ行のグラフが置き換わる場合は警告が出ます）。**個人テンプレートに保存…** でユーザーフォルダーへ保存したり、保存済み項目を **削除…** したりすることもできます。Lua を含むテンプレートは許可するまで **実行して表示…** で待機します。
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="テンプレートエディターの「新規」メニューから「プリセットから作成」を開き、「クラシック塗りつぶし」から「タイ文字フェード」までが並んでいる画面"
+    width={653}
+    height={906}
+    className="rounded-lg border"
+  />
+  <figcaption>テンプレートがまだないファイルで「新規 › プリセットから作成」を開いた状態。</figcaption>
+</figure>
+
+挿入されたプリセット行は **新規** と同じ規則で配置されます。
+
+- 最初のカラオケ行の上にプリセット順で並び、それぞれ固有のレイヤーを持ちます。
+- そのカラオケ行と同じスタイルを使います。
+- コメント行として追加されるため、この時点ではまだ生成されません。
+
+最初に挿入された行が現在の行になり、すぐプレビューが実行されます（ファイルが未信頼の場合は **プレビュー** の許可待ちになります）。
+
+プリセットは既存テンプレートを置き換えずに追加され、1 回の元に戻すステップ（*プリセットから新規テンプレート*）になります。`.ass` ファイルでは **テンプレートを適用** を押して曲全体に適用します。`.hss` ファイルでは `[template]` ブロックが編集に合わせて自動更新されます。
+
+<figure>
+  <ThemedImage
+    light={lettersLight}
+    dark={lettersDark}
+    alt="動画左上に「プレビュー · 2 行目 · 未適用」バッジが表示され、「kira kira hikaru」の文字が 1 つずつ所定の位置へ落下してきて末尾の文字がまだ薄い状態"
+    width={662}
+    height={120}
+    className="rounded-lg border"
+  />
+  <figcaption>行の開始前に動画上でプレビュー表示した「落下文字」。</figcaption>
+</figure>
+
+## プリセット一覧 [#the-presets]
+
+| プリセット | 追加される行 | 内容 |
+| --- | --- | --- |
+| **クラシック塗りつぶし** | `template pre-line fill`、`template line fill` | 歌唱に合わせてスタイルの色で左から右へ塗りつぶし（`\kf`）、前後 0.3 秒でフェードイン・フェードアウトします。 |
+| **時間差フェード** | `template syl noblank` | 行の開始前に音節が順にフェードインし、発声時に琥珀色になり、終了後にまとめてフェードアウトします。 |
+| **カラースイープ** | レイヤー 0・1 の `template syl noblank` 各 1 行 | アニメーション付き `\clip` でオレンジ色の複製が各音節を左から右へ塗り進めます。 |
+| **スケールポップ** | `template syl noblank` | 各音節がスタイルの 130 % まで拡大して淡い黄色になり、元のサイズへ戻ります。 |
+| **バウンス** | `template syl noblank` 4 行 | 発声に合わせて各音節が 16 ピクセル跳ねて着地し、行の終了まで淡い黄色を保ちます。 |
+| **グロー** | レイヤー 0・1 の `template syl noblank` 各 1 行 | 各音節の背後に柔らかな青い光が広がって消え、音節本体は淡い青になります。 |
+| **スパークル** | `template syl noblank`、レイヤー 1 の `template syl noblank notext loop 8` | 発声に合わせて各音節から 8 個のきらめき描画が飛び散ります。 |
+| **エコー** | レイヤー 0・1 の `template syl noblank` 各 1 行 | 各音節の複製が背後でスタイルの 180 % まで広がりながらフェードアウトします。 |
+| **落下文字** | `template syl noblank char` | 行の開始前に文字が左から右へ所定位置に落ち、音節ごとに薄い緑色へ変わります。 |
+| **行ごとの配色** | `code once`、`template pre-line palette`、`template line palette` | クラシック塗りつぶしと同じ動きで、4 色パレット（オレンジ、青、緑、ピンク）を行ごとに切り替えます。 |
+
+色を変えたいときはテンプレート内の `\1c` や `\3c` タグ（行ごとの配色では `code once` のパレット）を編集してください。
+
+### karaOK プリセット [#karaok-presets]
+
+| プリセット | 追加される行 | 内容 |
+| --- | --- | --- |
+| **ワードポップ** | `template word noblank` | 各単語が開始時に膨らみ、発声中に元へ戻ります。 |
+| **ワードワイプ** | `template line wipe`、`template lword wipe`、レイヤー 1 の `template word noblank` | 行全体を表示したまま、発声に合わせて各単語を別の色でワイプします。 |
+| **レターカスケード** | `template line cascade`、`template lchar cascade` | 行の開始前に `$ci` を使って文字を順に現します。 |
+| **レターシマー** | `template char noblank` | 発声に合わせて各文字が傾いて明るくなり、元に戻ります。 |
+| **ふりがなライズ** | `template syl noblank`、`template furichar` | 各音節の上にふりがなが浮かび上がります（`漢\|かん` のような [読み](/ja/docs/karaoke/furigana) が必要）。 |
+| **事前点灯** | `template syl noblank` | `k_retime` を使い、各音節を発声より少し早く点灯させます。 |
+| **ウェーブバウンス** | `code once` 2 行、`template syl noblank` | `ln.wave` で音節をサイン波に沿って上下に揺らします。 |
+| **シェイプバースト** | `code once`、`template syl noblank`、レイヤー 1 の `template syl noblank notext loop 6` | 各音節から `ln.shapes.star` の星を 6 つ弾け出させます。 |
+| **行グラデーション** | `code once`、`template line gradient`、`template lchar gradient` | `ln.color.byHSL` と `$llen` で行全体の文字にグラデーションを掛けます。 |
+| **タイ文字フェード** | `template char noblank` | 文字クラスター単位でフェードインし、タイ語の母音記号や声調記号が離れないようにします（タイ語対応：Jibrill）。 |
+
+ウェーブバウンス、シェイプバースト、行グラデーションは `code once` 行で `ln.kara` を読み込みます。
+
+組み込みプリセットは乱数も複数行にまたがる状態も使わないため、1 行プレビューの結果が **適用** と一致し、**選択した行に適用** でもそのまま使えます。
+
+## プリセットをカスタマイズする [#making-a-preset-your-own]
+
+挿入したプリセット行は通常のテンプレートと同じように扱えます。テンプレートエディターでタグ、タイミング、エフェクトを編集すると即座にプレビューへ反映されます。
+
+組み込みプリセットの一覧自体は編集できません（[プラグイン](#presets-from-plugins) で追加プリセットを提供できます）。別の `.ass` ファイルで再利用したいときは、[字幕グリッド](/ja/docs/basics/grid#copying-and-pasting) でテンプレート行をコピー＆ペーストしてください。
+
+## プラグインからのプリセット [#presets-from-plugins]
+
+[プラグイン](/ja/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) は **新規 › プリセットから作成** にプリセットを追加でき、組み込み一覧の後ろに括弧付きのプラグイン名（*クラシック塗りつぶし（Kit）* など）を添えて並びます。カーソルを合わせると組み込み同様に説明が表示されます。
+
+プラグインのプリセットも 1 ステップで編集可能なテンプレート行として挿入され、karaOK 構文を使うものは Aegisub 3.2.2 ファイルでの制限も同じです。
+
+メニューは開くたびにプラグイン一覧を更新します。プラグインを無効化またはアンインストールするとメニューから消えますが、挿入済みの行はそのまま残ります。
+
+## 確認ポイント [#what-to-check]
+
+- **他のスタイルに適用されない**：テンプレートは自分と同じスタイルのカラオケ行だけを対象にします。複数スタイルの曲では各プリセット行の **スタイル** を変更するか、エフェクトに `all` を足してください。
+- **2 つのプリセットが二重に描画される**：別のプリセットを追加しても前のプリセットは残ります。不要な行を削除するか元に戻してください。
+- **サイズはスクリプトピクセル基準**：跳ねる高さ、落下距離、きらめきサイズは 1280 × 720 向けに調整されています。高解像度のスクリプトではピクセル値を調整してください。
+- **時刻が行の前後に広がる**：多くのプリセットはフェードのため最大 0.8 秒早く始まり行末より後まで残ります。行間に余裕を持たせるか `retime` のオフセットを短くしてください。
+
+プリセットはフォントもスタイルも追加せず（カラオケ行のスタイルで描画）、他のテンプレートと同様にスクリプト解像度が必要です（[実行方法](/ja/docs/karaoke/templater#running-it) を参照）。

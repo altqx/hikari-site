@@ -1,0 +1,113 @@
+---
+title: "よくある質問"
+description: "リリース、動作環境、プライバシー、ファイル形式、プラグイン、対応言語についてのよくある質問と回答です。"
+---
+
+## リリースとインストール [#releases-and-installing]
+
+### HikariSub 0.1 はリリースされていますか？ [#is-hikarisub-01-released]
+
+<ReleaseStatus />
+
+### どの OS で動作しますか？ [#which-systems-does-it-run-on]
+
+64 ビットの Windows 10（バージョン 1809 以降）または Windows 11（x64）、Windows 11 ARM64（ビルド 22000 以降）、および glibc 2.34 以降の 64 ビット Linux（`x86_64` または `aarch64`/ARM64）で動作します。macOS ビルドはまだありません。詳しくは[インストール](/ja/docs/get-started/install#what-you-need)をご覧ください。
+
+### Windows でセットアップ実行時に警告が出るのはなぜですか？ [#why-does-windows-warn-me-about-the-setup]
+
+パッケージにコード署名を付けていないため、Windows が発行元不明と表示します。各リリースには全パッケージの SHA-256 チェックサムを記した `SHA256SUMS` が同梱されています。0.1.0-beta.4 以降は `SHA256SUMS` が HikariSub のリリース鍵で署名されています。詳しくは[ダウンロードの検証](/ja/docs/get-started/install#checking-a-download)をご覧ください。
+
+### 自分のバージョンはどこで確認できますか？ [#which-version-do-i-have]
+
+**ヘルプ › HikariSub について** を開くとバージョンとパッケージ種別が表示され、**バージョンをコピー** でコピーできます。端末からは `hikarisub --version` で確認できます（[コマンドライン](/ja/docs/reference/command-line#switches)を参照）。
+
+### 0.1.0-beta.6 から 0.1.0-beta.8 以降へ直接アップデートできますか？ [#can-i-update-straight-from-010-beta6-to-010-beta8]
+
+はい。`0.1.0-beta.7` は最初の Rust ビルドで常用向けではなかったため、`0.1.0-beta.6` のまま待機する運用としていました。`0.1.0-beta.7` を入れずに `0.1.0-beta.6` から `0.1.0-beta.8` 以降へ直接アップデートできます。
+
+### 0.1.0-beta.8 以降で Windows パッケージが大きくなったのはなぜですか？ [#why-are-the-windows-packages-larger-from-010-beta8-onward]
+
+Windows 版の両パッケージ（x64・ARM64 のセットアップインストーラーとポータブル zip）に、**ソース管理** パネル用の Git（Git Credential Manager を除く `MinGit`）および Git LFS と、MKV の Mux 用の MKVToolNix 104.0 を同梱しているためです。Linux ではシステムにインストールされた Git と MKVToolNix を使用します。
+
+## プライバシー [#privacy]
+
+### HikariSub はインターネットに接続しますか？ [#does-hikarisub-connect-to-the-internet]
+
+はい。接続が発生するのは以下の場合です。
+
+- **匿名の利用状況データ（既定でオン）**：使用した機能、エラー、クラッシュ、起動・読み込み時間をランダム ID のみで PostHog Cloud EU に送信します（IP アドレスは破棄されます）。ファイル、ファイル名、字幕テキストは一切送信しません。リリースビルド限定で、送信する全イベントは[送信されるデータ](/ja/docs/help/what-is-sent)に記載しています。
+- **クラッシュレポートとフリーズレポート**：利用状況データがオフでも、**レポートを送信** をクリックしたとき、または **常にクラッシュレポートを送信** をオンにしているときだけ送信されます。詳しくは[クラッシュレポートとフリーズレポート](/ja/docs/help/reporting-problems#crash-and-freeze-reports)をご覧ください。
+- **アップデート確認（既定でオフ）**：**ヘルプ › アップデートを確認** を選んだとき、または **ファイル › 設定 › アップデートとプライバシー › アップデートを自動で定期的に確認** を有効にしている場合に起動時最大 1 日 1 回実行されます。確認先が GitHub（`api.github.com`）のため、GitHub 側には IP アドレスが届きます。**新機能** も同じ一覧を参照しますが、リリースノート内の画像やリンクは読み込みません。詳しくは[アップデート](/ja/docs/get-started/install#updates)をご覧ください。
+- **DependencyControl**：HikariSub に同梱されており、独自にスクリプトフィードの更新を確認します。詳しくは[スクリプトの更新](/ja/docs/automation/dependencycontrol#updating-scripts)をご覧ください。
+- **ソース管理**：ホストへの接続、サインイン、fetch・pull・push を実行したときにのみ、GitHub、GitLab、Forgejo、または Git リモートへ接続します。
+- **HikariSub アカウントと同期（任意、サインインするまでオフ）**：GitHub でサインインすると `https://accounts.hikarisub.org` に接続し、任意の暗号化設定・プラグイン同期、最大 100 件のクラウドスタイル、GitHub リポジトリのクローンが利用できます。アカウントなしでも全機能がオフラインで動作し、アカウントが利用状況データやクラッシュレポートと紐付けられることはありません。詳しくは[アカウントと同期](/ja/docs/customize/accounts)をご覧ください。
+
+匿名の利用状況データは次の 3 つの方法のいずれかでオフにできます。
+
+- **ファイル › 設定 › アップデートとプライバシー › プライバシー › 匿名の利用状況データを送信**
+- [はじめにウィンドウ](/ja/docs/get-started/getting-started-window#updates-and-privacy)の「アップデートとプライバシー」ステップにある **匿名の使用状況データを送信する**
+- 実行時の環境変数に `DO_NOT_TRACK=1` を設定する
+
+[文法チェック](/ja/docs/checking/grammar#harper)はローカルで動作し、外部へデータを送信しません。
+
+## 旧版とファイル [#legacy-and-files]
+
+### HikariSub 0.0.x の設定を引き継げますか？ [#can-i-keep-my-settings-from-hikarisub-00x]
+
+はい。**ファイル › 設定 › 一般 › 設定をインポート…** を使うと、旧版のファイルを書き換えずに設定を取り込めます。詳しくは[旧版からの移行](/ja/docs/get-started/moving-from-legacy)をご覧ください。
+
+### .hss ファイルとは何ですか？ .ass ファイルも引き続き使えますか？ [#what-are-hss-files-and-do-ass-files-still-work]
+
+`.hss`（HikariSub ソースファイル）は `0.1.0-beta.8` で追加された HikariSub 独自のプレーンテキスト字幕形式です。新規ドキュメントは既定で `.hss` として保存され、インクルード、スタイル、チャプター、Mux レシピ、入力に合わせて更新される生成行（`[template]`、`[graph]`、`[effect]`、`[motion]` ブロック）を Git で扱いやすい形で保持します。既存の `.ass` ファイルもそのまま `.ass` として開閉・保存でき、上部のバーから **`.hss` に変換…** を選べます（**ファイル › .hss に変換…**、または **ファイル › 名前を付けて保存…** で `.hss` を選ぶこともできます）。動画プレイヤーは `.hss` を直接開けないため、**ファイル › 書き出し…** や `hikarisub compile` を使うか、**ファイル › 設定 › 一般 › 保存 › .hss 保存時に .ass ファイルも同時に書き出す** を有効にして `.ass` コピーを並べて保存してください。
+
+### HikariSub で動画・字幕・チャプターを MKV に Mux できますか？ [#can-hikarisub-mux-video-subtitles-and-chapters-to-mkv]
+
+はい。**ファイル › MKV に Mux…** で動画、字幕、チャプター、添付ファイル、使用フォントを 1 つの MKV にまとめられます。再起動後も残る **Mux キュー**（**表示 › パネル › Mux キュー**）と **チャプター** パネル（**表示 › パネル › チャプター**）を備えています。端末からは `hikarisub mux` で `--all`、`--changed`、`--dry-run` が使えます。Windows パッケージには MKVToolNix 104.0 が同梱されており、Linux ではシステム側の MKVToolNix を使用します。
+
+### 設定、自動保存、スクリプトはどこに保存されますか？ [#where-are-my-settings-autosaves-and-scripts]
+
+[ユーザーフォルダー](/ja/docs/automation/user-folder)の中にあります。**ヘルプ › ユーザーフォルダーを開く** で開けるほか、具体的なパスは[トラブルシューティング](/ja/docs/help/troubleshooting#where-things-are)にまとめています。
+
+### ログファイルはありますか？ [#is-there-a-log-file]
+
+いいえ。ログパネルは起動するたびに空の状態で始まるため、記録を残したい場合は終了前に **コピー** をクリックしてください。HikariSub が保持するのは、[クラッシュレポート](/ja/docs/help/reporting-problems#what-a-report-holds)用にファイル名・テキスト・フォルダー名を置換した直近 200 行のみです。詳しくは[ログパネル](/ja/docs/help/troubleshooting#the-log-panel)をご覧ください。
+
+### クラッシュレポートは保存されますか？ [#does-hikarisub-save-crash-reports]
+
+はい。クラッシュやフリーズが起きると、HikariSub はファイル名・字幕テキスト・メモリダンプを含まない小さな記録をキャッシュフォルダー（Linux は `~/.cache/hikarisub`、Windows は `%LOCALAPPDATA%\HikariSub\cache`）内の `crash-record.txt` または `hang-record.txt` に書き出し、その中の `reports` にレポートを準備します。次回起動時にレポート全文を確認できるウィンドウが開き、**レポートを送信**、**GitHub Issue を開く**、**送信しない** のいずれかを選べます（[クラッシュレポートとフリーズレポート](/ja/docs/help/reporting-problems#crash-and-freeze-reports)を参照）。同じウィンドウから前回のセッションや自動保存も復元できます（[クラッシュ後の復元](/ja/docs/help/troubleshooting#after-a-crash)を参照）。
+
+## 自動化 [#automation]
+
+### Aegisub のスクリプトは動きますか？ [#do-my-aegisub-scripts-work]
+
+HikariSub は LuaJIT 上で Lua および MoonScript の Automation 4 スクリプトを実行でき、DependencyControl と Aegisub-Motion を同梱しています。詳しくは[スクリプトの書き方](/ja/docs/automation/writing-scripts)をご覧ください。
+
+### スクリプトから書き出しフィルターを追加できますか？ [#can-scripts-add-export-filters]
+
+はい。`register_filter` を呼び出すと、**ファイル › 書き出し… › 書き出し前処理** で使える処理ステップを追加できます。詳しくは[書き出し前処理](/ja/docs/basics/export#before-export)と[マクロの登録](/ja/docs/automation/writing-scripts#registering-macros)をご覧ください。
+
+### マクロをサブメニューに入れられますか？ [#can-macros-go-in-submenus]
+
+はい。マクロ名に `/` を含めます。たとえば `Timing/Shift by frame` とすると、**自動化 › Timing** の下に **Shift by frame** が配置されます。詳しくは[マクロの登録](/ja/docs/automation/writing-scripts#registering-macros)をご覧ください。
+
+### 2 つのマクロを同時に実行できますか？ [#can-two-macros-run-at-the-same-time]
+
+いいえ。マクロは 1 つずつ順番に実行されます。
+
+### プラグインは Lua と WebAssembly のどちらで書きますか？ [#are-plugins-written-in-lua-or-webassembly]
+
+コードを含むプラグインはサンドボックス化された WebAssembly コンポーネント（`.hikariplugin` パッケージ内の `plugin.wasm`）として動作し、右サイドバーの **プラグイン** パネルで管理します。自動化スクリプトとノードエフェクト用ノードの言語は引き続き Lua です。`0.1.0-beta.8` 以降、AI が新しいプラグインを作成することはできませんが、ユーザーが渡したプラグインファイルのインストールは引き続き可能です。
+
+## 言語 [#languages]
+
+### 表示言語は何に対応していますか？ [#which-languages-is-the-interface-in]
+
+英語、インドネシア語、韓国語、ポーランド語、ポルトガル語、ロシア語、簡体字中国語、タミル語、タイ語、繁体字中国語、ベトナム語の 11 言語に完全対応しています。**ファイル › 設定 › 一般 › 言語 › 表示言語** で切り替えると、再起動なしで即座に画面へ反映されます。
+
+### スペルチェックはどの言語に対応していますか？ [#which-languages-can-it-check-the-spelling-of]
+
+Windows 版と Linux 版のすべてのパッケージに、英語（米国）、インドネシア語、韓国語、ポーランド語、ポルトガル語（ブラジル）、ポルトガル語（ポルトガル）、ロシア語、タミル語、タイ語、ベトナム語の 10 種類の Hunspell 辞書が同梱されています（簡体字中国語と繁体字中国語には内蔵辞書がありません）。有効な辞書はすべて同時に機能し、各単語の文字体系に合う辞書でチェックされるため、複数言語が混在する行にも対応します（[辞書](/ja/docs/checking/spelling#dictionaries)を参照）。他の言語を追加するには、その言語の `.dic` と `.aff` ファイルを[ユーザーフォルダー](/ja/docs/automation/user-folder)内の `dictionaries` フォルダーにコピーしてください。
+
+### 文法チェックはできますか？ [#can-it-check-grammar]
+
+はい。英語（米国・英国・カナダ・オーストラリア）に対応しています。内蔵の Harper エンジンを使用し、既定ではオフになっています。詳しくは[文法チェック](/ja/docs/checking/grammar)をご覧ください。
