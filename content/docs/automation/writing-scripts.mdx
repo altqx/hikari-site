@@ -1,15 +1,13 @@
 ---
 title: Writing scripts
-description: The Lua and MoonScript automation API as HikariSub implements it.
+description: Write Lua and MoonScript automation scripts using HikariSub's Automation 4 API.
 ---
 
-HikariSub runs automation scripts written in Lua or MoonScript. Its API is Automation 4, the one Aegisub scripts use, so most existing scripts run unchanged. This page describes the API as HikariSub has it, and ends with the differences that matter when you port a script.
-
-Scripts run on **LuaJIT 2.1** (Lua 5.1 with LuaJIT's Lua 5.2 extensions, and the FFI) and **MoonScript 0.7.0**, the version Aegisub 3.5 ships.
+HikariSub runs Lua and MoonScript scripts against the Automation 4 API used by Aegisub, so most existing scripts work unchanged. Scripts run on **LuaJIT 2.1** (Lua 5.1 with LuaJIT's Lua 5.2 extensions and FFI) and **MoonScript 0.7.0**, matching Aegisub 3.5.
 
 ## A first macro
 
-A macro is a function that changes the subtitles. This one adds `\be1` to the start of each selected line:
+A macro is a function that edits subtitles. This example prepends `\be1` to every selected line:
 
 ```lua title="add-edgeblur.lua"
 script_name = "Add edgeblur"
@@ -28,7 +26,7 @@ end
 aegisub.register_macro(script_name, script_description, add_edgeblur)
 ```
 
-The same macro in MoonScript. `export` makes the script globals visible to HikariSub:
+The same macro in MoonScript, using `export` to expose script globals to HikariSub:
 
 ```coffee title="add-edgeblur.moon"
 export script_name = "Add edgeblur"
@@ -45,34 +43,34 @@ add_edgeblur = (subs, selected, active) ->
 aegisub.register_macro script_name, script_description, add_edgeblur
 ```
 
-Save it, load it with **Automation › Load script…**, then choose **Add edgeblur** in the Automation menu. The run is one undo step, named *Automation: Add edgeblur*.
+Save the file, load it with **Automation › Load script…**, and run **Add edgeblur** from the Automation menu. Its changes commit as one undo step named *Automation: Add edgeblur*.
 
 ## Where scripts live
 
-A script is a `.lua` or `.moon` file. A `.moon` file is compiled as MoonScript, anything else as Lua.
+A `.moon` file compiles as MoonScript; any other script file runs as Lua.
 
-- **Autoload** scripts load when HikariSub starts. Put yours in the `automation/autoload` folder of your [user folder](/en/docs/automation/user-folder), which **Help › Open user folder** opens:
+- **Autoload** scripts load at startup from `automation/autoload` inside your [user folder](/en/docs/automation/user-folder) (**Help › Open user folder**):
   - Windows: `%APPDATA%\HikariSub\automation\autoload`
   - Linux: `~/.config/hikarisub/automation/autoload`
-  - A portable copy: `user/automation/autoload`, in the folder you unpacked.
+  - Portable copy: `user/automation/autoload` inside the unpacked folder.
 
-  The bundled scripts are copied there too, so you can edit them. A script there replaces a bundled one with the same file name.
-- **Automation › Load script…** loads a script for the current subtitle file and records it in the file's `Automation Scripts` header, so it loads again with the file. When a file names scripts that are not loaded, the Automation panel offers to load them.
+  Bundled scripts are copied there too; a file with the same name overrides the bundled one.
+- **Automation › Load script…** loads a script for the active subtitle file and saves its path in the `Automation Scripts` header so it loads again next time. If an opened file names unloaded scripts, the Automation panel offers to load them.
 
-HikariSub reloads a script when you choose **Reload** in the Automation panel or **Automation › Refresh autoload scripts**, and by itself when you open the Automation menu after the file changed. A reload runs the script's top level again from scratch.
+Scripts reload when you click **Reload** in the Automation panel, choose **Automation › Refresh autoload scripts**, or open the Automation menu after the file changed on disk. Reloading re-runs the script's top level from scratch.
 
 ## Script globals
 
-HikariSub reads these globals after the script's top level has run:
+HikariSub reads these globals after the script's top level finishes:
 
 | Global | Shown as |
 | --- | --- |
-| `script_name` | The script's name in the Automation panel. The file name if empty. |
+| `script_name` | The script's name in the Automation panel (falls back to the filename if empty). |
 | `script_description` | The script's tooltip. |
 | `script_author` | |
 | `script_version` | |
 
-`script_namespace` is not read by HikariSub; DependencyControl uses it.
+`script_namespace` is ignored by HikariSub and used by DependencyControl.
 
 ## Registering macros
 
@@ -80,44 +78,44 @@ HikariSub reads these globals after the script's top level has run:
 aegisub.register_macro(name, description, process [, validate [, is_active]])
 ```
 
-- `name` is the macro's menu item. A `/` in it makes submenus, as in Aegisub: `"Typesetting/Move"` shows Move under **Automation › Typesetting**. Each part but the last names a submenu, and names sharing a start share its submenus. Unlike Aegisub, each level keeps the order the macros were registered in, not alphabetical order, and a macro and a submenu with the same name both show.
-- `description` is accepted but not shown.
-- `process(subs, selected, active)` does the work (see below).
-- `validate(subs, selected, active)`, if given, says whether the macro can run on the selection. Return `true` to let it run, or `false` and a message saying why. It runs when the Automation menu or the command palette opens, which grey out the macro and show the message under it, and again just before `process` each time the macro is run. If it returns false or fails then, the macro does not run, nothing is changed, and the progress card says why. With `true`, a second value is help text, shown in the status bar while the pointer is over the macro.
-- `is_active(subs, selected, active)`, if given, runs when the menu opens. While it returns `true`, the macro has a check mark.
+- `name` sets the menu label. A `/` creates submenus (e.g. `"Typesetting/Move"` appears as **Automation › Typesetting › Move**), with shared prefixes sharing submenus. Unlike Aegisub, each level keeps registration order rather than alphabetical order, and a macro and submenu with the same name can coexist.
+- `description` is accepted but not displayed.
+- `process(subs, selected, active)` performs the work.
+- `validate(subs, selected, active)` optionally checks whether the macro can run on the current selection. Return `true` (optionally with a status-bar help string) to allow it, or `false` and a reason string to disable it. HikariSub runs it when opening the Automation menu or command palette and again just before `process`; rejecting or erroring then cancels the run without changes and reports why on the progress card.
+- `is_active(subs, selected, active)` optionally runs when opening the menu, placing a check mark beside the macro while it returns `true`.
 
-When the menu opens, each `validate` and `is_active` gets 500 ms. One that runs longer is stopped, and its macro stays available. During these checks, dialogs raise an error, changes to `subs` are dropped, and requests to HikariSub answer as unavailable.
+When the menu opens, each `validate` and `is_active` call has a 500 ms limit; timing out leaves the macro enabled. Inside those checks, dialogs throw an error, edits to `subs` are discarded, and host requests return unavailable.
 
-A script can register several macros, each with its own name. Register them at the top level of the script.
+A script can register multiple macros at its top level, each with a distinct name.
 
-`aegisub.register_filter(name, description, priority, process, config)` registers an export filter, as in Aegisub. **Export as** can run it as a step before it writes: `process` gets a copy of the subtitles and a table of the step's settings, keyed by control name. `config`, if given, returns a dialog table, which **Export as** shows for the step. See [Export](/en/docs/basics/export).
+`aegisub.register_filter(name, description, priority, process, config)` registers an Automation export filter for **Export as**. `process` receives a copy of the subtitles and a settings table keyed by control name; `config`, if provided, returns a dialog table displayed for that export step. See [Export](/en/docs/basics/export).
 
 ## The macro's arguments and result
 
 `process` receives:
 
 - `subs`, the subtitles object.
-- `selected`, an array of the indices of the selected dialogue lines in `subs`.
-- `active`, the index of the active line, or 0.
+- `selected`, an array of indices of selected dialogue lines in `subs`.
+- `active`, the index of the active line, or `0`.
 
-Return a new selection to change it: `return selected_indices, active_index`. Return nothing to keep the selection as it was. If you return a selection but no active line, the first selected line becomes active.
+Return `selected_indices, active_index` to change the selection, or return nothing to keep it as is. Returning a selection without an active index makes the first selected line active.
 
-The macro works on a copy. HikariSub applies the result when the macro ends, and only if it ends normally: a macro that fails or is cancelled changes nothing. The result is one undo step, unless the macro calls `aegisub.set_undo_point(description)`: see [Undo points](#undo-points). While a macro runs, its file is read-only; other files can still be edited. One macro runs at a time.
+The macro edits a copy of the document. HikariSub applies the result only when `process` finishes normally; errors and cancellations leave the document unchanged. Changes commit as one undo step unless the macro calls `aegisub.set_undo_point(description)` (see [Undo points](#undo-points)). While a macro runs, its file is read-only while other open files remain editable. Only one macro runs at a time.
 
 ### Undo points
 
-`aegisub.set_undo_point(description)` ends an undo step, as in Aegisub. Each call that follows a change makes the changes since the last point one step, named *Automation: * and the description; a call with nothing changed since the last one adds nothing. The changes after the last point are one more step, named after the macro. So a macro that calls it once at its end gives one step named after the description. A run that fails or is cancelled applies none of its steps. Calling it while a macro's validation runs, or outside a macro, raises "Attempt to set an undo point in a context where it makes no sense to do so."
+`aegisub.set_undo_point(description)` closes an undo step named *Automation: * plus `description` whenever edits occurred since the previous point (calling it with no changes is a no-op). Edits after the final point commit as one more step named after the macro, so calling it once at the end produces a single custom-named step. Failed or cancelled runs apply none of their steps. Calling it during validation or outside a macro raises "Attempt to set an undo point in a context where it makes no sense to do so."
 
 ## The subtitles object
 
-`subs` holds every line of the file in order: first the `[Script Info]` lines, then the styles, then the dialogue lines. Indices start at 1.
+`subs` holds every line in file order (`[Script Info]` lines, then styles, then dialogue lines), indexed from 1.
 
 | | |
 | --- | --- |
 | `subs[i]` | A copy of line `i` as a table, or `nil` past the end. |
 | `#subs`, `subs.n` | The number of lines. |
 | `ipairs(subs)` | Each index and line. |
-| `subs[i] = line` | Replace line `i`. The line must be of the same class. |
+| `subs[i] = line` | Replace line `i` (must keep the same class). |
 | `subs[0] = line` | Append a line. |
 | `subs[-i] = line` | Insert a line before line `i`. |
 | `subs[i] = nil` | Delete line `i`. |
@@ -125,35 +123,33 @@ The macro works on a copy. HikariSub applies the result when the macro ends, and
 | `subs.insert(i, line, ...)` | Insert lines before line `i`. |
 | `subs.delete(i, ...)` or `subs.delete({i, ...})` | Delete lines. |
 | `subs.deleterange(first, last)` | Delete lines `first` to `last`. |
-| `subs.lengths()` | HikariSub only: the numbers of info, style and dialogue lines. |
-| `subs.script_resolution()` | HikariSub only: PlayResX and PlayResY. If the file lacks them, HikariSub asks for them and adds them to the file. |
+| `subs.lengths()` | HikariSub only: counts of info, style and dialogue lines. |
+| `subs.script_resolution()` | HikariSub only: PlayResX and PlayResY (prompts and writes them if missing). |
 
-The methods are called with a dot, `subs.delete(i)`, not a colon. Reading a line gives you a copy: change it, then assign it back.
+Call methods with a dot (`subs.delete(i)`), not a colon. Reading `subs[i]` returns a copy, so assign the table back after mutating it.
 
 ### Lines
 
-Every line has `class`, `section` and `raw`. The other fields depend on the class.
+Every line table has `class`, `section` and `raw`. Other fields depend on `class`:
 
 **Dialogue** (`class = "dialogue"`):
 
 | Field | Type | |
 | --- | --- | --- |
-| `comment` | boolean | The line is a comment. |
+| `comment` | boolean | Whether the line is a comment. |
 | `layer` | number | |
 | `start_time`, `end_time` | number | Milliseconds. |
 | `style`, `actor`, `effect` | string | |
 | `margin_l`, `margin_r`, `margin_t` | number | `margin_t` is the vertical margin; `margin_b` reads the same. |
 | `text` | string | Tags and text. |
-| `text_translation` | string | Only in translation mode: then `text` is the translation and `text_translation` the original. |
-| `extra` | table | The line's extradata, string keys and values, as Aegisub 3.5 gives it. A changed table replaces the line's extradata when the macro's changes are applied, and is saved with the file. |
+| `text_translation` | string | Present in Translation mode, where `text` is the translation and `text_translation` is the original. |
+| `extra` | table | Extradata as string key-value pairs (matching Aegisub 3.5); modifying it replaces and saves the line's extradata. |
 
-**Style** (`class = "style"`): `name`, `fontname`, `fontsize`, `color1` to `color4` (`&HAABBGGRR&`), `bold`, `italic`, `underline`, `strikeout` (booleans), `scale_x`, `scale_y`, `spacing`, `angle`, `borderstyle`, `outline`, `shadow`, `align`, `margin_l`, `margin_r`, `margin_t`, `margin_b`, `encoding`.
+**Style** (`class = "style"`): `name`, `fontname`, `fontsize`, `color1` to `color4` (`&HAABBGGRR&`), `bold`, `italic`, `underline`, `strikeout` (booleans), `scale_x`, `scale_y`, `spacing`, `angle`, `borderstyle`, `outline`, `shadow`, `align`, `margin_l`, `margin_r`, `margin_t`, `margin_b`, `encoding`. `borderstyle` uses ASS values (1 = outline, 3 = opaque box, 4 = opaque box per line) and preserves whatever value you write back.
 
-`borderstyle` is the style's border type as in the file and in Aegisub: 1 for an outline, 3 for an opaque box and 4 for an opaque box per line. A style you write back keeps the value you give it.
+**Info** (`class = "info"`): `key` and `value` from `[Script Info]` entries such as `PlayResX: 1280`.
 
-**Info** (`class = "info"`): `key` and `value`, from a `[Script Info]` line such as `PlayResX: 1280`.
-
-To make a new line, copy an existing one of the same class and change it; a written line needs all of its class's fields.
+To create a line, copy an existing line of the same class and edit its fields; written tables must include every field for their class.
 
 ## Dialogs
 
@@ -161,19 +157,19 @@ To make a new line, copy an existing one of the same class and change it; a writ
 local pressed, results = aegisub.dialog.display(controls [, buttons [, button_ids]])
 ```
 
-`controls` is an array of tables, each with a `class`, a `name`, and a place on a grid: `x`, `y`, `width`, `height` (defaults 0, 0, 1, 1). `hint` is a tooltip.
+`controls` is an array of tables, each with `class`, `name`, grid coordinates `x`, `y`, `width`, `height` (defaults 0, 0, 1, 1), and optional `hint` tooltip:
 
 | `class` | Fields | Result |
 | --- | --- | --- |
 | `label` | `label` | none |
 | `edit`, `textbox` | `value` | string |
 | `intedit` | `value`, `min`, `max` | integer |
-| `floatedit` | `value`, `min`, `max`, `step` (arrows step by it) | number |
+| `floatedit` | `value`, `min`, `max`, `step` (arrow step size) | number |
 | `checkbox` | `label`, `value` | boolean |
 | `dropdown` | `items`, `value` | string |
-| `color`, `coloralpha`, `alpha` | `value` (`&HBBGGRR&`, `#RRGGBB` or a number) | `#RRGGBB`; `coloralpha` gives `#AARRGGBB` when the alpha is not 0 |
+| `color`, `coloralpha`, `alpha` | `value` (`&HBBGGRR&`, `#RRGGBB` or a number) | `#RRGGBB`; `coloralpha` gives `#AARRGGBB` when alpha is non-zero |
 
-Without `buttons` the dialog has OK and Cancel. `pressed` is the label of the button pressed, `""` for the default OK, and `false` for Cancel or when the dialog is closed. `results` holds each control's value by name, however the dialog ended. `button_ids` maps ids such as `ok` and `cancel` to labels: Enter presses the `ok` button, and the `cancel` button returns `false`.
+Omitting `buttons` shows OK and Cancel. `pressed` is the clicked button's label, `""` for the default OK button, or `false` on cancel or window close. `results` maps each control name to its value regardless of how the dialog closed. `button_ids` maps ids such as `ok` and `cancel` to button labels so Enter triggers `ok` and `cancel` returns `false`.
 
 ```lua
 local pressed, results = aegisub.dialog.display({
@@ -183,16 +179,14 @@ local pressed, results = aegisub.dialog.display({
 if not pressed then aegisub.cancel() end
 ```
 
-The dialog's title is the macro's name. HikariSub remembers what was entered: the dialog can fill in the last answers and keep presets, and **Automation › Repeat last run** runs the macro again with the same answers.
+The dialog title uses the macro's name. HikariSub remembers answers for presets and **Automation › Repeat last run**.
 
-File dialogs:
+File pickers take the starting folder before the filename and return the chosen path, a table of paths when `multiple` is true, or `nil` on cancel:
 
 ```lua
 aegisub.dialog.open(title, folder, file, filter [, multiple [, must_exist]])
 aegisub.dialog.save(title, folder, file, filter [, dont_prompt_overwrite])
 ```
-
-Both return the chosen path, a table of paths for `multiple`, or `nil` when cancelled. The second argument is the starting folder and the third the file name.
 
 ## Progress and cancelling
 
@@ -206,9 +200,7 @@ for n, i in ipairs(selected) do
 end
 ```
 
-A progress card opens in the corner after a second of work, or as soon as the script writes to the log. Its **Cancel** stops the script the next time it reads or writes `subs`, calls an `aegisub` function or checks `is_cancelled()`. A loop that does none of these cannot be cancelled, so check `is_cancelled()` in long loops. If the script has not stopped three seconds after Cancel, **Force stop** ends it.
-
-`aegisub.cancel()` ends the macro as cancelled, from inside the script.
+A progress card appears after one second of work or on the first log write. Clicking **Cancel** stops the script the next time it reads or writes `subs`, calls an `aegisub` function, or checks `is_cancelled()`. Check `is_cancelled()` inside tight loops; if the script hasn't stopped three seconds after **Cancel**, the card offers **Force stop**. Call `aegisub.cancel()` to end the macro as cancelled from script code.
 
 ## Log and errors
 
@@ -217,70 +209,70 @@ aegisub.log("Changed %d lines\n", count)
 aegisub.debug.out(2, "Style %s not found\n", name)
 ```
 
-`aegisub.log` and `aegisub.debug.out` are the same function. A first number argument is the level: 0 fatal, 1 error, 2 warning, 3 hint (the default). Levels 4 and 5 are not shown. With more arguments, the text is formatted with `string.format`.
+`aegisub.log` and `aegisub.debug.out` are identical. A leading numeric argument sets the level: 0 fatal, 1 error, 2 warning, 3 hint (default). Levels 4 and 5 are hidden by default. Extra arguments format with `string.format`.
 
-The output shows in the progress card and in the **Runs** view of the Automation panel, which keeps the last 20 runs with their logs. `print` writes nowhere you can see.
+Log lines appear on the progress card and in the Automation panel's **Runs** view (which keeps the last 20 runs). `print` output is not displayed.
 
-When a script fails to load, its row in the Automation panel says so, with **Show full error**. When a macro fails, the card shows the error with its traceback; for MoonScript the line numbers are those of the `.moon` file. Validation errors go to the **Log** panel.
+Load errors appear on the script's Automation panel row with **Show full error**. Macro errors display their traceback on the progress card (with `.moon` line numbers for MoonScript). Validation errors go to the **Log** panel.
 
-`aegisub.progress`, `aegisub.debug`, `aegisub.log` and `aegisub.dialog` exist only while a macro runs, not at the script's top level. During validation there is no progress or log.
+`aegisub.progress`, `aegisub.debug`, `aegisub.log` and `aegisub.dialog` exist only while a macro is executing, not at top level, and progress/log are unavailable during validation.
 
 ## Other functions
 
 | Function | Returns |
 | --- | --- |
-| `aegisub.text_extents(style, text)` | `width, height, descent, external_leading` of the text in that style (a style line). |
-| `aegisub.frame_from_ms(ms)`, `aegisub.ms_from_frame(frame)` | The frame shown at a time, and the time of a frame, rounded as Aegisub rounds them. `nil` without video. |
+| `aegisub.text_extents(style, text)` | `width, height, descent, external_leading` of `text` in `style` (a style line). |
+| `aegisub.frame_from_ms(ms)`, `aegisub.ms_from_frame(frame)` | Frame at a timestamp and timestamp of a frame, matching Aegisub's rounding (`nil` without video). |
 | `aegisub.video_size()` | `width, height, aspect_ratio, aspect_type`, or `nil` without video. |
-| `aegisub.keyframes()` | The keyframes as frame numbers. |
-| `aegisub.get_audio_selection()` | The start and end of the current line, or `nil` without audio. |
-| `aegisub.get_frame(frame [, with_subtitles])` | A video frame, with `:width()`, `:height()`, `:getPixel(x, y)` (`r, g, b`), `:getPixelFormatted(x, y)` (`&HBBGGRR&`) and `:data()`: the BGRA pixels for FFI, the pitch in bytes and `false` (not flipped), valid while the frame is. |
-| `aegisub.parse_karaoke_data(line)` | The line's karaoke syllables, from index 0, each with `duration`, `start_time`, `end_time`, `tag`, `text` and `text_stripped`. A line without karaoke tags is one syllable from 0 to the line's duration, as in Aegisub. |
-| `aegisub.file_name()` | The subtitle file's name, or `nil`. |
-| `aegisub.project_properties()` | The video, audio and keyframes files, the video position, and `video_zoom`: the Video panel's zoom (1 without video). `timecodes_file` is the path of the loaded timecodes file, or empty when none is loaded. |
-| `aegisub.decode_path(path)` | The path with a `?` prefix expanded (below). |
-| `aegisub.gettext(text)` | The text translated, for scripts that ship translations. |
-| `aegisub.set_status_text(text)` | HikariSub only: sets the status bar text. |
-| `aegisub.gui.get_cursor()`, `set_cursor(pos)`, `get_selection()`, `set_selection(start, end)` | The cursor and selection in the Line editor's text, counted from 1. |
+| `aegisub.keyframes()` | Keyframe frame numbers. |
+| `aegisub.get_audio_selection()` | Start and end of the current line, or `nil` without audio. |
+| `aegisub.get_frame(frame [, with_subtitles])` | Video frame with `:width()`, `:height()`, `:getPixel(x, y)` (`r, g, b`), `:getPixelFormatted(x, y)` (`&HBBGGRR&`) and `:data()` (BGRA FFI pointer, byte pitch, and `false` for non-flipped, valid while the frame lives). |
+| `aegisub.parse_karaoke_data(line)` | Karaoke syllables from index 0, each with `duration`, `start_time`, `end_time`, `tag`, `text` and `text_stripped`. A line without karaoke tags returns one syllable spanning its duration, as in Aegisub. |
+| `aegisub.file_name()` | Subtitle filename, or `nil`. |
+| `aegisub.project_properties()` | Video, audio and keyframes paths, video position, `video_zoom` (1 without video), and `timecodes_file` (empty string if none). |
+| `aegisub.decode_path(path)` | Path with a `?` prefix expanded (see table below). |
+| `aegisub.gettext(text)` | Translated string for scripts shipping translations. |
+| `aegisub.set_status_text(text)` | HikariSub only: sets status bar text. |
+| `aegisub.gui.get_cursor()`, `set_cursor(pos)`, `get_selection()`, `set_selection(start, end)` | 1-based cursor and selection offsets in the Line editor. |
 
 | Prefix for `decode_path` | Folder |
 | --- | --- |
-| `?script` | The subtitle file's folder |
-| `?video`, `?audio` | The video's or audio's folder |
+| `?script` | Subtitle file's folder |
+| `?video`, `?audio` | Video or audio folder |
 | `?user`, `?local` | Your [user folder](/en/docs/automation/user-folder) |
-| `?data` | The Automation folder that comes with HikariSub |
-| `?temp` | `temp` in your user folder |
-| `?dictionary` | The `Dictionary` folder that comes with HikariSub |
+| `?data` | HikariSub's bundled Automation folder |
+| `?temp` | `temp` inside your user folder |
+| `?dictionary` | HikariSub's bundled `Dictionary` folder |
 
 ## Modules
 
-`require` finds modules in the script's own folder, then in `automation/include` in your user folder, then in HikariSub's own `automation/Include`. A `.moon` module is preferred over a `.lua` one of the same name. `include("file.lua")` runs a file from the same folders. `dofile` and `loadfile` are not available.
+`require` searches the script's folder, then `automation/include` in your user folder, then HikariSub's bundled `automation/Include`, preferring `.moon` over `.lua` for the same name. `include("file.lua")` runs a file from those same folders. `dofile` and `loadfile` are unavailable.
 
-From 0.1.0-beta.3, the modules and include files that ship with HikariSub, such as `karaskel`, `util` and `moonscript`, always load from HikariSub's own `automation/Include`. A file of the same name in the script's folder or in your `include` folder doesn't replace them, but a module with a new name still loads from there. The packages DependencyControl manages (`l0`, `a-mo`, `BM`, `DM`, `PT`, `requireffi`, `SubInspector`, `json`, `Yutils` and `lyger`) keep the order above, so DependencyControl's updates still take their place.
+From 0.1.0-beta.3, HikariSub's core bundled modules (`karaskel`, `util`, `moonscript` and others) always load from HikariSub's own `automation/Include` and cannot be shadowed by user copies. DependencyControl-managed packages (`l0`, `a-mo`, `BM`, `DM`, `PT`, `requireffi`, `SubInspector`, `json`, `Yutils` and `lyger`) keep the normal search order so DependencyControl updates override bundled copies.
 
-HikariSub comes with the usual modules: `karaskel`, `utils`, `cleantags`, `unicode`, `re`, `lfs`, `json`, `Yutils`, `aegisub.clipboard`, `aegisub.util` and more, plus DependencyControl and the libraries its scripts use. It also ships the native library behind ILL's `clipper2` module, in `automation/Include/clipper2/clipper2/`, where `requireffi` looks for it. ILL's own modules still load from your `automation/include`, so install ILL as before.
+Bundled modules include `karaskel`, `utils`, `cleantags`, `unicode`, `re`, `lfs`, `json`, `Yutils`, `aegisub.clipboard`, `aegisub.util`, DependencyControl and its common libraries, plus the native library behind ILL's `clipper2` module in `automation/Include/clipper2/clipper2/` (where `requireffi` finds it; install ILL's Lua modules in `automation/include` as usual).
 
-In the `Yutils` that comes with HikariSub, `Yutils.shape.bounding`, `flatten`, `move`, `transform`, `to_outline` and `to_pixels` run natively, and give the same results as the Lua, number for number. Anything they don't handle the same way runs in the Lua, with its own errors. A `Yutils` you installed yourself, such as the one DependencyControl puts in your `include` folder, runs as it is.
+In HikariSub's bundled `Yutils`, `Yutils.shape.bounding`, `flatten`, `move`, `transform`, `to_outline` and `to_pixels` run natively with identical numeric output, falling back to Lua for edge cases. A user-installed `Yutils` (such as via DependencyControl) runs unmodified.
 
-In the `karaskel` that comes with HikariSub, `karaskel.collect_head` and `karaskel.preproc_line` run natively. So do `extract_color`, `trim` and `headtail` in `aegisub.util` when given a string, and `HSL_to_RGB` when given three numbers. The helpers built on them, such as `interpolate_color` and `words`, gain too. Karaoke scripts that use karaskel, and scripts that use these colour and text helpers, run faster, and get the same results as before: the same tables, in the same order, and the same errors. Anything the native code wouldn't handle the same way, such as a style table with a missing field, runs in the Lua.
+In HikariSub's bundled `karaskel`, `karaskel.collect_head` and `karaskel.preproc_line` also run natively, along with `extract_color`, `trim` and `headtail` in `aegisub.util` (on strings) and `HSL_to_RGB` (on three numbers). Helpers built on them (`interpolate_color`, `words`) speed up too while returning identical tables, ordering and errors, falling back to Lua on unexpected inputs such as incomplete style tables.
 
 ## How scripts run
 
-Each loaded script runs in a process of its own. This has a few consequences:
+Each loaded script runs in its own OS process:
 
-- A script that crashes takes only itself down. HikariSub marks it stopped; reload it to use it again.
-- A script's globals survive from one run of its macros to the next, until it is reloaded. Scripts do not see each other's globals.
-- There is no time limit on a macro.
-- It is not a sandbox: `io`, `os`, the FFI and native modules work as in any Lua program, with your user's permissions. Cancelling a macro does not undo what it wrote to disk.
+- A crashing script only stops itself; HikariSub marks it **Stopped** until you reload it.
+- Script globals persist across macro runs until reload and are isolated from other scripts.
+- Macros have no execution timeout.
+- Scripts are not sandboxed: `io`, `os`, FFI and native libraries run with your user permissions, and cancelling a macro does not undo disk writes.
 
 ## Coming from Aegisub
 
-Scripts get the Lua API of Aegisub 3.5.1, with the additions of arch1t3cht's Aegisub fork, and `aegisub.version` says 3.5.1. Most scripts written for Aegisub run as they are. These differences can matter:
+Scripts see Aegisub 3.5.1's API (`aegisub.version` is `3.5.1`) plus arch1t3cht's fork additions. Keep these differences in mind when porting:
 
-- Undo steps keep the *Automation: * at the start of their names, which Aegisub doesn't add.
-- The macro description is not shown. In the submenus a `/` makes, each level keeps registration order, where Aegisub sorts it.
-- `dialog.open` and `dialog.save` take the folder before the file name.
-- The default OK button returns `""`, not `true`; `if pressed then` works either way.
+- Undo steps are prefixed with *Automation: *, which Aegisub does not add.
+- Macro descriptions aren't displayed, and `/` submenus keep registration order instead of sorting alphabetically.
+- `dialog.open` and `dialog.save` take the folder before the filename.
+- The default OK button returns `""` instead of `true` (`if pressed then` still evaluates true).
 - `coloralpha` returns `#AARRGGBB`.
-- Log levels above 3 are not shown, and `print` output is not shown at all.
-- Automation 3 scripts are not supported.
+- Log levels above 3 are hidden by default, and `print` output isn't shown.
+- Automation 3 scripts aren't supported.
