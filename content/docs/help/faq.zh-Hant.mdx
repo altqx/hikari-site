@@ -1,0 +1,113 @@
+---
+title: "常見問題"
+description: "關於版本發布、系統支援、隱私權、檔案格式、外掛程式與語言的常見問題解答。"
+---
+
+## 版本發行與安裝 [#releases-and-installing]
+
+### HikariSub 0.1 已經發布了嗎？ [#is-hikarisub-01-released]
+
+<ReleaseStatus />
+
+### 支援哪些作業系統？ [#which-systems-does-it-run-on]
+
+支援 64 位元 Windows 10（版本 1809 以上）、Windows 11，以及配備 glibc 2.34 以上版本的 64 位元（`x86_64`）Linux。目前尚未提供 ARM 組建。詳見[系統需求](/zh-Hant/docs/get-started/install#what-you-need)。
+
+### 為什麼 Windows 會對安裝程式顯示警告？ [#why-does-windows-warn-me-about-the-setup]
+
+由於套件未經程式碼簽章，Windows 會將發行者標示為不明。每個版本皆附帶 `SHA256SUMS` 列出所有套件的 SHA-256 總和檢查碼；自 0.1.0-beta.4 起，`SHA256SUMS` 亦以 HikariSub 發行金鑰簽署，詳見[驗證下載檔案](/zh-Hant/docs/get-started/install#checking-a-download)。
+
+### 目前使用的是哪個版本？ [#which-version-do-i-have]
+
+開啟 **說明 › 關於** 即可查看版本號與套件類型，並可點擊**複製版本**一鍵複製。在終端機中則可執行 `hikarisub --version`（見[命令列](/zh-Hant/docs/reference/command-line#switches)）。
+
+### 可以從 0.1.0-beta.6 直接更新到 0.1.0-beta.8 嗎？ [#can-i-update-straight-from-010-beta6-to-010-beta8]
+
+可以。`0.1.0-beta.7` 是首個 Rust 組建，並非供日常使用，因此當時建議使用者停留在 `0.1.0-beta.6`。從 `0.1.0-beta.6` 可直接升級至 `0.1.0-beta.8`，不須先安裝 `0.1.0-beta.7`。
+
+### 為什麼從 0.1.0-beta.8 起 Windows 套件變大了？ [#why-are-the-windows-packages-larger-from-010-beta8-onward]
+
+兩款 Windows 套件（安裝程式與可攜版 zip，包含 x64 與 ARM64）均內建 Git（`MinGit`，不含 Git Credential Manager）與 Git LFS 供**原始碼控制**面板使用，以及 MKVToolNix 104.0 供 MKV 封裝使用。Linux 版本則直接使用系統安裝的 Git 與 MKVToolNix。
+
+## 隱私權 [#privacy]
+
+### HikariSub 會連線至網際網路嗎？ [#does-hikarisub-connect-to-the-internet]
+
+會在以下情況連線：
+
+- **匿名使用統計資料（預設開啟）：**以隨機識別碼將功能使用情況、錯誤、當機紀錄與開啟耗時傳送至 PostHog Cloud EU，並捨棄 IP 位址。絕不傳送檔案、檔名或字幕文字。僅正式發行組建會傳送，[傳送內容說明](/zh-Hant/docs/help/what-is-sent)完整列出所有事件。
+- **當機與凍結報告：**即使關閉使用統計資料，也僅在點擊**傳送報告**或勾選**一律自動傳送當機報告**時才會送出。詳見[當機與凍結報告](/zh-Hant/docs/help/reporting-problems#crash-and-freeze-reports)。
+- **檢查更新（預設關閉）：**僅於手動執行 **說明 › 檢查更新**，或在 **檔案 › 設定 › 更新與隱私 › 自動檢查更新** 開啟後每天啟動時最多檢查一次。檢查時會查詢 GitHub（`api.github.com`），因此 GitHub 會看到連線 IP。**新功能**讀取同一份清單，不會載入版本資訊中的圖片或外部連結。詳見[更新](/zh-Hant/docs/get-started/install#updates)。
+- **DependencyControl：**隨附於 HikariSub，會自行檢查其指令碼資訊源的更新。詳見[更新指令碼](/zh-Hant/docs/automation/dependencycontrol#updating-scripts)。
+- **原始碼控制：**僅在連結託管平台、登入，或執行抓取、拉取與推送時，才會連線至 GitHub、GitLab、Forgejo 或 Git 遠端存放庫。
+- **HikariSub 帳戶與同步（選用，登入前保持關閉）：**以 GitHub 登入後會連線至 `https://accounts.hikarisub.org`，用於選擇性啟用的加密設定與外掛同步、最多 100 組雲端樣式以及 GitHub 存放庫複製。不登入帳戶仍可離線使用全部核心功能，且帳戶資料絕不與使用統計資料或當機報告關聯。詳見[帳戶與同步](/zh-Hant/docs/customize/accounts)。
+
+關閉匿名使用統計資料有三種方式：
+
+- 前往 **檔案 › 設定 › 更新與隱私 › 隱私 › 傳送匿名使用統計資料** 取消勾選
+- 在[快速入門視窗](/zh-Hant/docs/get-started/getting-started-window#updates-and-privacy)的「更新與隱私權」步驟中取消勾選**傳送匿名使用資料**
+- 在執行環境中設定 `DO_NOT_TRACK=1` 針對單次執行停用
+
+[文法檢查](/zh-Hant/docs/checking/grammar#harper)完全在本機執行，不會傳送任何資料。
+
+## 舊版與檔案 [#legacy-and-files]
+
+### 可以保留 HikariSub 0.0.x 的設定嗎？ [#can-i-keep-my-settings-from-hikarisub-00x]
+
+可以。透過 **檔案 › 設定 › 一般 › 匯入設定…** 即可帶入舊版設定，且不會改動原本的舊版檔案。詳見[從舊版轉移](/zh-Hant/docs/get-started/moving-from-legacy)。
+
+### 什麼是 `.hss` 檔案？`.ass` 檔案還能用嗎？ [#what-are-hss-files-and-do-ass-files-still-work]
+
+`.hss`（HikariSub 原始檔）是 `0.1.0-beta.8` 引入的純文字字幕格式。新建文件預設儲存為 `.hss`，以適合 Git 版本控制的格式保存引入檔、樣式、章節、封裝方案與即時更新的產生列（`[template]`、`[graph]`、`[effect]` 與 `[motion]` 區塊會隨輸入即時更新）。既有的 `.ass` 檔案仍維持 `.ass` 開啟與儲存，並在頂端顯示提示列提供**轉換為 .hss…**（亦可透過 **檔案 › 轉換為 .hss…**，或在 **檔案 › 另存新檔…** 中選取 `.hss`）。影音播放器無法直接開啟 `.hss` 檔案，可透過 **檔案 › 匯出為…**、`hikarisub compile`，或啟用 **檔案 › 設定 › 一般 › 儲存 › 儲存 .hss 時一併寫出 .ass 檔案** 來自動維護一份 `.ass` 副本。
+
+### HikariSub 能將影片、字幕與章節封裝成 MKV 嗎？ [#can-hikarisub-mux-video-subtitles-and-chapters-to-mkv]
+
+可以。**檔案 › 封裝為 MKV…** 可將影片、字幕、章節、附件與使用到的字型一次封裝為 MKV，並搭配跨工作階段保留的**封裝佇列**（**檢視 › 面板 › 封裝佇列**）與**章節**面板（**檢視 › 面板 › 章節**）。在終端機中，`hikarisub mux` 支援 `--all`、`--changed` 與 `--dry-run` 參數。Windows 套件內建 MKVToolNix 104.0，Linux 則使用系統安裝的版本。
+
+### 設定、自動儲存與指令碼存放在哪裡？ [#where-are-my-settings-autosaves-and-scripts]
+
+全數存放在[使用者資料夾](/zh-Hant/docs/automation/user-folder)中。可透過 **說明 › 開啟使用者資料夾** 直接開啟，或參閱[疑難排解](/zh-Hant/docs/help/troubleshooting#where-things-are)中的路徑對照表。
+
+### 有記錄檔嗎？ [#is-there-a-log-file]
+
+沒有。記錄面板每次啟動都會清空，若有需要留存的項目，請在結束程式前點擊**複製**。HikariSub 僅會在快取資料夾中保留最後 200 列已去識別化（檔名、字幕文字與資料夾路徑皆已替換）的記錄，供[當機報告](/zh-Hant/docs/help/reporting-problems#what-a-report-holds)使用。詳見[記錄面板](/zh-Hant/docs/help/troubleshooting#the-log-panel)。
+
+### HikariSub 會儲存當機報告嗎？ [#does-hikarisub-save-crash-reports]
+
+會。程式當機或凍結後，HikariSub 會在快取資料夾（Linux 為 `~/.cache/hikarisub`，Windows 為 `%LOCALAPPDATA%\HikariSub\cache`）寫入一份簡短紀錄 `crash-record.txt` 或 `hang-record.txt`（不含檔名、字幕文字或記憶體傾印），並在該處的 `reports` 資料夾暫存報告。下次啟動時會彈出視窗完整呈現報告內容，由使用者選擇**傳送報告**、**開啟 GitHub 議題**或**不要傳送**；詳見[當機與凍結報告](/zh-Hant/docs/help/reporting-problems#crash-and-freeze-reports)。同一視窗也會提供還原上次工作階段與開啟自動儲存的選項，詳見[當機後復原](/zh-Hant/docs/help/troubleshooting#after-a-crash)。
+
+## 自動化 [#automation]
+
+### 原本的 Aegisub 指令碼可以用嗎？ [#do-my-aegisub-scripts-work]
+
+HikariSub 透過 LuaJIT 執行以 Lua 或 MoonScript 撰寫的 Automation 4 指令碼，並內建 DependencyControl 與 Aegisub-Motion。詳見[撰寫指令碼](/zh-Hant/docs/automation/writing-scripts)。
+
+### 指令碼可以新增匯出篩選器嗎？ [#can-scripts-add-export-filters]
+
+可以。呼叫 `register_filter` 註冊的步驟會出現在 **檔案 › 匯出為… › 匯出前步驟** 中。詳見[匯出前步驟](/zh-Hant/docs/basics/export#before-export)與[註冊巨集](/zh-Hant/docs/automation/writing-scripts#registering-macros)。
+
+### 巨集可以放進子功能表嗎？ [#can-macros-go-in-submenus]
+
+可以。在巨集名稱中加入 `/` 即可，例如 `Timing/Shift by frame` 會將 **Shift by frame** 放在 **自動化 › Timing** 之下。詳見[註冊巨集](/zh-Hant/docs/automation/writing-scripts#registering-macros)。
+
+### 可以同時執行兩個巨集嗎？ [#can-two-macros-run-at-the-same-time]
+
+不行。巨集一次只能執行一個。
+
+### 外掛程式是以 Lua 還是 WebAssembly 撰寫？ [#are-plugins-written-in-lua-or-webassembly]
+
+含程式碼的外掛程式採用受沙盒隔離的 WebAssembly 元件（封裝於 `.hikariplugin` 內的 `plugin.wasm`），透過右側邊欄的**外掛程式**面板管理。自動化指令碼與節點特效的自訂節點則維持使用 Lua。自 `0.1.0-beta.8` 起，AI 不再能從零撰寫新的外掛程式，但仍可協助安裝由使用者提供的外掛檔。
+
+## 語言 [#languages]
+
+### 介面支援哪些語言？ [#which-languages-is-the-interface-in]
+
+提供完整翻譯的英文、韓文、波蘭文、坦米爾文與泰文。在 **檔案 › 設定 › 一般 › 語言 › 介面語言** 切換後，介面會立即更新，無須重新啟動。
+
+### 支援哪些語言的拼字檢查？ [#which-languages-can-it-check-the-spelling-of]
+
+每份 Windows 與 Linux 套件皆內建美式英語、韓文、波蘭文、坦米爾文與泰文字典且預設同時啟用：每個字詞會依所屬文字系統自動比對對應字典，混用多國語言的字幕列也能正常檢查。詳見[字典](/zh-Hant/docs/checking/spelling#dictionaries)。若要新增其他語言，請將對應的 `.dic` 與 `.aff` 檔放入[使用者資料夾](/zh-Hant/docs/automation/user-folder)底下的 `dictionaries` 資料夾。
+
+### 支援文法檢查嗎？ [#can-it-check-grammar]
+
+支援，目前僅限英語（美國、英國、加拿大或澳洲）。文法檢查由內建的 Harper 引擎提供，預設關閉。詳見[文法檢查](/zh-Hant/docs/checking/grammar)。

@@ -1,0 +1,230 @@
+---
+title: "執行指令碼"
+description: "載入 Lua 與 MoonScript 自動化指令碼、從自動化功能表執行巨集，以及管理指令碼對話方塊與預設集。"
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+自動化指令碼是以 Lua 或 MoonScript 撰寫的檔案，可註冊**巨集**來批次處理字幕（例如套用漸層或重排卡拉OK 時間）。HikariSub 除了內建指令碼外，也能直接執行 Aegisub Automation 4 指令碼。若要自行開發，請參閱[撰寫指令碼](/zh-Hant/docs/automation/writing-scripts)。
+
+巨集可從**自動化**功能表或[自動化面板](/zh-Hant/docs/automation/automation-panel)執行，後者亦提供指令碼狀態管理與執行記錄檢視。
+
+## 為 Aegisub 撰寫的指令碼 [#scripts-written-for-aegisub]
+
+指令碼在相容 Aegisub 3.5.1 Lua API（含 arch1t3cht 分支擴充）的環境下執行，既有 Aegisub 指令碼（包含使用 [DependencyControl](/zh-Hant/docs/automation/dependencycontrol) 的指令碼）多半無須修改即可使用：
+
+- 影片影格透過 `getPixel` 提供像素色彩，並為 FFI 指令碼提供原始像素緩衝區。
+- `frame_from_ms` 與 `ms_from_frame` 採用與 Aegisub 相同的四捨五入邏輯，逐影格指令碼會對準相同影格。
+- 支援讀取、寫入與儲存逐列 extradata。
+- ILL 系列指令碼（如 ILL.SplitText、ILL.ChangeAlign）以及建基於 ILL 的指令碼（phos.RemoveTags、其他使用 phos.AssfPlus 的指令碼、aka.99PercentTags、autoclip）在 Linux 與 Windows 上皆可載入。HikariSub 已內建 ILL 所需的原生 Clipper2 函式庫；ILL 本身請透過 [DependencyControl](/zh-Hant/docs/automation/dependencycontrol#installing-a-script) 或手動安裝。
+
+其餘細微差異列於[從 Aegisub 轉移](/zh-Hant/docs/automation/writing-scripts#coming-from-aegisub)。
+
+## 自動化功能表 [#the-automation-menu]
+
+| 項目 | 功能 |
+| --- | --- |
+| **載入指令碼…** | 為目前字幕檔案載入 `.lua` 或 `.moon` 檔案 |
+| **重新整理自動載入指令碼** | 重新載入自動載入指令碼並載入新加入的檔案 |
+| **執行最後載入的指令碼** | 執行最後附加至這份字幕檔案之指令碼的第一個巨集 |
+| **再次執行上一個巨集** | 再次執行上一個巨集並開啟其對話方塊 |
+| **重複上次執行** | 沿用上次選項再次執行上一個巨集，略過未變更的對話方塊；一旁會標示巨集名稱 |
+| **取消巨集** | 僅在巨集執行期間出現 |
+| **顯示面板** | 開啟自動化面板 |
+| **外掛程式** | 開啟外掛程式管理面板，見[使用外掛程式](/zh-Hant/docs/plugins/using-plugins) |
+
+下方依序為各執行中外掛程式的子功能表，接著依載入順序列出每個已載入指令碼的巨集。巨集名稱中的 `/` 會建立層級子功能表（例如 *Typesetting/Move* 會顯示為 **Typesetting › Move**），相同前綴則共用子功能表；自動化面板、快速鍵與**設定 › 快速鍵**中則保留完整名稱。當有巨集正在執行時，其他巨集會暫時停用。按住 <kbd>Shift</kbd> 點擊巨集可改為指派快速鍵。
+
+開啟自動化功能表時，系統會同步針對目前選取列執行各指令碼的驗證函式（見[無法在此執行的巨集](#macros-that-cant-run-here)）、在[徵得同意](#scripts-a-subtitle-file-names)後載入字幕檔案指定的指令碼，並自動重新載入在磁碟上已有修改的指令碼。
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="展開的自動化功能表：上方依序為載入指令碼…、重新整理自動載入指令碼、執行最後載入的指令碼、停用的再次執行上一個巨集與重複上次執行、顯示面板與外掛程式，下方為已載入指令碼的巨集，其中 Group › Sub › Deep 展示以斜線建立的多層子功能表"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>巨集名稱中的 <code>/</code> 會建立子功能表。</figcaption>
+</figure>
+
+這些功能表項目皆無預設快速鍵，可在[快速鍵](/zh-Hant/docs/customize/hotkeys)設定中為**載入指令碼…**、**重新整理自動載入指令碼**、**執行最後載入的指令碼**、**再次執行上一個巨集**與**重複上次執行**自行指派。
+
+## 載入指令碼 [#loading-scripts]
+
+指令碼有兩種載入方式：
+
+- **自動載入**：於啟動時載入，適用於所有開啟的檔案。HikariSub 內建 Aegisub-Motion、[DependencyControl](/zh-Hant/docs/automation/dependencycontrol) Toolbox，以及漸層、邊緣模糊與清除標籤巨集。若要停用某指令碼，請至[自動化面板](/zh-Hant/docs/automation/automation-panel#script-rows)取消勾選；若要加入自訂指令碼，請參閱[指令碼存放位置](/zh-Hant/docs/automation/writing-scripts#where-scripts-live)。受信任的專案也能提供專案專用指令碼，見[專案指令碼](/zh-Hant/docs/basics/files-and-formats#project-scripts)。
+- **字幕附加指令碼**：附加在特定檔案上。可透過**自動化 › 載入指令碼…**、自動化面板按鈕，或直接將 `.lua`／`.moon` 檔拖曳進視窗來載入。載入時會將路徑寫入檔案的 `Automation Scripts` 標頭（記為單一復原步驟*變更字幕標頭*），下次開啟檔案時便會帶出該清單。
+
+<Callout type="warn">
+  載入指令碼時即會執行其程式碼。自動化指令碼沒有沙箱隔離，會以使用者權限讀寫檔案與執行程式，請僅載入信任來源的指令碼。
+</Callout>
+
+### 字幕檔案指定的指令碼 [#scripts-a-subtitle-file-names]
+
+開啟指定了未載入指令碼的字幕檔案時，自動化面板會顯示提示並提供**載入**按鈕。在按下**載入**、開啟自動化功能表、選擇**執行最後載入的指令碼**或使用**載入指令碼…**之前，不會執行任何程式碼。
+
+自 0.1.0-beta.3 起，HikariSub 每個工作階段對同一份檔案僅詢問一次：「此字幕檔案要求在您的電腦上執行 2 個指令碼。」畫面會列出最多八筆完整路徑，其餘收錄於**詳細資訊**：
+
+- **載入**：僅為本次工作階段的此檔案載入，關閉 HikariSub 後失效。
+- **不要載入**（預設，或按 <kbd>Esc</kbd>）：本次工作階段內略過；若日後在面板按下**載入**會再次詢問。
+- **永遠載入此指令碼**（或**永遠載入這些指令碼**）：立即載入並記住信任設定供日後使用。
+
+受信任的資料夾可在**檔案 › 設定 › 一般 › 信任的資料夾**管理（點擊**移除**可撤銷信任）。信任資料夾會涵蓋其子資料夾，並允許開啟[專案資料夾內的字幕檔案](/zh-Hant/docs/basics/files-and-formats#a-file-in-a-project-folder)時直接啟用該專案而不另詢問。在 Windows 上，受信任的網路共用路徑同時相容 `\` 與 `/` 分隔符號。位於 HikariSub 內建資料夾、使用者 `autoload` 資料夾的指令碼，以及手動透過**載入指令碼…**挑選的指令碼不會跳出詢問。
+
+<Callout type="warn" title="請從 beta.1 或 beta.2 更新">
+  0.1.0-beta.1 與 0.1.0-beta.2 會不經詢問直接載入字幕檔案指定的指令碼。這是安全性漏洞：開啟他人傳來的字幕檔就可能執行其程式碼。請更新至 0.1.0-beta.3 或更新版本。詳見安全性公告 [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v)。
+</Callout>
+
+指令碼載入失敗時，自動化面板中的對應列會顯示**載入失敗**與錯誤訊息。
+
+註冊了匯出篩選器（`aegisub.register_filter`）的指令碼，會出現在**檔案 › 匯出為… › 匯出前處理**步驟中，詳見[匯出前處理](/zh-Hant/docs/basics/export#before-export)。
+
+## 重新載入指令碼 [#reloading-scripts]
+
+以下情況會觸發重新載入：在自動化面板點擊**重新載入**、透過**載入指令碼…**重新挑選同一個字幕附加指令碼（不會改動標頭）、選擇**自動化 › 重新整理自動載入指令碼**，或在檔案於磁碟修改後開啟自動化功能表／執行**執行最後載入的指令碼**。
+
+每個指令碼皆執行於獨立程序。重新載入會啟動全新的程序，重新執行頂層程式碼並清除先前保留的狀態。巨集執行期間無法重新載入所屬指令碼。若指令碼程序當機，只會中止該指令碼並顯示**已停止**，直到手動重新載入。
+
+## 執行巨集 [#running-a-macro]
+
+巨集可透過自動化功能表、自動化面板或快速鍵啟動；同一時間僅能執行一個巨集。
+
+啟動前，HikariSub 會先套用字幕列編輯器中尚未套用的修改。若無法套用或尚未開啟檔案，巨集不會啟動並會顯示通知說明原因。巨集執行期間，目標檔案會暫時鎖定為唯讀，其餘已開啟的檔案仍可照常編輯。
+
+### 無法在此執行的巨集 [#macros-that-cant-run-here]
+
+指令碼可定義驗證函式，檢查巨集是否適用於目前的選取範圍。開啟自動化功能表時會執行驗證：
+
+- 不適用的巨集會呈現停用狀態，下方附上原因（指令碼提供的訊息，或*無法套用於此選取範圍*；若驗證函式當機則顯示*驗證函式因錯誤而中止*）。
+- 驗證尚未完成時，巨集維持可點擊，下方顯示*檢查中…*。
+- 可執行的巨集在滑鼠懸停時可在狀態列顯示說明文字。
+- 回報為作用中（例如切換型功能）的巨集會顯示勾選記號，點擊後仍正常執行。
+
+單次驗證上限為 500 ms，逾時則保持啟用。結果會快取直到選取範圍或文件變更，[命令面板](/zh-Hant/docs/basics/command-palette)亦會共用此快取。
+
+無論透過哪個入口觸發巨集，正式執行前都會再次驗證；若此時遭到拒絕，執行會中止並回報「指令碼的驗證機制阻止了執行，未做任何變更。」。
+
+巨集可處理的字幕檔案上限約為 64 MB。超過上限時會拒絕執行而不更動檔案，並跳出*自動化*對話方塊：「*…* 無法在此文件上執行：需要 … MB，而單一巨集最多只能使用 64 MB。」並建議「請改在較小的檔案上執行此巨集，例如僅保留所需字幕列的副本。」。若巨集編輯後的結果超過 64 MB，同樣會失敗並記錄原因。
+
+順利完成的變更會合併為**單一復原步驟**，名稱為 *Automation: * 加上巨集名稱。若指令碼明確呼叫復原點 API，則每個復原點產生一個步驟（*Automation: * 加上描述），最後一個復原點之後的變更另成一個步驟。巨集若遭取消、失敗，或執行期間目標檔案遭編輯、重新載入或關閉，皆不會套用任何變更（進度卡片會註明「未做任何變更」）。
+
+若指令碼需要指令碼解析度但檔案尚未設定，HikariSub 會開啟**指令碼解析度**視窗，建議套用 384 × 288（播放器標準回退值），或在檔案尚無對話列時建議採用影片尺寸。按下**設定**會將解析度連同巨集變更寫入同一個復原步驟；若取消或失敗則維持未設定。勾選**檔案 › 設定 › 影片 › 缺少指令碼解析度時直接套用影片解析度，不再詢問**即可自動採用影片尺寸。
+
+### 進度卡片 [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="執行中巨集 Retime karaoke 的進度卡片（26%）：顯示任務「Retiming line 31 of 120」與進度條、提示「在巨集結束前，episode.ass 為唯讀狀態」、四列標記為提示、警告與錯誤的記錄、「記錄 · 4 列」與「取消」按鈕"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>執行中的巨集與展開的記錄區塊。</figcaption>
+</figure>
+
+巨集啟動時，通知角落會先出現一條細長的進度條；約一秒後或指令碼一寫入記錄，就會展開為進度卡片，顯示巨集名稱、目前任務與進度、檔案唯讀提示、可收合的**記錄**、**在面板中開啟**（跳轉至自動化面板的**執行紀錄**）以及**取消**按鈕。
+
+按下**取消**會請求指令碼停止。若密集迴圈在三秒後仍未檢查取消狀態，卡片會警告「指令碼尚未停止。強制停止會中止其輔助程序，且不會更動文件。」並顯示**強制停止**按鈕。HikariSub 絕不會未經同意強行中止指令碼；強制停止後需重新載入才能再次使用該指令碼。
+
+執行結束時，卡片標題會標註結果（順利套用僅顯示名稱，其餘標註*已取消*、*執行失敗*或*回報了問題*）。帶有記錄、問題或錯誤的卡片會保持開啟直到手動關閉；靜默成功的執行則會自動收起。
+
+進度卡片絕不會搶走鍵盤焦點。按 <kbd>F6</kbd> 可移至卡片，按 <kbd>Esc</kbd> 則離開。
+
+### 再次執行巨集 [#running-a-macro-again]
+
+- **再次執行上一個巨集**：在目前選取範圍上重新執行上一個巨集，並照常顯示對話方塊。
+- **重複上次執行**：沿用上次填寫的選項重新執行，若對話方塊的控制項結構未變則直接略過。若控制項有異動，對話方塊會預填上次選項開啟並說明原因；僅含按鈕的詢問視窗每次都會再次彈出。
+
+**重複上次執行**會記住本次工作階段中最後一次未取消對話方塊的完整執行，在自動化功能表中會於一旁顯示巨集名稱，面板工具提示也會標示巨集與按下的按鈕（例如*重複上次執行：Gradient，以相同選項按下套用*）。卸載指令碼後會清除重複紀錄。
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="自動化功能表中反白「重複上次執行」，其右側標示將重複執行的巨集名稱「Two dialogs」，上方為「再次執行上一個巨集」"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>「重複上次執行」會標示即將重複的巨集名稱。</figcaption>
+</figure>
+
+**執行最後載入的指令碼**會執行最後附加至目前檔案之指令碼的第一個巨集；若檔案在磁碟上已有修改，會先自動重新載入。若檔案未附加任何指令碼，會提示「這份字幕檔案尚未附加任何指令碼」。若載入失敗，通知會顯示「*名稱* 載入失敗，錯誤訊息位於詳細資訊。」並以編輯器開啟指令碼；若該檔案不含巨集（例如函式庫），則回報「*名稱* 沒有可執行的巨集」。若在另一個巨集執行期間透過快速鍵觸發，會排隊等待目前巨集完成後再執行。
+
+## 指令碼對話方塊 [#a-scripts-dialog]
+
+許多巨集會開啟以巨集名稱為標題的選項對話方塊：
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="指令碼對話方塊包含 Tags、Start 與 End 色彩、Strip width、Accel 與 Mode 欄位。左下角的 ⋯ 功能表包含「上次使用」、「預設集」與「重設為指令碼預設值」；展開的「預設集」列出三個預設集以及「另存為預設集…」與「刪除預設集」"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>指令碼對話方塊的 ⋯ 功能表，內含三組已儲存的預設集。</figcaption>
+</figure>
+
+- 對話方塊可自由調整大小，HikariSub 會依個別指令碼與對話方塊記住視窗尺寸與位置。內容過長時可捲動檢視，同時保持底部動作按鈕固定可見。
+- 按鈕列上方的提示列會顯示懸停或聚焦控制項的提示，以及數值範圍（例如「10 至 500」）。
+- 數值欄位允許自由輸入，離開欄位時會自動限制於允許範圍內（輸入時即預覽提示，例如「離開欄位時，5000 會調整為 500。」），並支援上下箭頭、滑鼠滾輪、<kbd>↑</kbd>、<kbd>↓</kbd>、<kbd>Page Up</kbd> 與 <kbd>Page Down</kbd> 微調。
+- 色彩欄位結合選色色塊與文字輸入，支援 `#RRGGBB`、`RRGGBB` 或 `&HBBGGRR&`。
+- 超過 10 個項目的下拉清單支援輸入文字即時篩選。
+
+鍵盤導覽在各平台表現一致：
+
+| 快速鍵 | 功能 |
+| --- | --- |
+| <kbd>Tab</kbd> | 逐列依序在控制項與按鈕間移動 |
+| <kbd>Enter</kbd> | 按下目前聚焦的按鈕或指令碼預設按鈕（多行文字框內請改按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>） |
+| <kbd>Space</kbd> | 切換核取方塊或按下按鈕 |
+| <kbd>Alt</kbd>+字母 | 跳至標籤中含有該底線助記鍵的控制項（按住 <kbd>Alt</kbd> 時會顯示底線） |
+| <kbd>Esc</kbd> | 不按下任何按鈕直接關閉對話方塊 |
+
+直接關閉視窗的效果與按 <kbd>Esc</kbd> 相同。按 <kbd>F1</kbd> 或點擊標題列的 **?** 可開啟本頁。
+
+### 選項紀錄與預設集 [#answers-and-presets]
+
+左下角的 **⋯**（**選項與預設集**）功能表提供：
+
+- **上次使用**：填入上次執行時輸入的選項。
+- **預設集**：載入此對話方塊已儲存的預設集，底部提供**另存為預設集…**（名稱重複時詢問是否**覆蓋**）與**刪除預設集 ›**（刪除前先確認）。
+- **重設為指令碼預設值**：還原為指令碼原始預設值。
+
+這些操作僅更新表單欄位，按下對話方塊中的執行按鈕後才會實際執行。開啟的[專案](/zh-Hant/docs/basics/project-tiers#presets)資料夾也能獨立保存專案層級的對話方塊預設集。
+
+任何已偏離指令碼預設值的欄位旁會出現一條細彩條：懸停可查看預設值，點擊側條即可單獨還原。
+
+對話方塊預設載入指令碼預設值，除非勾選**檔案 › 設定 › 自動化 › 自動帶入上次的選項**（指令碼依目前選取列動態算出的值仍會優先套用）。同一頁面的**清除上次選項…**會清除所有對話方塊記住的選項，並在下次執行巨集前暫時停用**重複上次執行**，但不影響已儲存的預設集。
+
+## 巨集快速鍵 [#shortcuts-for-macros]
+
+在自動化面板中點擊巨集列的**新增快速鍵**，或按住 <kbd>Shift</kbd> 點擊自動化功能表中的巨集，即可為其綁定快速鍵。巨集快速鍵在整個 HikariSub 中皆有效，詳見[快速鍵](/zh-Hant/docs/automation/automation-panel#shortcuts)與[巨集快速鍵](/zh-Hant/docs/customize/hotkeys#macro-keys)。
+
+**檔案 › 設定 › 快速鍵**中的**自動化快速鍵**區段會統一列出所有巨集快速鍵，**匯入舊版快速鍵…**則可從 HikariSub 0.0.x 匯入舊的巨集快速鍵設定。
+
+## 設定 [#settings]
+
+**檔案 › 設定 › 自動化**包含下列設定：
+
+| 設定項目 | 功能 |
+| --- | --- |
+| **自動帶入上次的選項** | 開啟指令碼對話方塊時自動填入上次輸入的選項（預設關閉） |
+| **清除上次選項…** | 清除所有指令碼對話方塊記住的上次選項 |
+| **Lua 追蹤層級** | `aegisub.debug.out`／`aegisub.log` 記錄的最高層級，範圍 0 至 5（預設 3，提示）。更改後會重新載入所有閒置中的指令碼 |
+
+完整設定清單請參閱[設定參考](/zh-Hant/docs/reference/settings#automation)。

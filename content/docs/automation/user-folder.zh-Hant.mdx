@@ -1,0 +1,193 @@
+---
+title: "使用者資料夾"
+description: "找出 HikariSub 使用者資料夾的位置、了解各檔案與子資料夾的用途，以及備份或移轉個人設定。"
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+設定、快速鍵、自動化指令碼與模組、字典、樣式與字型目錄、自訂版面配置以及自動儲存復原檔，全部都存放在同一個**使用者資料夾**中。備份此資料夾即可完整保存個人環境；更新或解除安裝 HikariSub 時絕不會刪除它。
+
+在自動化指令碼中，`?user` 與 Aegisub 一樣指向此資料夾。
+
+## 位置 [#where-it-is]
+
+| 安裝形式 | 使用者資料夾路徑 |
+| --- | --- |
+| Windows 安裝程式 | `%APPDATA%\HikariSub` |
+| Linux：AppImage、deb、rpm | `~/.config/hikarisub`（若設定了 `$XDG_CONFIG_HOME` 則為 `$XDG_CONFIG_HOME/hikarisub`） |
+| Linux：Flatpak | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| 可攜版 zip 或 tar.gz | 解壓縮目錄內的 `user` 資料夾 |
+
+可透過**說明 › 開啟使用者資料夾**、**檔案 › 設定 › 一般 › 資料夾 › 使用者資料夾**（點擊**開啟**），或在[快速入門視窗](/zh-Hant/docs/get-started/getting-started-window#your-files)的**您的檔案**步驟點擊**開啟資料夾**直接開啟。
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="首頁上方展開的說明功能表：快速入門、使用指南 (F1)、新功能、回報問題…、反白的「開啟使用者資料夾」、檢查更新、關於與製作人員"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>說明 › 開啟使用者資料夾。</figcaption>
+</figure>
+
+影片索引與音訊快取因可隨時重建，並未放在使用者資料夾內，而是位於 Windows 的 `%LOCALAPPDATA%\HikariSub\cache` 與 Linux 的 `~/.cache/hikarisub`（可攜版亦同）。該快取資料夾也存放[當機與凍結報告](/zh-Hant/docs/help/reporting-problems#crash-and-freeze-reports)以及待傳送的[使用量資料](/zh-Hant/docs/help/what-is-sent)。
+
+若要自訂位置，可在啟動 HikariSub 時將環境變數 `HIKARISUB_USER_DIR` 設為目標資料夾。
+
+## 內容一覽 [#whats-in-it]
+
+```text
+settings.toml           your settings
+hotkeys.toml            your shortcuts
+state.json              what HikariSub remembers: window places, recent files and more
+layout.json             the current panel layout
+last-session.json       the last session
+shapes.toml             your shapes from Edit shapes
+tags.toml               your tags from Edit tags
+AGENTS.md               your instructions for the agent, if you write them
+ai/                     what HikariSub's AI keeps: threads, the MCP token and more
+  skills/               your skills for the agent, one folder each with a SKILL.md
+  scripts/              the Lua scripts the agent wrote and you ran
+automation/
+  autoload/             scripts that load at start: the bundled ones and yours
+  include/              modules that scripts require
+dictionaries/           spelling dictionaries (.dic and .aff) and UserDic.udic
+Harper/                 the grammar checker's dictionary and data, kept by harper-ls
+Import/                 the legacy settings import's snapshots, for Roll back…
+ReplaceBackup/          copies of files made before Replace in files changes them
+catalogs/               style catalogues (.sty) and fonts.toml, your font catalogues
+presets/                layouts.json, your saved layouts
+node-effects/           your node effects library: one file per graph, from Save to the library
+recovery/               autosaved copies of your files, and earlier saves in saves/
+automation-backup-<date>/  your old automation and config folders, from the automation folder reset
+config/  cache/         what scripts keep, DependencyControl's settings and feeds among them
+log/  temp/  autosave/  folders scripts write to
+.bundled-files          which bundled version each copied file came from
+.old-folders            hidden: the earlier folders were moved in, so it isn't done again
+.automation-reset       hidden: the automation folder reset ran, so it isn't done again
+```
+
+部分檔案與資料夾僅在實際使用對應功能後才會建立。升級而來的環境中也可能保留舊版的 `.old` 備份檔，例如 `hikari.ini.old` 或 `ShapesSettings.txt.old`。
+
+[復原匯入…](/zh-Hant/docs/get-started/moving-from-legacy)會讀取 `Import`，[在檔案中取代](/zh-Hant/docs/basics/find-and-replace#searching-a-folder)則會將備份存至 `ReplaceBackup`（不需要時可自行刪除舊備份）。請勿刪除 `.old-folders`，以免重複執行[舊版資料夾移轉](#moving-in-from-earlier-versions)。`node-effects` 存放[節點特效函式庫](/zh-Hant/docs/karaoke/node-effects#the-library)，**儲存至函式庫**會寫入 `<名稱>.json`，**從函式庫載入…**則由此讀取節點圖。
+
+自訂自動載入指令碼請放入 `automation/autoload`，額外的 Hunspell 字典（`.dic` 與 `.aff`）請放入 `dictionaries`，詳見[撰寫指令碼](/zh-Hant/docs/automation/writing-scripts#where-scripts-live)與[拼字檢查](/zh-Hant/docs/checking/spelling#dictionaries)。
+
+## 設定檔結構 [#settings-files]
+
+設定分布在三個檔案中，每個檔案僅儲存與預設值不同的項目：
+
+| 檔案 | 存放內容 |
+| --- | --- |
+| `settings.toml` | 個人偏好設定：設定頁面項目、標籤按鈕、工具列與指令碼對話方塊預設集 |
+| `hotkeys.toml` | 依作用範圍分類的自訂快速鍵：`[global]`、`[grid]`、`[editor]`、`[video]`、`[audio]`，以及指令碼用的 `[automation]` |
+| `state.json` | 介面記憶狀態：視窗與對話方塊位置、檔案選擇器上次路徑、最近開啟檔案、搜尋紀錄、色彩、上次指令碼對話方塊選項、略過的更新與使用量資料 ID |
+
+三個檔案開頭皆標有 `version = 1`（`state.json` 中為 `"version": 1`）。在 `settings.toml` 中，帶點號的鍵名會展開為區段，例如 `audio.cacheFilesLimit` 會寫在 `[audio]` 下的 `cacheFilesLimit`。在 `hotkeys.toml` 中，每一列將命令對應至快速鍵並附上命令名稱註解：
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+`""` 代表清除該命令的預設快速鍵。每個命令在單一視窗中僅套用一組快速鍵；若寫成陣列，僅會採用第一個項目，其餘會列在記錄中並忽略。日常調整仍建議直接至**檔案 › 設定 › 快速鍵**操作，詳見[快速鍵](/zh-Hant/docs/customize/hotkeys)。
+
+### 手動編輯設定檔 [#editing-them-by-hand]
+
+HikariSub 會即時監看 `settings.toml`，儲存後無須重啟即自動套用並同步更新設定視窗。在**檔案 › 設定**點擊**開啟設定檔**會開啟 `settings.toml`（在**快速鍵**頁面點擊則開啟 `hotkeys.toml`）。下次寫入檔案時，HikariSub 會保留未知的鍵值，但自訂註解會被移除。
+
+若手動編輯導致 `settings.toml` 出現語法錯誤，HikariSub 會沿用最後一次有效的設定，在設定視窗顯示「settings.toml 在第 N 列有錯誤。」，並在語法修正前暫停寫入介面修改。
+
+僅 `settings.toml` 支援熱重載。編輯 `hotkeys.toml` 與 `state.json` 前請先關閉 HikariSub，否則執行中的程式會以記憶體狀態覆寫您的編輯。
+
+若上述任一檔案在啟動時無法解析（包括缺少 `version` 或版本高於 `1`），HikariSub 絕不會覆蓋原檔，而是將其更名為 `settings.toml.broken`（或 `.broken-2` 等）、改載預設值，並顯示含行列資訊的提示：「無法讀取 settings.toml，已還原為預設設定。原檔保留為 settings.toml.broken：請在關閉 HikariSub 後修復並改回原檔名即可重新使用。」。請先關閉程式、修復語法再將檔名改回。
+
+### 從 hikari.ini 轉換 [#from-hikariini]
+
+較舊版本曾將設定與快速鍵集中存在 `hikari.ini`。新版首次啟動時若找不到 `settings.toml`，會將 `hikari.ini` 一次性轉換為上述三個檔案、將舊檔改名為 `hikari.ini.old`，並在記錄寫入「您的設定已從 hikari.ini 移轉至 settings.toml、hotkeys.toml 與 state.json。舊檔保留為 hikari.ini.old。」。確認設定無誤後即可刪除 `hikari.ini.old`。
+
+**檔案 › 設定 › 一般 › 舊版 › 匯入設定…**仍可匯入 HikariSub 0.0.x 的設定，亦支援讀取 Aegisub 快速鍵，詳見[從 Aegisub 匯入快速鍵](/zh-Hant/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)。
+
+### 清單檔案 [#list-files]
+
+儲存的自訂清單同樣採用 `version = 1` 的 TOML 格式：
+
+| 檔案 | 存放內容 | 舊版檔名 |
+| --- | --- | --- |
+| `shapes.toml` | [編輯形狀](/zh-Hant/docs/typesetting/shapes-and-tags-editors)中的形狀，每項一個 `[[shape]]` | `ShapesSettings.txt` |
+| `tags.toml` | [編輯標籤](/zh-Hant/docs/typesetting/shapes-and-tags-editors)中的標籤，每項一個 `[[tag]]` | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [字型目錄](/zh-Hant/docs/typesetting/fonts#where-catalogues-are-kept)，每項一個 `[[catalog]]`，另附安全備份 `fonts.autosave-0.toml` 至 `fonts.autosave-2.toml` | `FontCatalogs.txt` 與 `FontCatalogsAutosave0.txt` 至 `2.txt` |
+
+啟動時若缺少 TOML 清單檔，HikariSub 會將對應的 `.txt` 檔一次性轉換、把舊檔加上 `.old` 副檔名（例如 `ShapesSettings.txt.old`）並記錄轉換結果。若舊檔無法解析則保持不動、先載入預設清單，並於下次啟動重試。
+
+編輯清單檔前請先關閉 HikariSub。無法解析的清單檔遵循相同的 `.broken` 復原流程。若在 HikariSub 執行期間磁碟上的清單檔損毀，下次儲存時會先將損毀檔移為 `.broken`，再寫入記憶體中的清單並顯示通知。
+
+## 內建指令碼與字典 [#bundled-scripts-and-dictionaries]
+
+HikariSub 會將隨附的指令碼、模組與拼字字典複製到使用者資料夾，方便自行修改或由 [DependencyControl](/zh-Hant/docs/automation/dependencycontrol) 更新。每次啟動時，系統會比對隨附版本與使用者資料夾內的副本：
+
+- 缺少的檔案會自動補回。若不想使用某個內建指令碼，請在[自動化面板](/zh-Hant/docs/automation/automation-panel#script-rows)取消勾選，而非刪除檔案。
+- 未經修改的檔案在 HikariSub 釋出新版時會自動更新。
+- 經手動編輯或由 DependencyControl 更新過的檔案會保留不動，並在記錄註記一次：「已保留您修改過的 …；未以新版內建檔案覆蓋。」。
+- 若新版已移除某內建檔案，未修改的副本會一併清理，修改過的副本則會保留。
+
+若要將修改過的內建檔案還原為官方版本，將該檔移出使用者資料夾並重新啟動 HikariSub 即可。
+
+HikariSub 搜尋資源時會先查使用者資料夾、再查程式目錄，因此使用者資料夾中的同名檔案一律優先。[振假名讀音字典](/zh-Hant/docs/karaoke/furigana#the-reading-dictionary)不會複製至使用者資料夾，而是留在程式目錄中。
+
+## 從早期版本移轉 [#moving-in-from-earlier-versions]
+
+早期版本將使用者檔案拆放在兩個目錄：
+
+| | Windows | Linux |
+| --- | --- | --- |
+| 設定 | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| 資料（自動儲存與指令碼） | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+當新版 HikariSub 首次在尚未含設定檔（`settings.toml`、`hikari.ini` 或 `hikari.ini.old`）的使用者資料夾啟動時，會一次性移轉舊目錄內容，並顯示「您的設定與檔案已移至 …」（來源路徑列於**詳細資訊**）：
+
+- `hikari.ini` 會依[上方方式](#from-hikariini)轉換；`Dictionary` 移至 `dictionaries`，`Catalog` 與字型目錄移至 `catalogs`，自訂版面配置移至 `presets`，`Recovery` 移至 `recovery`，而舊 Automation 資料夾內容移至頂層並將 `automation/Autoload` 與 `Include` 合併進 `autoload` 與 `include`。
+- 影片索引與音訊快取移至快取資料夾。
+- 若檔名與使用者資料夾既有檔案衝突，舊檔會留在原位並於**詳細資訊**的**未移動**項下註明。
+- 舊版 DependencyControl 檔案不會移入（「舊版 DependencyControl 已留在原處：HikariSub 內建較新版本。」）。
+- 清空後的舊目錄會自動刪除；殘留檔案確認無需保留後即可安全刪除。Windows 上舊資料目錄位於新使用者資料夾內，因此可能留下存有略過檔案的 `HikariSub` 子資料夾。
+
+可攜版與設定了 `HIKARISUB_USER_DIR` 的啟動會略過自動移轉。HikariSub 0.0.x 的資料夾絕不會被移動或改動，請改用**檔案 › 設定 › 一般 › 舊版 › 匯入設定…**匯入（見[從舊版轉移](/zh-Hant/docs/get-started/moving-from-legacy)）。
+
+## 自動化資料夾重設 [#the-automation-folder-reset]
+
+HikariSub 0.1.0-beta.4 會對 `automation` 與 `config` 資料夾執行一次性的重設，因為卡拉OK 範本處理器與數個指令碼已改為原生內建，舊副本可能會與內建功能衝突。
+
+首次啟動 0.1.0-beta.4 或更新版本時，HikariSub 會將既有的 `automation` 與 `config` 資料夾移至使用者資料夾內的 `automation-backup-<日期>`（同名時加上 `-2`、`-3` 等後綴），建立全新的 `automation` 資料夾並填入內建指令碼，其餘使用者資料夾內容完全不動，也不會刪除任何檔案。若原本只含內建指令碼，系統會直接更新而不建立備份或跳出視窗。
+
+若有移動到自訂檔案，*已重設自動化資料夾*對話方塊會在**已移動**列出項目，並在**備份**顯示備份路徑，附上**開啟備份資料夾**與**確定**：
+
+- 若原本透過 DependencyControl 安裝過指令碼，點擊**重新安裝**（附帶指令碼數量）會自動重新安裝這些指令碼與相依函式庫的最新版本，顯示逐項進度並在失敗時提供**重試**。
+- 已被內建功能取代的指令碼會列於**現已內建**並提示對應的內建命令，不會重複安裝。
+- 手動複製進來的指令碼會留在備份資料夾中，有需要時再自行複製回來。
+
+隱藏標記檔 `.automation-reset` 可確保重設僅執行一次，即使重新安裝程式或重設設定也不會重複觸發。若移動資料夾失敗，系統不會更動任何檔案，僅顯示*無法重設自動化資料夾*與原因，並於下次啟動重試。
+
+## 備份與移至其他電腦 [#backing-up-and-moving-to-another-computer]
+
+1. 關閉 HikariSub。
+2. 完整複製整個使用者資料夾（包含隱藏檔案）。
+3. 在目標電腦關閉 HikariSub，以備份副本取代其使用者資料夾。
+
+務必連同 `.bundled-files` 一併備份；缺少此檔案會讓舊版內建檔案被誤判為使用者自訂修改，導致日後無法自動更新。
+
+可攜版升級時，只需將舊版的 `user` 資料夾複製到新版解壓縮目錄即可。
+
+## 疑難排解 [#when-something-goes-wrong]
+
+| 問題 | 處理方式 |
+| --- | --- |
+| 更新後設定回到預設值 | 可攜版不會自動移轉舊目錄，且使用者資料夾若已有設定檔也會略過移轉。請關閉 HikariSub 後手動複製檔案 |
+| 通知顯示「無法讀取 settings.toml」（或其他設定／清單檔） | 檔案含有語法錯誤，詳見[手動編輯設定檔](#editing-them-by-hand) |
+| 通知顯示部分項目留在原處 | 使用者資料夾已有同名檔案。檢視**詳細資訊**中的**未移動**清單，手動複製需要的檔案 |
+| 編輯過的內建指令碼沒有收到官方修正 | 系統會保留手動修改過的副本；將副本移出使用者資料夾並重啟即可還原內建版本 |
+| 刪除的內建指令碼一直重新出現 | 啟動時會自動補回遺失的內建檔案。請改在[自動化面板](/zh-Hant/docs/automation/automation-panel#script-rows)取消勾選以停用 |
+| 記錄顯示「無法將內建檔案 … 複製至使用者資料夾。」 | 檢查磁碟空間與資料夾寫入權限；HikariSub 將於下次啟動重試 |

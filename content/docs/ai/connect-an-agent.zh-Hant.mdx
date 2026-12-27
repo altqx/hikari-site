@@ -1,0 +1,115 @@
+---
+title: "連結 Claude Code 或 Codex"
+description: "連結 Claude Code、Codex 或其他 MCP 代理程式，透過 HikariSub 讀取與編輯已開啟的字幕檔。"
+---
+
+HikariSub 可透過 Model Context Protocol（MCP `2026-07-28`，並向下相容 `2025-11-25`、`2025-06-18`、`2025-03-26` 與 `2024-11-05`），將開啟中的檔案提供給外部 AI 代理程式（如 Claude Code 或 Codex）。外部代理程式可讀取已開啟的檔案並提出編輯，所有修改皆會先暫存在[檢閱面板](/zh-Hant/docs/ai/review)，等確認保留或復原。
+
+外部代理程式使用自己的 AI 帳戶；啟用 HikariSub 的 MCP 伺服器不需在 HikariSub 內設定任何供應商。
+
+## 事前準備 [#before-you-start]
+
+- HikariSub 必須處於執行狀態，並已開啟要讓代理程式檢視的檔案。
+- 必須開啟 AI 功能（全新安裝時預設關閉：詳見[啟用 AI](/zh-Hant/docs/ai/settings#turning-ai-on)）。若勾選**檔案 › 設定 › AI** 中的**關閉所有 AI 功能**，MCP 區段會隱藏且伺服器隨即停止。
+- 必須已安裝 HikariSub 的 AI 元件。啟用 AI 時會自動下載；若仍缺少（例如先前下載失敗），開啟 MCP 伺服器時會提示下載。不需要另外設定 AI 供應商。
+
+## 開啟 MCP 伺服器 [#turning-on-the-mcp-server]
+
+開啟**檔案 › 設定 › AI**，勾選 **MCP** 下的**允許 HikariSub 外部的代理程式透過 MCP 編輯**。此選項預設關閉；勾選後 HikariSub 會立即在本機開始監聽。
+
+若尚未安裝 AI 元件，畫面會提示*啟用 MCP 需要一次性下載 AI 元件*及檔案大小，核取方塊會保持未勾選直到按下**下載**。按**取消**會維持關閉（*MCP 維持關閉：需要 AI 元件。*）；下載失敗則在原處顯示錯誤原因。
+
+啟用後，下方會出現四項控制：**同時監聽 http://127.0.0.1**、**允許讀取您的技能**、**複製設定**與**重設權杖**。**允許讀取您的技能**（預設關閉）可讓已連線的代理程式列出與讀取[技能](/zh-Hant/docs/ai/skills#agents-outside-hikarisub)。
+
+同區段中的 **MCP 伺服器**清單方向恰好相反，用來讓 HikariSub 內建的代理程式面板存取外部 MCP 伺服器：詳見 [MCP 伺服器](/zh-Hant/docs/ai/agent#mcp-servers)。
+
+## 連結 Claude Code [#connecting-claude-code]
+
+1. 在 **MCP** 下選擇**複製設定 › Claude Code 命令**（*已複製，請在終端機執行。*）。
+2. 在終端機中執行複製的命令（路徑為 HikariSub 執行檔或 AppImage 位置）：
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. 啟動 Claude Code，它會執行 `hikarisub --mcp` 連上正在執行的 HikariSub 視窗。
+
+## 連結 Codex [#connecting-codex]
+
+1. 選擇**複製設定 › Codex config.toml**（*已複製，請貼至代理程式設定中。*）。
+2. 將該區塊貼入 Codex 的 `config.toml`：
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. 啟動 Codex。
+
+## 其他代理程式 [#other-agents]
+
+任何支援 stdio 的 MCP 用戶端，皆可直接以 `--mcp` 參數啟動 HikariSub 執行檔。
+
+若代理程式透過 HTTP 連線：
+
+1. 勾選**同時監聽 http://127.0.0.1**。該列會顯示本機連接埠（例如 `http://127.0.0.1:41234`），除非被其他程式佔用，否則重啟後會沿用同一連接埠。
+2. 選擇**複製設定 › 含位址與權杖的 JSON**（*包含您的權杖，請妥善保管。*，開啟 HTTP 監聽後才可點擊），並貼入代理程式設定。
+
+該 JSON 內含 Bearer 權杖，可透過 HikariSub 編輯開啟中的檔案，請妥善保密且勿放入共用檔案。此端點僅接受來自本機且附帶正確權杖的連線。
+
+每個 Streamable HTTP 用戶端都會透過 `Mcp-Session-Id` 標頭取得獨立工作階段；送出附帶該標頭的 `DELETE` 請求即可關閉工作階段。
+
+### 工具設定檔與群組 [#tool-profiles-and-groups]
+
+HikariSub 的 MCP 伺服器預設採用**漸進式工具揭露**（`progressive` 設定檔），將初始工具清單壓在 4,500 個 token 以下。初始僅載入核心工具（`documents_list`、`lines_find`、`lines_list`、`styles_list`、`info_list`、`document_apply` 與 `document_script`）以及 `search_tools`。當代理程式呼叫 `search_tools` 時，HikariSub 會啟用相符的專業工具群組（`typeset`、`visual`、`fonts`、`qc`、`translate`、`karaoke`、`timing`、`automation`、`hss`、`effects`、`plugins`、`git`、`media`、`workspace`、`app`）並傳送 `notifications/tools/list_changed`。
+
+每次連線皆可指定設定檔，或預先啟用最多 32 個群組：
+
+- 透過 `--mcp`（stdio）：傳入 `--mcp-profile <progressive|code-mode|full>` 與 `--mcp-groups <以逗號分隔的群組>`，或設定環境變數 `HIKARI_MCP_PROFILE` 與 `HIKARI_MCP_GROUPS`。
+- 透過 Streamable HTTP：在端點網址後方加上 `?profile=progressive|code-mode|full` 與／或 `?groups=fonts,typeset`。
+
+| 設定檔 | 初始載入工具 |
+| --- | --- |
+| `progressive` *（預設）* | 核心文件、字幕列、樣式與資訊工具、`document_script` 及 `search_tools`；專業群組按需啟用 |
+| `code-mode` | 精簡的指令碼工作流工具組（`search_tools`、`documents_list`、`documents_get`、`lines_find`、`blocks_list`、`document_script`、`document_apply`、`hss_patch`、`hss_check`、`video_info`、`audio_info` 與 `files_read`） |
+| `full` | 一開始即載入所有可用工具 |
+
+### 若權杖外洩 [#if-the-token-leaks]
+
+按下**複製設定**旁的**重設權杖**。HikariSub 會立即產生新權杖（*已儲存新權杖。*）、中斷所有現行代理連線，並使舊權杖失效。
+
+- 以 `hikarisub --mcp` 啟動的代理程式（如 Claude Code 與 Codex）在下次啟動時會自動取用新權杖。
+- 以 JSON 設定的 HTTP 代理程式會保持中斷，直到重新複製**複製設定 › 含位址與權杖的 JSON** 並更新其設定為止。
+
+## 代理程式的權限範圍 [#what-the-agent-can-do]
+
+- **讀取**：可讀取所有已開啟檔案（字幕列、樣式與指令碼屬性）、HikariSub 的 [AI 工具](#the-agents-tools)，以及 Git 存放庫（狀態、字幕列差異、提交與列歷程，略過對 AI 隱藏的檔案）。
+- **編輯**：僅能對開啟中的檔案套用字幕編輯。HikariSub 會拒絕所有其他寫入請求，包括 Git 存放庫寫入與提取要求。編輯會立即寫入並暫存於[檢閱面板](/zh-Hant/docs/ai/review)，以代理程式名稱（例如 *Claude Code*）標示回合，每個連線各自擁有獨立回合。
+
+HikariSub 不會為已連線的 MCP 代理程式顯示額外狀態指示，可從「檢閱」面板中的編輯紀錄查看其活動。
+
+### 代理程式的工具、資源、提示、技能與任務 [#the-agents-tools]
+
+- **附帶標註與結構化輸出的工具**：代理程式可使用 HikariSub 全部 170 項 HA1 作業（字幕列、樣式、字型、沙箱 `document_script`、`hss.check`/`hss.patch`、時間軸／音訊／關鍵影格／強制對齊、QC／拼字／文法／MeCab／比對、視覺化特效排版／滴管取色／邊界量測／透視／動態追蹤／`node.trace_image`、專案／重新取樣／匯出／語意 ASS 版本控制，以及媒體／封裝／燒錄／片段工具），具備 MCP 工具標註（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）與 `outputSchema`／`structuredContent` 回應。在 `progressive` 模式下，專業群組透過 `search_tools` 按需載入。已信任工具標記的外掛程式所提供的唯讀 [AI 工具](/zh-Hant/docs/plugins/using-plugins#ai-tools)也會一併公開；外掛的寫入工具則絕不公開。
+- **即時 `hikari://` 資源**：
+  - 工作區與作用中狀態：`hikari://document/hss`、`hikari://nodes/catalogue`、`hikari://media/active`、`hikari://fonts/active`、`hikari://app/commands`、`hikari://app/panels`
+  - 已開啟文件：`hikari://documents`、`hikari://documents/<id>`，以及 `/lines`、`/styles`、`/info`、`/hss`、`/blocks`、`/diagnostics`、`/selection`
+  - 受限暫存片段：`hikari://clips/<id>`
+  - 內建功能規格（`text/markdown`）：`hikari://spec/hss`、`hikari://spec/node-editor`、`hikari://spec/motion-and-perspective`、`hikari://spec/karaoke-templates`、`hikari://spec/fonts-and-styles`、`hikari://spec/mux-and-burn`
+- **SEP-2640 技能（`skills/list`、`skills/get`、`skill://<name>/<path>`）**：勾選**允許讀取您的技能**後，MCP 用戶端可透過 SEP-2640 方法與 `skill://` URI（並以 `read_skill` 作為後備）列出與讀取 HikariSub 的九個內建技能（含 `episode-swarm`）、個人技能與專案技能。技能僅為純文字，不授予任何權限。
+- **提示範本（`prompts/list`、`prompts/get`）**：提供四組內建工作流程：`inspect-document`（*Inspect Document*）、`typeset-sign`（*Typeset Onscreen Sign*）、`qc-scene`（*QC Scene*）與 `translate-lines`（*Translate Lines*）。
+- **非同步任務與豐富內容**：用戶端可在 `tools/call` 傳入 `task: {}` 以使用非同步 MCP Tasks（`io.modelcontextprotocol/tasks`），例如 `media.extract_audio`、`media.burn_clip`、`mux.cut` 與 `mux.run`。工具結果除了文字與圖片外，亦支援 `audio` 與 `resource_link` 項目。
+
+## 代理程式無法連線時 [#if-the-agent-cant-connect]
+
+代理程式會印出 `hikarisub --mcp` 回傳的訊息：
+
+- *HikariSub isn't running with its MCP server on. Start HikariSub, turn the MCP server on in Settings > AI, then connect again.*：請確認 HikariSub 正在執行、已勾選 MCP 核取方塊，且未勾選**關閉所有 AI 功能**。
+- *HikariSub's AI sidecar isn't installed; install it in Settings > AI.*：請開啟**檔案 › 設定 › AI**，於 **AI 元件**下按下**安裝**，或取消勾選再重新勾選**允許 HikariSub 外部的代理程式透過 MCP 編輯**以觸發下載。
+
+## 關閉伺服器 [#turning-it-off]
+
+取消勾選**允許 HikariSub 外部的代理程式透過 MCP 編輯**即可停止監聽，並立即中斷所有現行代理連線。勾選**關閉所有 AI 功能**也會一併停止伺服器。
+
+MCP 伺服器分享與保留於本機的資料範圍，請參閱[傳送的資料](/zh-Hant/docs/help/what-is-sent#ai)。

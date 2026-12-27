@@ -1,0 +1,118 @@
+---
+title: "預設集"
+description: "透過 20 種內建卡拉OK 預設集插入可編輯的範本列，立即預覽並套用到歌曲。"
+---
+
+import menuLight from './images/template-presets-light.webp';
+import menuDark from './images/template-presets-dark.webp';
+import lettersLight from './images/template-preset-letters-light.webp';
+import lettersDark from './images/template-preset-letters-dark.webp';
+
+HikariSub 內附 20 種現成卡拉OK 預設集。每個預設集都會經由[範本編輯器](/zh-Hant/docs/karaoke/template-editor)插入一組範本與程式碼列，之後就能像自己撰寫的範本一樣預覽、修改與套用。
+
+前 10 種採用標準 Karaoke Templater 語法，不依賴額外函式庫，在 Aegisub 3.2.2 中輸出完全一致。後 10 種採用 [karaOK](/zh-Hant/docs/karaoke/templater#karaok-templates) 語法（其中三種載入 [ln.kara](/zh-Hant/docs/karaoke/templater#the-lnkara-library)），在 Aegisub 執行時需要 karaOK 範本處理器。20 種預設集皆專為 HikariSub 編寫。
+
+## 插入預設集 [#inserting-a-preset]
+
+在範本編輯器開啟 **新增 › 從預設集建立**。將滑鼠移至任一預設集上，工具提示與狀態列會顯示效果摘要，點擊即可插入。
+
+karaOK 預設集旁帶有 (i) 標記。若文件設定為 Aegisub 3.2.2 模式，這些項目會呈停用狀態並提示*使用 karaOK 範本語法，請將「範本語言」切換為 karaOK 以使用。*（見[範本語言](/zh-Hant/docs/karaoke/template-editor#the-template-language)）。若文件尚無任何範本也未設定 `Karaoke Templater` 標頭，插入 karaOK 預設集時會在同一個復原步驟一併寫入 `Karaoke Templater: karaOK`。
+
+在 karaOK 檔案中，插入前 10 種預設集時會自動轉譯成 karaOK 關鍵字：`pre-line` 轉為 `line`、`line` 轉為 `lsyl`，而 `syl` + `char` 轉為 `char`（例如「落字」的 `template syl noblank char` 會寫成 `template char noblank`）。程式碼列維持原樣。
+
+前 10 種預設集也能在[節點特效](/zh-Hant/docs/karaoke/node-effects#presets)的**從預設集建立**中以節點圖形式插入。
+
+在 [HikariSub 原始檔（`.hss`）](/zh-Hant/docs/basics/hss) 中，**卡拉OK 範本…**（位於字幕清單卡拉OK 列的右鍵功能表，或範本編輯器的**新增**選單）會開啟視覺化效果庫。卡片會直接以目前這列卡拉OK 預覽每個效果，分為**此檔案中**、**您的範本**、**來自 HikariSub** 與**來自外掛程式**。選取卡片並點擊**套用**即可將其 `[template]` 區塊掛上該樣式並即時更新產生列（其他列的節點圖不受影響；若會取代同一卡拉OK 上的既有節點圖，效果庫會先警告）。此外也能**儲存至您的範本…**到使用者資料夾，或**刪除…**已儲存的項目。含有 Lua 的範本在允許執行前會暫停於**執行並顯示…**後方。
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="範本編輯器中展開的「新增」選單，右側展開「從預設集建立」，列出從「經典填色」到「泰文漸顯」的預設集"
+    width={653}
+    height={906}
+    className="rounded-lg border"
+  />
+  <figcaption>在尚無範本的檔案中開啟「新增 › 從預設集建立」。</figcaption>
+</figure>
+
+插入的預設集遵循與**新增**相同的放置規則：
+
+- 按預設集順序插入於第一個卡拉OK 列上方，各自保留對應圖層；
+- 套用該卡拉OK 列的樣式；
+- 以註解列寫入，尚未產生輸出列。
+
+插入後第一列會自動成為目前列並立即預覽（若文件尚未受信任，則等待點擊**預覽**）。
+
+預設集會附加在既有範本之後而不覆蓋原本內容，並合併為單一復原步驟（*New template from preset*）。在 `.ass` 檔案中點擊**套用範本**即可產生整首歌；在 `.hss` 檔案中，`[template]` 區塊會隨編輯即時更新。
+
+<figure>
+  <ThemedImage
+    light={lettersLight}
+    dark={lettersDark}
+    alt="影片上方顯示「預覽 · 第 2 列 · 尚未套用」徽章，畫面中 kira kira hikaru 的字母正逐一落下定位，後方字母仍呈半透明"
+    width={662}
+    height={120}
+    className="rounded-lg border"
+  />
+  <figcaption>字幕列開始前，「落字」在影片上的即時預覽。</figcaption>
+</figure>
+
+## 預設集一覽 [#the-presets]
+
+| 預設集 | 加入的列 | 效果 |
+| --- | --- | --- |
+| **經典填色** | `template pre-line fill`、`template line fill` | 依樣式色彩由左至右填色（`\kf`），開始前 0.3 秒淡入、結束後 0.3 秒淡出。 |
+| **錯落淡入** | `template syl noblank` | 音節在字幕列開始前依序淡入，演唱時轉為琥珀色，最後一同淡出。 |
+| **色彩掃過** | 兩列 `template syl noblank`（圖層 0 與 1） | 橘色副本以動態 `\clip` 由左至右掃過每個音節。 |
+| **彈跳縮放** | `template syl noblank` | 演唱時音節放大至樣式縮放的 130% 並轉淡黃色，隨後回落原尺寸。 |
+| **上下彈跳** | 四列 `template syl noblank` | 演唱時音節向上跳起 16 像素後落回，並保持淡黃色至列尾。 |
+| **光暈** | 兩列 `template syl noblank`（圖層 0 與 1） | 柔和藍色光暈在音節後方綻放並淡去，同時音節轉為淡藍色。 |
+| **星火** | `template syl noblank`，以及圖層 1 的 `template syl noblank notext loop 8` | 演唱時八道繪製火花從音節向外飛散。 |
+| **殘影** | 兩列 `template syl noblank`（圖層 0 與 1） | 音節後方產生一個放大至樣式縮放 180% 並逐漸淡出的殘影副本。 |
+| **落字** | `template syl noblank char` | 字幕列開始前，字元由左至右落下定位，演唱時依音節轉為淺綠色。 |
+| **逐列換色** | `code once`、`template pre-line palette`、`template line palette` | 類似經典填色，但每列依序循環四色調色盤（橘、藍、綠、粉紅）。 |
+
+色彩可在範本的 `\1c` 與 `\3c` 標籤中修改（「逐列換色」則在 `code once` 的調色盤中修改）。
+
+### karaOK 預設集 [#karaok-presets]
+
+| 預設集 | 加入的列 | 效果 |
+| --- | --- | --- |
+| **單字彈跳** | `template word noblank` | 每個單字在開頭放大，演唱期間回復原狀。 |
+| **單字掃色** | `template line wipe`、`template lword wipe`，以及圖層 1 的 `template word noblank` | 顯示整列文字，演唱時以第二色彩掃過每個單字。 |
+| **字元瀑布** | `template line cascade`、`template lchar cascade` | 字幕列開始前以 `$ci` 依序讓字元沿整列浮現。 |
+| **字元微光** | `template char noblank` | 演唱時每個字元微傾並提亮，隨後回正。 |
+| **振假名浮升** | `template syl noblank`、`template furichar` | 讓振假名浮升至對應音節上方定位；需要 `漢\|かん` 格式的[讀音](/zh-Hant/docs/karaoke/furigana)。 |
+| **提早點亮** | `template syl noblank` | 透過 `k_retime` 讓每個音節在演唱前片刻提前亮起。 |
+| **波浪起伏** | 兩列 `code once`、`template syl noblank` | 使用 `ln.wave` 讓音節沿正弦波上下起伏。 |
+| **星芒綻放** | `code once`、`template syl noblank`，以及圖層 1 的 `template syl noblank notext loop 6` | 從每個音節向外綻放六顆 `ln.shapes.star` 繪圖星星。 |
+| **整列漸層** | `code once`、`template line gradient`、`template lchar gradient` | 使用 `ln.color.byHSL` 與 `$llen` 讓整列字元呈現漸層色帶。 |
+| **泰文漸顯** | `template char noblank` | 依字元叢集淡入，確保泰文母音與聲調符號貼合主字元。泰文支援由 Jibrill 提供。 |
+
+「波浪起伏」、「星芒綻放」與「整列漸層」會在 `code once` 列載入 `ln.kara`。
+
+內建預設集不使用亂數也不跨列保存狀態，因此單列預覽的結果與**套用**完全一致，也能安心搭配**套用至選取列**。
+
+## 改寫預設集 [#making-a-preset-your-own]
+
+插入後的預設集列與一般範本毫無差別：在範本編輯器調整標籤、時間或特效，預覽便會即時反映。
+
+內建預設集清單本身無法直接編輯（但可透過[外掛程式](#presets-from-plugins)擴充）。若要在另一份 `.ass` 檔案沿用改寫過的範本，請在[字幕清單](/zh-Hant/docs/basics/grid#copying-and-pasting)中複製貼上這些列。
+
+## 來自外掛程式的預設集 [#presets-from-plugins]
+
+[外掛程式](/zh-Hant/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)可將自訂預設集加入**新增 › 從預設集建立**，列於內建預設集之後並於括號內標註外掛名稱（例如*經典填色（Kit）*），移上滑鼠同樣會顯示說明。
+
+外掛預設集同樣以單一復原步驟插入為可編輯範本列，其中的 karaOK 預設集也受同樣的 Aegisub 3.2.2 模式限制。
+
+每次開啟選單都會重新整理外掛預設集。停用或解除安裝外掛只會從選單移除項目，不會影響已插入檔案中的範本列。
+
+## 注意事項 [#what-to-check]
+
+- **其他樣式沒有套用到效果。**範本只比對相同樣式的卡拉OK 列。多樣式歌曲請修改各預設集列的**樣式**，或在特效欄位加上 `all`。
+- **插入兩個預設集會疊加繪製。**再插入新預設集不會取代舊的，請刪除或復原不需要的範本列。
+- **尺寸單位為指令碼像素。**彈跳、落下與火花尺寸以 1280 × 720 指令碼為基準，高解析度指令碼請相應調大像素值。
+- **時間會超出原字幕列範圍。**多數預設集為淡入淡出最多會提早 0.8 秒開始並延後結束，請在相鄰列之間預留空檔或縮短 `retime` 偏移量。
+
+預設集不附加字型或樣式（直接沿用卡拉OK 列原本的樣式），且與所有範本一樣需要設定指令碼解析度（見[執行方式](/zh-Hant/docs/karaoke/templater#running-it)）。

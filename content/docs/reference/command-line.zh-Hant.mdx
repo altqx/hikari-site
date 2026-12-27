@@ -1,0 +1,144 @@
+---
+title: "命令列"
+description: "從終端機開啟檔案與專案、傳入命令列參數，以及不開啟視窗直接執行 compile 或 mux。"
+---
+
+可從終端機或指令碼將檔案、資料夾與參數傳入 HikariSub。
+
+| 套件格式 | 命令 |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb、rpm、tar.gz | `hikarisub` |
+| AppImage | `.AppImage` 檔案本身 |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## 參數開關 [#switches]
+
+| 參數 | 功能 |
+| --- | --- |
+| `-h`、`--help` | 印出用法摘要並結束，不開啟視窗 |
+| `--version` | 印出版本與套件類型（例如 `0.1.0 (deb)`）並結束，不開啟視窗 |
+| `--export-docs <folder>` | 將命令、設定與指南連結以 JSON 寫入 `<folder>` 並結束 |
+| `--test-plugin <folder> <tests.jsonl>` | 不開視窗執行外掛測試並結束。`--document <file.ass>` 先載入測試檔案，`--timeout <ms>` 覆寫 10 秒步驟逾時，`--json` 印出報告：詳見[測試外掛](/zh-Hant/docs/plugins/write-your-first-plugin#test-it) |
+| `-n`、`--new-window` | 在新視窗開啟指定的檔案或資料夾 |
+| `-r`、`--reuse-window` | 即使目前視窗使用中，仍在該視窗開啟指定資料夾 |
+| `--open-folder` | 彈出**開啟資料夾**選擇器，將資料夾開啟為[專案](/zh-Hant/docs/basics/files-and-formats#projects) |
+| `--mcp` | 將 AI 代理程式連至執行中的 HikariSub MCP 伺服器（`2026-07-28`）。可選用 `--mcp-profile <progressive\|code-mode\|full>` 與 `--mcp-groups <groups>`（或環境變數 `HIKARI_MCP_PROFILE`、`HIKARI_MCP_GROUPS`）設定初始工具設定檔與預啟用群組：詳見[連結 Claude Code 或 Codex](/zh-Hant/docs/ai/connect-an-agent) |
+| `--` | 結束開關解析；之後所有參數皆視為檔案或資料夾，即使開頭為 `-` 亦然 |
+
+同時傳入 `-n` 與 `-r` 時，以最後出現者為準。未知的 `-` 開頭參數會被忽略；其餘所有參數（及 `--` 之後的全部參數）皆當成檔案或資料夾開啟。
+
+`--version` 回報的套件類型包含：`nsis-user` 或 `nsis-machine`（Windows 安裝程式）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR 套件推出後），以及 `portable-windows` 與 `portable-linux`（zip 與 tar.gz）。因 Windows 上的 `HikariSub.exe` 為視窗化執行檔，需重新導向輸出才能檢視：`HikariSub.exe --version > version.txt`。
+
+`--export-docs`（或 `--export-docs=<folder>`）會輸出 `commands.json`、`settings.json`、`guide-links.json`、`api.json`、`api.md`、`hikari.lua`、`hikari.d.ts` 與 `meta.json`，供產生[快速鍵](/zh-Hant/docs/reference/hotkeys)、[設定](/zh-Hant/docs/reference/settings)、[Hikari API](/zh-Hant/docs/plugins/api-reference) 參考頁與外掛型別定義。此命令以全新的英文預設環境無頭執行，不受本機設定影響；每個正式發行版亦會隨附同一包 `hikarisub-docs-<version>.zip`。
+
+針對 WebAssembly 外掛，`hikari-plugin-host` 輔助程式也接受 `--test-plugin <folder> --script <tests.jsonl>`：詳見[測試外掛](/zh-Hant/docs/plugins/write-your-first-plugin#test-it)。
+
+`--hikari-` 開頭的參數保留給更新程式使用。
+
+## 子命令 [#commands]
+
+兩個子命令皆可無頭執行，不需圖形顯示環境；在子命令後加上 `--help` 可檢視完整用法。
+
+### `compile` [#compile]
+
+將 `.hss` 原始檔編譯為字幕檔：
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| 選項 | 功能 |
+| --- | --- |
+| `-o`、`--output <out>` | 輸出檔案路徑；會覆寫既有檔案（但不允許覆寫 `.hss` 本身或其引入的檔案） |
+| `--format <format>` | 輸出格式（`ass`、`srt`、`vtt`、`ttml` 或 `srv3`）；省略時依 `<out>` 副檔名推斷 |
+| `--include-sources` | 一併以 Aegisub 格式寫出卡拉OK 來源列（僅限 ASS） |
+| `--embed-fonts` | 嵌入 `.hss` 參照的字型與圖片（僅限 ASS） |
+| `--trust` | 不需信任資料夾即執行 `.hss` 中的 Lua 區塊 |
+
+若 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 區塊產生字幕列失敗，系統不會寫出檔案。需要影格時間戳的區塊會讀取 `.hss` 標頭宣告的影片（如 `video: ep01.mkv`）。診斷訊息格式為 `path:line:column: message`。
+
+### `mux` [#mux]
+
+使用 MKVToolNix（Windows 內建，Linux 使用系統安裝版）將字幕、影片、章節與字型封裝為 MKV：
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| 選項 | 功能 |
+| --- | --- |
+| `-o`、`--output <out>` | 輸出檔案路徑（適用於單檔封裝、`--export-recipe` 與 `--import-mtxcfg`） |
+| `--video <file>` | 當 `.hss` 標頭或封裝方案未指定影片時，指定來源影片檔 |
+| `--preset <name>` | 套用已儲存的封裝預設集或專案範本 |
+| `--all [<folder>]` | 封裝專案資料夾（或目前資料夾）內所有具備封裝方案的集數 |
+| `--changed [<folder>]` | 僅重新封裝曾封裝過且方案或輸入檔有變動的集數 |
+| `--jobs <1-4>` | `--all` 或 `--changed` 的並行封裝工作數（1 至 4） |
+| `--force` | 覆寫既有輸出檔案 |
+| `--dry-run` | 印出預計執行的封裝動作，不實際寫出檔案 |
+| `--trust` | 執行 `.hss` 中的 Lua 並允許存取位於專案根目錄外的專案字型資料夾 |
+| `--export-recipe <file>` | 為字幕檔輸出 `.mux.hss` 封裝方案與 MKVToolNix 選項 JSON |
+| `--import-mtxcfg <file>` | 將 MKVToolNix GUI 的 `.mtxcfg` 轉為 `.mux.hss` 封裝方案 |
+
+## 檔案 [#files]
+
+HikariSub 依副檔名決定各路徑的開啟方式：
+
+| 副檔名 | 開啟為 |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | 字幕 |
+| `.lrc` `.ttml` `.krc` `.qrc` | [歌詞](/zh-Hant/docs/basics/files-and-formats#opening)，另建新 ASS 檔（KRC 與 QRC 須先解碼為文字） |
+| `.ytt` `.srv3` | [YouTube 字幕](/zh-Hant/docs/basics/export#opening-srv3-files)，另建新 ASS 檔 |
+| `.lua` `.moon` | 自動化指令碼（直接載入） |
+| `.pass` `.stats` `.log`，或以 `_keyframes.txt` 結尾 | 關鍵影格（僅限單獨傳入時） |
+| `.hksession` `.kls` | [工作階段](/zh-Hant/docs/basics/files-and-formats#sessions)，等同**從檔案載入工作階段…**（僅限單獨傳入；與其他檔案並傳時拒絕） |
+| `.exe` `.zip` `.rar` `.7z` | 拒絕開啟 |
+| 資料夾 | [專案](/zh-Hant/docs/basics/files-and-formats#projects) |
+| 其他任何檔案 | 影片（連同其音訊軌） |
+
+相對路徑以目前工作目錄解析。拖放進視窗的檔案遵循相同規則：
+
+- 單一字幕檔會在第一個分頁開啟；若檔內參照相符的影片或音訊，系統會詢問是否一併開啟。
+- 單一影片會在獨立分頁開啟；若已啟用**檔案 › 設定 › 影片 › 從右鍵功能表開啟影片時直接進入全螢幕**，則自動進入全螢幕。
+- 傳入多個檔案時會依檔名排序配對：第一個字幕檔與第一個影片共用同一個分頁，第二個配第二個，其餘未配對檔案各自開啟於新分頁。
+
+## 資料夾 [#folders]
+
+資料夾會開啟為[專案](/zh-Hant/docs/basics/files-and-formats#projects)：
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+若目前視窗為空，資料夾會在該視窗開啟，否則另開新視窗（`-n` 強制新視窗，`-r` 重複使用目前視窗）。若該資料夾已在某視窗開啟，會直接聚焦至該視窗；一併傳入的檔案也會開啟於該專案視窗中。
+
+帶檔案參數啟動時不會自動還原上次工作階段；若存在先前工作階段，分頁列下方會出現橫幅供手動還原。
+
+## 當 HikariSub 已在執行時 [#when-hikarisub-is-already-running]
+
+每位使用者與桌面工作階段只會執行單一 HikariSub 執行個體。再次啟動時，系統會將檔案、資料夾與 `-n`、`-r`、`--open-folder` 等開關轉交給執行中的執行個體並隨即結束：
+
+- 檔案會在新分頁開啟，不會覆蓋既有作業。
+- 短時間內連續觸發多次啟動（例如從檔案管理員一次開啟多個檔案）會自動批次合併。
+- 若畫面上有開啟中的強制回應對話方塊，傳入檔案會待該對話方塊關閉後再開啟。
+
+不帶參數再次啟動會將執行中的視窗帶至最前。
+
+在 Windows 上，以系統管理員權限執行的 HikariSub 與一般權限執行個體彼此獨立，不會互通檔案。
+
+## 結束代碼 [#exit-codes]
+
+| 代碼 | 情況 |
+| --- | --- |
+| 0 | 正常結束、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile` 或 `mux` 無警告完成、所有 `--test-plugin` 步驟皆通過，或參數已成功轉交至執行中的執行個體 |
+| 1 | `compile` 或 `mux` 完成但帶有警告、`--export-docs` 寫檔失敗（會印出原因），或任一 `--test-plugin` 步驟失敗 |
+| 2 | `compile` 或 `mux` 失敗、`--export-docs` 未提供資料夾、建立視窗失敗，或 `--test-plugin` 無法執行測試 |
