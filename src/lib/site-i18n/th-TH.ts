@@ -38,7 +38,7 @@ export const thTH: SiteMessages = {
     'Page Not Found(404 not found page)': 'ไม่พบหน้านี้',
     'Back to Home(404 not found page)': 'กลับหน้าแรก',
     'The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.(404 not found page)':
-      'หน้าที่คุณกำลังค้นหาอาจถูกลบ เปลี่ยนชื่อ หรือไม่สามารถใช้งานได้ชั่วคราว',
+      'หน้าที่กำลังค้นหาอาจถูกลบ เปลี่ยนชื่อ หรือใช้งานไม่ได้ชั่วคราว',
     'Copy Text(code block)(aria-label)': 'คัดลอกข้อความ',
     'Copied Text(code block)(aria-label)': 'คัดลอกข้อความแล้ว',
     'Copy Anchor Link(heading anchor)(aria-label)': 'คัดลอกลิงก์หัวข้อ',
@@ -51,7 +51,7 @@ export const thTH: SiteMessages = {
     whatsNew: 'มีอะไรใหม่',
     guide: 'คู่มือ',
     comingSoon: 'เร็ว ๆ นี้',
-    aegisubHeading: 'ทุกอย่างที่คุณทำใน Aegisub',
+    aegisubHeading: 'ทุกอย่างที่เคยทำใน Aegisub',
     aegisubTiles: [
       {
         title: 'การจัดเวลาและเสียง',
@@ -101,7 +101,7 @@ export const thTH: SiteMessages = {
       },
       {
         title: 'Hikari AI',
-        text: 'ทุกการแก้ไขจากเอเจนต์หรือคำสั่งในบรรทัดจะรออยู่ในแผงตรวจทานจนกว่าคุณจะเก็บไว้หรือเลิกทำ ช่องทำเครื่องหมายเดียวปิด AI ทั้งหมดได้',
+        text: 'ทุกการแก้ไขจากเอเจนต์หรือคำสั่งในบรรทัดจะรออยู่ในแผงตรวจทานจนกว่าจะกดเก็บไว้หรือเลิกทำ ช่องทำเครื่องหมายเดียวปิด AI ทั้งหมดได้',
       },
       {
         title: 'เอฟเฟกต์โหนด',
