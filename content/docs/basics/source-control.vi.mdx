@@ -1,0 +1,248 @@
+---
+title: "Quản lý mã nguồn"
+description: "Dùng Git ngay trong HikariSub để diff và gộp phụ đề theo từng dòng, quản lý nhánh và stash, cũng như duyệt yêu cầu kéo hay yêu cầu hợp nhất trên GitHub, GitLab và Forgejo."
+---
+
+Hai bảng **Quản lý mã nguồn** và **Yêu cầu kéo** chạy Git ngay trong HikariSub: tự mở kho lưu trữ của dự án hoặc các thẻ đang mở, so sánh và gộp tệp phụ đề theo từng dòng, đánh dấu dòng đã sửa trong bảng phụ đề, quản lý nhánh và stash, đồng thời kết nối tới GitHub, GitLab và Forgejo (kể cả máy chủ tự lưu trữ).
+
+## Mở các bảng điều khiển [#opening-the-panels]
+
+Mở **Quản lý mã nguồn** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>) hoặc **Yêu cầu kéo** từ **Xem › Bảng điều khiển**. Cả hai nằm sẵn trên [thanh bên công cụ](/vi/docs/customize/layouts#side-bars) ở cạnh phải kèm huy hiệu đếm số tệp đã thay đổi và số mục đang chờ bạn duyệt.
+
+Thanh trạng thái cũng hiển thị nhánh hiện tại (nhấp vào để chạy **Chuyển nhánh…**), số commit chênh lệch (`↓behind ↑ahead` kèm trình đơn **Pull**, **Push** và **Fetch**), và yêu cầu kéo hay yêu cầu hợp nhất tương ứng với nhánh hiện tại (nếu có).
+
+## Commit thay đổi [#committing]
+
+Quy trình làm việc hằng ngày trong một kho lưu trữ:
+
+1. Lưu các tệp phụ đề đang mở (nếu còn tệp chưa lưu khi chọn **Commit tất cả**, HikariSub sẽ hỏi lưu trước).
+2. Kiểm tra danh sách tệp trong **Thay đổi** và có thể đưa từng tệp vào vùng chuẩn bị bằng **Đưa vào stage** (hoặc phím <kbd>Space</kbd>).
+3. Nhập nội dung vào ô **Thông điệp commit** rồi nhấn **Commit** (hoặc <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), sau đó nhấn **Push** trên tiêu đề bảng (hoặc chọn **Commit và push** ở mũi tên cạnh nút **Commit**).
+
+Nếu đã cấu hình nhà cung cấp AI, nút nằm trong ô thông điệp (**Viết thông điệp commit**) sẽ soạn gợi ý dựa trên các tệp thay đổi, đồng thời bỏ qua các tệp bị ẩn khỏi AI.
+
+- Khi đã có tệp được stage, nút hiển thị **Commit** và chỉ commit các tệp đã stage.
+- Khi chưa stage tệp nào nhưng mục **Thay đổi** không trống, nút hiển thị **Commit tất cả**, hỏi lưu các tài liệu đang mở chưa lưu, tự stage mọi tệp trừ video và âm thanh rồi commit.
+- Trong lúc gộp nhánh (merge), cho phép để trống thông điệp để Git giữ thông điệp gộp mặc định.
+- Trong lúc rebase, nút đổi thành **Tiếp tục rebase**.
+- Nếu Git chưa có tên và email người dùng, HikariSub mở hộp thoại **Ai đang commit?** (**Tên**, **Email** và **Lưu và tiếp tục**) trước khi tạo commit.
+
+Mũi tên bên cạnh nút (**Các cách commit khác**) gồm **Commit và push** và **Sửa commit gần nhất**. Các lệnh này cùng với **Hoàn tác commit gần nhất…** cũng nằm trong trình đơn **⋯** của bảng.
+
+## Mở, khởi tạo hoặc sao chép kho lưu trữ [#opening-starting-or-cloning-a-repository]
+
+HikariSub tìm kho lưu trữ Git ở hai nơi:
+
+- **Các thẻ đang mở:** từ thư mục chứa từng tệp đã lưu, tìm ngược lên các thư mục cha để tìm thư mục hoặc tệp `.git`.
+- **Thư mục dự án đang mở:** tìm vào bên trong tối đa sáu cấp (gồm cả kho lồng nhau và submodule), và tìm ngược lên trên nếu chính thư mục dự án không phải kho Git.
+
+Khi cửa sổ có nhiều hơn một kho lưu trữ, bộ chọn kho trên tiêu đề bảng cho chuyển qua lại. Mỗi kho giữ riêng bản nháp thông điệp commit và dùng chung giữa mọi cửa sổ đang hiển thị kho đó.
+
+Nếu kho lưu trữ bao trùm toàn bộ thư mục người dùng hoặc cả ổ đĩa, HikariSub không tự mở mà báo *Các tệp ở đây nằm trong kho lưu trữ …* kèm nút **Mở kho lưu trữ này** để tự quyết định.
+
+Khi chưa có kho lưu trữ nào:
+
+- Nếu chưa mở dự án, bảng hiện nút **Mở thư mục…**.
+- Nếu đang mở dự án trong thư mục tin cậy, bảng hiện nút **Khởi tạo kho lưu trữ**. Nhấp vào sẽ hiện xác nhận liệt kê các dòng `.gitignore` khởi đầu (đuôi video/âm thanh, `*.lwi`, `*.ffindex`, `/.hikari/project.local.toml` và `/.hikari/credentials.toml`), cùng các nút **Khởi tạo**, **Khởi tạo không kèm .gitignore** và **Huỷ**.
+- Dùng **Sao chép kho lưu trữ…** (từ ô **Sao chép kho lưu trữ…** trên **Trang chủ** khi đã đăng nhập [tài khoản HikariSub](/vi/docs/customize/accounts), **Tệp › Sao chép kho lưu trữ…**, trình đơn **⋯** của bảng hoặc Bảng lệnh) để tải bản sao từ máy chủ Git rồi mở làm dự án. Có thể dán địa chỉ `https://`, `ssh://` hay `git@`, hoặc chọn ngay từ **Kho GitHub của bạn** (kèm **Lọc kho…** và **Làm mới**) hay từ máy chủ Git đã đăng nhập. Để liệt kê và sao chép kho GitHub riêng tư mà chưa cần thiết lập đăng nhập máy chủ Quản lý mã nguồn đầy đủ, nhấn **Bao gồm kho riêng tư…** (kết nối ứng dụng GitHub chỉ đọc **HikariSub Repository Reader** trong **Tệp › Cài đặt › Tài khoản › Sao chép GitHub**).
+
+Nếu kho nằm trong thư mục chưa tin cậy, HikariSub đọc ở chế độ an toàn và tắt các thao tác thay đổi cho tới khi bạn tin cậy thư mục; xem [Tin cậy thư mục](#folder-trust).
+
+## Xem thay đổi [#viewing-changes]
+
+Bảng chia tệp thành ba mục có thể thu gọn:
+
+- **Xung đột gộp** (hiện khi merge hoặc rebase phát sinh xung đột)
+- **Thay đổi đã stage**
+- **Thay đổi** (thay đổi chưa stage và tệp mới chưa theo dõi)
+
+Một tệp có cả phần đã stage lẫn chưa stage sẽ xuất hiện ở cả **Thay đổi đã stage** và **Thay đổi**, nhưng chỉ tính một lần trong tổng số. Mỗi hàng hiện một chữ cái trạng thái kèm chú giải:
+
+| Chữ cái | Ý nghĩa |
+| --- | --- |
+| `M` | **đã sửa** |
+| `A` | **đã thêm** |
+| `U` | **mới** (chưa theo dõi) |
+| `D` | **đã xoá** |
+| `R` | **đã đổi tên** |
+| `C` | **đang xung đột** |
+
+Nhấp chuột phải hoặc rê chuột lên một hàng tệp để dùng các thao tác:
+
+- **Xem thay đổi** (hoặc **Giải quyết xung đột** với hàng đang xung đột) mở thẻ **Thay đổi** hoặc **Gộp** theo từng dòng cho tệp đó.
+- **Mở tệp** mở phụ đề, video, âm thanh, khung hình chính hoặc mã thời gian trong HikariSub; loại tệp khác mở bằng trình quản lý tệp hệ thống.
+- **Đưa vào stage** / **Bỏ khỏi stage** chuyển tệp giữa **Thay đổi** và **Thay đổi đã stage**. Nhấn <kbd>Space</kbd> trên hàng đang chọn làm điều tương tự.
+- **Đánh dấu đã giải quyết** hiện trên hàng xung đột: lưu mọi chỉnh sửa đang mở của tệp đó, cảnh báo nếu vẫn còn dấu xung đột hoặc chỉ còn phiên bản của một bên (*Đánh dấu đã giải quyết?* › **Vẫn đánh dấu đã giải quyết**), rồi stage tệp.
+- **Huỷ thay đổi…** hoàn nguyên chỉnh sửa chưa stage (xem [Huỷ thay đổi, stash và hoàn tác](#discard-stash-and-undo)). Không hiện với submodule.
+- **Thêm vào .gitignore** hiện với tệp mới chưa theo dõi, thêm đúng đường dẫn nguyên văn vào `.gitignore`.
+- **Sao chép đường dẫn**, **Mở trong trình quản lý tệp** và **Hiện trong Trình duyệt tệp** (khi tệp nằm trong dự án đang mở).
+
+Tiêu đề **Thay đổi** có thêm **Stage tất cả** và **Huỷ tất cả…**; **Thay đổi đã stage** có **Bỏ stage tất cả**.
+
+### Xem thay đổi theo từng dòng [#viewing-changes-by-line]
+
+Nhấp **Xem thay đổi** trên tệp bất kỳ để mở thẻ `<file> · Thay đổi`. Có thể chuyển giữa **Trên đĩa ↔ đã stage**, **Đã stage ↔ commit gần nhất**, hoặc **Commit … ↔ commit cha**.
+
+- Chuyển **Hiển thị thay đổi dưới dạng** giữa **Dòng** và **Văn bản thô** (kiểu **Nội tuyến** hoặc **Song song** cho văn bản thô).
+- Ở chế độ **Dòng**, tệp `.ass` và `.hss` hiện đủ các cột **Bắt đầu**, **Kết thúc**, **Kiểu chữ**, **Nhân vật**, **Hiệu ứng**, **Lớp**, **Lề** và **Văn bản**, đồng thời gập gọn các đoạn không đổi (ví dụ *12 dòng không đổi*). Dòng tạo tự động trong `.hss` ghi chú rõ nguồn (*Dòng tạo tự động, từ dòng N*).
+- Nhảy qua lại giữa các điểm thay đổi bằng **Thay đổi trước** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd>) và **Thay đổi tiếp theo** (<kbd>Alt</kbd>+<kbd>F5</kbd>).
+- Stage, bỏ stage hoặc huỷ riêng từng dòng hay từng cụm bằng **Stage dòng này** / **Stage thay đổi này**, **Bỏ stage dòng này** / **Bỏ stage thay đổi này**, và **Huỷ dòng này…** / **Huỷ thay đổi này…**.
+
+### Dấu trên bảng phụ đề, so sánh hàng và lịch sử dòng [#grid-marks-compare-rows-and-line-history]
+
+Khi bật **Đánh dấu dòng đã thay đổi** trong **Tệp › Cài đặt › Quản lý mã nguồn › Bảng phụ đề**, bảng phụ đề đánh dấu các dòng thay đổi kể từ commit gần nhất (hoặc một commit khác chọn bằng **So sánh hàng với…**: **Commit gần nhất (HEAD)** hoặc **Các commit gần đây**).
+
+Khi bật **Hiện người sửa dòng gần nhất**, rê chuột lên số thứ tự dòng sẽ cho biết ai vừa sửa dòng đó và vào lúc nào. Chạy **Lịch sử dòng…** trên dòng hiện tại để xem lịch sử qua các commit trước (gồm cả lần chuyển đổi định dạng nếu có) kèm huy hiệu **Đã xác minh** cho các commit có chữ ký.
+
+## Nhánh, thẻ (tag) và gộp nhánh [#branches-tags-and-merging]
+
+Phía dưới danh sách tệp có hai mục mặc định thu gọn: **Nhánh** (chứa **Nhánh từ xa** và **Thẻ (tag)**, cũng thu gọn ban đầu) và **Stash**. Nhánh hiện tại được in đậm, còn nhánh có nhánh ngược dòng (upstream) hiện `↓behind ↑ahead` hoặc *nhánh từ xa đã bị xoá*.
+
+Nhấp chuột phải vào nhánh, nhánh từ xa hoặc thẻ để chọn:
+
+- **Chuyển sang** (hoặc nhấp đúp / nhấn <kbd>Enter</kbd> trên nhánh cục bộ hay nhánh từ xa)
+- **Tạo nhánh mới từ đây…**
+- **Gộp vào nhánh hiện tại…** (hỏi xác nhận trước: *Gộp … vào …?*)
+- **Đổi tên…** và **Xoá…** (chỉ cho nhánh cục bộ; xoá nhánh còn commit chưa gộp sẽ hỏi xác nhận lần hai với nút **Vẫn xoá**)
+
+Tiêu đề **Nhánh** và trình đơn **⋯** của bảng cũng có **Nhánh mới…**. Tên nhánh được kiểm tra theo quy tắc đặt tên ref của Git ngay khi gõ, báo *Git không cho phép tên này…* hoặc *Đã có nhánh tên là …*.
+
+Nếu rời khỏi trạng thái detached HEAD đang giữ các commit chưa thuộc nhánh nào, HikariSub cảnh báo (*Giữ lại các commit này?*) và cho tạo nhánh trước hoặc chọn **Rời đi không giữ**.
+
+### Giải quyết xung đột gộp [#resolving-merge-conflicts]
+
+Khi merge hoặc rebase dừng lại vì xung đột, biểu ngữ phía trên ô commit báo số tệp gặp xung đột kèm nút **Huỷ gộp…** hoặc **Huỷ rebase…**.
+
+Các tệp xung đột hiện trong mục **Xung đột gộp**. Chọn **Giải quyết xung đột** trên một hàng (hoặc nhấn <kbd>Enter</kbd>) để mở thẻ `<file> · Gộp`:
+
+- Lọc giữa **Xung đột** và **Tất cả thay đổi**, và di chuyển qua từng điểm bằng **Xung đột trước** / **Xung đột tiếp theo** (hoặc **Thay đổi trước** / **Thay đổi tiếp theo**).
+- Mỗi xung đột trình bày **Bản gốc (Base)**, **Của bạn** và **Của họ** (hoặc **Thay đổi trong stash** khi xử lý xung đột stash) kèm nút **Lấy của bạn**, **Lấy của họ**, **Lấy cả hai** và **Sửa…** (**Văn bản đã gộp** › **Dùng văn bản này**).
+- Chọn **Mở dạng văn bản** để sửa thẳng tệp thô (và đối chiếu *Trên đĩa có dấu xung đột ↔ trước khi gộp*).
+- Khi đã chọn cách xử lý cho mọi xung đột (*Đã giải quyết tất cả xung đột*), nhấn **Hoàn tất** để ghi tệp đã gộp và stage tệp. Đóng thẻ khi còn lựa chọn chưa lưu sẽ hỏi xác nhận (*Đóng trình gộp*).
+
+Nếu một bên đã xoá tệp, dùng **Đánh dấu đã giải quyết** ngay trong bảng để giữ nguyên việc xoá. Sau khi giải quyết hết xung đột, nhấn commit để hoàn tất merge hoặc **Tiếp tục rebase** để hoàn tất rebase.
+
+## Yêu cầu kéo và yêu cầu hợp nhất [#pull-requests-and-merge-requests]
+
+Mở **Yêu cầu kéo** từ **Xem › Bảng điều khiển › Yêu cầu kéo**. Với kho GitLab, câu chữ trong bảng và trình đơn **⋯** tự đổi sang *yêu cầu hợp nhất* (**Tạo yêu cầu hợp nhất…**, **Mở yêu cầu hợp nhất**; riêng tiêu đề bảng gắn neo vẫn giữ tên **Yêu cầu kéo**).
+
+- Ô **Lọc theo tiêu đề, tác giả hoặc #** tìm trên toàn bộ mục đang mở.
+- Các nhóm chia theo **Nhánh này**, **Chờ bạn duyệt**, **Của bạn** và **Tất cả đang mở**, kèm **Hiện thêm** để tải tiếp kết quả.
+- Huy hiệu thể hiện trạng thái **Đang mở**, **Bản nháp**, **Đã gộp**, **Đã đóng**, số lượt phê duyệt và trạng thái kiểm tra (**Kiểm tra đạt**, **Kiểm tra thất bại**, **Đang chạy kiểm tra**).
+- Tạo mới bằng **Tạo yêu cầu kéo…** / **Đẩy nhánh và tạo yêu cầu kéo…** (hoặc **Tạo yêu cầu hợp nhất…** / **Đẩy nhánh và tạo yêu cầu hợp nhất…** trên GitLab), điền **Tiêu đề**, **Mô tả**, **Nhánh gốc** và **Bản nháp**.
+
+Nhấp vào một mục để mở thẻ chi tiết gồm ba phần: **Thảo luận**, **Tệp** và **Kiểm tra**:
+
+- **Thảo luận:** đọc mô tả và bình luận, trả lời, đăng bình luận mới, **Checkout** nhánh, **Gộp** (**Merge commit**, **Squash và gộp**, hoặc **Rebase và gộp**), **Đánh dấu sẵn sàng duyệt** / **Chuyển về bản nháp**, hoặc **Đóng…**.
+- **Tệp:** xem tệp thay đổi theo từng dòng, thêm nhận xét trực tiếp trên dòng (**Bình luận vào dòng này**), bắt đầu hoặc gửi lượt duyệt (**Bình luận**, **Phê duyệt**, hoặc **Yêu cầu sửa đổi**), **Đánh dấu đã xử lý** / **Mở lại** chuỗi bình luận, và **Áp dụng đề xuất** thẳng vào tài liệu đang mở mà chưa tự lưu. Các chuỗi duyệt đang mở sẽ đánh dấu dòng tương ứng trong bảng phụ đề.
+- **Duyệt bằng AI:** soạn sẵn nhận xét duyệt cục bộ (**Nháp · AI**) mà không gửi đi cho đến khi bạn rà soát và tự bấm gửi.
+- **Kiểm tra:** xem trạng thái và thời lượng từng bài kiểm tra, mở nhật ký (**Mở nhật ký**) hoặc chạy **Chạy lại mục lỗi**.
+
+Nếu có commit mới đẩy lên trong lúc bạn còn bình luận chưa gửi, HikariSub giữ nguyên chế độ xem (*Có commit mới. Có thể hiển thị sau khi bạn gửi hoặc xoá các bình luận nháp.*) và hiện nút **Hiển thị chúng** khi bình luận đã xong.
+
+## Kết nối GitHub, GitLab và Forgejo [#connecting-github-gitlab-and-forgejo]
+
+Quản lý đăng nhập máy chủ Git tại **Tệp › Cài đặt › Tài khoản** (mục **Trang Git**). HikariSub hỗ trợ **GitHub**, **GitLab** và **Forgejo** (gồm **Codeberg** và các máy chủ tự lưu trữ tương thích **Gitea**).
+
+- Nhấn **Đăng nhập…** cạnh tên máy chủ để đăng nhập bằng **Dùng mã** (device code), **Đăng nhập qua trình duyệt**, hoặc **Dùng mã thông báo (token)**.
+- Nhấn **Kết nối trang khác…** (hoặc **Kết nối máy chủ này…** trong bảng **Yêu cầu kéo**) để thêm máy chủ tự lưu trữ. HikariSub tự nhận diện loại máy chủ; nếu không nhận ra, chọn **Loại trang** và nhập **Địa chỉ API**.
+- Thông tin đăng nhập được lưu trong trình quản lý mật khẩu của hệ thống, hoặc chỉ giữ trong bộ nhớ nếu đánh dấu **Chỉ giữ đăng nhập cho đến khi đóng HikariSub**. Các thao tác clone, pull, push và yêu cầu kéo đều dùng chung đăng nhập này.
+- Mã thông báo của một máy chủ chỉ gửi tới đúng địa chỉ API của nó và tới Git qua HTTPS trên chính xác cùng tên miền và cổng.
+
+Đăng nhập máy chủ Git trong **Tệp › Cài đặt › Tài khoản** tách biệt với [tài khoản HikariSub](/vi/docs/customize/accounts) tuỳ chọn. Ứng dụng GitHub chỉ đọc **HikariSub Repository Reader** trong **Tệp › Cài đặt › Tài khoản › Sao chép GitHub** (`Contents: read`, `Metadata: read`) chỉ phục vụ duyệt và sao chép kho GitHub riêng tư; còn commit, push, pull và yêu cầu kéo vẫn dùng đăng nhập máy chủ Quản lý mã nguồn.
+
+### Đồng bộ với máy chủ từ xa [#syncing-with-remotes]
+
+Dùng **Pull** và **Push** (hoặc **Đẩy nhánh mới** khi nhánh chưa có upstream, hay **Xuất bản lên…** khi kho chưa có remote) trên tiêu đề bảng; **Pull**, **Push** và **Fetch** trong trình đơn thanh trạng thái; và **Fetch**, **Pull (rebase)**, **Commit và push** cùng **Xuất bản lên…** trong trình đơn **⋯** của bảng (cũng có trong Bảng lệnh).
+
+Khi push lên một nhánh không phải nhánh mặc định bị từ chối vì máy chủ có commit mới hơn, hộp thoại **Push bị từ chối** đưa ra **Pull rồi push** và **Force push (with lease)…**. Force push lên nhánh mặc định luôn bị chặn. Khi Git yêu cầu thông tin HTTPS hoặc SSH, HikariSub hiện hộp thoại đăng nhập hoặc tin cậy khoá máy chủ trực tiếp (gồm **Tin cậy máy chủ này** cho kết nối SSH lần đầu và **Chạm vào khoá bảo mật để tiếp tục** cho khoá cứng).
+
+## Phiên bản Git và Git LFS [#git-and-git-lfs-availability]
+
+Quản lý mã nguồn gọi công cụ dòng lệnh `git` và cần **Git 2.34 trở lên** (riêng stash phần đã stage cần Git 2.35 trở lên).
+
+- **Windows:** cả bộ cài đặt (136 MiB / 142,5 MB) và bản di động zip (229 MiB / 240,2 MB) đều tích hợp sẵn **MinGit** (`2.56.1.windows.2`) và **Git LFS** (`3.8.1`) trong thư mục `git/` cạnh `HikariSub.exe`, không cần cài riêng.
+- **Linux:** HikariSub dùng `git` trong `PATH`. Cài bằng trình quản lý gói của bản phân phối (và cài thêm `git-lfs` nếu muốn theo dõi tệp lớn qua Git LFS).
+
+Nếu thiếu Git hoặc phiên bản cũ hơn 2.34, bảng báo *Chưa cài đặt Git* (hoặc *Git … quá cũ: HikariSub cần 2.34 trở lên*) kèm ba nút:
+
+- **Cách cài đặt Git** mở trang hướng dẫn cài Git cho hệ điều hành của bạn.
+- **Chọn git…** cho trỏ thủ công tới tệp thực thi `git`. Đường dẫn được lưu vào **Tệp › Cài đặt › Quản lý mã nguồn › Chương trình Git** và áp dụng ngay.
+- **Kiểm tra lại** quét lại hệ thống.
+
+### Trình gộp và diff Git [#git-merge-and-diff-drivers]
+
+Chọn **Gộp phụ đề bằng HikariSub…** trong trình đơn **⋯** của bảng để cấu hình Git tự gộp và so sánh tệp `.ass` và `.hss` theo từng dòng ngay cả khi chạy trong terminal. HikariSub thêm định nghĩa trình điều khiển vào `.git/config` và thêm các dòng tương ứng vào `.gitattributes` trong một commit riêng (đồng thời ngăn chuyển đổi ký tự xuống dòng cho các tệp đó). Nếu `.gitattributes` đang có chỉnh sửa chưa commit, HikariSub để nguyên chưa commit để bạn tự kiểm tra.
+
+Nếu kho lưu trữ đã khai báo trình điều khiển HikariSub trong `.gitattributes` nhưng bản clone trên máy bạn chưa thiết lập, bảng hiện *Kho lưu trữ này gộp phụ đề bằng HikariSub. Thiết lập cho bản clone này.* kèm nút **Thiết lập**.
+
+Trên bản Flatpak, Git không thể khởi chạy HikariSub nên bước thiết lập sẽ báo *Git không thể khởi chạy HikariSub từ dạng gói này*.
+
+### Tệp lớn và tệp media [#large-files-and-media]
+
+**Stage tất cả** và **Commit tất cả** tự bỏ qua tệp video và âm thanh (kèm chú thích *Stage tất cả bỏ qua tệp này* cạnh tên tệp trong **Thay đổi**). Nếu thực sự muốn commit tệp media, hãy stage riêng từng tệp. Khi không còn tệp nào khác thay đổi, nút commit cảnh báo *Stage tất cả bỏ qua video và âm thanh. Hãy stage từng tệp nếu muốn commit chúng.*
+
+Khi commit bất kỳ tệp đã stage nào lớn hơn **50 MB** (tệp Git LFS tính theo kích thước tệp con trỏ), HikariSub hỏi trước:
+
+- **Thêm vào .gitignore** (khi mọi tệp bị cảnh báo đều là tệp mới thêm)
+- **Theo dõi bằng Git LFS** (hiện khi có `git-lfs`; tự chạy `git lfs install --local` nếu cần, thêm mẫu theo dõi vào `.gitattributes` và stage lại tệp)
+- **Vẫn commit**
+- **Huỷ**
+
+## Tin cậy thư mục [#folder-trust]
+
+Khi kho lưu trữ nằm trong thư mục chưa được tin cậy, HikariSub vẫn hiển thị trạng thái, nhánh, thẻ và stash nhưng đọc ở chế độ tắt toàn bộ Git hooks, bộ lọc, pager, trình hỗ trợ thông tin đăng nhập và giao thức mạng. Mọi thao tác làm thay đổi kho hoặc giao tiếp máy chủ đều chờ được tin cậy.
+
+Thanh thông báo ở đầu bảng ghi *Commit, pull và push trong … đang chờ tin cậy*, kèm nút **Tin cậy thư mục**. Nếu thư mục bạn chọn chứa nhiều thư mục con bên trong, HikariSub hỏi xác nhận thêm (*Tin cậy thư mục chứa nhiều thư mục khác?* › **Tin cậy toàn bộ**) vì Git sẽ chạy hooks và bộ lọc cho mọi thứ nằm trong thư mục tin cậy. Danh sách thư mục tin cậy quản lý tại **Tệp › Cài đặt › Chung › Thư mục tin cậy**.
+
+## Huỷ thay đổi, stash và hoàn tác [#discard-stash-and-undo]
+
+Mọi thao tác có khả năng mất dữ liệu đều hỏi xác nhận trước với nút mặc định là **Huỷ**, tránh nhấn nhầm <kbd>Enter</kbd>.
+
+- **Huỷ thay đổi…** (và **Huỷ tất cả…**, hoặc phím <kbd>Delete</kbd> trên hàng chưa stage) khôi phục tệp đang theo dõi về đúng bản trong chỉ mục (index) của Git và chuyển tệp mới chưa theo dõi vào thùng rác hệ thống. Thao tác chuyển vào thùng rác chạy trước để nếu lỗi thì không gì bị mất. Tệp chưa theo dõi nằm chắn vị trí một tệp đang theo dõi cũng được đưa vào thùng rác, ngoại trừ kho Git lồng bên trong (được giữ nguyên và nêu tên trong thông báo lỗi). Không áp dụng cho submodule.
+- **Stash** (trong trình đơn **⋯** của bảng) gồm **Stash thay đổi**, **Stash thay đổi đã stage**, **Áp dụng bản mới nhất** và **Bật (pop) bản mới nhất**. Nhấp chuột phải vào một mục dưới **Stash** để chọn **Xem thay đổi**, **Áp dụng**, **Bật (pop)** hoặc **Xoá…**. **Stash thay đổi** từ chối chạy nếu có tệp chưa theo dõi đứng đúng vị trí tệp đang theo dõi. Khi áp dụng hoặc pop stash, HikariSub khôi phục trạng thái stage nếu còn khớp; ngược lại sẽ báo *Thay đổi của bạn đã trở lại. Phần từng stage không còn ở trạng thái stage nữa.*
+- **Chuyển nhánh, gộp nhánh hoặc tạo nhánh khi còn tài liệu chưa lưu:** HikariSub hỏi chọn **Lưu và tiếp tục**, **Stash và tiếp tục** (lưu tệp, cất phần chưa commit vào stash tên *HikariSub: changes put aside*, chạy thao tác rồi pop stash lại), hoặc **Huỷ**. Nếu pop stash gặp xung đột, bản stash đó được giữ lại làm stash mới nhất kèm cảnh báo.
+- **Hoàn tác commit gần nhất…** (trong trình đơn **⋯**) thực hiện soft reset để thay đổi của commit vẫn nằm nguyên ở vùng stage. Lệnh cũng hoàn tác được cả commit đầu tiên khi đang ở trên một nhánh và commit đó thực sự không có commit cha. Nếu commit đã được đẩy lên nhánh từ xa, hộp xác nhận cảnh báo việc sửa lại sẽ cần force push.
+- **Huỷ gộp…** và **Huỷ rebase…** khôi phục tệp về trạng thái trước thao tác và từ chối nếu có tệp chưa theo dõi đứng đúng vị trí tệp đang theo dõi.
+
+Nếu Git dừng đột ngột để lại tệp khoá cũ `index.lock`, HikariSub hiện nút **Gỡ khoá** (*Kho lưu trữ đang bị khoá*) sau khi xác nhận không còn lệnh Git nào của HikariSub đang chạy.
+
+Khi thoát ứng dụng hoặc khởi động lại để cập nhật, HikariSub chờ các lệnh ghi Git đang chạy hoàn tất để mọi thay đổi tạm stash khi chuyển nhánh được khôi phục đầy đủ.
+
+## Cài đặt [#settings]
+
+Mở **Tệp › Cài đặt › Quản lý mã nguồn**:
+
+| Mục | Cài đặt | Mặc định | Tác dụng |
+| --- | --- | --- | --- |
+| **Git** | **Chương trình Git** | Trống | Đường dẫn tới tệp thực thi `git`. Để trống để dùng bản Git HikariSub tự tìm trên máy; hiển thị phiên bản tìm thấy và nút **Chọn git…** |
+| **Lấy dữ liệu (Fetch)** | **Tự động fetch** | Tắt | Kiểm tra commit mới mỗi 5 phút và khi quay lại cửa sổ HikariSub. Không bao giờ bật hộp thoại đòi đăng nhập |
+| **Yêu cầu kéo** | **Thông báo trên màn hình** | Tắt | Báo khi có người yêu cầu bạn duyệt và khi các bài kiểm tra trên nhánh của bạn chạy xong |
+| **Bảng phụ đề** | **Đánh dấu dòng đã thay đổi** | Bật | Đánh dấu các dòng đã thay đổi kể từ commit gần nhất |
+| **Bảng phụ đề** | **Hiện người sửa dòng gần nhất** | Bật | Rê chuột lên số dòng để xem thông tin commit |
+
+Đăng nhập máy chủ Git nằm riêng ở **Tệp › Cài đặt › Tài khoản**, còn kho tin cậy nằm ở **Tệp › Cài đặt › Chung › Thư mục tin cậy**.
+
+## Trình đơn bảng và bàn phím [#panel-menu-and-keyboard]
+
+Trình đơn **⋯** của bảng **Quản lý mã nguồn** gồm:
+
+- **Fetch**, **Pull (rebase)**, **Commit và push**, **Xuất bản lên…** (khi khả dụng) và **Tạo yêu cầu kéo…** (**Tạo yêu cầu hợp nhất…** trên GitLab)
+- **Sửa commit gần nhất** và **Hoàn tác commit gần nhất…**
+- **Nhánh mới…**, **Stash** (**Stash thay đổi**, **Stash thay đổi đã stage**, **Áp dụng bản mới nhất**, **Bật bản mới nhất**), **Huỷ tất cả…** và **Gộp phụ đề bằng HikariSub…**
+- **Làm mới**, **Sao chép kho lưu trữ…**, **Mở trong trình quản lý tệp** và **Mở trong trình duyệt**
+- **Cài đặt…** (mở **Tệp › Cài đặt › Quản lý mã nguồn**)
+
+Trong danh sách kho lưu trữ:
+
+| Phím | Tác dụng |
+| --- | --- |
+| <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Di chuyển giữa các hàng |
+| <kbd>←</kbd>, <kbd>→</kbd> | Thu gọn hoặc mở rộng tiêu đề mục |
+| <kbd>Enter</kbd> | Đóng/mở mục, mở tệp (hoặc thẻ Gộp với tệp xung đột), hoặc chuyển sang nhánh |
+| <kbd>Space</kbd> | Stage, bỏ stage hoặc đánh dấu tệp xung đột đã giải quyết |
+| <kbd>Delete</kbd> | Huỷ thay đổi trên hàng tệp chưa stage |
+| <kbd>Menu</kbd> hoặc <kbd>Shift</kbd>+<kbd>F10</kbd> | Mở trình đơn của hàng |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Commit ngay từ ô thông điệp |
+
+Nếu hệ thống không thể theo dõi thay đổi thư mục kho lưu trữ, bảng sẽ báo *Thay đổi từ phần mềm khác không tự hiển thị tại đây* kèm nút **Làm mới**, và tự làm mới mỗi khi cửa sổ lấy lại tiêu điểm.

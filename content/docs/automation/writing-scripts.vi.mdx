@@ -1,0 +1,278 @@
+---
+title: "Viết tập lệnh"
+description: "Viết tập lệnh tự động hoá bằng Lua và MoonScript với API Automation 4 của HikariSub."
+---
+
+HikariSub chạy tập lệnh Lua và MoonScript trên API Automation 4 của Aegisub, nên phần lớn tập lệnh có sẵn đều chạy nguyên bản. Tập lệnh thực thi trên **LuaJIT 2.1** (Lua 5.1 kèm phần mở rộng Lua 5.2 và FFI của LuaJIT) cùng **MoonScript 0.7.0**, tương thích với Aegisub 3.5.
+
+## Viết macro đầu tiên [#a-first-macro]
+
+Macro là một hàm chỉnh sửa phụ đề. Ví dụ sau thêm `\be1` vào đầu mọi dòng đang chọn:
+
+```lua title="add-edgeblur.lua"
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_author = "You"
+script_version = "1"
+
+local function add_edgeblur(subs, selected, active)
+  for _, i in ipairs(selected) do
+    local line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+  end
+end
+
+aegisub.register_macro(script_name, script_description, add_edgeblur)
+```
+
+Cùng macro đó viết bằng MoonScript, dùng `export` để phơi bày các biến toàn cục của tập lệnh cho HikariSub:
+
+```coffee title="add-edgeblur.moon"
+export script_name = "Add edgeblur"
+export script_description = "Adds \\be1 to the selected lines"
+export script_author = "You"
+export script_version = "1"
+
+add_edgeblur = (subs, selected, active) ->
+  for i in *selected
+    line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+
+aegisub.register_macro script_name, script_description, add_edgeblur
+```
+
+Lưu tệp, nạp qua **Tự động hoá › Nạp tập lệnh…**, rồi chạy **Add edgeblur** từ trình đơn Tự động hoá. Thay đổi được áp dụng thành một bước hoàn tác mang tên *Automation: Add edgeblur*.
+
+## Nơi đặt tập lệnh [#where-scripts-live]
+
+Tệp `.moon` được biên dịch như MoonScript; mọi tệp tập lệnh khác chạy như Lua.
+
+- **Tập lệnh tự động tải** nạp lúc khởi động từ `automation/autoload` trong [thư mục người dùng](/vi/docs/automation/user-folder) (**Trợ giúp › Mở thư mục người dùng**):
+  - Windows: `%APPDATA%\HikariSub\automation\autoload`
+  - Linux: `~/.config/hikarisub/automation/autoload`
+  - Bản di động: `user/automation/autoload` trong thư mục giải nén.
+
+  Các tập lệnh đi kèm cũng được chép vào đó; tệp trùng tên sẽ ghi đè bản đi kèm.
+- **Tự động hoá › Nạp tập lệnh…** nạp một tập lệnh cho tệp phụ đề đang mở và lưu đường dẫn vào tiêu đề `Automation Scripts` để tự nạp ở lần mở sau. Khi mở tệp có khai báo tập lệnh chưa nạp, bảng Tự động hoá sẽ hiện gợi ý nạp.
+
+Tập lệnh được tải lại khi nhấp **Tải lại** trong bảng Tự động hoá, chọn **Tự động hoá › Làm mới tập lệnh tự động tải**, hoặc mở trình đơn Tự động hoá sau khi tệp trên đĩa đã thay đổi. Tải lại sẽ chạy lại mã cấp cao nhất của tập lệnh từ đầu.
+
+## Biến toàn cục của tập lệnh [#script-globals]
+
+HikariSub đọc các biến toàn cục sau khi mã cấp cao nhất của tập lệnh chạy xong:
+
+| Biến toàn cục | Hiển thị dưới dạng |
+| --- | --- |
+| `script_name` | Tên tập lệnh trong bảng Tự động hoá (dùng tên tệp nếu bỏ trống). |
+| `script_description` | Chú giải công cụ của tập lệnh. |
+| `script_author` | |
+| `script_version` | |
+
+HikariSub bỏ qua `script_namespace`; biến này dành cho DependencyControl.
+
+## Đăng ký macro [#registering-macros]
+
+```lua
+aegisub.register_macro(name, description, process [, validate [, is_active]])
+```
+
+- `name` đặt nhãn trong trình đơn. Dấu `/` tạo trình đơn con (ví dụ `"Typesetting/Move"` hiển thị thành **Tự động hoá › Typesetting › Move**), các macro chung tiền tố dùng chung trình đơn con. Khác với Aegisub, mỗi cấp giữ đúng thứ tự đăng ký thay vì xếp theo bảng chữ cái, và một macro có thể trùng tên với một trình đơn con.
+- `description` được chấp nhận nhưng không hiển thị.
+- `process(subs, selected, active)` thực hiện công việc chính.
+- `validate(subs, selected, active)` (tuỳ chọn) kiểm tra xem macro có chạy được trên vùng chọn hiện tại không. Trả về `true` (có thể kèm chuỗi trợ giúp cho thanh trạng thái) để cho phép, hoặc `false` kèm chuỗi lý do để vô hiệu hoá. HikariSub gọi hàm này khi mở trình đơn Tự động hoá hoặc bảng lệnh, và gọi lại lần nữa ngay trước `process`; nếu từ chối hoặc báo lỗi ở bước đó, lượt chạy bị huỷ mà không thay đổi tài liệu và báo lý do trên thẻ tiến trình.
+- `is_active(subs, selected, active)` (tuỳ chọn) chạy khi mở trình đơn, đặt dấu tích bên cạnh macro nếu trả về `true`.
+
+Khi mở trình đơn, mỗi lần gọi `validate` và `is_active` có giới hạn 500 ms; quá thời hạn thì macro vẫn được bật. Trong hai hàm kiểm tra này, hộp thoại sẽ báo lỗi, mọi sửa đổi trên `subs` bị bỏ đi, và các yêu cầu tới ứng dụng chủ trả về trạng thái không khả dụng.
+
+Một tập lệnh có thể đăng ký nhiều macro ở cấp cao nhất, mỗi macro mang tên riêng.
+
+`aegisub.register_filter(name, description, priority, process, config)` đăng ký bộ lọc xuất Tự động hoá cho **Xuất thành**. `process` nhận bản sao phụ đề và bảng cài đặt theo tên trường điều khiển; `config` (nếu có) trả về bảng hộp thoại hiển thị cho bước xuất đó. Xem [Xuất tệp](/vi/docs/basics/export).
+
+## Tham số và giá trị trả về của macro [#the-macros-arguments-and-result]
+
+`process` nhận ba tham số:
+
+- `subs`, đối tượng phụ đề.
+- `selected`, mảng chỉ số của các dòng hội thoại đang chọn trong `subs`.
+- `active`, chỉ số của dòng hiện tại, hoặc `0`.
+
+Trả về `selected_indices, active_index` để đổi vùng chọn, hoặc không trả về gì để giữ nguyên. Trả về vùng chọn mà không kèm `active_index` sẽ lấy dòng được chọn đầu tiên làm dòng hiện tại.
+
+Macro luôn chỉnh sửa trên một bản sao của tài liệu. HikariSub chỉ áp dụng kết quả khi `process` kết thúc bình thường; lỗi hoặc thao tác huỷ giữ nguyên tài liệu. Toàn bộ chỉnh sửa gộp thành một bước hoàn tác trừ khi macro gọi `aegisub.set_undo_point(description)` (xem [Điểm hoàn tác](#undo-points)). Khi macro đang chạy, tệp của nó chuyển sang chỉ đọc còn các tệp khác vẫn sửa được. Chỉ một macro chạy tại một thời điểm.
+
+### Điểm hoàn tác [#undo-points]
+
+`aegisub.set_undo_point(description)` chốt một bước hoàn tác mang tên *Automation: * cộng `description` nếu có chỉnh sửa xảy ra từ điểm trước đó (gọi khi chưa sửa gì thì không làm gì). Các chỉnh sửa sau điểm cuối cùng được chốt thành thêm một bước mang tên macro, nên chỉ gọi một lần ở cuối sẽ tạo một bước duy nhất có tên tuỳ chỉnh. Lượt chạy lỗi hoặc bị huỷ sẽ không áp dụng bất kỳ bước nào. Gọi hàm này trong bước kiểm tra hợp lệ hoặc ngoài macro sẽ báo lỗi "Attempt to set an undo point in a context where it makes no sense to do so."
+
+## Đối tượng phụ đề (subs) [#the-subtitles-object]
+
+`subs` chứa toàn bộ các dòng đúng theo thứ tự trong tệp (các dòng `[Script Info]`, tiếp theo là kiểu chữ, rồi tới các dòng hội thoại), đánh chỉ số từ 1.
+
+| | |
+| --- | --- |
+| `subs[i]` | Bản sao dạng bảng của dòng `i`, hoặc `nil` nếu vượt cuối tệp. |
+| `#subs`, `subs.n` | Tổng số dòng. |
+| `ipairs(subs)` | Duyệt từng chỉ số và dòng. |
+| `subs[i] = line` | Thay thế dòng `i` (phải giữ cùng `class`). |
+| `subs[0] = line` | Thêm dòng vào cuối. |
+| `subs[-i] = line` | Chèn dòng vào trước dòng `i`. |
+| `subs[i] = nil` | Xoá dòng `i`. |
+| `subs.append(line, ...)` | Thêm nhiều dòng vào cuối. |
+| `subs.insert(i, line, ...)` | Chèn nhiều dòng trước dòng `i`. |
+| `subs.delete(i, ...)` hoặc `subs.delete({i, ...})` | Xoá các dòng. |
+| `subs.deleterange(first, last)` | Xoá từ dòng `first` đến `last`. |
+| `subs.lengths()` | Riêng HikariSub: số lượng dòng info, style và dialogue. |
+| `subs.script_resolution()` | Riêng HikariSub: trả về PlayResX và PlayResY (hỏi và ghi nếu chưa đặt). |
+
+Gọi phương thức bằng dấu chấm (`subs.delete(i)`), không dùng dấu hai chấm. Đọc `subs[i]` trả về một bản sao nên cần gán bảng ngược lại sau khi sửa.
+
+### Các dòng [#lines]
+
+Mọi bảng dòng đều có `class`, `section` và `raw`. Các trường khác tuỳ thuộc vào `class`:
+
+**Dialogue** (`class = "dialogue"`):
+
+| Trường | Kiểu | |
+| --- | --- | --- |
+| `comment` | boolean | Dòng có phải ghi chú hay không. |
+| `layer` | number | |
+| `start_time`, `end_time` | number | Tính bằng mili giây. |
+| `style`, `actor`, `effect` | string | |
+| `margin_l`, `margin_r`, `margin_t` | number | `margin_t` là lề dọc; `margin_b` đọc ra cùng giá trị. |
+| `text` | string | Thẻ và nội dung chữ. |
+| `text_translation` | string | Xuất hiện trong Chế độ dịch, khi đó `text` là bản dịch và `text_translation` là văn bản gốc. |
+| `extra` | table | Dữ liệu mở rộng (extradata) dưới dạng cặp khoá-giá trị chuỗi (giống Aegisub 3.5); chỉnh sửa bảng này sẽ thay thế và lưu extradata của dòng. |
+
+**Style** (`class = "style"`): `name`, `fontname`, `fontsize`, `color1` đến `color4` (`&HAABBGGRR&`), `bold`, `italic`, `underline`, `strikeout` (boolean), `scale_x`, `scale_y`, `spacing`, `angle`, `borderstyle`, `outline`, `shadow`, `align`, `margin_l`, `margin_r`, `margin_t`, `margin_b`, `encoding`. `borderstyle` dùng giá trị ASS (1 = viền, 3 = hộp đục, 4 = hộp đục theo từng dòng) và giữ nguyên mọi giá trị được ghi lại.
+
+**Info** (`class = "info"`): `key` và `value` từ các dòng `[Script Info]` như `PlayResX: 1280`.
+
+Để tạo dòng mới, hãy sao chép một dòng sẵn có cùng `class` rồi sửa các trường; bảng ghi vào phải đủ mọi trường của `class` đó.
+
+## Hộp thoại [#dialogs]
+
+```lua
+local pressed, results = aegisub.dialog.display(controls [, buttons [, button_ids]])
+```
+
+`controls` là mảng các bảng, mỗi bảng có `class`, `name`, toạ độ lưới `x`, `y`, `width`, `height` (mặc định 0, 0, 1, 1) và chú giải `hint` tuỳ chọn:
+
+| `class` | Trường | Kết quả |
+| --- | --- | --- |
+| `label` | `label` | không có |
+| `edit`, `textbox` | `value` | chuỗi |
+| `intedit` | `value`, `min`, `max` | số nguyên |
+| `floatedit` | `value`, `min`, `max`, `step` (bước tăng mũi tên) | số thực |
+| `checkbox` | `label`, `value` | boolean |
+| `dropdown` | `items`, `value` | chuỗi |
+| `color`, `coloralpha`, `alpha` | `value` (`&HBBGGRR&`, `#RRGGBB` hoặc số) | `#RRGGBB`; `coloralpha` trả về `#AARRGGBB` khi alpha khác 0 |
+
+Bỏ qua `buttons` sẽ hiện nút OK và Cancel. `pressed` là nhãn của nút được nhấn, `""` với nút OK mặc định, hoặc `false` khi huỷ hoặc đóng cửa sổ. `results` ánh xạ tên từng trường điều khiển sang giá trị của nó bất kể hộp thoại đóng theo cách nào. `button_ids` ánh xạ các mã như `ok` và `cancel` tới nhãn nút để phím Enter kích hoạt `ok` và `cancel` trả về `false`.
+
+```lua
+local pressed, results = aegisub.dialog.display({
+  { class = "label", label = "Blur", x = 0, y = 0 },
+  { class = "floatedit", name = "blur", value = 1, min = 0, max = 20, step = 0.5, x = 1, y = 0 },
+}, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
+if not pressed then aegisub.cancel() end
+```
+
+Tiêu đề hộp thoại lấy tên macro. HikariSub lưu lại câu trả lời cho cấu hình sẵn và **Tự động hoá › Chạy lại lần gần nhất**.
+
+Hộp thoại chọn tệp nhận thư mục mở đầu trước tên tệp và trả về đường dẫn đã chọn, bảng đường dẫn khi `multiple` là true, hoặc `nil` nếu huỷ:
+
+```lua
+aegisub.dialog.open(title, folder, file, filter [, multiple [, must_exist]])
+aegisub.dialog.save(title, folder, file, filter [, dont_prompt_overwrite])
+```
+
+## Tiến trình và huỷ bỏ [#progress-and-cancelling]
+
+```lua
+aegisub.progress.title("Blurring")
+for n, i in ipairs(selected) do
+  if aegisub.progress.is_cancelled() then aegisub.cancel() end
+  aegisub.progress.task(("Line %d"):format(n))
+  aegisub.progress.set(n / #selected * 100)
+  -- ...
+end
+```
+
+Thẻ tiến trình xuất hiện sau một giây xử lý hoặc ngay ở lần ghi nhật ký đầu tiên. Nhấp **Huỷ** sẽ dừng tập lệnh ở lần kế tiếp nó đọc hoặc ghi `subs`, gọi một hàm `aegisub`, hoặc kiểm tra `is_cancelled()`. Nên kiểm tra `is_cancelled()` bên trong các vòng lặp nặng; nếu tập lệnh chưa dừng sau ba giây kể từ khi nhấn **Huỷ**, thẻ sẽ hiện nút **Buộc dừng**. Gọi `aegisub.cancel()` để tự kết thúc macro ở trạng thái bị huỷ từ mã lệnh.
+
+## Nhật ký và lỗi [#log-and-errors]
+
+```lua
+aegisub.log("Changed %d lines\n", count)
+aegisub.debug.out(2, "Style %s not found\n", name)
+```
+
+`aegisub.log` và `aegisub.debug.out` giống hệt nhau. Tham số số đầu tiên đặt mức độ: 0 lỗi nghiêm trọng, 1 lỗi, 2 cảnh báo, 3 gợi ý (mặc định). Mức 4 và 5 ẩn theo mặc định. Các tham số thêm được định dạng bằng `string.format`.
+
+Các dòng nhật ký hiển thị trên thẻ tiến trình và mục **Lượt chạy** trong bảng Tự động hoá (giữ 20 lượt chạy gần nhất). Đầu ra của `print` không hiển thị.
+
+Lỗi khi nạp hiện ngay trên hàng tập lệnh trong bảng Tự động hoá kèm nút **Hiện toàn bộ lỗi**. Lỗi khi chạy macro hiện dấu vết lỗi trên thẻ tiến trình (kèm số dòng `.moon` cho MoonScript). Lỗi trong hàm kiểm tra hợp lệ đi vào bảng **Nhật ký**.
+
+`aegisub.progress`, `aegisub.debug`, `aegisub.log` và `aegisub.dialog` chỉ tồn tại trong lúc macro đang chạy chứ không có ở mã cấp cao nhất; `progress` và `log` cũng không khả dụng trong hàm kiểm tra hợp lệ.
+
+## Các hàm khác [#other-functions]
+
+| Hàm | Giá trị trả về |
+| --- | --- |
+| `aegisub.text_extents(style, text)` | `width, height, descent, external_leading` của `text` theo `style` (một bảng dòng kiểu chữ). |
+| `aegisub.frame_from_ms(ms)`, `aegisub.ms_from_frame(frame)` | Số khung hình tại một mốc thời gian và thời gian của khung hình, khớp cách làm tròn của Aegisub (`nil` khi chưa mở video). |
+| `aegisub.video_size()` | `width, height, aspect_ratio, aspect_type`, hoặc `nil` khi chưa mở video. |
+| `aegisub.keyframes()` | Danh sách số khung hình chính. |
+| `aegisub.get_audio_selection()` | Thời điểm bắt đầu và kết thúc của dòng hiện tại, hoặc `nil` khi chưa có âm thanh. |
+| `aegisub.get_frame(frame [, with_subtitles])` | Khung hình video với `:width()`, `:height()`, `:getPixel(x, y)` (`r, g, b`), `:getPixelFormatted(x, y)` (`&HBBGGRR&`) và `:data()` (con trỏ FFI BGRA, bước byte pitch và `false` cho chiều không lật, hợp lệ trong vòng đời khung hình). |
+| `aegisub.parse_karaoke_data(line)` | Các âm tiết karaoke đánh chỉ số từ 0, mỗi mục gồm `duration`, `start_time`, `end_time`, `tag`, `text` và `text_stripped`. Dòng không có thẻ karaoke trả về một âm tiết kéo dài trọn thời lượng dòng, giống Aegisub. |
+| `aegisub.file_name()` | Tên tệp phụ đề, hoặc `nil`. |
+| `aegisub.project_properties()` | Đường dẫn video, âm thanh, khung hình chính, vị trí video, `video_zoom` (là 1 khi không có video) và `timecodes_file` (chuỗi rỗng nếu không có). |
+| `aegisub.decode_path(path)` | Đường dẫn sau khi bung tiền tố `?` (xem bảng dưới). |
+| `aegisub.gettext(text)` | Chuỗi đã dịch cho các tập lệnh kèm gói bản dịch. |
+| `aegisub.set_status_text(text)` | Riêng HikariSub: đặt chữ trên thanh trạng thái. |
+| `aegisub.gui.get_cursor()`, `set_cursor(pos)`, `get_selection()`, `set_selection(start, end)` | Vị trí con trỏ và vùng chọn (đánh chỉ số từ 1) trong trình chỉnh sửa dòng. |
+
+| Tiền tố cho `decode_path` | Thư mục |
+| --- | --- |
+| `?script` | Thư mục chứa tệp phụ đề |
+| `?video`, `?audio` | Thư mục chứa video hoặc âm thanh |
+| `?user`, `?local` | [Thư mục người dùng](/vi/docs/automation/user-folder) |
+| `?data` | Thư mục Tự động hoá đi kèm của HikariSub |
+| `?temp` | `temp` bên trong thư mục người dùng |
+| `?dictionary` | Thư mục `Dictionary` đi kèm của HikariSub |
+
+## Mô-đun [#modules]
+
+`require` tìm trong thư mục của tập lệnh trước, rồi tới `automation/include` trong thư mục người dùng, sau cùng là `automation/Include` đi kèm của HikariSub, ưu tiên `.moon` hơn `.lua` khi trùng tên. `include("file.lua")` chạy tệp từ cùng các thư mục đó. `dofile` và `loadfile` không khả dụng.
+
+Từ 0.1.0-beta.3, các mô-đun cốt lõi đi kèm của HikariSub (`karaskel`, `util`, `moonscript` và các mô-đun khác) luôn nạp từ `automation/Include` của chính HikariSub và không bị bản sao người dùng che khuất. Các gói do DependencyControl quản lý (`l0`, `a-mo`, `BM`, `DM`, `PT`, `requireffi`, `SubInspector`, `json`, `Yutils` và `lyger`) giữ thứ tự tìm kiếm thông thường để bản cập nhật từ DependencyControl ghi đè được bản đi kèm.
+
+Các mô-đun đóng gói sẵn gồm `karaskel`, `utils`, `cleantags`, `unicode`, `re`, `lfs`, `json`, `Yutils`, `aegisub.clipboard`, `aegisub.util`, DependencyControl cùng các thư viện phổ biến, cộng thêm thư viện gốc đứng sau mô-đun `clipper2` của ILL trong `automation/Include/clipper2/clipper2/` (nơi `requireffi` tìm thấy; cài các mô-đun Lua của ILL vào `automation/include` như bình thường).
+
+Trong bản `Yutils` đi kèm của HikariSub, các hàm `Yutils.shape.bounding`, `flatten`, `move`, `transform`, `to_outline` và `to_pixels` chạy bằng mã gốc cho kết quả số giống hệt và tự lùi về Lua ở các trường hợp biên. Bản `Yutils` do người dùng tự cài (ví dụ qua DependencyControl) chạy nguyên vẹn không chỉnh sửa.
+
+Trong bản `karaskel` đi kèm của HikariSub, `karaskel.collect_head` và `karaskel.preproc_line` cũng chạy bằng mã gốc, cùng với `extract_color`, `trim`, `headtail` trong `aegisub.util` (trên chuỗi) và `HSL_to_RGB` (trên ba số). Các hàm hỗ trợ xây trên chúng (`interpolate_color`, `words`) cũng tăng tốc tương ứng mà vẫn trả về đúng bảng, thứ tự và lỗi, tự lùi về Lua khi gặp đầu vào bất thường như bảng kiểu chữ không đủ trường.
+
+## Cách tập lệnh thực thi [#how-scripts-run]
+
+Mỗi tập lệnh đã nạp chạy trong tiến trình hệ điều hành riêng:
+
+- Tập lệnh bị sập chỉ làm dừng chính nó; HikariSub đánh dấu **Đã dừng** cho tới khi bạn tải lại.
+- Biến toàn cục của tập lệnh tồn tại xuyên suốt các lượt chạy macro cho đến khi tải lại và tách biệt khỏi tập lệnh khác.
+- Macro không có giới hạn thời gian chạy.
+- Tập lệnh không chạy trong hộp cát: `io`, `os`, FFI và thư viện gốc chạy với toàn bộ quyền người dùng của bạn, và huỷ macro không hoàn tác được dữ liệu đã ghi ra đĩa.
+
+## Chuyển từ Aegisub [#coming-from-aegisub]
+
+Tập lệnh thấy API của Aegisub 3.5.1 (`aegisub.version` là `3.5.1`) cùng các mở rộng từ nhánh fork của arch1t3cht. Lưu ý vài điểm khác biệt khi chuyển tập lệnh sang:
+
+- Các bước hoàn tác có tiền tố *Automation: *, điều Aegisub không thêm.
+- Mô tả macro không hiển thị, và trình đơn con tạo bằng `/` giữ nguyên thứ tự đăng ký thay vì xếp theo bảng chữ cái.
+- `dialog.open` và `dialog.save` nhận tham số thư mục trước tên tệp.
+- Nút OK mặc định trả về `""` thay vì `true` (`if pressed then` vẫn cho kết quả đúng).
+- `coloralpha` trả về `#AARRGGBB`.
+- Các mức nhật ký lớn hơn 3 bị ẩn mặc định, và đầu ra `print` không hiển thị.
+- Tập lệnh Automation 3 không được hỗ trợ.

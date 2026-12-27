@@ -1,0 +1,217 @@
+---
+title: "Hoạ tiết thủ tục và đồ nét ảnh"
+description: "Tạo hoa văn thủ tục hoặc đồ nét ảnh điểm ảnh trong hiệu ứng nút rồi chuyển thành nét vẽ vectơ và vùng cắt ASS."
+---
+
+Hoạ tiết thủ tục cho phép sơ đồ [hiệu ứng nút](/vi/docs/karaoke/node-effects) tô văn bản, hình dạng hoặc vùng cắt bằng các mẫu theo hạt giống (nhiễu, ô tế bào, sọc, bàn cờ, vòng đồng tâm và dải chuyển sắc) hoặc đồ nét một tệp ảnh điểm ảnh nằm cạnh kịch bản thành nét vẽ vectơ.
+
+Các trình kết xuất phụ đề chuẩn (`libass` và `xy-VSFilter`) không hỗ trợ tô bitmap, nên HikariSub chuyển đổi mọi hoạ tiết (kể cả nút **Ảnh**) thành nét vẽ vectơ ASS (`\p`) hoặc thẻ `\clip` chia theo mức rời rạc. Cổng **Hoạ tiết** truyền công thức hoa văn thay vì dữ liệu điểm ảnh, nên hoạ tiết chỉ được tính toán tại nơi nút lấy mẫu hoặc đồ nét nó.
+
+## Mẫu dựng sẵn [#built-in-presets]
+
+Hai mẫu có sẵn nằm trong **Từ mẫu có sẵn ›** trên [thanh chế độ](/vi/docs/karaoke/node-effects#presets) (*Cho dòng karaoke*):
+
+- **Tô nhiễu (Noise fill):** tô chữ từng dòng bằng lớp nhiễu mềm gồm bốn sắc độ từ `#5AB4FF` đến `#FFFFFF` (mỗi sắc độ một dòng), nối từ **Nhiễu**, **Điều chỉnh** và **Phân mức hoạ tiết** (`clip` và `colour`).
+- **Chữ kẻ sọc (Striped text):** tô chữ từng dòng bằng các sọc chéo hai màu (mỗi màu một dòng), nối từ **Hoa văn** (**Sọc**) và **Phân mức hoạ tiết** hai mức.
+
+Chèn một trong hai mẫu rồi chỉnh **Kích thước**, **Màu sắc** hoặc **Số mức** trong lúc theo dõi ô xem trước và thông số dung lượng nét vẽ ở bảng **Nút**.
+
+## Kết hợp hoạ tiết với nét vẽ, màu tô và vùng cắt [#combining-textures-with-drawings-fills-and-clips]
+
+- **Tô chữ bằng vùng cắt:** nối **Với mỗi** › **Phân mức hoạ tiết** › **Xuất** dùng `clip` và `colour` (qua **Thẻ ASS** hoặc **Nhiều thẻ ASS**) để văn bản vẫn sửa được trong khi mỗi mức cắt một bản sao tô màu. Trong `libass` và `xy-VSFilter`, `\blur` không làm mềm mép `\clip` vectơ và vùng cắt vectơ không thể chuyển động.
+- **Tô hình dạng và nền:** nối đầu ra `drawing` của **Phân mức hoạ tiết** vào **Xuất** kèm `\an7\pos(0,0)` và `colour`. Dùng chế độ lớp **Xếp chồng** khi thêm `\blur` để các mức liền kề không để lộ khe hở.
+- **Cắt vào viền hoặc hình dạng:** đồ nét hoạ tiết bằng **Đồ nét**, rồi đưa `drawing` vào **Kết hợp nét vẽ** cùng **Chuyển văn bản thành nét vẽ** (hợp nhất, trừ, giao hoặc loại trừ).
+- **Hình học chính xác:** ở chế độ **Mượt**, **Hoa văn** bỏ qua thuật toán đồ nét lưới ô vuông và xuất trực tiếp hình chữ nhật hoặc hình bình hành chính xác cho **Sọc** và **Bàn cờ**, cùng đa giác 64 cạnh cho **Vòng đồng tâm** và **Chuyển sắc toả tròn**.
+- **Điều khiển giá trị thẻ:** dùng **Lấy mẫu** tại một điểm duy nhất (như vị trí âm tiết) và nối `value` vào tỷ lệ, alpha, màu sắc hoặc độ mờ.
+
+## Cơ chế hoạt động của hoạ tiết [#how-textures-work]
+
+Hoạ tiết ánh xạ mỗi toạ độ pixel kịch bản sang một giá trị từ `0` đến `1`. Các nút giao tiếp qua cổng **Hoạ tiết** (có màu riêng trên bảng vẽ, dùng màu nét vẽ nếu giao diện không định nghĩa màu riêng) theo ba vai trò:
+
+1. **Nguồn** tạo hoặc nạp hoa văn: **Nhiễu**, **Hoa văn**, **Ô tế bào** và **Ảnh** (trong nhóm **Hoạ tiết** của **Thêm nút**).
+2. **Biến đổi** kết hợp hoặc ánh xạ lại hoạ tiết: **Pha trộn** và **Điều chỉnh** (trong nhóm **Hoạ tiết**).
+3. **Tiêu thụ** chuyển hoạ tiết thành đầu ra dùng được: **Phân mức hoạ tiết** (nhóm **Đơn vị**), **Đồ nét** (nhóm **Nét vẽ**) và **Lấy mẫu** (nhóm **Hoạ tiết**).
+
+Các hoạ tiết theo hạt giống (**Nhiễu** và **Ô tế bào**) cho kết quả tất định trên mọi lần chạy và hệ điều hành: cùng hạt giống đồ thị, hạt giống nút và phạm vi luôn sinh ra hoa văn giống hệt bằng phép toán cơ bản, bảng tra cứu và bảng hoán vị 256 phần tử.
+
+### Trong bảng Nút [#in-the-node-panel]
+
+- **Ô xem trước:** chọn bất kỳ nút hoạ tiết nào sẽ hiện bản xem trước thang xám trên vùng của dòng nguồn; **Phân mức hoạ tiết** và **Đồ nét** hiện các mức đã đồ nét. Khi đồ thị có lỗi, bản xem trước gần nhất giữ nguyên ở trạng thái mờ.
+- **Thông số dung lượng:** bên dưới **Số mức** trong **Phân mức hoạ tiết**, dòng tóm tắt báo số mức và dung lượng nét vẽ trên mỗi dòng (như *4 mức · 6.0 KB mỗi dòng*), tạm ẩn khi có lỗi.
+- **Điều khiển:** **Độ nhám** (**Nhiễu**) và **Thấp** / **Cao** (**Điều chỉnh**) dùng thanh trượt nhưng vẫn cho gõ giá trị ngoài khoảng `0`–`1`; **Vùng** dùng danh sách thả xuống; khi đặt **Số tầng sóng** bằng `1`, **Độ nhám** và **Chi tiết** mờ đi vì không còn tác dụng. Mục **Màu sắc** trong **Phân mức hoạ tiết** (và **Chuyển sắc bằng vùng cắt**) hiện ô mẫu màu trên từng hàng.
+
+### Toạ độ và phạm vi [#coordinates-and-scope]
+
+Mọi nút nguồn đều có **Độ lệch** (dịch hoa văn theo pixel trước khi lấy mẫu; nhận dây kiểu **Điểm**) và **Không gian**: **Màn hình** (mặc định, cố định theo toạ độ kịch bản qua mọi dòng và âm tiết) hoặc **Đơn vị** (tính từ góc trên trái từng đơn vị nên hoa văn đi theo từng âm tiết hay ký tự).
+
+Các nguồn có hạt giống (**Nhiễu** và **Ô tế bào**) có thêm **Hạt giống** (cộng vào hạt giống đồ thị) và **Phạm vi**: **Hạt giống đồ thị** (mặc định, liền mạch qua các dòng), **Từng dòng**, **Từng đơn vị** hoặc **Từng mảnh**.
+
+## Các nút hoạ tiết [#texture-nodes]
+
+### Nguồn [#sources]
+
+#### Nhiễu [#noise]
+
+Nhiễu chuyển sắc hoặc nhiễu giá trị theo hạt giống từ `0` đến `1`, cộng dồn qua nhiều tầng sóng. Nối giá trị **Thời gian** vào `time` để cho hoa văn chuyển động dọc trục thứ ba.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Thời gian** | `0` | Mọi giá trị thời gian (ms) | Vị trí dọc trục thứ ba theo ms |
+| **Độ lệch** | `(0, 0)` | Điểm (px) | Dịch hoa văn trước khi lấy mẫu |
+| **Loại** | **Nhiễu chuyển sắc (gradient)** | **Nhiễu chuyển sắc (gradient)**, **Nhiễu giá trị (value)** | Nhiễu chuyển sắc cải tiến hoặc nhiễu giá trị |
+| **Kích thước** | `120` px | Tối thiểu `1` px | Kích thước chi tiết theo pixel |
+| **Số tầng sóng** | `3` | `1` đến `8` | Số tầng cộng dồn (`1` là nhiễu cơ bản) |
+| **Độ nhám** | `0.5` | Tối thiểu `0` | Hệ số biên độ qua mỗi tầng |
+| **Chi tiết** | `2` | Tối thiểu `1` | Hệ số tần số qua mỗi tầng |
+| **Chu kỳ** | `1000` ms | Tối thiểu `1` ms | Số mili giây cho một bước đơn vị theo thời gian |
+| **Hạt giống** | `0` | Số nguyên | Cộng vào hạt giống của đồ thị |
+| **Phạm vi** | **Hạt giống đồ thị** | **Hạt giống đồ thị**, **Từng dòng**, **Từng đơn vị**, **Từng mảnh** | Dùng chung một mẫu cho cả lượt chạy, từng dòng, từng đơn vị hay từng mảnh |
+| **Không gian** | **Màn hình** | **Màn hình**, **Đơn vị** | Lấy mẫu theo pixel kịch bản hoặc từ góc trên trái mỗi đơn vị |
+
+Đầu ra: **texture** (`Hoạ tiết`).
+
+#### Hoa văn [#pattern]
+
+Hoa văn hình học không dùng hạt giống từ `0` đến `1`: sọc, bàn cờ, vòng đồng tâm, chuyển sắc tuyến tính hoặc chuyển sắc toả tròn.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Độ lệch** | `(0, 0)` | Điểm (px) | Dịch hoa văn trước khi lấy mẫu |
+| **Hình dạng** | **Sọc** | **Sọc**, **Bàn cờ**, **Vòng đồng tâm**, **Chuyển sắc tuyến tính**, **Chuyển sắc toả tròn** | Kiểu hoa văn |
+| **Kích thước** | `40` px | Tối thiểu `1` px | Kích thước chu kỳ lặp theo pixel |
+| **Góc** | `0`° | Độ | Góc xoay ngược chiều kim đồng hồ |
+| **Tỷ lệ** | `0.5` | `0` đến `1` | Phần tỷ lệ mang giá trị `1` trong mỗi chu kỳ (**Sọc**, **Bàn cờ**, **Vòng đồng tâm**) |
+| **Từ** | `(0, 0)` | Điểm | Điểm đầu (`0`) của dải chuyển sắc tuyến tính/toả tròn, hoặc tâm vòng đồng tâm |
+| **Đến** | `(100, 0)` | Điểm | Điểm cuối (`1`) của dải chuyển sắc tuyến tính/toả tròn |
+| **Không gian** | **Màn hình** | **Màn hình**, **Đơn vị** | Lấy mẫu theo pixel kịch bản hoặc từ góc trên trái mỗi đơn vị |
+
+Đầu ra: **texture** (`Hoạ tiết`).
+
+#### Ô tế bào [#cells]
+
+Nhiễu ô tế bào theo hạt giống từ `0` đến `1` dùng một điểm lệch ngẫu nhiên trong mỗi ô.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Độ lệch** | `(0, 0)` | Điểm (px) | Dịch hoa văn trước khi lấy mẫu |
+| **Kích thước** | `80` px | Tối thiểu `1` px | Kích thước ô theo pixel |
+| **Độ lệch ngẫu nhiên** | `1` | `0` đến `1` | Mức lệch ngẫu nhiên tối đa từ tâm ô (`0` tạo lưới đều) |
+| **Đầu ra** | **Khoảng cách tới điểm gần nhất** | **Khoảng cách tới điểm gần nhất**, **Cạnh giữa các ô**, **Một giá trị mỗi ô** | Khoảng cách gần nhất, hiệu khoảng cách gần nhì trừ gần nhất (cạnh ô), hoặc giá trị phẳng mỗi ô |
+| **Hạt giống** | `0` | Số nguyên | Cộng vào hạt giống của đồ thị |
+| **Phạm vi** | **Hạt giống đồ thị** | **Hạt giống đồ thị**, **Từng dòng**, **Từng đơn vị**, **Từng mảnh** | Dùng chung một mẫu cho cả lượt chạy, từng dòng, từng đơn vị hay từng mảnh |
+| **Không gian** | **Màn hình** | **Màn hình**, **Đơn vị** | Lấy mẫu theo pixel kịch bản hoặc từ góc trên trái mỗi đơn vị |
+
+Đầu ra: **texture** (`Hoạ tiết`).
+
+#### Ảnh [#image]
+
+Nạp tệp ảnh điểm ảnh (PNG, JPEG, WebP, GIF hoặc BMP) theo đường dẫn tương đối từ kịch bản rồi lấy mẫu từ `0` đến `1` cho **Phân mức hoạ tiết**, **Đồ nét**, **Lấy mẫu**, **Pha trộn** và **Điều chỉnh**, chịu cùng giới hạn 256 KB cho mỗi dòng tạo ra.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Độ lệch** | `(0, 0)` | Điểm (px) | Dịch ảnh trước khi lấy mẫu |
+| **Tệp** | Trống | Đường dẫn tương đối | Đường dẫn tương đối đến tệp ảnh cạnh kịch bản (trong `.hss`, HikariSub lưu thêm mã SHA-256) |
+| **Tỷ lệ** | `100` % | Phần trăm | Tỷ lệ so với pixel gốc của ảnh |
+| **Kênh** | **Độ chói** | **Độ chói**, **Alpha**, **Đỏ**, **Xanh lá**, **Xanh dương** | Kênh màu được lấy mẫu |
+| **Lặp** | **Một lần** | **Một lần**, **Lặp lát gạch** | Đặt một lần hoặc lát lặp theo cả hai trục |
+| **Không gian** | **Màn hình** | **Màn hình**, **Đơn vị** | Lấy mẫu theo pixel kịch bản hoặc từ góc trên trái mỗi đơn vị |
+
+Đầu ra: **texture** (`Hoạ tiết`).
+
+- Đường dẫn phải là đường dẫn tương đối và nằm trong thư mục Dự án (hoặc thư mục chứa tài liệu khi không mở Dự án). Đường dẫn tuyệt đối, đường dẫn trỏ ra ngoài thư mục, tệp lớn hơn **64 MB**, và ảnh vượt quá **8192 px** mỗi cạnh hoặc **16 triệu điểm ảnh** (`16,777,216`) đều bị từ chối.
+- Bộ nhớ đệm khoá theo mã SHA-256 của tệp trên đĩa, nên khi lưu chỉnh sửa trên tệp ảnh, bản xem trước đồ nét tự động làm mới.
+- Quản lý mã nguồn xem ảnh là tệp nhị phân (tệp trên 50 MB hiện lời nhắc tệp lớn), và công cụ đóng gói MKV không tự đính kèm chúng.
+- Nút **Ảnh** không xuất được sang dòng mẫu (*Không thể xuất thành dòng mẫu: trình xử lý mẫu không thể đọc tệp ảnh.*).
+
+### Biến đổi [#modifiers]
+
+#### Pha trộn [#mix]
+
+Kết hợp hai hoạ tiết `a` và `b` theo từng điểm, giới hạn trong khoảng `0`–`1`.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Phép toán** | **Pha trộn** | **Pha trộn**, **Cộng**, **Nhân**, **Nhỏ nhất**, **Lớn nhất** | Phép pha trộn |
+| **Mức độ** | `0.5` | `0` đến `1` | Chỉ hiện với **Pha trộn**: trọng số của `b` (`0` = `a`, `1` = `b`) |
+
+Đầu vào: `a` (`Hoạ tiết`), `b` (`Hoạ tiết`), `amount` (`Số`). Đầu ra: **texture** (`Hoạ tiết`).
+
+#### Điều chỉnh [#adjust]
+
+Ánh xạ lại hoạ tiết sao cho **Thấp** thành `0` và **Cao** thành `1`, giới hạn trong `0`–`1` kèm tuỳ chọn đảo ngược.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Thấp** | `0` | Số | Giá trị đầu vào ánh xạ thành `0` |
+| **Cao** | `1` | Số | Giá trị đầu vào ánh xạ thành `1` |
+| **Đảo ngược** | Tắt | Bật / Tắt | Đổi `0` thành `1` và `1` thành `0` |
+
+Đầu vào: `texture` (`Hoạ tiết`). Đầu ra: **texture** (`Hoạ tiết`).
+
+### Lấy mẫu và đồ nét [#sampling-and-tracing]
+
+#### Lấy mẫu [#sample]
+
+Đọc giá trị hoạ tiết (`0` đến `1`) tại một điểm duy nhất để mọi hoạ tiết có thể điều khiển số, tỷ lệ, alpha, độ mờ hoặc màu sắc mà không cần đồ nét hình vẽ.
+
+| Trường | Mặc định | Tác dụng |
+| --- | --- | --- |
+| **Điểm** | `(0, 0)` | Vị trí lấy mẫu theo pixel kịch bản |
+
+Đầu vào: `texture` (`Hoạ tiết`), `point` (`Điểm`). Đầu ra: `value` (`Số`).
+
+#### Đồ nét [#trace]
+
+Nằm dưới nhóm **Nét vẽ** trong **Thêm nút**. Đồ nét mọi vùng hoạ tiết lớn hơn hoặc bằng **Ngưỡng** thành một **Nét vẽ** duy nhất theo pixel kịch bản, sẵn sàng đưa vào **Kết hợp nét vẽ**, đường dẫn **Mảng bản sao**, hoặc `\clip`.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Ngưỡng** | `0.5` | `0` đến `1` | Giá trị cắt được coi là nằm bên trong |
+| **Vùng** | **Khung dòng** | **Khung dòng**, **Khung đơn vị**, **Toàn khung hình** | Khu vực đồ nét: khung dòng hoặc khung đơn vị (đều cộng thêm **Lề đệm**), hoặc toàn độ phân giải kịch bản |
+| **Lề đệm** | `0` px | Số (px) | Khoảng lề mở rộng thêm ra bốn phía của khung dòng hay khung đơn vị |
+| **Ô lưới** | `4` px | Tối thiểu `1` px | Bước lưới lấy mẫu theo pixel |
+| **Dung sai** | `1` px | Tối thiểu `0` px | Sai lệch tối đa khi đơn giản hoá đường dẫn theo pixel |
+| **Chế độ** | **Mượt** | **Mượt**, **Dạng khối** | Đường viền đồ nét mượt hoặc các hình chữ nhật ô lưới gộp lại |
+| **Tỷ lệ** | `1` | `1` đến `16` | Tỷ lệ `\p` của nét vẽ đầu ra |
+
+Đầu vào: `units` (`Đơn vị`), `texture` (`Hoạ tiết`), `threshold` (`Số`). Đầu ra: `drawing` (`Nét vẽ`).
+
+#### Phân mức hoạ tiết [#texture-levels]
+
+Nằm dưới nhóm **Đơn vị** trong **Thêm nút**. Xuất mỗi đơn vị một lần cho từng mức hoạ tiết, đồ nét thành nét vẽ đặt sẵn cho `\an7\pos(0,0)`. Các mức rỗng không xuất dòng.
+
+| Trường | Mặc định | Khoảng / Lựa chọn | Tác dụng |
+| --- | --- | --- | --- |
+| **Số mức** | `4` | `2` đến `16` | Số lượng mức phân chia |
+| **Màu sắc** | `#FFFFFF`, `#000000` | Danh sách `#RRGGBB` | Các điểm dừng chuyển sắc qua các mức (ít nhất một màu) |
+| **Vùng** | **Khung dòng** | **Khung dòng**, **Khung đơn vị**, **Toàn khung hình** | Khu vực đồ nét |
+| **Lề đệm** | `0` px | Số (px) | Khoảng lề mở rộng thêm ra bốn phía của khung dòng hay khung đơn vị |
+| **Ô lưới** | `4` px | Tối thiểu `1` px | Bước lưới lấy mẫu theo pixel |
+| **Dung sai** | `1` px | Tối thiểu `0` px | Sai lệch tối đa khi đơn giản hoá đường dẫn theo pixel |
+| **Chế độ** | **Mượt** | **Mượt**, **Dạng khối** | Đường viền đồ nét mượt hoặc các hình chữ nhật ô lưới gộp lại |
+| **Lớp** | **Xếp chồng** | **Xếp chồng**, **Tách dải** | **Xếp chồng** tô toàn bộ vùng từ ngưỡng trở lên (tránh khe hở dưới `\blur`); **Tách dải** đặt mỗi pixel vào đúng một mức duy nhất |
+| **Tỷ lệ** | `1` | `1` đến `16` | Tỷ lệ `\p` của các nét vẽ đầu ra |
+| **Độ chính xác** | **Tự động (theo thẻ)** | **Tự động (theo thẻ)**, `0` đến `6` chữ số thập phân | Số chữ số thập phân cho các số trong thẻ tạo ra |
+
+Đầu vào: `units` (`Đơn vị`), `texture` (`Hoạ tiết`), `padding` (`Số`). Đầu ra: `index` (`Số`), `count` (`Số`), `progress` (`Số`), `drawing` (`Nét vẽ`), `clip` (`Thẻ ASS`), `colour` (`Màu sắc`).
+
+## Xem trước, giới hạn và xuất [#preview-limits-and-export]
+
+Khung video xem trước tự cập nhật trực tiếp khi chỉnh sửa như mọi [hiệu ứng nút](/vi/docs/karaoke/node-effects#preview-and-apply) khác. Trong [Tệp nguồn HikariSub (`.hss`)](/vi/docs/basics/hss), sơ đồ lưu trong khối `[graph]` và cập nhật tự động (**áp dụng ngay khi sửa**); trong tệp `.ass`, nhấn **Áp dụng** để ghi các dòng `fx`. Các dòng tạo ra dùng lại bộ nhớ đệm lượt chạy mỗi khi chữ ký xuất của nhánh, hạt giống đồ thị, bố cục dòng và âm thanh không đổi (không có bộ nhớ đệm đồ nét riêng cho từng mức).
+
+Ba giới hạn giúp ngăn đầu ra phình quá cỡ:
+
+- **Số điểm lấy mẫu:** vượt quá `4 000 000` điểm lưới sẽ báo lỗi *lấy mẫu hơn 4 000 000 điểm: hãy dùng ô lưới lớn hơn hoặc vùng nhỏ hơn*.
+- **Số mảnh:** vượt quá `200 000` mảnh đồ nét sẽ báo lỗi *tạo hơn 200 000 mảnh: hãy dùng kích thước lớn hơn hoặc vùng nhỏ hơn*.
+- **Dung lượng dòng:** bất kỳ dòng tạo ra nào vượt `256 KB` sẽ đánh dấu nút đóng góp nhiều nhất (gồm cả **Đồ nét**) với lỗi *tạo dòng lớn hơn 256 KB: hãy giảm số mức, tăng ô lưới hoặc dung sai, chuyển sang dạng khối hoặc thu nhỏ vùng*.
+
+### Xuất thành dòng mẫu [#exporting-as-template-lines]
+
+Sơ đồ hoạ tiết thủ tục xuất được qua **Xuất thành dòng mẫu** (**Mẫu karaOK** và **Mẫu Aegisub 3.2.2**). Các nút **Nhiễu**, **Hoa văn**, **Ô tế bào**, **Pha trộn**, **Điều chỉnh**, **Lấy mẫu**, **Đồ nét** và **Phân mức hoạ tiết** xuất mã Lua tương đương để bản mẫu tái tạo đúng đầu ra của bộ máy nút.
+
+Hai trường hợp không xuất được:
+
+- **Phân mức hoạ tiết** nằm trong một vòng lặp khác (chẳng hạn bên dưới **Lặp lại** hoặc **Hạt**), báo *đồ nét hoạ tiết bên trong vòng lặp khác, điều mà mẫu không làm được*.
+- **Ảnh** (`textures.image`), báo *Không thể xuất thành dòng mẫu: trình xử lý mẫu không thể đọc tệp ảnh.*
+
+<PageCredits />

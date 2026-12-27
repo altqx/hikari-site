@@ -1,0 +1,171 @@
+---
+title: "Tách và ghép âm tiết"
+description: "Tách dòng karaoke thành các âm tiết trên dạng sóng âm thanh, kéo ranh giới, ghép âm tiết và tự động ghi thẻ karaoke."
+---
+
+import karaokeLight from './images/karaoke-mode-light.webp';
+import karaokeDark from './images/karaoke-mode-dark.webp';
+
+Trong chế độ **Karaoke** của bảng Âm thanh, dòng hiện tại hiển thị trên dạng sóng dưới dạng từng âm tiết. Kéo ranh giới giữa chúng, nhấp vào một chữ cái để tách âm tiết, hoặc nhấp chuột giữa lên ranh giới để ghép hai âm tiết lại. Mọi chỉnh sửa tự động cập nhật các thẻ `\k`, `\kf`, `\ko` hoặc `\K` mà không cần gõ thời lượng thủ công.
+
+Âm tiết luôn thuộc về dòng hiện tại trong trình chỉnh sửa dòng. Trong Chế độ dịch, chế độ Karaoke đọc và ghi lên phần bản dịch khi dòng đã có bản dịch.
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Bảng Âm thanh ở chế độ Karaoke phía trên dạng sóng: các âm tiết của dòng hiện tại như So, no, to, ki, da, ke nằm trong các ô dọc theo phần đầu khoảng thời gian của dòng, và trình chỉnh sửa dòng bên dưới hiển thị cùng dòng đó kèm thẻ \k trước mỗi âm tiết"
+    width={897}
+    height={533}
+    className="rounded-lg border"
+  />
+  <figcaption>Một dòng romaji trong chế độ Karaoke và các thẻ `\k` tương ứng trong trình chỉnh sửa dòng. Phụ đề: Jibrill.</figcaption>
+</figure>
+
+## Bật chế độ Karaoke [#turning-karaoke-mode-on]
+
+Khi có âm thanh đang mở, thanh nút của bảng Âm thanh có công tắc hai phần: **Dòng** (*Canh thời gian dòng*) và **Karaoke** (*Bật / tắt tạo karaoke*). Nhấp **Karaoke** để bật và **Dòng** để chuyển lại. Công tắc chưa có phím tắt mặc định và HikariSub ghi nhớ lựa chọn gần nhất.
+
+Chuyển sang [bố cục Karaoke](/vi/docs/customize/layouts#karaoke-mode-and-folding) sẽ tự bật chế độ Karaoke, và chuyển sang bố cục khác sẽ tự tắt lại nếu chế độ được bật do bố cục. Công tắc hoạt động trong mọi bố cục. Ở bố cục Karaoke, trình chỉnh sửa dòng cũng tự [áp dụng chỉnh sửa ngay khi gõ](/vi/docs/customize/layouts#typing-applies-itself), giữ thanh âm tiết luôn đồng bộ.
+
+Khi vào chế độ Karaoke, dòng hiện tại được tách âm tiết, tiêu điểm bàn phím chuyển sang bảng Âm thanh và dạng sóng tự phóng to vào dòng. Quay lại chế độ Dòng sẽ khôi phục mức thu phóng trước đó.
+
+Hai nút bổ sung xuất hiện sau công tắc trong chế độ Karaoke: **Tự động tách** và **Gõ nhịp** (xem [Gõ nhịp canh thời gian](/vi/docs/karaoke/tap-to-time)). Khi bảng hẹp, các nút gập dần vào **Thêm tuỳ chọn âm thanh** (**⋯**): trước hết là ba nút bật/tắt phía sau, kế đến là mũi tên mở rộng của Tự động tách (thường đã gập ở bề rộng bảng thông thường, đặt hai lệnh của nó lên đầu trình đơn **⋯**), và khi bảng rất hẹp thì công tắc chế độ, Tự động tách và Gõ nhịp cũng gập vào trong.
+
+## Cách tách dòng [#how-a-line-is-split]
+
+Khi mở một dòng ở chế độ Karaoke, HikariSub tách theo thứ tự sau:
+
+1. Dòng đã có sẵn thẻ karaoke sẽ nạp đúng từ các thẻ và thời lượng đó.
+2. Nếu chưa có và **Tự động tách** đang bật, HikariSub tách theo quy tắc ngôn ngữ.
+3. Nếu không, HikariSub tách tại dấu cách cùng `\N`, `\h` và `\n`.
+
+Dòng không có điểm tách nào trở thành một âm tiết duy nhất.
+
+Lần tách khởi đầu chưa làm thay đổi văn bản dòng cho tới khi chỉnh một âm tiết (kéo ranh giới, tách, ghép, nhấn <kbd>K</kbd> hay <kbd>Shift</kbd>+<kbd>K</kbd>, hoặc dời điểm đầu dòng). Nhấn <kbd>Enter</kbd> chỉ áp dụng thời gian dòng mà không ghi thẻ, giữ nguyên dòng Tự động tách chưa chỉnh dưới dạng văn bản thuần.
+
+### Tự động tách [#auto-split]
+
+**Tự động tách** bật sẵn theo mặc định. Bật/tắt nút này lập tức tách lại các dòng chưa canh. Dòng đã có sẵn thẻ karaoke luôn nạp từ thẻ của nó; hãy xoá thẻ trước nếu muốn tách mới từ đầu.
+
+| Văn bản | Kết quả tách | Quy tắc |
+| --- | --- | --- |
+| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | Theo mora; dấu gạch ngang trên và dấu mũ đánh dấu nguyên âm dài |
+| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | Âm mũi `n` đứng riêng một mora, trừ cuối từ thì nhập vào âm tiết trước |
+| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | Theo mora; kana nhỏ ghép với kana trước, dấu kéo dài âm tách riêng một mora (áp dụng cả kana nửa chiều rộng) |
+| Kanji và Hangul: `東京`, `사랑해` | `東\|京`, `사\|랑\|해` | Mỗi ký tự một âm tiết |
+| Tiếng Thái: `กินน้ำ` | `กิ\|น\|น้ำ` | Mỗi cụm ký tự một phần, giữ nguyên âm và dấu thanh bám theo chữ gốc (theo cụm ký tự, không phải âm tiết ngôn ngữ học) |
+| Tiếng Anh: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | Ngắt âm tiếng Anh tối thiểu hai chữ cái mỗi phía; từ ngắn giữ nguyên |
+| Hỗn hợp: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | Đổi hệ chữ bắt đầu âm tiết mới; từ không phải romaji xen trong romaji tách theo tiếng Anh |
+
+Một dòng được xếp là tiếng Anh khi số từ Latin không phải romaji nhiều hơn số từ romaji (bằng nhau ưu tiên romaji). Từ có dấu phụ khác ngoài dấu ngang trên và dấu mũ (như *café*) tính là không phải romaji. Vì nhận diện ngôn ngữ dùng luật đoán, dòng có số từ tiếng Anh giống romaji (*take*, *home*) ngang bằng các từ tiếng Anh khác sẽ tách theo romaji. Quy tắc ngắt từ chỉ hỗ trợ tiếng Anh.
+
+Dấu cách, dấu câu, `\N`, `\h` và `\n` bám theo âm tiết phía trước (`sakura, sakura` tách thành `sa|ku|ra, |sa|ku|ra`). Dấu ngoặc kép mở sau dấu cách ghép với từ phía sau, chữ số và ký hiệu mở đầu âm tiết phía sau (`2kara` tách thành `2ka|ra`), còn khối thẻ lệnh gắn vào âm tiết đứng sau nó.
+
+Dòng vượt quá 4096 ký tự hiển thị rơi về chế độ tách theo dấu cách, giống khi tắt Tự động tách.
+
+Hai cài đặt trong **Tệp › Cài đặt › Âm thanh › Karaoke** chỉnh cách Tự động tách tiếng Nhật (đều mặc định tắt, có hiệu lực ở lần tách tiếp theo như đổi dòng hay bật/tắt Tự động tách):
+
+| Tuỳ chọn | Tắt | Bật |
+| --- | --- | --- |
+| **Gộp mọi âm "n" với âm tiết trước** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa` (tương tự với ん) |
+| **Tách phụ âm kép thành âm tiết riêng (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u` (tương tự với っ) |
+
+Mục **Tách tiếng Thái thành cụm ký tự** ở cùng chỗ mặc định bật; bỏ chọn để chỉ tách tiếng Thái tại dấu cách ở lần tách tới.
+
+### Thời lượng cho âm tiết mới [#time-for-new-syllables]
+
+Các âm tiết mới tách chia thời lượng dòng theo tỷ lệ số chữ cái (bỏ qua dấu cách và dấu câu; âm tiết không có chữ cái tính là 1). Mỗi ranh giới cắt cụt xuống bội số 10 ms, còn âm tiết cuối kết thúc đúng cuối dòng. Ví dụ `sakura saku` trên 1.00 s tách thành *sa ku ra sa ku* kết thúc lần lượt tại 200, 400, 600, 800 và 1000 ms.
+
+## Trên dạng sóng [#on-the-waveform]
+
+Các ô phía trên dạng sóng hiển thị từng âm tiết theo đúng độ rộng thời gian, làm nổi bật và đóng khung âm tiết hiện tại đồng thời làm mờ những âm tiết đã phát qua. Các vạch ranh giới dọc nằm dưới hàng ô, bao khung âm tiết đang chọn.
+
+| Vị trí | Thao tác | Kết quả |
+| --- | --- | --- |
+| Ô âm tiết | Nhấp chuột | Chọn làm âm tiết hiện tại |
+| Chữ cái trong âm tiết hiện tại | Di chuột qua | Đánh dấu vị trí tách trước chữ cái đang trỏ; thanh trạng thái hiện *Nhấp để tách tại đây* |
+| Chữ cái trong âm tiết hiện tại | Nhấp chuột | Tách ngay trước chữ cái đó (một bước hoàn tác), chia thời lượng theo số chữ cái và chọn nửa đầu mà không cuộn khung nhìn |
+| Ranh giới dưới hàng chữ | Kéo | Dời ranh giới giữa hai ranh giới kề nó, cắt cụt về bội số 10 ms; kéo ranh giới cuối cũng dời cuối dòng |
+| Ranh giới dưới hàng chữ | Kéo chuột phải | Dịch đồng thời ranh giới đó và mọi âm tiết phía sau trừ âm tiết cuối |
+| Ranh giới dưới hàng chữ | Nhấp chuột giữa hoặc <kbd>Shift</kbd>+nhấp | Ghép hai âm tiết liền kề (nhấp chuột giữa cũng tua video tới thời điểm đó) |
+| Vùng âm tiết dưới hàng chữ | Nhấp chuột | Chọn làm âm tiết hiện tại |
+| Vùng âm tiết dưới hàng chữ | Nhấp chuột phải | Chọn và phát ngay âm tiết đó |
+| Bất kỳ đâu | Nhấp đúp chuột giữa | Phát âm tiết hiện tại |
+
+Vùng nắm ranh giới rộng 6 pixel. Nhấp ngay trước chữ cái đầu tiên hoặc ngay sau chữ cái cuối cùng của âm tiết hiện tại sẽ tách ra một âm tiết rỗng; âm tiết không có chữ cái không tách được.
+
+Khi bật **Di chuyển ranh giới âm tiết sau khi nhấp** trong **Tệp › Cài đặt › Âm thanh › Karaoke** (mặc định tắt), nhấp bên trong âm tiết hiện tại hoặc âm tiết kế bên sẽ kéo ranh giới gần hơn của âm tiết hiện tại về chỗ nhấp.
+
+Ranh giới âm tiết không bám dính vào khung hình chính hay dòng khác (chỉ tay cầm đầu và cuối dòng bám dính). Để bám ranh giới khi kéo vào đầu tiếng hát, bật **Bám dính vào điểm bắt đầu giọng hát** (xem [Bám dính điểm bắt đầu giọng hát](/vi/docs/karaoke/onset-snap)).
+
+### Di chuyển điểm đầu dòng [#moving-the-lines-start]
+
+Kéo mép trái của dòng vẫn giữ nguyên vị trí các âm tiết bám theo âm thanh:
+
+- Kéo điểm đầu sớm hơn sẽ chèn một **âm tiết mở đầu** rỗng (`{\k20}`) trước âm tiết đầu tiên, hoặc kéo dài âm tiết mở đầu sẵn có.
+- Kéo điểm đầu muộn hơn sẽ cắt các âm tiết bị vượt qua về 0 và xoá âm tiết mở đầu đã hết thời lượng.
+
+Kéo chuột phải vào mép đầu dòng để dịch toàn bộ các âm tiết trừ âm tiết cuối đi theo. Phím <kbd>C</kbd> (**Thêm đoạn mở đầu**) cũng đặt thời lượng cộng thêm vào một âm tiết mở đầu (`{\k20}{\k40}sakura{\k120}hana`).
+
+Di chuyển điểm đầu của một dòng karaoke đơn lẻ trong chế độ Dòng cũng giữ thẳng hàng âm tiết theo cách tương tự.
+
+## Ghép âm tiết [#joining]
+
+Thao tác ghép gộp một âm tiết với âm tiết ngay sau nó, giữ nguyên loại thẻ của âm tiết đầu và dọn dấu ngoặc nhọn rỗng giữa chúng:
+
+```
+Before   {\kf20}ka{\ko30}ra{\K50}o
+After    {\kf50}kara{\K50}o        (ka and ra joined)
+```
+
+Âm tiết cuối cùng không thể ghép tiếp về phía sau.
+
+Chế độ Karaoke không xử lý đặc biệt [furigana](/vi/docs/karaoke/furigana): dấu `|` và ký tự phiên âm hoạt động như chữ thường, nên ghép `君|きみ` với `の` sẽ ra `君|きみの` (đọc là きみの).
+
+Âm tiết đánh dấu `#` từ [Công cụ canh kanji](/vi/docs/karaoke/kanji-timer#multi-highlight-) (hiện nhãn `#` trong chế độ Karaoke) chỉ giữ `#` khi cả hai nửa được ghép đều là `#`. Ngược lại dấu `#` biến mất: `撃` + `#` thành `撃`, `#` + `腐` thành `腐`, còn `#` + `#` vẫn là `#`. Dấu `#` nằm lẫn trong chữ khác (như `#b`) ghép như văn bản thường.
+
+## Phím tắt [#keys]
+
+Khi bảng Âm thanh có tiêu điểm bàn phím trong chế độ Karaoke, các phím phát và điều hướng di chuyển theo từng âm tiết:
+
+| Phím | Trong chế độ Karaoke |
+| --- | --- |
+| <kbd>K</kbd> | **Tách âm tiết tại con trỏ** |
+| <kbd>Shift</kbd>+<kbd>K</kbd> | **Chuyển âm tiết dài giữa \k và \kf** |
+| <kbd>↓</kbd> | Phát âm tiết hiện tại |
+| <kbd>↑</kbd> | Phát cả dòng |
+| <kbd>→</kbd> | Chuyển sang và phát âm tiết tiếp theo (hoặc âm tiết đầu của dòng kế tiếp sau âm tiết cuối) |
+| <kbd>←</kbd> | Lùi lại và phát âm tiết trước (hoặc âm tiết cuối của dòng trước; nếu bật **Không tự phát sau khi đổi dòng**, chỉ đổi dòng mà không phát) |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Phát 500 ms trước, 500 ms sau, 500 ms đầu hoặc 500 ms cuối của âm tiết hiện tại |
+| <kbd>C</kbd> | Thêm đoạn mở đầu dưới dạng âm tiết mở đầu |
+| <kbd>B</kbd> | Cuộn âm tiết hiện tại vào khung nhìn |
+| <kbd>Enter</kbd> hoặc <kbd>G</kbd> | Áp dụng thay đổi |
+
+**Tách âm tiết tại con trỏ** tách âm tiết dưới con trỏ ngay trước chữ cái đang trỏ, hoặc tách âm tiết tại con trỏ dạng sóng (vạch con trỏ hay đầu phát) đúng ở mốc thời gian đó, hoặc mặc định tách đôi âm tiết hiện tại ở điểm giữa mà không cuộn khung nhìn.
+
+**Chuyển âm tiết dài giữa \k và \kf** đổi mọi âm tiết `\k` có độ dài tối thiểu bằng **Âm tiết dài cho \kf** (mặc định 100 cs, trong **Tệp › Cài đặt › Âm thanh › Karaoke**) sang `\kf`; nếu không còn âm tiết `\k` dài nào, lệnh đổi ngược chúng về `\k`. Thẻ `\ko` và `\K` giữ nguyên.
+
+Cả hai lệnh này cũng nằm trong trình đơn mũi tên của Tự động tách (**Lệnh âm tiết**, hoặc trong **⋯** khi gập) và tạm ngừng trong lúc đang gõ nhịp. Công tắc Karaoke và Tự động tách chưa có phím tắt mặc định; xem [Phím tắt](/vi/docs/reference/hotkeys#audio) để gán lại phím âm thanh.
+
+## Nội dung được ghi ra [#what-is-written]
+
+Âm tiết không thay đổi giữ nguyên định dạng thẻ gốc và các thẻ xung quanh cho tới khi thời lượng của nó thay đổi:
+
+```
+Before   {\k020}ka{\k12.5}ra{\k30}o
+After    {\k020}ka{\k22}ra{\k20}o      (ra made 10 cs longer)
+```
+
+- Âm tiết mới tách nhận thẻ `\k`.
+- Thời lượng tính theo số nguyên phần trăm giây kể từ cuối âm tiết trước.
+- `\kt` không tính là âm tiết và giữ nguyên tại chỗ.
+- Thao tác tách xử lý theo cụm ký tự hiển thị (grapheme cluster), không bao giờ tách rời dấu kết hợp, jamo Hangul, biểu tượng cảm xúc hay chuỗi cờ quốc gia.
+
+Khi chọn nhiều dòng, thao tác chuột sẽ ghi nội dung karaoke của dòng hiện tại lên toàn bộ các dòng đang chọn. <kbd>K</kbd> và <kbd>Shift</kbd>+<kbd>K</kbd> chỉ sửa dòng hiện tại. Thêm đoạn mở đầu và kéo điểm đầu nhiều dòng trong chế độ Dòng không động vào thẻ karaoke.
+
+## Hoàn tác [#undo]
+
+Khi bật **Tự động áp dụng thay đổi** (mặc định trong trình đơn **Áp dụng thay đổi**), mỗi thao tác tách, ghép, kéo ranh giới, <kbd>K</kbd> và <kbd>Shift</kbd>+<kbd>K</kbd> áp dụng ngay thành một bước hoàn tác *Thay đổi thời gian trên phổ âm* (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
+
+Khi tắt, chỉnh sửa tạm giữ trong trình chỉnh sửa dòng cho tới khi nhấn <kbd>Enter</kbd> ở bảng Âm thanh hoặc trình chỉnh sửa dòng.

@@ -1,0 +1,230 @@
+---
+title: "Chạy tập lệnh"
+description: "Nạp tập lệnh tự động hoá Lua và MoonScript, chạy macro từ trình đơn Tự động hoá và quản lý hộp thoại cùng cấu hình sẵn của tập lệnh."
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+Tập lệnh tự động hoá là các tệp Lua hoặc MoonScript đăng ký **macro** để xử lý phụ đề, chẳng hạn tạo chuyển sắc hoặc canh lại thời gian karaoke. HikariSub chạy các tập lệnh Aegisub Automation 4 song song với các tập lệnh đóng gói sẵn. Để tự viết tập lệnh, xem [Viết tập lệnh](/vi/docs/automation/writing-scripts).
+
+Chạy macro từ trình đơn **Tự động hoá** hoặc từ [bảng Tự động hoá](/vi/docs/automation/automation-panel), nơi cũng hiển thị trạng thái từng tập lệnh và nhật ký lượt chạy.
+
+## Tập lệnh viết cho Aegisub [#scripts-written-for-aegisub]
+
+Tập lệnh chạy trên Lua API của Aegisub 3.5.1 kèm các phần mở rộng từ nhánh fork của arch1t3cht, nên tập lệnh Aegisub có sẵn (kể cả tập lệnh dùng [DependencyControl](/vi/docs/automation/dependencycontrol)) chạy nguyên bản không cần sửa:
+
+- Khung hình video cung cấp màu điểm ảnh qua `getPixel` và bộ đệm điểm ảnh thô cho tập lệnh dùng FFI.
+- `frame_from_ms` và `ms_from_frame` dùng cùng quy tắc làm tròn như Aegisub nên các tập lệnh tính theo khung hình khớp đúng khung hình.
+- Dữ liệu mở rộng (extradata) trên từng dòng có thể đọc, ghi và lưu kèm tệp.
+- Các tập lệnh của ILL (như ILL.SplitText, ILL.ChangeAlign) và tập lệnh xây trên ILL (phos.RemoveTags, các tập lệnh dùng phos.AssfPlus, aka.99PercentTags, autoclip) nạp được trên cả Linux lẫn Windows. HikariSub đóng gói sẵn thư viện gốc Clipper2 mà ILL yêu cầu; chỉ cần cài bản thân ILL qua [DependencyControl](/vi/docs/automation/dependencycontrol#installing-a-script) hoặc cài thủ công.
+
+Những khác biệt còn lại được liệt kê trong mục [Chuyển từ Aegisub](/vi/docs/automation/writing-scripts#coming-from-aegisub).
+
+## Trình đơn Tự động hoá [#the-automation-menu]
+
+| Mục | Chức năng |
+| --- | --- |
+| **Nạp tập lệnh…** | Nạp một tệp `.lua` hoặc `.moon` cho tệp phụ đề hiện tại |
+| **Làm mới tập lệnh tự động tải** | Tải lại các tập lệnh tự động tải và nạp thêm tập lệnh mới |
+| **Chạy tập lệnh nạp gần nhất** | Chạy macro đầu tiên của tập lệnh vừa thêm vào tệp phụ đề này |
+| **Chạy lại macro gần nhất** | Chạy lại macro vừa dùng kèm đầy đủ hộp thoại |
+| **Chạy lại lần gần nhất** | Chạy lại macro vừa dùng với nguyên các câu trả lời cũ, bỏ qua các hộp thoại không đổi; hiển thị kèm tên macro |
+| **Huỷ macro** | Chỉ xuất hiện khi có macro đang chạy |
+| **Hiện bảng điều khiển** | Mở bảng Tự động hoá |
+| **Plugin** | Mở trình quản lý plugin; xem [Sử dụng plugin](/vi/docs/plugins/using-plugins) |
+
+Bên dưới là trình đơn con của từng plugin đang chạy, rồi đến các macro của mọi tập lệnh đã nạp theo thứ tự nạp. Dấu `/` trong tên macro tạo trình đơn con: *Typesetting/Move* hiển thị thành **Typesetting › Move**, và các macro chung tiền tố nằm chung trình đơn con. Bảng Tự động hoá, phím tắt và **Cài đặt › Phím tắt** vẫn giữ nguyên tên đầy đủ. Mọi macro đều bị làm mờ trong lúc một macro khác đang chạy. <kbd>Shift</kbd>+nhấp vào macro để gán phím tắt thay vì chạy nó.
+
+Mở trình đơn cũng đồng thời chạy hàm kiểm tra hợp lệ của từng tập lệnh trên vùng chọn hiện tại (xem [Macro không thể chạy tại đây](#macros-that-cant-run-here)), nạp các tập lệnh do tệp hiện tại khai báo sau khi [hỏi xác nhận](#scripts-a-subtitle-file-names), và tải lại mọi tập lệnh đã nạp nếu tệp trên đĩa vừa thay đổi.
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="Trình đơn Tự động hoá đang mở: Nạp tập lệnh…, Làm mới tập lệnh tự động tải, Chạy tập lệnh nạp gần nhất, Chạy lại macro gần nhất và Chạy lại lần gần nhất (đang làm mờ), Hiện bảng điều khiển và Plugin, tiếp theo là các macro của tập lệnh đã nạp với Group › Sub › Deep minh hoạ trình đơn con tạo từ tên macro"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>Dấu <code>/</code> trong tên macro tự tạo trình đơn con.</figcaption>
+</figure>
+
+Các mục này không có phím tắt mặc định. Có thể gán phím cho **Nạp tập lệnh…**, **Làm mới tập lệnh tự động tải**, **Chạy tập lệnh nạp gần nhất**, **Chạy lại macro gần nhất** và **Chạy lại lần gần nhất** trong [Phím tắt](/vi/docs/customize/hotkeys).
+
+## Nạp tập lệnh [#loading-scripts]
+
+Tập lệnh được nạp theo hai cách:
+
+- **Tự động tải** nạp ngay khi khởi động và dùng được cho mọi tệp. HikariSub đóng gói sẵn Aegisub-Motion, [DependencyControl](/vi/docs/automation/dependencycontrol) Toolbox cùng các macro tạo chuyển sắc, làm mờ viền (`edgeblur`) và gỡ thẻ (`strip-tags`). Bỏ chọn tập lệnh trong [bảng Tự động hoá](/vi/docs/automation/automation-panel#script-rows) để tắt; xem [Nơi đặt tập lệnh](/vi/docs/automation/writing-scripts#where-scripts-live) để thêm tập lệnh riêng. Một Dự án đã tin cậy cũng có thể cung cấp tập lệnh; xem [Tập lệnh dự án](/vi/docs/basics/files-and-formats#project-scripts).
+- **Tập lệnh phụ đề** gắn với một tệp cụ thể. Nạp qua **Tự động hoá › Nạp tập lệnh…**, nút trên bảng Tự động hoá, hoặc kéo thả tệp `.lua`/`.moon` vào cửa sổ. Khi nạp tập lệnh phụ đề, đường dẫn của nó được ghi vào tiêu đề `Automation Scripts` của tệp như một bước hoàn tác (*Thay đổi tiêu đề phụ đề*) để tự nạp lại ở lần mở sau.
+
+<Callout type="warn">
+  Nạp tập lệnh sẽ chạy mã bên trong ngay lập tức. Tập lệnh không chạy trong hộp cát: chúng có thể đọc, ghi tệp và chạy chương trình với toàn bộ quyền của tài khoản người dùng. Chỉ nạp những tập lệnh đáng tin cậy.
+</Callout>
+
+### Tập lệnh được chỉ định trong tệp phụ đề [#scripts-a-subtitle-file-names]
+
+Khi mở tệp có khai báo tập lệnh chưa nạp, bảng Tự động hoá liệt kê chúng kèm nút **Nạp**. Chưa có mã nào chạy cho tới khi nhấn **Nạp**, mở trình đơn Tự động hoá, chọn **Chạy tập lệnh nạp gần nhất** hoặc dùng **Nạp tập lệnh…**.
+
+Từ 0.1.0-beta.3, HikariSub hỏi một lần cho mỗi tệp trong mỗi phiên: "Tệp phụ đề này muốn chạy 2 tập lệnh trên máy tính của bạn." Tối đa tám đường dẫn đầy đủ được liệt kê, phần còn lại nằm trong **Chi tiết**:
+
+- **Nạp** nạp tập lệnh cho tệp này cho tới khi thoát HikariSub.
+- **Không nạp** (mặc định, hoặc <kbd>Esc</kbd>) bỏ qua trong suốt phiên hiện tại, tuy nhiên nhấn **Nạp** trong bảng sẽ hỏi lại.
+- **Luôn nạp tập lệnh này** (hoặc **Luôn nạp các tập lệnh này**) nạp và ghi nhớ cho các phiên sau.
+
+Quản lý các thư mục tin cậy trong **Tệp › Cài đặt › Chung › Thư mục tin cậy** (**Xoá** để thu hồi quyền tin cậy). Tin cậy một thư mục sẽ bao gồm cả các thư mục con và cho phép tệp phụ đề nằm trong [Dự án](/vi/docs/basics/files-and-formats#a-file-in-a-project-folder) mở thẳng Dự án đó mà không cần hỏi. Trên Windows, thư mục chia sẻ mạng đã tin cậy khớp cả dấu phân cách `\` lẫn `/`. Tập lệnh trong thư mục cài đặt của HikariSub, thư mục `autoload` cá nhân và tập lệnh chọn trực tiếp qua **Nạp tập lệnh…** không bao giờ hiện hộp thoại hỏi.
+
+<Callout type="warn" title="Cập nhật từ beta.1 hoặc beta.2">
+  Bản 0.1.0-beta.1 và 0.1.0-beta.2 tự nạp tập lệnh khai báo trong tệp phụ đề mà không hỏi trước. Đây là lỗ hổng bảo mật: mở tệp nhận từ người khác có thể chạy mã của họ. Hãy cập nhật lên 0.1.0-beta.3 trở lên. Xem khuyến cáo bảo mật [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+Nếu tập lệnh nạp lỗi, hàng của nó trong bảng Tự động hoá báo **Nạp thất bại** kèm nội dung lỗi.
+
+Các tập lệnh đăng ký bộ lọc xuất (`aegisub.register_filter`) xuất hiện thành từng bước trong **Tệp › Xuất thành… › Trước khi xuất**; xem [Trước khi xuất](/vi/docs/basics/export#before-export).
+
+## Tải lại tập lệnh [#reloading-scripts]
+
+Tập lệnh được tải lại khi nhấp **Tải lại** trong bảng Tự động hoá, chọn lại tập lệnh phụ đề qua **Nạp tập lệnh…** (không làm thay đổi phần đầu tệp), chọn **Tự động hoá › Làm mới tập lệnh tự động tải**, hoặc mở trình đơn Tự động hoá / chọn **Chạy tập lệnh nạp gần nhất** sau khi tệp trên đĩa đã thay đổi.
+
+Mỗi tập lệnh chạy trong một tiến trình riêng. Tải lại sẽ khởi tạo tiến trình mới, chạy lại mã cấp cao nhất và xoá trạng thái giữ từ các lần chạy trước. Không thể tải lại tập lệnh trong lúc một macro của nó đang chạy. Nếu tiến trình của tập lệnh bị sập, chỉ riêng tập lệnh đó dừng lại và báo **Đã dừng** cho đến khi được tải lại.
+
+## Chạy macro [#running-a-macro]
+
+Chạy macro từ trình đơn Tự động hoá, bảng Tự động hoá hoặc phím tắt. Tại mỗi thời điểm chỉ có một macro chạy.
+
+Trước khi chạy, HikariSub áp dụng mọi thay đổi đang dở trong trình chỉnh sửa dòng. Nếu không thể áp dụng hoặc chưa mở tệp nào, macro không khởi chạy và thông báo sẽ nêu lý do. Trong lúc macro đang chạy, tệp của nó chuyển sang chỉ đọc; các tệp khác đang mở vẫn chỉnh sửa bình thường.
+
+### Macro không thể chạy tại đây [#macros-that-cant-run-here]
+
+Tập lệnh có thể tự kiểm tra xem macro có áp dụng được cho vùng chọn hiện tại hay không. Mở trình đơn Tự động hoá sẽ chạy các bước kiểm tra này:
+
+- Macro không khả dụng bị làm mờ kèm lý do bên dưới (thông báo riêng của tập lệnh hoặc *Không thể chạy trên vùng chọn này*; nếu hàm kiểm tra gặp lỗi thì báo *Hàm kiểm tra hợp lệ đã dừng do lỗi*).
+- Trong lúc hàm kiểm tra chưa xong, macro vẫn nhấp được kèm nhãn *Đang kiểm tra…* bên dưới.
+- Macro khả dụng có thể hiển thị dòng trợ giúp trên thanh trạng thái khi di chuột vào.
+- Macro tự báo trạng thái đang bật (như một nút chuyển) có dấu tích bên cạnh và vẫn chạy bình thường khi nhấp.
+
+Mỗi bước kiểm tra có giới hạn 500 ms; nếu quá thời gian, macro vẫn để ở trạng thái kích hoạt. Kết quả được lưu đệm cho đến khi vùng chọn hoặc tài liệu thay đổi, và [bảng lệnh](/vi/docs/basics/command-palette) dùng lại chính kết quả này.
+
+Hàm kiểm tra chạy lại lần nữa khi gọi macro từ bất kỳ đâu. Nếu lần này bị từ chối, lượt chạy kết thúc với thông báo "Hàm kiểm tra hợp lệ không cho phép chạy; không có gì thay đổi."
+
+Một macro xử lý được tệp phụ đề tối đa khoảng 64 MB. Tệp lớn hơn bị từ chối mà không thay đổi gì, hiện hộp thoại *Tự động hoá*: "*…* không thể chạy trên tài liệu này: cần … MB, trong khi mỗi macro chỉ dùng tối đa 64 MB." kèm gợi ý "Hãy chạy macro trên tệp nhỏ hơn, ví dụ bản sao chỉ giữ các dòng cần xử lý." Macro tạo ra phần chỉnh sửa vượt quá 64 MB cũng thất bại và ghi rõ lý do vào nhật ký.
+
+Thay đổi hoàn tất được áp dụng thành **một bước hoàn tác** mang tên *Automation: * cộng tên macro. Tập lệnh đặt điểm hoàn tác tường minh sẽ tạo một bước cho mỗi điểm (*Automation: * cộng mô tả điểm đó), cộng thêm một bước cuối cho các chỉnh sửa sau điểm cuối cùng. Macro bị huỷ hoặc lỗi không thay đổi gì; tương tự nếu tệp bị sửa, tải lại hay đóng giữa chừng (thẻ tiến trình báo "không có gì thay đổi").
+
+Nếu tập lệnh cần độ phân giải kịch bản nhưng tệp chưa đặt, HikariSub mở cửa sổ **Độ phân giải kịch bản**, gợi ý 384 × 288 (mức dự phòng chuẩn của trình phát) hoặc kích thước video nếu tệp chưa có dòng hội thoại nào. Nhấn **Đặt** để ghi độ phân giải trong cùng bước hoàn tác với thay đổi của macro; nếu huỷ hoặc lỗi thì độ phân giải không bị ghi. Bật **Tệp › Cài đặt › Video › Tự đặt độ phân giải kịch bản bị thiếu theo video không cần hỏi** để tự lấy kích thước video.
+
+### Thẻ tiến trình [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="Thẻ tiến trình của Retime karaoke ở mức 26%: tác vụ Retiming line 31 of 120 kèm thanh tiến trình, ghi chú episode.ass ở chế độ chỉ đọc cho tới khi macro kết thúc, bốn dòng nhật ký gắn nhãn gợi ý, cảnh báo và lỗi, mục Nhật ký · 4 dòng và nút Huỷ"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>Một macro đang chạy với phần nhật ký đang mở.</figcaption>
+</figure>
+
+Khi macro bắt đầu chạy, một thanh mảnh xuất hiện ở góc thông báo. Sau khoảng một giây, hoặc ngay khi tập lệnh ghi nhật ký, thanh này mở rộng thành thẻ tiến trình hiển thị tên macro, tác vụ và tiến độ hiện tại, ghi chú tệp đang chỉ đọc, mục **Nhật ký** thu gọn được, nút **Mở trong bảng** (nhảy sang mục **Lượt chạy** của bảng Tự động hoá) và nút **Huỷ**.
+
+**Huỷ** gửi yêu cầu dừng tới tập lệnh. Nếu vòng lặp nặng không kiểm tra cờ huỷ sau ba giây, thẻ cảnh báo "Tập lệnh vẫn chưa dừng. Buộc dừng sẽ kết thúc tiến trình hỗ trợ; không có gì thay đổi." và hiện nút **Buộc dừng**. HikariSub không bao giờ tự ngắt tập lệnh khi chưa được yêu cầu; sau khi buộc dừng, cần tải lại tập lệnh để dùng tiếp.
+
+Khi hoàn tất, tiêu đề thẻ ghi kết quả (chỉ tên macro nếu áp dụng suôn sẻ, hoặc kèm *đã huỷ*, *thất bại* hay *có sự cố*). Thẻ có nhật ký, sự cố hoặc lỗi sẽ giữ mở cho tới khi tự đóng; lượt chạy thành công không có nhật ký sẽ tự đóng.
+
+Thẻ tiến trình không bao giờ cướp tiêu điểm bàn phím. Nhấn <kbd>F6</kbd> để chuyển tới thẻ và <kbd>Esc</kbd> để rời khỏi.
+
+### Chạy lại macro [#running-a-macro-again]
+
+- **Chạy lại macro gần nhất** chạy lại macro vừa dùng trên vùng chọn hiện tại kèm hộp thoại.
+- **Chạy lại lần gần nhất** chạy lại macro với các câu trả lời cũ, bỏ qua mọi hộp thoại có thành phần điều khiển không đổi. Hộp thoại bị thay đổi sẽ mở ra điền sẵn giá trị kèm ghi chú giải thích; các hộp thoại chỉ hỏi chọn nút luôn hiện lại.
+
+**Chạy lại lần gần nhất** ghi nhớ lượt chạy gần nhất hoàn tất không có hộp thoại bị huỷ cho đến khi thoát ứng dụng, hiển thị tên macro ngay bên cạnh trong trình đơn Tự động hoá và cả tên macro lẫn tên nút trong chú giải của bảng (ví dụ *Chạy lại lần gần nhất: Gradient, nhấn Apply với cùng tuỳ chọn*). Gỡ nạp tập lệnh sẽ xoá trạng thái lặp lại này.
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="Trình đơn Tự động hoá đang chọn mục Chạy lại lần gần nhất với tên macro được lặp lại là Two dialogs hiện ngay bên cạnh; phía trên là Chạy lại macro gần nhất"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>Chạy lại lần gần nhất hiện tên macro sẽ được chạy lại.</figcaption>
+</figure>
+
+**Chạy tập lệnh nạp gần nhất** chạy macro đầu tiên của tập lệnh vừa thêm vào tệp hiện tại, tự tải lại trước nếu tệp trên đĩa đã thay đổi. Nếu chưa có tập lệnh nào gắn với tệp, ứng dụng báo "Tệp phụ đề này chưa thêm tập lệnh nào". Nếu nạp lỗi, thông báo ghi "*tên* không nạp được. Xem lỗi trong Chi tiết." và mở tệp lệnh trong trình soạn thảo; nếu tệp lệnh không có macro nào (như thư viện), thông báo ghi "*tên* không có macro để chạy". Nếu gọi bằng phím tắt trong lúc macro khác đang chạy, lệnh sẽ chờ lượt hiện tại kết thúc.
+
+## Hộp thoại của tập lệnh [#a-scripts-dialog]
+
+Nhiều macro hỏi tuỳ chọn thông qua một hộp thoại mang tiêu đề trùng tên macro:
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="Hộp thoại tập lệnh gồm các trường Tags, màu Start và End, Strip width, Accel và Mode. Trình đơn ⋯ ở góc dưới trái chứa Dùng lần trước, Cấu hình sẵn và Đặt lại theo giá trị tập lệnh; mục Cấu hình sẵn đang mở, liệt kê Soft pink fade, Blue to clear và Karaoke glow, tiếp theo là Lưu thành cấu hình sẵn… và Xoá cấu hình sẵn"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>Trình đơn ⋯ trong hộp thoại tập lệnh với ba cấu hình sẵn.</figcaption>
+</figure>
+
+- Hộp thoại kéo đổi kích thước được, và HikariSub ghi nhớ kích thước cùng vị trí theo từng tập lệnh và từng hộp thoại. Hộp thoại cao sẽ có thanh cuộn trong khi vẫn giữ các nút thao tác luôn hiển thị.
+- Dải phía trên các nút hiển thị gợi ý của mục đang di chuột hoặc đặt tiêu điểm, kèm giới hạn số nếu có như "10 đến 500".
+- Ô số cho phép gõ tự do, tự ép giá trị ngoài biên về giới hạn khi rời ô (xem trước trước khi ép, ví dụ "5000 sẽ thành 500 khi bạn rời ô nhập."), và tăng giảm bước bằng mũi tên, cuộn chuột, <kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>Page Up</kbd> và <kbd>Page Down</kbd>.
+- Ô màu kết hợp ô chọn màu trực quan với ô nhập chữ hỗ trợ `#RRGGBB`, `RRGGBB` hoặc `&HBBGGRR&`.
+- Danh sách có hơn 10 mục hỗ trợ lọc ngay khi gõ.
+
+Điều hướng bàn phím thống nhất trên mọi nền tảng:
+
+| Phím | Chức năng |
+| --- | --- |
+| <kbd>Tab</kbd> | Di chuyển từng hàng qua các trường điều khiển rồi đến các nút |
+| <kbd>Enter</kbd> | Nhấn nút đang tiêu điểm hoặc nút mặc định của tập lệnh (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> khi ở trong ô nhập nhiều dòng) |
+| <kbd>Space</kbd> | Bật/tắt ô chọn hoặc nhấn nút |
+| <kbd>Alt</kbd>+chữ cái | Kích hoạt trường có chữ cái gạch chân tương ứng trên nhãn (gạch chân hiện khi giữ <kbd>Alt</kbd>) |
+| <kbd>Esc</kbd> | Đóng hộp thoại mà không nhấn nút nào |
+
+Đóng cửa sổ hộp thoại có tác dụng như nhấn <kbd>Esc</kbd>. Nhấn <kbd>F1</kbd> hoặc nhấp **?** trên thanh tiêu đề để mở trang hướng dẫn này.
+
+### Câu trả lời và cấu hình sẵn [#answers-and-presets]
+
+Trình đơn **⋯** (**Câu trả lời và cấu hình sẵn**) ở góc dưới bên trái cung cấp:
+
+- **Dùng lần trước** điền lại các câu trả lời từ lần chạy gần nhất.
+- **Cấu hình sẵn** nạp bộ tuỳ chọn đã lưu cho hộp thoại này, cuối danh sách có **Lưu thành cấu hình sẵn…** (hỏi **Thay thế** nếu trùng tên) và **Xoá cấu hình sẵn ›** (có hỏi xác nhận).
+- **Đặt lại theo giá trị tập lệnh** khôi phục giá trị mặc định.
+
+Các lệnh này chỉ cập nhật giá trị trong biểu mẫu; chưa có gì chạy cho tới khi nhấn một nút thao tác của hộp thoại. Thư mục [Dự án](/vi/docs/basics/project-tiers#presets) đang mở cũng có thể lưu bộ cấu hình sẵn riêng cho hộp thoại.
+
+Bất kỳ trường nào có giá trị khác mặc định của tập lệnh sẽ hiện một vạch màu mảnh bên cạnh: di chuột để xem giá trị mặc định, nhấp vào để khôi phục.
+
+Hộp thoại luôn mở với giá trị mặc định của tập lệnh trừ khi bật **Tệp › Cài đặt › Tự động hoá › Tự điền câu trả lời lần trước** (các giá trị tập lệnh tự tính, ví dụ từ vùng chọn, vẫn được ưu tiên). Nút **Xoá câu trả lời gần nhất…** trên cùng trang cài đặt sẽ xoá các câu trả lời đã lưu và tạm tắt **Chạy lại lần gần nhất** cho tới lần chạy macro kế tiếp, đồng thời giữ nguyên các cấu hình sẵn.
+
+## Phím tắt cho macro [#shortcuts-for-macros]
+
+Gán phím tắt cho bất kỳ macro nào bằng cách nhấp **Thêm phím tắt** trên hàng của nó trong bảng Tự động hoá hoặc <kbd>Shift</kbd>+nhấp vào nó trong trình đơn Tự động hoá. Phím tắt macro hoạt động ở mọi nơi trong HikariSub; xem [Phím tắt](/vi/docs/automation/automation-panel#shortcuts) và [Phím tắt macro](/vi/docs/customize/hotkeys#macro-keys).
+
+**Tệp › Cài đặt › Phím tắt** liệt kê chúng trong mục **Phím tắt tự động hoá**, còn **Nhập phím tắt từ phiên bản cũ…** nhập các phím tắt macro từ HikariSub 0.0.x.
+
+## Cài đặt [#settings]
+
+**Tệp › Cài đặt › Tự động hoá** gồm các tuỳ chọn:
+
+| Cài đặt | Chức năng |
+| --- | --- |
+| **Tự điền câu trả lời lần trước** | Mở hộp thoại tập lệnh với các câu trả lời từ lần trước (tắt mặc định) |
+| **Xoá câu trả lời gần nhất…** | Xoá câu trả lời đã lưu của mọi hộp thoại tập lệnh |
+| **Mức theo dõi Lua** | Mức ghi nhật ký `aegisub.debug.out` / `aegisub.log` cao nhất được lưu, từ 0 đến 5 (mặc định 3, gợi ý). Thay đổi mức này sẽ tải lại mọi tập lệnh đang rảnh |
+
+Xem [Tham chiếu cài đặt](/vi/docs/reference/settings#automation) để xem danh sách đầy đủ.

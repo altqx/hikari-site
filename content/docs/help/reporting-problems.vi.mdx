@@ -1,0 +1,220 @@
+---
+title: "Báo lỗi"
+description: "Gửi báo cáo sự cố và treo ứng dụng, mở issue GitHub trực tiếp từ HikariSub và xem chi tiết nội dung từng báo cáo."
+---
+
+import crashLight from './images/crash-report-light.webp';
+import crashDark from './images/crash-report-dark.webp';
+import freezeLight from './images/freeze-report-light.webp';
+import freezeDark from './images/freeze-report-dark.webp';
+import issueLight from './images/report-issue-bug-light.webp';
+import issueDark from './images/report-issue-bug-dark.webp';
+import finishLight from './images/report-issue-finish-light.webp';
+import finishDark from './images/report-issue-finish-dark.webp';
+
+Sau một lần sập hoặc treo ứng dụng, HikariSub chuẩn bị sẵn báo cáo trong lần khởi động tiếp theo để bạn quyết định có gửi hay không. Lệnh **Trợ giúp › Báo lỗi…** điền sẵn biểu mẫu issue GitHub. Ở cả hai cửa sổ, bạn luôn xem được toàn bộ nội dung trước khi gửi bất cứ thứ gì.
+
+## Nơi gửi báo cáo [#where-to-report]
+
+Các vấn đề được theo dõi trên GitHub (cần tài khoản GitHub). Hãy tìm trong danh sách issue đang mở trước để tránh báo trùng.
+
+| Vấn đề thuộc về | Gửi tại |
+| --- | --- |
+| Bản thân ứng dụng HikariSub | **Trợ giúp › Báo lỗi…**, hoặc [github.com/altqx/hikari/issues](https://github.com/altqx/hikari/issues) |
+| Một trang trong bộ hướng dẫn này | Nút **Báo lỗi** ở cuối trang |
+| Trang web này | [github.com/altqx/hikari-site/issues](https://github.com/altqx/hikari-site/issues) |
+
+## Báo cáo sự cố và treo ứng dụng [#crash-and-freeze-reports]
+
+HikariSub ghi lại một bản ghi ngắn khi ứng dụng bị sập hoặc cửa sổ [ngừng phản hồi](#freezes). Ở lần mở kế tiếp, bản ghi đó hiện thành báo cáo đè trên Trang chủ:
+
+| Cửa sổ | Thời điểm mở |
+| --- | --- |
+| **HikariSub đã đóng đột ngột** | Lần khởi động kế tiếp sau khi ứng dụng bị sập |
+| **HikariSub ngừng phản hồi** | Lần khởi động kế tiếp sau khi bạn buộc đóng HikariSub lúc đang treo |
+| **Báo cáo treo ứng dụng** | Khi bấm **Báo cáo…** trên thanh thông báo sau khi HikariSub thoát khỏi trạng thái treo |
+
+Dòng đầu tiên ghi thời điểm xảy ra sự cố, ví dụ "HikariSub bị sập hôm nay lúc 14:32." Nếu trình giám sát sự cố không khởi động được trong phiên đó, HikariSub sẽ cảnh báo (*Trình giám sát sự cố đã không khởi động…*), và nếu bị sập trong phiên đó có thể sẽ không có báo cáo.
+
+<figure>
+  <ThemedImage
+    light={crashLight}
+    dark={crashDark}
+    alt="Cửa sổ báo cáo sự cố: dòng HikariSub đã bị sập hôm nay lúc 10:34 PM kèm lời giải thích; ô Báo cáo có ghi chú vừa chuyển sang công cụ Phối cảnh; mục Nội dung báo cáo đang mở rộng cho thấy ghi chú, lỗi SIGSEGV với ba khung ngăn xếp trong hikarisub, libQt6Core.so.6 và other, cùng thông tin hệ thống; dòng nhắc tên tệp chuyển thành file1, file2…; hộp kiểm Luôn gửi báo cáo sự cố chưa chọn, bên cạnh các nút Gửi báo cáo, Mở issue trên GitHub và Không gửi"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Cửa sổ sau khi gặp sự cố, kèm ghi chú và phần báo cáo mở rộng. Mục Công việc của bạn chỉ xuất hiện phía trên phần Báo cáo khi phiên trước chưa đóng đúng cách.</figcaption>
+</figure>
+
+### Nội dung cửa sổ hiển thị [#what-the-window-shows]
+
+- **Công việc của bạn** (hiện khi phiên trước không đóng đúng cách): tương ứng thẻ khôi phục trên Trang chủ với **Khôi phục phiên** và **Bản tự động lưu…**. Đóng cửa sổ báo cáo vẫn giữ thẻ đó trên Trang chủ. Xem [Sau khi ứng dụng bị sập](/vi/docs/help/troubleshooting#after-a-crash).
+- **Báo cáo:** ô ghi chú tuỳ chọn (ví dụ: "Bạn đang làm gì ngay lúc ứng dụng đóng?"), tối đa 4.000 ký tự, được gửi nguyên văn.
+- **Nội dung báo cáo** (thu gọn mặc định): mở rộng để kiểm tra toàn bộ báo cáo sẽ được gửi đi kèm ghi chú của bạn, có nút sao chép ở góc trên bên phải.
+
+### Một báo cáo chứa những gì [#what-a-report-holds]
+
+- **Bản ghi sự cố:** mã lỗi, phiên bản và tối đa 32 khung ngăn xếp (mỗi khung gồm tên mô-đun và độ lệch thập lục phân). Mã lỗi là tín hiệu Linux (như `SIGSEGV`), ngoại lệ Windows (như `EXCEPTION_ACCESS_VIOLATION`) hoặc số giây bị treo. Chỉ các tệp của HikariSub và thư viện hệ thống mới giữ tên thật; mọi mô-đun khác ghi là `other`. Đây không phải tệp kết xuất bộ nhớ (crash dump): không chứa dữ liệu bộ nhớ, tên tệp hay nội dung phụ đề.
+- **Hệ thống:** phiên bản HikariSub, kênh phát hành và loại gói; hệ điều hành và phiên bản; kiến trúc CPU; phiên bản khung giao diện; số màn hình và tỷ lệ hiển thị; bố cục; cùng các cửa sổ đang mở (số thẻ trong từng cửa sổ và cửa sổ đang kích hoạt, ví dụ *2 cửa sổ · cửa sổ 1: 3 thẻ · cửa sổ 2 (đang dùng): 1 thẻ*).
+- **Phiên bản AI** (khi bật tính năng AI và đã cài thành phần AI): phiên bản thành phần AI, Bun, cùng các thư viện Anthropic, OpenAI và Google Gen AI.
+- **Cài đặt:** danh sách cố định gồm các giá trị không định danh: giao diện, theo giao diện hệ thống, thanh tiêu đề, ngôn ngữ, trình kết xuất phụ đề, trình phát video, đầu ra âm thanh, kiểm tra chính tả và ngôn ngữ, kiểm tra ngữ pháp, tự động lưu, dữ liệu sử dụng và **Luôn gửi báo cáo sự cố**. Không bao giờ kèm tên thư mục, tên phông chữ hay tên tệp.
+- **Nhật ký:** 200 dòng Nhật ký gần nhất của phiên bị sập hoặc treo.
+
+Các dòng Nhật ký đều được lọc sạch thông tin nhạy cảm trước khi đưa vào báo cáo:
+
+| Trong Nhật ký | Trong báo cáo |
+| --- | --- |
+| Tên tệp bất kỳ (đang mở hay không) | `file1.ass`, `file2.mkv`…, đánh số theo thứ tự xuất hiện, chỉ giữ phần mở rộng |
+| Tên phông chữ trong dấu ngoặc kép | `‹font›` |
+| Chuỗi trong dấu ngoặc kép, hoặc nội dung một dòng trong tệp đang mở | `‹text›` |
+| Đường dẫn thư mục | `‹folder›` |
+
+Để giữ lại nhật ký khi xảy ra sự cố, HikariSub lưu sẵn 200 dòng Nhật ký đã lọc trong thư mục bộ nhớ đệm. Tệp phụ đề, nội dung chữ và đường dẫn thư mục không bao giờ lọt vào báo cáo.
+
+### Gửi hay không gửi [#sending-it-or-not]
+
+| Nút | Tác dụng |
+| --- | --- |
+| **Gửi báo cáo** | Gửi báo cáo một lần kèm ghi chú và hiện thông báo "Đã gửi báo cáo sự cố. Cảm ơn bạn." Xem [Dữ liệu được gửi](/vi/docs/help/what-is-sent#crash-and-freeze-reports) |
+| **Mở issue trên GitHub** | Mở sẵn biểu mẫu báo lỗi trên trình duyệt kèm ghi chú đặt ở mục **Chuyện gì đã xảy ra** |
+| **Không gửi**, <kbd>Esc</kbd> hoặc **×** | Huỷ báo cáo mà không gửi gì đi |
+
+Nút **Gửi báo cáo** hoạt động bất kể bạn đang bật hay tắt [dữ liệu sử dụng ẩn danh](/vi/docs/help/what-is-sent). Chỉ các bản phát hành chính thức mới có nút **Gửi báo cáo**; bản tự biên dịch từ mã nguồn, bản nhánh và bản thử nghiệm vẫn có **Mở issue trên GitHub**.
+
+Khi bật dữ liệu sử dụng, bản ghi sự cố thô (không kèm ghi chú hay dòng Nhật ký) đã được đưa vào hàng đợi gửi ngay lúc khởi động hoặc sau khi hết treo, bất kể bạn chọn nút nào.
+
+Nếu việc gửi hoặc mở GitHub thất bại:
+
+- **Gửi báo cáo** thất bại: thanh thông báo báo "Không thể gửi báo cáo sự cố." kèm **Thử lại** và **Mở issue trên GitHub**. Báo cáo vẫn nằm chờ cho lần khởi động tới; ứng dụng không tự thử gửi lại ở nền.
+- Báo cáo quá dài so với giới hạn URL: HikariSub chép báo cáo vào khay nhớ tạm và mở biểu mẫu báo lỗi chỉ điền sẵn tiêu đề. Chỉ cần dán báo cáo vào ô mô tả.
+- Không mở được trình duyệt: thanh thông báo hiện "Không thể mở trình duyệt. Nội dung issue đã nằm trong khay nhớ tạm. Hãy dán vào một issue mới trên GitHub." và giữ nguyên cửa sổ báo cáo.
+
+### Luôn gửi báo cáo sự cố [#always-send-crash-reports]
+
+Đánh dấu **Luôn gửi báo cáo sự cố** cạnh các nút gửi (tương đương **Tệp › Cài đặt › Cập nhật và quyền riêng tư › Quyền riêng tư › Luôn gửi báo cáo sự cố**, tắt theo mặc định) để tự động gửi các báo cáo sau này mà không mở cửa sổ hay cần ghi chú.
+
+Khi bật, báo cáo tự gửi lúc khởi động sau một lần sập hoặc buộc đóng, và ngay khi ứng dụng thoát khỏi trạng thái treo. Thanh thông báo sẽ hiện "HikariSub đã đóng đột ngột. Đã gửi báo cáo sự cố." (hoặc "Đã gửi báo cáo treo ứng dụng."), kèm **Xem báo cáo** để kiểm tra và **Cài đặt** để đổi tuỳ chọn. Nếu gửi lỗi, thông báo sẽ báo rõ và giữ lại báo cáo cho lần khởi động kế tiếp.
+
+Giống **Gửi báo cáo**, tuỳ chọn này chạy độc lập với cài đặt dữ liệu sử dụng và chỉ hiện trên bản phát hành chính thức.
+
+## Treo ứng dụng [#freezes]
+
+Mỗi giây một lần, HikariSub kiểm tra xem cửa sổ có còn phản hồi không. Sau 10 giây không phản hồi, ứng dụng ghi nhận điểm đang bị kẹt và cập nhật bản ghi mỗi 5 giây cho tới khi phản hồi lại.
+
+- **Nếu HikariSub phản hồi trở lại**, một thông báo cảnh báo hiện lên: "HikariSub đã ngừng phản hồi trong 12 giây" kèm câu hỏi "Ứng dụng đã hoạt động trở lại. Gửi báo cáo về vị trí bị kẹt?" Bấm **Báo cáo…** để mở **Báo cáo treo ứng dụng**, cách dùng giống cửa sổ báo cáo sự cố. Thông báo giữ nguyên tới khi bạn bấm **×**.
+- **Nếu bạn buộc đóng HikariSub trong lúc treo**, lần khởi động sau sẽ mở cửa sổ **HikariSub ngừng phản hồi** kèm báo cáo.
+
+Thời gian chờ trước khi cửa sổ chính hiện ra lần đầu (chẳng hạn lúc tạo bộ nhớ đệm phông chữ lần đầu tiên) tính là khởi động chậm, không phải treo ứng dụng. HikariSub ghi lại thời lượng này âm thầm mà không hiện thông báo hay cửa sổ báo cáo, và chỉ đếm là khởi động chậm nếu đang bật [dữ liệu sử dụng](/vi/docs/help/what-is-sent). Quá trình khởi động chỉ bị coi là treo sau 120 giây.
+
+Báo cáo treo còn mô tả trạng thái hệ thống dưới mục **Treo** trong **Nội dung báo cáo**, gồm nhãn chẩn đoán kèm số đo (ví dụ: *thiếu tài nguyên: luồng chính chỉ chạy 0,1 giây, tải 2,50 mỗi CPU, nghẽn bộ nhớ 3,1 giây*):
+
+- **busy (bận):** luồng của HikariSub chạy ít nhất một nửa thời gian treo.
+- **starved (thiếu tài nguyên):** HikariSub hầu như không được chạy vì máy đang thiếu CPU hoặc bộ nhớ.
+- **blocked (bị chặn):** HikariSub đang chờ một tác vụ khác.
+
+Số đo bao gồm thời gian CPU luồng HikariSub đã dùng, cộng thêm tải trung bình mỗi CPU và thời gian nghẽn bộ nhớ trên Linux (nếu hệ thống hỗ trợ) hoặc tỷ lệ dùng bộ nhớ trên Windows. Trong cùng một phiên chạy, lần treo đầu tiên sẽ gửi báo cáo, sau đó tối đa mỗi 30 phút gửi một lần; xem [Mỗi lần một báo cáo treo](/vi/docs/help/what-is-sent#one-freeze-report-at-a-time).
+
+<figure>
+  <ThemedImage
+    light={freezeLight}
+    dark={freezeDark}
+    alt="Cửa sổ Báo cáo treo ứng dụng: HikariSub đã ngừng phản hồi trong 12 giây hôm nay lúc 10:34 PM, Ứng dụng đã hoạt động trở lại; ô Báo cáo trống; mục Nội dung báo cáo mở rộng cho thấy bản ghi treo 12 giây cùng các khung ngăn xếp của luồng chính, thông tin hệ thống và cài đặt; cùng các nút Gửi báo cáo, Mở issue trên GitHub và Không gửi"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Cửa sổ Báo cáo treo ứng dụng, mở từ thanh thông báo sau khi HikariSub phục hồi.</figcaption>
+</figure>
+
+## Báo lỗi từ trong ứng dụng [#report-an-issue]
+
+**Trợ giúp › Báo lỗi…** (hoặc nút **Báo lỗi** trong **Trợ giúp › Giới thiệu**) mở biểu mẫu điền sẵn cho issue GitHub. HikariSub không tự gửi thay bạn; trình duyệt sẽ mở GitHub để bạn kiểm tra lại và gửi bằng tài khoản GitHub của mình.
+
+<figure>
+  <ThemedImage
+    light={issueLight}
+    dark={issueDark}
+    alt="Cửa sổ Báo lỗi ở mục Lỗi: chọn loại Lỗi, Yêu cầu tính năng và Câu hỏi; ô Tiêu đề; các ô Chuyện gì đã xảy ra, Các bước tái hiện và Kết quả mong đợi; mục Đính kèm gồm Hệ thống và cài đặt (Luôn đính kèm), Trích đoạn nhật ký đã chọn (200 dòng gần nhất, tên tệp đã thay thế) và Ảnh chụp cửa sổ đã chọn kèm ảnh thu nhỏ; cùng các nút Sao chép, Mở trên GitHub và Huỷ"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Cửa sổ Báo lỗi đã điền cho một báo cáo lỗi.</figcaption>
+</figure>
+
+Chọn **Loại**, nhập **Tiêu đề** và điền các ô thông tin:
+
+| Loại | Các mục cần điền |
+| --- | --- |
+| **Lỗi** | **Chuyện gì đã xảy ra**, **Các bước tái hiện**, **Kết quả mong đợi** |
+| **Yêu cầu tính năng** | **Tính năng mong muốn**, **Giúp ích trong tình huống nào** |
+| **Câu hỏi** | **Câu hỏi của bạn** |
+
+Nút **Mở trên GitHub** sẽ sáng lên khi bạn đã điền tiêu đề và ô đầu tiên.
+
+### Những gì được đính kèm [#what-is-attached]
+
+| Trong mục Đính kèm | Chi tiết |
+| --- | --- |
+| **Hệ thống và cài đặt** | Luôn đính kèm. Mở rộng để xem: phiên bản, loại gói, hệ điều hành và bản tóm tắt cài đặt giống [báo cáo sự cố](#what-a-report-holds) |
+| **Trích đoạn nhật ký** | Chọn sẵn khi báo lỗi. 200 dòng Nhật ký gần nhất tại thời điểm mở cửa sổ, đã lọc thông tin nhạy cảm giống báo cáo sự cố. Bỏ chọn nếu không muốn gửi |
+| **Ảnh chụp cửa sổ** | Chọn sẵn khi báo lỗi. Chụp cửa sổ HikariSub đúng lúc mở biểu mẫu (có ảnh thu nhỏ xem trước). Ảnh có chứa phụ đề đang hiện trên màn hình, nên hãy bỏ chọn nếu nội dung cần giữ riêng tư |
+| **Tệp phụ đề** | Tắt mặc định (chỉ có khi báo lỗi). Đóng gói tệp phụ đề đã lưu của thẻ hiện tại thành `.zip`; bỏ qua các tệp lớn hơn 64 MB |
+
+### Mở trên GitHub [#open-on-github]
+
+Bấm **Mở trên GitHub** sẽ mở biểu mẫu điền sẵn trong trình duyệt và chuyển cửa sổ sang màn hình **Hoàn tất trên GitHub** để xử lý những phần không thể truyền qua URL:
+
+<figure>
+  <ThemedImage
+    light={finishLight}
+    dark={finishDark}
+    alt="Màn hình Hoàn tất trên GitHub: hướng dẫn kiểm tra biểu mẫu đã mở trong trình duyệt rồi bấm Create bằng tài khoản GitHub; bên dưới là mục Thêm ảnh chụp màn hình với nút Sao chép ảnh và Hiện tệp; cùng các nút Mở lại biểu mẫu và Xong"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Màn hình Hoàn tất trên GitHub với ảnh chụp đã sẵn sàng đính kèm.</figcaption>
+</figure>
+
+- **Kiểm tra và gửi** trên trình duyệt. Nếu nội dung vượt giới hạn độ dài URL, báo cáo sẽ được chép vào khay nhớ tạm và GitHub mở biểu mẫu trống; dán vào ô đầu tiên hoặc bấm **Sao chép lại**.
+- **Thêm ảnh chụp màn hình:** kéo ảnh vào ô mô tả, hoặc bấm **Sao chép ảnh** rồi dán. Nút **Hiện tệp** mở thư mục chứa ảnh.
+- **Thêm tệp phụ đề:** bấm **Hiện tệp** để mở tới tệp `.zip`, rồi kéo thả vào ô mô tả.
+
+**Mở lại biểu mẫu** mở lại thẻ trình duyệt đó. Ảnh chụp tạm và tệp `.zip` nằm trong `reports/issue` thuộc thư mục bộ nhớ đệm cho đến khi bạn bấm **Xong** hoặc đóng cửa sổ.
+
+Bấm **Sao chép** bên cạnh các nút chính nếu bạn chỉ muốn sao chép toàn bộ báo cáo dạng Markdown (gồm thông tin hệ thống, cài đặt và trích đoạn Nhật ký) vào khay nhớ tạm.
+
+Nếu không mở được trình duyệt, thông báo sẽ hiện "Không thể mở trình duyệt. Nội dung issue đã nằm trong khay nhớ tạm. Hãy dán vào một issue mới trên GitHub."
+
+Bạn cũng có thể mở trực tiếp các biểu mẫu tương tự từ nút **New issue** trên GitHub.
+
+## Báo lỗi từ một trang hướng dẫn [#from-a-guide-page]
+
+Cuối mỗi trang hướng dẫn đều có liên kết **Báo lỗi**, mở sẵn issue với tiêu đề `Guide: <page title>` kèm địa chỉ trang. Mô tả điểm sai hoặc thiếu rồi gửi, hoặc bấm **Chỉnh sửa trang này trên GitHub** ngay bên cạnh để tự đề xuất sửa trực tiếp.
+
+## Cần cung cấp thông tin gì [#what-to-include]
+
+Mỗi issue chỉ nên nêu một vấn đề. Cửa sổ **Báo lỗi** tự điền phiên bản, hệ thống, cài đặt và (với báo cáo lỗi) trích đoạn Nhật ký. Nếu tự mở issue thủ công trên GitHub, hãy ghi kèm:
+
+- **Phiên bản và loại gói:** mở **Trợ giúp › Giới thiệu** (ví dụ `0.1.0 (deb)`) rồi bấm **Sao chép phiên bản**, hoặc chạy `hikarisub --version` (lệnh này dùng tên gói nội bộ như `nsis-user` cho trình cài đặt Windows; xem [Dòng lệnh](/vi/docs/reference/command-line#switches)).
+- **Hệ điều hành:** Windows 10 hay 11, hoặc bản phân phối Linux và phiên bản.
+- **Các bước tái hiện:** từng bước cụ thể từ khi mở HikariSub, kết quả bạn mong đợi và chuyện thực tế đã xảy ra.
+- **Tệp phụ đề:** đính kèm tệp hoặc một đoạn rút gọn đủ tái hiện lỗi (trong **Báo lỗi**, tick **Tệp phụ đề**). Nếu lỗi liên quan đến video, nêu rõ codec và định dạng chứa thay vì tải cả video lên.
+- **Dòng nhật ký:** **Báo lỗi** tự đính kèm 200 dòng gần nhất. Để sao chép thủ công, mở **Xem › Nhật ký** rồi bấm **Sao chép** (hoặc chọn một dòng và nhấn <kbd>Ctrl</kbd>+<kbd>C</kbd>).
+
+<Callout type="warn">
+Bảng Nhật ký bắt đầu trống sau mỗi lần mở ứng dụng. Hãy báo lỗi hoặc sao chép Nhật ký trước khi thoát hoặc khởi động lại HikariSub.
+</Callout>
+
+### Sự cố liên quan đến tập lệnh [#a-script-problem]
+
+Gửi kèm tập lệnh (hoặc tên và nguồn tải) cùng nhật ký lượt chạy của nó: trong thẻ **Lượt chạy** của bảng Tự động hoá, bấm **Sao chép** hoặc **Lưu…** trên lượt chạy đó. Nhật ký chạy tập lệnh không nằm trong trích đoạn Nhật ký chung.
+
+### Sự cố sập hoặc treo ứng dụng [#a-crash-or-a-freeze]
+
+Dùng cửa sổ báo cáo ở lần khởi động tiếp theo: **Mở issue trên GitHub** để điền sẵn issue, hoặc **Gửi báo cáo** kèm ghi chú của bạn. Vì bản ghi đã xoá sạch tên tệp và nội dung chữ, ghi chú của bạn về thao tác ngay trước khi ứng dụng sập hoặc treo là manh mối hữu ích nhất. Trên Linux, hệ điều hành có thể tự lưu thêm tệp core dump; HikariSub không quản lý tệp này.
+
+<PageCredits />

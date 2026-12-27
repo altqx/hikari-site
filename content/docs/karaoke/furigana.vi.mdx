@@ -1,0 +1,133 @@
+---
+title: "Furigana"
+description: "Thêm phiên âm kanji vào dòng karaoke, để Công cụ canh kanji gợi ý từ romaji và UniDic, rồi kết xuất bằng các mẫu furi."
+---
+
+import furiganaLight from './images/furigana-kanji-timer-light.webp';
+import furiganaDark from './images/furigana-kanji-timer-dark.webp';
+import videoFuriganaLight from './images/furigana-video-light.webp';
+import videoFuriganaDark from './images/furigana-video-dark.webp';
+
+Furigana là chữ kana cỡ nhỏ đặt phía trên chữ kanji để chỉ cách đọc. Trong một dòng karaoke, âm tiết mang phần phiên âm sau dấu gạch đứng: `{\k40}君|きみ`. [Trình xử lý mẫu](/vi/docs/karaoke/templater) tách dấu gạch và phiên âm ra khỏi văn bản âm tiết gốc, trong khi các mẫu `furi` đặt từng phiên âm lên trên chữ kanji của nó bằng một kiểu chữ furigana cỡ nhỏ hơn.
+
+Có thể gõ phiên âm thủ công hoặc để [Công cụ canh kanji](/vi/docs/karaoke/kanji-timer) tự điền dựa trên các âm tiết romaji và từ điển tiếng Nhật tích hợp sẵn trong HikariSub.
+
+## Trong một dòng karaoke [#in-a-karaoke-line]
+
+Phần trước dấu `|` là **chữ gốc** của âm tiết; phần sau dấu đó là phiên âm. Âm tiết không có dấu gạch đứng sẽ không mang furigana.
+
+| Cách viết | Ý nghĩa |
+| --- | --- |
+| `君\|きみ` | 君, đọc là きみ |
+| `#\|み` | Nhịp đánh dấu phụ cho âm tiết ngay trước, mang phần phiên âm riêng của nhịp đó |
+| `声\|!こえ` | Dấu `!` sau dấu gạch đứng mở một nhóm furigana mới |
+| `声\|<こえ` | Dấu `<` mở nhóm mới và cho phép phiên âm dài tràn sang mép trái |
+
+Các ký tự toàn chiều rộng `｜`, `＃`, `！` và `＜` hoạt động tương đương.
+
+```
+{\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+Các âm tiết liên tiếp có furigana hợp thành một nhóm, xếp các phiên âm liền nhau và căn giữa trên toàn bộ phần chữ gốc ghép lại. Âm tiết không có furigana, hoặc tiền tố `!` hay `<`, sẽ ngắt nhóm. Phiên âm rộng hơn chữ gốc sẽ tràn sang bên phải; khi đứng sau `<`, nó vẫn căn giữa và tràn đều ra cả hai phía.
+
+<figure>
+  <ThemedImage
+    light={videoFuriganaLight}
+    dark={videoFuriganaDark}
+    alt="Một dòng karaoke trên video, 夜空の星を見る, với phiên âm よぞら phía trên 夜空 và ほし phía trên 星 trong khung xem trước dòng 3 của bảng Video"
+    width={702}
+    height={503}
+    className="rounded-lg border"
+  />
+  <figcaption>Phiên âm được đặt phía trên chữ kanji. Phụ đề: Jibrill.</figcaption>
+</figure>
+
+## Mẫu furigana [#furigana-templates]
+
+Trình xử lý mẫu tách riêng phiên âm khỏi từng dòng karaoke, nên trong các mẫu `syl`, `line` và `char`, văn bản âm tiết chỉ còn phần chữ gốc.
+
+Mẫu `furi` và dòng `code furi` chạy một lần cho mỗi phần furigana. Bên trong chúng, `syl` là phần furigana (văn bản là phiên âm) còn `basesyl` là âm tiết gốc tương ứng. Mỗi phần thừa hưởng thời gian của âm tiết hoặc nhịp `#` của nó, và các biến vị trí như `$x`, `$y` đặt nó ngay phía trên dòng gốc. Mẫu `furichar` của [karaOK](/vi/docs/karaoke/templater#karaok-templates) chạy một lần cho mỗi ký tự phiên âm với cùng vị trí phía trên dòng. Các dòng furigana tạo ra dùng kiểu chữ furigana tương ứng (trình xử lý mẫu tự thêm một kiểu cỡ chữ bằng một nửa, như *Default-furigana*, cho mọi kiểu chữ chưa có).
+
+Hai mẫu sau đủ để kết xuất cả dòng gốc lẫn furigana:
+
+```
+template syl    {\pos($x,$y)}
+template furi   {\pos($x,$y)}
+```
+
+Trong [Trình chỉnh sửa mẫu](/vi/docs/karaoke/template-editor#adding-a-template), nút **Mới** cung cấp sẵn **Mẫu cho từng âm tiết furigana** và **Mã cho từng âm tiết furigana**.
+
+## Trong Công cụ canh kanji [#in-the-kanji-timer]
+
+Bật **Furigana** ở thanh trên cùng của Công cụ canh kanji (mặc định tắt, được ghi nhớ giữa các lần chạy). Khi bật, công cụ tự nối thêm phiên âm của từng nhóm kanji cùng với thẻ karaoke.
+
+<figure>
+  <ThemedImage
+    light={furiganaLight}
+    dark={furiganaDark}
+    alt="Công cụ canh kanji đang bật Furigana: きみ trên 君, こえ trên 声 và き trên nhóm hiện tại 聞, ô Phiên âm đang chứa き, và dòng Kết quả hiển thị 君|きみ, 声|こえ và 聞|き sau các thẻ karaoke"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>聞, hát là *ki*, đang là nhóm hiện tại. Phiên âm き của nó nằm trong ô Phiên âm.</figcaption>
+</figure>
+
+Mỗi nhóm hiển thị phiên âm ngay trên chữ kanji: màu xám cho gợi ý tự động, màu chữ thường cho phiên âm tự gõ. Chỉ chữ kanji mới nhận phiên âm; kana trong nhóm bị bỏ qua và nhóm thuần kana không có phiên âm. Phiên âm được ưu tiên theo thứ tự:
+
+1. Phiên âm tự gõ.
+2. Kana suy ra từ các âm tiết romaji của nhóm (*ki mi* thành きみ).
+3. Phiên âm trong từ điển khi romaji không phải kana (愛 hát là *love* sẽ cho あい).
+
+Một chấm nhỏ đánh dấu các nhóm có cách hát khác với từ điển (rất hay gặp trong lời nhạc, như 永遠 hát là *towa* / とわ thay vì えいえん). Công cụ luôn ưu tiên giữ cách hát.
+
+### Ô Phiên âm [#the-reading-field]
+
+Khi bật **Furigana**, ô **Phiên âm** xuất hiện bên dưới các nhóm mỗi khi nhóm hiện tại chứa kanji. Bên cạnh ô, *Từ điển: えいえん* báo cách đọc từ điển khác biệt, còn *Không hát bằng kana* báo gợi ý lấy từ từ điển.
+
+- **Đổi phiên âm:** nhập vào ô rồi nhấn <kbd>Enter</kbd> hoặc rời khỏi ô (<kbd>Enter</kbd> cũng đưa tiêu điểm về lại dải nhóm). Mỗi lần sửa là một bước hoàn tác <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+- **Xoá furigana:** xoá trắng ô nhập.
+- **Nhiều cụm kanji trong một nhóm** (như 心の声): tách các phiên âm bằng dấu cách (`こころ こえ`). Mọi ký tự khoảng trắng đều hợp lệ (gồm dấu cách toàn chiều rộng, dấu cách không ngắt và tab), và khoảng trắng thừa được bỏ qua. Nếu số lượng không khớp số cụm kanji, toàn bộ chuỗi gán cho cụm đầu tiên.
+- **Dùng gợi ý:** huỷ phiên âm tự gõ ở nhóm hiện tại và khôi phục lại gợi ý (bị tắt khi chưa gõ gì).
+
+Phiên âm tự gõ không bao giờ bị gợi ý ghi đè, kể cả khi ghép lại nhóm, bật/tắt Gợi ý ghép nhóm hay nhấn **Chấp nhận tất cả gợi ý**.
+
+Ô Phiên âm, **Dùng gợi ý** và **Chấp nhận tất cả gợi ý** chưa có phím tắt mặc định.
+
+### Nội dung được ghi ra [#what-it-writes]
+
+Hàng Kết quả xem trước nội dung mà nút **Áp dụng** sẽ ghi:
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+- Khi nhóm lẫn kanji và kana khớp thẳng hàng với các âm tiết, từng đoạn được tách riêng để chỉ kanji mang phiên âm (`{\k22}聞|き{\k18}こ`). Ngược lại, cả nhóm cùng mang phiên âm (`{\k40}聞こ|きこ`).
+- Khi bật [Đánh dấu nhiều nhịp (#)](/vi/docs/karaoke/kanji-timer#multi-highlight-), mỗi âm tiết nhận kana riêng nếu phiên âm khớp với romaji hát (`{\k18}君|き{\k22}#|み`). Nếu không khớp, toàn bộ phiên âm đặt ở âm tiết đầu và các âm tiết `#` không mang phiên âm.
+- Công cụ không bao giờ tự ghi `!` hay `<`.
+
+Mở một dòng kanji đã có sẵn thẻ karaoke và furigana sẽ nạp các phiên âm đó như phiên âm tự gõ. Tắt **Furigana** vẫn giữ lại phiên âm tự gõ, tránh làm mất phiên âm có sẵn của dòng; muốn gỡ bỏ một phiên âm, bật **Furigana** rồi xoá trống ô Phiên âm của nhóm đó.
+
+## Từ điển phiên âm [#the-reading-dictionary]
+
+Gợi ý từ điển dùng MeCab kèm UniDic 2.1.2, đóng gói sẵn trong mọi bản phát hành HikariSub tại `Dictionary/unidic-lite` cạnh chương trình (khoảng 250 MB). Thư mục này không sao chép vào [thư mục người dùng](/vi/docs/automation/user-folder#bundled-scripts-and-dictionaries) và không có cài đặt trỏ sang vị trí khác.
+
+HikariSub tải từ điển ở lần đầu tiên bật **Furigana** trong Công cụ canh kanji. Phiên âm dùng chính tả kana chuẩn thay vì ký hiệu kéo dài ngữ âm (永遠 cho えいえん chứ không phải えーえん).
+
+Nếu tải từ điển thất bại, Công cụ canh kanji hiện thông báo *Không có từ điển phiên âm: phiên âm chỉ lấy từ romaji.* Phiên âm từ romaji vẫn chạy bình thường, nhưng romaji không phải kana sẽ không có gợi ý dự phòng và các chấm đánh dấu cách đọc thơ ca sẽ không xuất hiện. HikariSub chỉ thử mở từ điển một lần mỗi phiên khởi chạy; cài đặt lại rồi mở lại HikariSub để khôi phục.
+
+## Cài đặt [#settings]
+
+Furigana không có mục riêng trong **Tệp › Cài đặt**. Chỉ có nút bật **Furigana** ngay trên Công cụ canh kanji, lưu cùng với **Gợi ý ghép nhóm** và **Đánh dấu nhiều nhịp (#)**.
+
+## Các sự cố thường gặp [#what-goes-wrong]
+
+- **Không thấy phiên âm trên kanji.** Thêm một mẫu `furi`; các mẫu `syl` và `line` chỉ xuất văn bản gốc.
+- **Dấu gạch đứng và phiên âm hiện thẳng vào chữ.** Mẫu có từ bổ trợ `keeptags` ghi nguyên văn âm tiết, bao gồm cả `|` và phiên âm.
+- **Phiên âm nuốt mất âm tiết kế tiếp.** Chế độ Karaoke trong bảng Âm thanh xem `|` và chữ phiên âm như ký tự thường: ghép `君|きみ` với `の` sẽ ra `君|きみの`, còn tách giữa phần phiên âm sẽ đẩy phần đuôi thành âm tiết gốc mới. Hãy canh âm tiết trước rồi mới thêm phiên âm trong Công cụ canh kanji (xem [Tách và ghép âm tiết](/vi/docs/karaoke/split-and-join#joining)).
+- **Dấu `|` bị gom như kanji.** Trên dòng kanji chưa có thẻ karaoke, công cụ coi `|` và phiên âm là văn bản thường. Hãy giữ dòng kanji chưa canh sạch phiên âm và thêm phiên âm ngay trong công cụ.
+- **Dấu `!` hoặc `<` biến mất.** Công cụ sẽ bỏ chúng khi ghi lại dòng; hãy thêm lại sau khi nhấn **Áp dụng**.
+- **Phiên âm gợi ý bị sai.** Lời bài hát thường đọc khác từ điển, hoặc romaji có lỗi chính tả. Hãy rà các nhóm có dấu chấm nhỏ và gõ lại phiên âm đúng khi cần.

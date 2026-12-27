@@ -1,0 +1,273 @@
+---
+title: "Thẻ ASS"
+description: "Tài liệu tham chiếu cho mọi thẻ định dạng ASS mà libass kết xuất, kèm khung xem trước trực tiếp chỉnh sửa được."
+---
+
+Thẻ ASS thay đổi cách hiển thị của một phần dòng phụ đề. Viết thẻ bên trong dấu ngoặc nhọn với dấu gạch chéo ngược đứng đầu: `{\b1\fs80}Big and bold`. Khung xem trước được kết xuất bằng libass giống hệt HikariSub. Sửa trực tiếp bất kỳ dòng nào để thử biến thể, rồi nhấn **Sao chép dòng** để dán vào kịch bản.
+
+Toàn bộ khung xem trước dùng kịch bản 1280×720 với kiểu chữ Default dùng phông K2D SemiBold cỡ 64, chữ trắng viền tối, căn giữa dưới.
+
+## Cách thẻ hoạt động [#how-tags-work]
+
+- Một thẻ tác động lên văn bản từ vị trí đặt thẻ tới hết dòng, hoặc tới khi thẻ khác đổi lại thuộc tính đó. `{\b1}Bold {\b0}regular` chỉ in đậm một từ.
+- Thẻ không kèm giá trị sẽ đưa về giá trị của kiểu chữ dòng đó: `{\fs}` khôi phục cỡ chữ của kiểu chữ.
+- Một số thẻ áp dụng cho cả dòng bất kể đặt ở đâu, và chỉ thẻ đầu tiên có hiệu lực: `\pos`, `\move`, `\org`, `\an`, `\a`, `\fad`, `\fade` và `\clip` dạng vectơ. Riêng `\clip` và `\iclip` dạng hình chữ nhật thì thẻ cuối cùng có hiệu lực.
+- Vị trí, kích thước và nét vẽ tính theo pixel kịch bản, tức lưới PlayResX × PlayResY của kịch bản, không phụ thuộc độ phân giải video.
+- Màu viết theo thứ tự xanh dương, xanh lá, đỏ: `&HBBGGRR&`. `&H0000FF&` là màu đỏ. Độ trong suốt (alpha) dùng thẻ riêng, từ `&H00&` (đục hoàn toàn) tới `&HFF&` (trong suốt hoàn toàn).
+- Tên thẻ phân biệt chữ hoa chữ thường, và thẻ không hợp lệ sẽ bị bỏ qua. Văn bản nằm trong ngoặc nhọn không phải thẻ được coi là ghi chú và không hiển thị.
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## Văn bản [#text]
+
+### `\b`: in đậm [#b-bold]
+
+`\b1` bật in đậm và `\b0` tắt. Giá trị từ 100 trở lên yêu cầu độ đậm phông tương ứng, ví dụ `\b300` cho nét mảnh.
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`: in nghiêng [#i-italic]
+
+`\i1` bật in nghiêng và `\i0` tắt. Phông không có bộ mặt nghiêng riêng sẽ được làm xiên tự động.
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`, `\s`: gạch chân và gạch ngang [#u-s-underline-and-strikeout]
+
+`\u1` gạch chân và `\s1` gạch ngang chữ; giá trị `0` tắt đi.
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`: phông chữ [#fn-font]
+
+`\fn<name>` đặt họ phông chữ. Tên phông kéo dài tới dấu gạch chéo ngược hoặc ngoặc nhọn kế tiếp, tính cả dấu cách. Lệnh **Thu thập phông chữ** của HikariSub gom toàn bộ phông mà kịch bản sử dụng.
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`: cỡ chữ [#fs-font-size]
+
+`\fs<size>` tính theo pixel kịch bản. `\fs+<n>` và `\fs-<n>` thay đổi cỡ chữ theo từng phần mười: `\fs+2` lớn hơn 20%.
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`: giãn cách chữ [#fsp-letter-spacing]
+
+`\fsp<n>` cộng thêm n pixel kịch bản giữa các ký tự; giá trị âm kéo chữ sát lại nhau.
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`: bảng mã [#fe-encoding]
+
+`\fe<n>` đặt bảng mã (charset) phông cho dòng. libass chỉ dùng thẻ này để xác định hướng chữ: `\fe-1` tự nhận diện từ văn bản. Hiếm khi cần dùng.
+
+### `\q`: xuống dòng [#q-wrapping]
+
+Quy định cách ngắt dòng dài cho cả dòng: `\q0` chia đều với hàng trên rộng hơn, `\q1` ngắt sát cuối dòng, `\q2` không tự ngắt (chỉ `\N` và `\n` ngắt dòng), và `\q3` chia đều với hàng dưới rộng hơn. Khi không ghi, áp dụng **Kiểu xuống dòng** của kịch bản.
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`: đặt lại kiểu [#r-reset]
+
+`\r` đặt lại các thẻ đứng trước nó về kiểu chữ gốc của dòng; `\r<style>` đặt lại sang một kiểu chữ khác. Thẻ này giữ nguyên các thẻ cấp toàn dòng (`\pos`, `\move`, `\clip`, `\an`, v.v.).
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## Tỷ lệ, xoay và nghiêng xiên [#scale-rotation-and-shear]
+
+### `\fscx`, `\fscy`: tỷ lệ [#fscx-fscy-scale]
+
+Tỷ lệ ngang và dọc tính theo phần trăm; 100 là bình thường.
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`: xoay [#frz-rotation]
+
+`\frz<degrees>` xoay chữ trong mặt phẳng màn hình; số dương xoay ngược chiều kim đồng hồ. `\fr` là cùng một thẻ. Chữ xoay quanh điểm căn lề của dòng, hoặc quanh tâm `\org`.
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`, `\fry`: xoay 3D [#frx-fry-3d-rotation]
+
+`\frx` xoay chữ quanh trục ngang (ngả ra sau hoặc về trước); `\fry` xoay quanh trục dọc. Cả hai xoay quanh điểm căn lề hoặc `\org` với góc phối cảnh cố định.
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`, `\fay`: nghiêng xiên [#fax-fay-shear]
+
+`\fax<factor>` kéo xiên chữ theo chiều ngang và `\fay<factor>` theo chiều dọc. Giá trị là hệ số chứ không phải góc độ: `\fax0.5` dịch mỗi hàng đi nửa chiều cao của nó.
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`: tâm xoay [#org-origin-of-rotation]
+
+`\org(x,y)` đặt điểm mà `\frx`, `\fry` và `\frz` xoay quanh. Chỉ thẻ `\org` đầu tiên có hiệu lực. Phát thử ví dụ sau để thấy chữ xoay quanh một điểm bên trái:
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## Vị trí và căn lề [#position-and-alignment]
+
+### `\pos`: vị trí [#pos-position]
+
+`\pos(x,y)` đặt điểm căn lề của dòng tại toạ độ (x, y). Chỉ thẻ `\pos` hoặc `\move` đầu tiên có hiệu lực. Dòng đã định vị cố định sẽ không tự né các dòng khác.
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`: di chuyển [#move-movement]
+
+`\move(x1,y1,x2,y2)` đưa dòng từ (x1, y1) tới (x2, y2) trong suốt thời lượng của dòng. `\move(x1,y1,x2,y2,t1,t2)` di chuyển giữa hai mốc t1 và t2 tính bằng mili giây kể từ đầu dòng; trước t1 dòng đứng yên ở điểm đầu và sau t2 đứng yên ở điểm cuối.
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`: căn lề [#an-alignment]
+
+`\an1` đến `\an9` đặt vị trí dòng theo bố cục bàn phím số: 1 đến 3 ở dưới, 4 đến 6 ở giữa, 7 đến 9 ở trên, mỗi hàng theo thứ tự trái, giữa, phải. Lề vẫn được áp dụng. Thẻ này cũng quyết định điểm neo nào của chữ được đặt vào toạ độ `\pos`. Chỉ thẻ `\an` đầu tiên có hiệu lực.
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`: căn lề kiểu cũ [#a-alignment-old-style]
+
+Cách đánh số kiểu SSA: `\a1`, `\a2`, `\a3` là dưới trái, giữa và phải; cộng 4 cho hàng trên (`\a5` đến `\a7`) và cộng 8 cho hàng giữa (`\a9` đến `\a11`). Nên ưu tiên dùng `\an`.
+
+<AssPreview line="{\a6}Top centre" />
+
+## Màu sắc và độ trong suốt [#colour-and-transparency]
+
+### `\1c`, `\2c`, `\3c`, `\4c`: màu sắc [#1c-2c-3c-4c-colours]
+
+`\1c` là màu chính (tô chữ), `\2c` là màu phụ karaoke trước khi hát tới âm tiết, `\3c` là màu viền và `\4c` là màu bóng. `\c` tương đương `\1c`. Viết màu theo dạng `&HBBGGRR&`.
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`, `\1a` đến `\4a`: độ trong suốt [#alpha-1a-to-4a-transparency]
+
+`\alpha` đặt độ trong suốt cho cả bốn thành phần màu; `\1a` đến `\4a` chỉnh riêng từng màu. `&H00&` là đục hoàn toàn và `&HFF&` là trong suốt hoàn toàn. Thẻ màu không bao giờ đổi độ trong suốt, nên hãy chỉnh bằng nhóm thẻ này thay vì viết bên trong `\c`.
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## Viền, bóng và làm mờ [#border-shadow-and-blur]
+
+### `\bord`: viền [#bord-border]
+
+`\bord<width>` đặt độ dày viền; `\bord0` xoá viền. `\xbord` và `\ybord` chỉnh riêng độ dày theo chiều ngang và chiều dọc.
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`: bóng [#shad-shadow]
+
+`\shad<distance>` đẩy bóng xuống dưới và sang phải; `\shad0` tắt bóng. `\xshad` và `\yshad` đặt riêng từng trục và nhận cả số âm.
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`: làm mềm cạnh [#be-soft-edges]
+
+`\be<n>` làm mềm cạnh chữ n lần. Nhận số nguyên tối đa 127. Khi dòng có viền, thẻ này làm mềm phần viền thay vì thân chữ.
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`: làm mờ [#blur-blur]
+
+`\blur<radius>` áp dụng làm mờ Gaussian lên cạnh; nhận số thập phân tối đa 100. Khi có viền, thẻ làm mờ viền nên hiệu ứng phát sáng thường tạo bằng một lớp viền dày có màu và làm mờ. Làm mờ tốn nhiều tài nguyên kết xuất: mục **Video › Chi phí kết xuất** đếm số dòng dùng thẻ này.
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## Chuyển động [#animation]
+
+### `\t`: thẻ chuyển động [#t-animated-tags]
+
+`\t(t1,t2,accel,\tags)` chuyển dần các thẻ bên trong từ mốc t1 tới t2, tính bằng mili giây kể từ đầu dòng. Giá trị t2 bằng 0 ứng với hết dòng. Bỏ t1 và t2 để chạy suốt chiều dài dòng, và bỏ accel để chuyển đều; accel lớn hơn 1 khởi đầu chậm, nhỏ hơn 1 khởi đầu nhanh. Có thể nối nhiều thẻ `\t` liên tiếp nhau.
+
+Các thẻ hỗ trợ chuyển động: `\fs`, `\fsp`, `\fscx`, `\fscy`, `\frx`, `\fry`, `\frz`, `\fax`, `\fay`, các thẻ màu và alpha, `\bord`, `\xbord`, `\ybord`, `\shad`, `\xshad`, `\yshad`, `\be`, `\blur`, cùng `\clip` và `\iclip` dạng hình chữ nhật.
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`: hiện dần và mờ dần [#fad-fade-in-and-out]
+
+`\fad(in,out)` làm dòng hiện dần trong `in` mili giây đầu và mờ dần trong `out` mili giây cuối. Không cần bọc trong `\t`.
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`: làm mờ chi tiết [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)` chuyển độ trong suốt từ a1 sang a2 giữa t1 và t2, rồi sang a3 giữa t3 và t4. Giá trị ở đây dùng hệ thập phân, từ 0 (đục hoàn toàn) tới 255 (trong suốt hoàn toàn).
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## Karaoke [#karaoke]
+
+Mỗi thẻ karaoke mở đầu một âm tiết và khai báo thời lượng tính bằng **centigiây**: `\k50` bằng nửa giây. Các âm tiết nối tiếp nhau kể từ đầu dòng. Trước khi tới lượt, âm tiết hiện màu phụ (`\2c`), và chuyển sang màu chính (`\1c`) khi được hát. Bảng Âm thanh của HikariSub giúp canh thời gian âm tiết; xem các hướng dẫn trong mục Karaoke.
+
+### `\k`: karaoke [#k-karaoke]
+
+Âm tiết đổi màu dứt khoát ngay tại mốc thời gian.
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`, `\K`: karaoke quét màu [#kf-k-karaoke-fill]
+
+Màu quét mượt từ trái sang phải qua âm tiết trong suốt thời lượng của nó. `\K` là cùng một thẻ.
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`: karaoke viền [#ko-karaoke-outline]
+
+Tương tự `\k`, nhưng phần viền của âm tiết chỉ hiện lên khi âm tiết được hát.
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`: mốc bắt đầu karaoke [#kt-karaoke-start-time]
+
+`\kt<cs>` đặt âm tiết tiếp theo bắt đầu sau đầu dòng đúng số centigiây đó, thay vì nối tiếp ngay sau âm tiết trước.
+
+## Cắt vùng [#clipping]
+
+### `\clip`, `\iclip`: hình chữ nhật [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)` chỉ hiển thị phần dòng nằm trong hình chữ nhật; `\iclip` ngược lại, ẩn phần bên trong hình chữ nhật đó. Toạ độ là số nguyên theo pixel kịch bản. Cả hai đều tạo chuyển động được với `\t`.
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`, `\iclip`: hình dạng [#clip-iclip-shape]
+
+`\clip(<drawing>)` cắt theo hình dạng dựng bằng các lệnh vẽ `\p`, còn `\iclip(<drawing>)` ẩn vùng hình dạng đó. `\clip(<scale>,<drawing>)` chia tỷ lệ nét vẽ giống như `\p`. Chỉ vùng cắt hình dạng đầu tiên có hiệu lực và không tạo chuyển động được.
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## Vẽ vectơ [#drawing]
+
+### `\p`: chế độ vẽ [#p-drawing-mode]
+
+`\p1` biến phần văn bản phía sau thành nét vẽ cho tới khi gặp `\p0`. Nét vẽ nhận màu sắc, viền, bóng, độ mờ, tỷ lệ và góc xoay của dòng, và dùng `\pos` để định vị. `\p2` trở lên vẽ ở tỷ lệ thu nhỏ một nửa, một phần tư, v.v. để dùng toạ độ chi tiết hơn.
+
+| Lệnh | Nét vẽ |
+| --- | --- |
+| `m x y` | Di chuyển tới (x, y) và bắt đầu hình mới. |
+| `n x y` | Di chuyển tới (x, y) mà không khép kín hình. |
+| `l x y …` | Nối đoạn thẳng qua từng điểm. |
+| `b x1 y1 x2 y2 x3 y3 …` | Đường cong Bézier bậc ba. |
+| `s x1 y1 x2 y2 x3 y3 …` | Đường cong B-spline qua từ ba điểm trở lên; `p …` kéo dài thêm và `c` khép kín. |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`: đường cơ sở nét vẽ [#pbo-drawing-baseline]
+
+`\pbo<n>` đẩy nét vẽ xuống dưới n đơn vị của chính nó để căn thẳng hàng với văn bản.
+
+## Ngắt dòng và khoảng trắng [#line-breaks-and-spaces]
+
+Các ký tự này viết trực tiếp trong văn bản, không nằm trong ngoặc nhọn:
+
+- `\N` luôn ngắt dòng.
+- `\n` chỉ ngắt dòng khi dùng kiểu xuống dòng 2 (`\q2`); ngược lại hiển thị thành dấu cách.
+- `\h` là khoảng trắng không bị ngắt dòng.
+
+<AssPreview line="First line\NSecond line" />
+
+## Những thẻ libass không kết xuất [#tags-libass-does-not-draw]
+
+VSFilterMod bổ sung thêm các thẻ như `\fsvp`, `\frs`, `\rnd`, `\z`, `\distort`, `\jitter`, `\moves3`, `\1img` và cặp thẻ chuyển sắc `\1vc`, `\1va`. libass không kết xuất chúng, thậm chí hiểu nhầm một vài thẻ thành thẻ riêng của nó (`\frs` thành `\frz0`, `\rnd` thành `\r`). Cả gói Windows lẫn Linux đều đóng gói kèm `vsfiltermod_textsub` bên cạnh `libass` (từ `0.1.0-beta.8`): chuyển sang trình này trong **Tệp › Cài đặt › Video › Phụ đề trên video › Bộ lọc hiển thị phụ đề**, hoặc xoay vòng trình kết xuất bằng **Video › Trình kết xuất phụ đề tiếp theo** (`vsfiltermod_textsub` chậm hơn `libass`, nên chỉ bật cho các kịch bản thực sự cần thẻ VSFilterMod). Danh sách thẻ trong Trình chỉnh sửa dòng của HikariSub sẽ hiển thị nhóm thẻ này khi bật **Hiện thẻ VSFilterMod**.

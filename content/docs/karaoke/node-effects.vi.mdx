@@ -1,0 +1,623 @@
+---
+title: "Hiệu ứng nút"
+description: "Xây dựng hiệu ứng karaoke và typeset bằng sơ đồ nút, xem trước trực tiếp trên video rồi áp dụng hoặc xuất thành dòng mẫu."
+---
+import addNodeLight from './images/ne-add-node-light.webp';
+import addNodeDark from './images/ne-add-node-dark.webp';
+import modeLight from './images/ne-mode-light.webp';
+import modeDark from './images/ne-mode-dark.webp';
+import warningsLight from './images/ne-warnings-light.webp';
+import warningsDark from './images/ne-warnings-dark.webp';
+import compareLight from './images/ne-compare-light.webp';
+import compareDark from './images/ne-compare-dark.webp';
+import severalTagsLight from './images/ne-several-tags-light.webp';
+import severalTagsDark from './images/ne-several-tags-dark.webp';
+
+Hiệu ứng nút là một sơ đồ gồm các nút định kiểu nối với nhau trên bảng vẽ để biến dòng karaoke hoặc dòng phụ đề thường thành các dòng tạo tự động, đảm nhận công việc của [mẫu karaoke](/vi/docs/karaoke/templater) mà không cần viết cú pháp mẫu. Mỗi nút lo một bước: chọn đơn vị, tính thời gian hay giá trị, ghi thẻ ASS hoặc xuất dòng.
+
+Trong tệp `.ass`, sơ đồ lưu thành một dòng ghi chú có Hiệu ứng `graph <name>`, và nút **Áp dụng** thay thế các dòng nó tạo ra (Hiệu ứng `fx <name>`). Trong [Tệp nguồn HikariSub (`.hss`)](/vi/docs/basics/hss), sơ đồ lưu thành một khối `[graph]` có các dòng tạo tự động cập nhật trực tiếp ngay khi chỉnh sửa, giữ nguyên dòng nguồn và không cần nút **Áp dụng**. Ở cả hai định dạng, dòng tạo tự động đều thu gọn được qua [Thu gọn dòng tạo tự động](/vi/docs/customize/layouts#karaoke-mode-and-folding), một tệp có thể chứa nhiều sơ đồ và sơ đồ không bao giờ ghi đè đầu ra của sơ đồ khác hay của trình xử lý mẫu.
+
+## Chế độ hiệu ứng nút [#the-mode]
+
+Mở chế độ hiệu ứng nút qua **Hiển thị › Hiệu ứng nút**, nút hiệu ứng nút cạnh bộ chọn bố cục trên thanh tiêu đề, hoặc tổ hợp <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> ([Shift+nhấp](/vi/docs/customize/hotkeys#shiftclick) vào **Hiển thị › Hiệu ứng nút** hoặc vào Phím tắt để đổi phím). Chế độ yêu cầu đang mở tệp và bị tắt khi [bố cục đang khoá](/vi/docs/customize/layouts#locking-the-layout).
+
+Nhấn **Rời hiệu ứng nút** ở cuối thanh chế độ (hoặc lặp lại lệnh trình đơn, nút bấm hay phím tắt) để quay về bố cục trước đó của thẻ mà không hiện lời nhắc.
+
+Chế độ này có bố cục riêng: Video và **Dòng nguồn** ở bên trái, **Đồ thị** ở giữa và bảng **Nút** kéo hết chiều cao ở bên phải. Bảng phụ đề, trình chỉnh sửa dòng, hộp Âm thanh và các thanh bên tạm ẩn cho tới khi thoát chế độ. Mọi thay đổi sắp xếp bảng được nhớ cho lần sau; **Hiển thị › Bố cục › Đặt lại bố cục này** khôi phục bố cục mặc định.
+
+<figure>
+  <ThemedImage
+    light={modeLight}
+    dark={modeDark}
+    alt="Chế độ hiệu ứng nút trên một khung hình Sprite Fright: thanh chế độ hiện đồ thị Sign glow, Hạt giống 0, Dòng nguồn: 1 dòng đã chọn, Không có sự cố và Áp dụng; video xem trước dòng 2 là biển chữ Brambleden Woods với Dòng nguồn bên dưới; Đồ thị gồm Với mỗi, Thẻ nguồn, Đỉnh âm thanh, Nhiều thẻ ASS, Tạo dựng và Xuất với 6 nút và 6 dây nối; bảng Nút bên phải đang mở Nhiều thẻ ASS"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>Bố cục của chế độ hiệu ứng nút.</figcaption>
+</figure>
+
+## Thanh chế độ [#the-mode-bar]
+
+Thanh chế độ dùng để chọn sơ đồ nào trong tài liệu đang được chỉnh sửa. Trình đơn **⋯** (**Tuỳ chọn khác**) gồm:
+
+- **Đồ thị mới**;
+- **Từ mẫu có sẵn ›** ([mẫu dựng sẵn](#presets), chia hai nhóm *Cho dòng karaoke* và *Cho các dòng đã chọn*);
+- **Từ thư viện** ([thư viện cá nhân](#the-library));
+- **Đổi tên…** (hiện ô nhập ở đầu cửa sổ và báo lỗi tên không hợp lệ ngay tại chỗ);
+- **Nhân bản**;
+- **Lưu vào thư viện** (trong Dự án sẽ hỏi **Dự án này** hoặc **Của bạn**);
+- **Xuất thành dòng mẫu** (chuyển thành [dòng mẫu](#exporting-as-template-lines));
+- **Xoá đồ thị** (xoá sơ đồ cùng các dòng nó tạo ra, hiện thông báo kèm nút **Hoàn tác**).
+
+Tên sơ đồ phải là duy nhất trong tệp, không được trống, không bắt đầu hay kết thúc bằng dấu cách, không kết thúc bằng dấu chấm và không chứa `karaoke`.
+
+Các điều khiển khác trên thanh chế độ:
+
+- **Kiểu chữ** lọc các dòng karaoke mà sơ đồ áp dụng (hoặc **Tất cả kiểu chữ**). [Sơ đồ typeset](#typesetting-graphs) không có bộ chọn này.
+- **Hạt giống** đặt hạt giống đồ thị dùng chung cho các nút Ngẫu nhiên (**Hạt giống mới** chọn số ngẫu nhiên mới).
+- Nhãn sự cố (như **2 sự cố**) liệt kê lỗi và cảnh báo của đồ thị theo từng nút và cổng; nhấp một mục để chọn và cuộn tới nút đó. Cả nhãn lẫn viền nút đều đổi màu theo mức độ: **lỗi** tắt nút **Áp dụng** trong tệp `.ass` (*2 sự cố · Áp dụng chờ tới khi sửa xong*, dù trình đơn thả xuống cạnh Áp dụng vẫn mở được), còn **cảnh báo** (như *Không có âm thanh để đọc nên các mức đều bằng 0.*) vẫn cho phép xem trước và Áp dụng.
+- **Dòng nguồn** (như **Dòng nguồn: 24 dòng đã chọn**) hiện số dòng mục tiêu và đưa tiêu điểm về bảng [Dòng nguồn](#source-lines).
+- Trong tệp `.ass`, nút **Áp dụng** xuất kết quả cho toàn bộ các dòng đã đánh dấu trong **Dòng nguồn**. Trình đơn thả xuống của nó có **Áp dụng cho mọi dòng karaoke** (ẩn trên sơ đồ typeset), **Áp dụng cho các dòng đã chọn** (chỉ sinh lại các hàng đang bôi đen trong **Dòng nguồn**) và **Áp dụng cho dòng tại đầu phát**.
+- Trong tệp `.hss`, nút **Áp dụng** được thay bằng *áp dụng ngay khi sửa* và dòng tạo tự động luôn cập nhật trực tiếp.
+
+<figure>
+  <ThemedImage
+    light={warningsLight}
+    dark={warningsDark}
+    alt="Thanh chế độ hiển thị nhãn màu hổ phách 1 sự cố nằm cạnh nút Áp dụng vẫn đang bật"
+    width={1600}
+    height={37}
+    className="rounded-lg border"
+  />
+  <figcaption>Cảnh báo vẫn giữ nút Áp dụng hoạt động.</figcaption>
+</figure>
+
+## Các bảng điều khiển [#panels]
+
+- **Đồ thị** chứa bảng vẽ sơ đồ. Thanh đầu bảng có **Thêm nút**, số lượng nút, điều khiển thu phóng (**Thu nhỏ**, phần trăm nhấp được để đặt về 100 %, **Phóng to**), **Vừa đồ thị trong khung nhìn** và **⋯ › Bản đồ thu nhỏ** (góc dưới phải, kéo được để di chuyển khung nhìn).
+- **Nút** chỉnh sửa các nút đang chọn (xem [Bảng Nút](#the-node-panel)).
+- **Dòng nguồn** chọn những dòng mà sơ đồ chạy lên (xem [Dòng nguồn](#source-lines)).
+
+### Bảng Nút [#the-node-panel]
+
+Hiển thị tiêu đề của nút đang chọn, ô **Tên** chỉnh được (mã nút), mô tả và:
+
+- **Các trường thông số:** kéo trên ô số để trượt giá trị (giữ <kbd>Shift</kbd> để chỉnh bước nhỏ), nhấn **‹** / **›**, hoặc gõ trực tiếp. Đơn vị (`ms`) và giới hạn (*Tối thiểu 1*) hiện ngay bên cạnh; giá trị vượt khoảng bị từ chối kèm lý do (*Từ 10 đến 400*). Các trường đã chỉnh sửa hiện nút **Đặt lại mặc định**.
+- **Chọn trên video** (trên các trường kiểu điểm): đổi con trỏ thành chữ thập để nhấp lên video lấy toạ độ; nhấp chuột phải hoặc <kbd>Esc</kbd> để huỷ (chạy được cả ở chế độ toàn màn hình).
+- **Đã nối dây:** thay ô nhập của đầu vào bằng tên nút nguồn, nút **Đi tới** và **Ngắt kết nối**.
+- **Trên dòng 46:** hiện giá trị thực tế tính được trên dòng nguồn đang xem trước cùng thời gian chạy.
+- **Đầu ra**, và mục **Sự cố** nếu có.
+
+Chọn nhiều nút cùng loại (như *3 nút Mờ dần*) cho phép sửa chung cùng lúc, đánh dấu *Hỗn hợp* ở những trường khác nhau cho tới khi nhập giá trị mới. Khi chọn nhiều nút, phần **Vùng chọn** hiện **Nhóm** và **Xoá**, còn giá trị chạy thực tế hiển thị lần lượt cho từng nút.
+
+Chỉnh sửa trong bảng Nút gộp chung bước hoàn tác **Sửa đồ thị** với thao tác trên bảng vẽ.
+
+### Dòng nguồn [#source-lines]
+
+Liệt kê các dòng ứng viên: dòng karaoke khớp kiểu chữ của sơ đồ, hoặc mọi dòng đối với [sơ đồ typeset](#typesetting-graphs). Mỗi hàng gồm ô đánh dấu, số dòng, thời gian bắt đầu, kiểu chữ và văn bản. Danh sách dòng đã đánh dấu lưu kèm sơ đồ trong tệp. Trong tệp `.hss`, dòng đã đánh dấu nhưng đã mang hiệu ứng chuyển sắc, lớp, khung hình hoặc chuyển động sẽ bị bỏ qua và báo ở đầu bảng (*1 dòng đã chọn có hiệu ứng hoặc chuyển động nên đồ thị bỏ qua*).
+
+- **Mặc định:** sơ đồ karaoke đánh dấu sẵn tất cả dòng; sơ đồ typeset đánh dấu sẵn các dòng đang chọn trong bảng phụ đề (sơ đồ typeset cũ khởi đầu bằng các dòng đã áp dụng trước đó).
+- **Chọn hàng:** nhấp một hàng để xem trước, di chuyển bằng <kbd>Up</kbd> / <kbd>Down</kbd>, mở rộng vùng chọn bằng <kbd>Ctrl</kbd> / <kbd>Shift</kbd> và nhấn <kbd>Space</kbd> để bật/tắt dấu chọn trên các hàng đang bôi đen.
+- **Bộ lọc:** lọc theo **Kiểu chữ** (khi có nhiều kiểu chữ), **Văn bản, nhân vật hoặc thời gian**, và **Tất cả** / **Đã chọn**.
+- **Thao tác hàng loạt:** **Chọn tất cả** (hoặc **Chọn tất cả Romaji** theo kiểu chữ đang lọc), **Bỏ chọn** và **Dùng vùng chọn bảng phụ đề**.
+
+Đầu bảng tóm tắt tổng số (*24 dòng karaoke, Default* hoặc *3 dòng đã chọn*). Sơ đồ tự đối chiếu lại dòng theo thời gian, kiểu chữ và văn bản nên sửa nội dung chữ không làm mất dấu chọn; dòng bị thiếu sẽ hiện cảnh báo ở đầu bảng (*Không tìm thấy 1 dòng đã chọn*).
+
+## Nối dây [#wiring]
+
+Đầu vào nằm bên trái nút và đầu ra nằm bên phải; kéo từ đầu ra sang đầu vào để nối.
+
+- **Cổng định kiểu:** Đơn vị là hình thoi, Thẻ ASS là hình vuông và các kiểu khác là hình tròn. Số, Thời gian và Alpha dùng chung màu vì chúng nối qua lại được với nhau. **Hoạ tiết** mang công thức hoa văn thủ tục thay vì điểm ảnh và có màu riêng (dùng màu nét vẽ khi giao diện chưa đặt riêng; xem [Hoạ tiết thủ tục](/vi/docs/karaoke/procedural-textures)). Dây lấy màu theo cổng, đổi sang màu nhấn trên nút đang chọn. Giao diện tương phản cao phân biệt hoàn toàn bằng hình dạng.
+- **Kiểm tra kiểu và vòng lặp:** đầu vào không tương thích mờ đi lúc kéo dây, và thả vào đó sẽ báo rõ lý do (*Không thể nối Văn bản vào đầu vào kiểu Số.*). Dây tạo vòng lặp khép kín bị từ chối.
+- **Mỗi đầu vào nhận một dây:** thả dây mới vào đầu vào đã nối sẽ thay dây cũ; kéo rời khỏi đầu vào để nối lại chỗ khác hoặc thả ra khoảng trống để ngắt dây. Đầu vào chưa nối hiện hình rỗng kèm giá trị trực tiếp.
+- **Thêm nhanh khi thả dây:** thả dây ra khoảng trống sẽ mở **Thêm nút** lọc sẵn những nút nhận được đầu ra đó.
+- **Chèn nút vào giữa dây:** di chuột lên dây sẽ làm dây đậm lên và hiện nút **+** ở giữa dây dài để chèn nút tương thích vào mạch. Kéo thả một nút lên dây tương thích cũng tự chèn vào dây (nút không hợp sẽ báo *Nút đó không khớp với dây này.*). Nhấp dây để chọn, nhấn <kbd>Delete</kbd> để xoá, <kbd>Esc</kbd> để bỏ chọn.
+
+Mở **Thêm nút** từ thanh đầu bảng Đồ thị, nhấp đúp lên khoảng trống, nhấn <kbd>Shift</kbd>+<kbd>A</kbd>, hoặc gõ thẳng bất kỳ chữ cái nào trên bảng vẽ. Cửa sổ gồm:
+
+- **Tìm nút, đoạn mẫu và plugin** theo tên và mô tả (kết quả chỉ khớp trong mô tả ghi thêm *trong mô tả*).
+- Thẻ phân loại: **Tất cả**, **Đơn vị**, **Toán học**, **Màu sắc**, **Thẻ ASS**, **Văn bản**, **Đoạn mẫu**, và **Plugin** khi có cài plugin (<kbd>Tab</kbd> chuyển vòng giữa các thẻ).
+- Nhóm **Thêm gần đây** đứng đầu, tiếp đến các danh mục (Lua ở cuối), kèm khung xem trước mô tả và các cổng.
+- **Đoạn mẫu** từ [thư viện](#the-library) và plugin (**Đoạn mẫu · Của bạn**, **Đoạn mẫu · Dự án này**, hoặc tên plugin), chèn thành một nút nhóm kèm vị trí và số nút trong khung xem trước.
+
+<kbd>Enter</kbd> chèn nút đang nổi bật; <kbd>Shift</kbd>+<kbd>Enter</kbd> chèn xong vẫn giữ **Thêm nút** mở.
+
+<figure>
+  <ThemedImage
+    light={addNodeLight}
+    dark={addNodeDark}
+    alt="Cửa sổ Thêm nút mở trên đồ thị: ô Tìm nút, đoạn mẫu và plugin, các bộ lọc Tất cả (đang chọn), Đơn vị, Toán học, Màu sắc, Thẻ ASS, Văn bản và Đoạn mẫu, danh sách có Thẻ ASS (nổi bật), Biến đổi và Số ở nhóm Thêm gần đây cùng các nút Đơn vị phía dưới, và bên cạnh là mô tả cùng đầu vào của Thẻ ASS"
+    width={534}
+    height={633}
+    className="rounded-lg border"
+  />
+  <figcaption>Cửa sổ Thêm nút phân theo danh mục.</figcaption>
+</figure>
+
+### Chọn và di chuyển [#selecting-and-moving-around]
+
+- **Chọn:** nhấp vào nút, kéo khung chọn trên vùng trống, giữ <kbd>Shift</kbd> để thêm, <kbd>Ctrl</kbd> để bật/tắt chọn.
+- **Di chuyển:** kéo bất kỳ nút nào trong vùng chọn để dời cả nhóm.
+- **Dịch chuyển và thu phóng:** kéo chuột giữa hoặc <kbd>Space</kbd>+kéo để dịch bảng vẽ; con lăn chuột thu phóng về phía con trỏ.
+- **Sao chép, dán và nhân bản:** **Sao chép**, **Cắt** và **Dán** giữ nguyên dây nối nội bộ, khung gom và điểm chuyển hướng, dán tại vị trí con trỏ và tự đổi tên nếu trùng (`fade` thành `fade_2`). **Nhân bản** sao chép trong một bước.
+- **Xoá:** <kbd>Delete</kbd> xoá các nút đã chọn kèm thông báo có nút hoàn tác (*Đã xoá 2 nút*).
+
+### Khung gom, bỏ qua và giá trị trên thẻ nút [#on-the-canvas]
+
+- **Khung gom:** chọn các nút rồi nhấn <kbd>Ctrl</kbd>+<kbd>J</kbd> (hoặc **Đặt vào khung**) để bọc chúng trong khung có tiêu đề *Khung*. Khi chưa chọn nút nào, <kbd>Ctrl</kbd>+<kbd>J</kbd> đặt một khung trống 240×160 tại con trỏ (hoặc dùng **Thêm khung** trong trình đơn bảng vẽ). Kéo thanh tiêu đề để dời cả khung cùng các nút bên trong, kéo cạnh hoặc góc dưới phải để đổi cỡ, nhấp đúp tiêu đề để đổi tên (<kbd>Enter</kbd> xác nhận, <kbd>Esc</kbd> huỷ), và xoá bằng chuột phải hoặc <kbd>Delete</kbd> (xoá khung vẫn giữ lại các nút).
+- **Điểm chuyển hướng:** nhấp đúp lên dây hoặc chọn **Thêm điểm chuyển hướng** để tạo điểm bẻ góc; kéo để dời hoặc chọn rồi nhấn <kbd>Delete</kbd> để xoá.
+- **Bỏ qua (<kbd>B</kbd>):** tạm bỏ qua bước thực thi, truyền thẳng từng đầu ra từ đầu vào đầu tiên cùng kiểu (hoặc để trống nếu không có). Thẻ nút bị bỏ qua mờ còn một nửa, viền nét đứt và mang nhãn *Đã bỏ qua*.
+- **Thu gọn (<kbd>H</kbd>):** thu nhỏ thẻ nút về một hàng tiêu đề với một cổng tóm tắt mỗi bên. Nếu mọi nút đang chọn đều đã bỏ qua hoặc đã thu gọn, nhấn <kbd>B</kbd> hay <kbd>H</kbd> sẽ khôi phục tất cả; ngược lại bật trạng thái đó cho toàn bộ.
+- **Giá trị trên thẻ nút:** nhấp chuột phải vào một đầu vào và đánh dấu **Hiện trên nút** để chỉnh thẳng giá trị trên thẻ nút (không kèm nhãn hay nút Đặt lại). Đầu vào đã nối dây sẽ ẩn ô chỉnh này. Giá trị ngoài khoảng hợp lệ làm sáng viền thẻ và hiện lý do (*Từ 10 đến 400*) khi di chuột hay đặt tiêu điểm; nhấn <kbd>Esc</kbd> hoặc nhập số hợp lệ để xoá lỗi.
+
+### Trình đơn chuột phải [#right-click-menus]
+
+Nhấp chuột phải lên nút, bảng vẽ, dây, cổng hoặc tiêu đề khung, hoặc nhấn <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> cho vùng đang chọn:
+
+| Đối tượng | Các mục |
+| --- | --- |
+| Một nút, hoặc *3 nút* khi chọn nhiều | **Đổi tên…** (<kbd>F2</kbd>, một nút), **Nhân bản**, **Sao chép**, **Cắt**, **Ngắt mọi kết nối**, **Bỏ qua** (<kbd>B</kbd>), **Thu gọn** (<kbd>H</kbd>), **Nhóm** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Đặt vào khung** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **Giới thiệu về** + tên nút (<kbd>F1</kbd>, chỉ nút tích hợp), **Xoá** |
+| Bảng vẽ | **Thêm nút…** (tại chỗ nhấp), **Dán**, **Chọn tất cả**, **Thêm khung**, **Vừa đồ thị**, **Thu phóng 100 %** |
+| Một dây nối (tiêu đề ghi hai đầu, vd *sweep › colour → pop › colour*) | **Chèn nút tại đây…**, **Thêm điểm chuyển hướng**, **Đi tới** một trong hai đầu, **Ngắt kết nối** |
+| Tiêu đề khung | **Đổi tên…**, **Xoá khung** (giữ nguyên các nút) |
+| Một cổng (tiêu đề ghi nút, tên và kiểu, vd *pop › scale · Số*) | **Nối tới…** / **Nối từ…** (tìm nhanh các cổng tương thích), **Ngắt kết nối** (khi đã nối), **Đặt lại về** mặc định (khi đã sửa), **Hiện trên nút** (trên đầu vào giá trị) |
+
+**Đổi tên…** cho sửa tên trực tiếp trên thẻ nút, từ chối tên trùng hoặc không hợp lệ tới khi sửa đúng; các dây đang nối tự đi theo tên mới.
+
+### Giới thiệu về nút này [#about-this-node]
+
+Khi chọn đúng một nút tích hợp, nhấn <kbd>F1</kbd> hoặc chọn **Giới thiệu về** trong trình đơn chuột phải để nhảy thẳng tới mục của nút đó trong [Tham chiếu nút](#node-reference). Khi không chọn nút nào hoặc chọn nhiều nút, <kbd>F1</kbd> mở trang hướng dẫn này. Nút từ plugin không có mục **Giới thiệu về**.
+
+Chọn nhiều nút rồi nhấn <kbd>Ctrl</kbd>+<kbd>G</kbd> để gom chúng thành một nút **Nhóm** có thể đổi tên. Nút **Thông tin đơn vị** mặc định chỉ hiện các đầu ra đã nối dây và gập phần còn lại sau **Thêm 3 đầu ra**.
+
+## Bàn phím [#keyboard]
+
+Phím tắt đồ thị nằm dưới mục **Đồ thị nút** trong **Tệp › Cài đặt › Phím tắt** và hoạt động khi bảng **Đồ thị** có tiêu điểm.
+
+| Phím | Tác dụng |
+| --- | --- |
+| Phím mũi tên | Chuyển vùng chọn sang nút gần nhất theo hướng đó |
+| <kbd>Ctrl</kbd>+mũi tên | Di chuyển nút đang chọn |
+| <kbd>Delete</kbd> | Xoá nút, dây, khung (giữ nguyên các nút bên trong) hoặc điểm chuyển hướng đang chọn |
+| <kbd>F2</kbd> | Đổi tên nút đang chọn |
+| <kbd>F1</kbd> | Mở mục [Tham chiếu nút](#node-reference) của nút tích hợp đang chọn |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Mở trình đơn ngữ cảnh cho khung, dây, nút hoặc bảng vẽ đang chọn |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Chọn tất cả |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Sao chép, cắt và dán các nút đã chọn tại con trỏ |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Nhân bản các nút đã chọn |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Gom các nút đã chọn vào một nhóm |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Đặt các nút đã chọn vào khung, hoặc thêm khung trống tại con trỏ |
+| <kbd>B</kbd> | Bật/tắt bỏ qua trên các nút đã chọn |
+| <kbd>H</kbd> | Bật/tắt thu gọn trên các nút đã chọn |
+| <kbd>Enter</kbd> | Mở vào trong nhóm đang chọn (đầu bảng Đồ thị hiện đường dẫn hiện tại) |
+| <kbd>Backspace</kbd> | Ra khỏi nhóm |
+| <kbd>Home</kbd> | Vừa đồ thị trong khung nhìn |
+| <kbd>F</kbd> | Đóng khung các nút đang chọn vào giữa màn hình |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | Thu phóng về 100 % |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Phóng to và thu nhỏ |
+| <kbd>Space</kbd> + kéo | Dịch chuyển bảng vẽ |
+| <kbd>\\</kbd> | So sánh bản xem trước với dòng nguồn (dùng được cả trong bảng Video) |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | Mở **Thêm nút** |
+| Ký tự bất kỳ | Mở **Thêm nút** với ký tự đó sẵn trong ô tìm kiếm |
+
+Mỗi nút cung cấp tên hỗ trợ đọc màn hình rõ ràng (ví dụ *Chọn, palette: đã nối 1 / 1 đầu vào*), còn bảng Nút liệt kê đầy đủ mọi dây nối của nút đang chọn.
+
+## Xem trước và Áp dụng [#preview-and-apply]
+
+Trong lúc chế độ hiệu ứng nút bật, mọi thay đổi tự tính lại dòng nguồn hiện tại trên video thay cho các dòng tạo tự động của nó, kèm nhãn *Xem trước · dòng 4 · chưa áp dụng* ở `.ass` hoặc *Xem trước · dòng 4 · áp dụng ngay khi sửa* ở `.hss`. Bảng **Dòng nguồn** có nút bật/tắt xem trước trên video và lặp lại dòng. Đổi dấu chọn sẽ chuyển xem trước sang một dòng đang đánh dấu (ưu tiên dòng hiện tại của bảng phụ đề nếu đang đánh dấu, ngược lại lấy dòng đầu). Khi có lỗi, bản xem trước thành công gần nhất giữ lại ở dạng mờ kèm *lần chạy thành công gần nhất*.
+
+Các trạng thái xem trước trống nêu rõ lý do ngay trên nhãn: *Xem trước · không có dòng nguồn tại đây* (không có dòng đã chọn tại đầu phát), *Xem trước · hãy sửa sự cố để xem* (lỗi mà chưa có lượt chạy thành công nào trước đó), và *Tắt xem trước cho đến khi bạn tin cậy tệp này* (đang chờ [Tin cậy Lua](#lua-trust)).
+
+Nếu tệp chưa có độ phân giải kịch bản, nhãn báo *Xem trước · chưa có độ phân giải kịch bản · Áp dụng sẽ đặt 384×288*. **Áp dụng** ghi độ phân giải đó trong cùng bước hoàn tác, hoặc nhấn **Đặt thành 384×288** cạnh nút **Xem trước** trong **Dòng nguồn** để ghi thành bước hoàn tác riêng (xem [Tệp chưa có độ phân giải](/vi/docs/basics/files-and-formats#a-file-without-a-resolution)).
+
+**So sánh với dòng gốc:** nhấn <kbd>\\</kbd> hoặc nhấp vào nhãn góc để chuyển sang *Nguồn · dòng 4* (nhấn nhanh để bật/tắt, giữ để xem thoáng qua). Tua video sẽ huỷ lượt tính xem trước đang dở.
+
+<figure>
+  <ThemedImage
+    light={compareLight}
+    dark={compareDark}
+    alt="Khung video có nhãn Nguồn · dòng 2: khung hình Sprite Fright với biển chữ Brambleden Woods đúng như dòng nguồn gốc, không có hiệu ứng đồ thị"
+    width={478}
+    height={368}
+    className="rounded-lg border"
+  />
+</figure>
+
+Trong tệp `.ass`, tài liệu chưa thay đổi gì cho đến khi nhấn **Áp dụng**. Lệnh chạy ngầm trong nền (hiện *Đang áp dụng hiệu ứng nút · 120 / 480 dòng karaoke* kèm nút **Dừng**), thay đầu ra cũ của sơ đồ và chuyển các dòng karaoke đã xử lý thành ghi chú với Hiệu ứng `karaoke`. Chạy xong báo tổng kết (*Đã áp dụng: 960 dòng từ 480 dòng karaoke trong 38 ms*). Nếu tài liệu thay đổi giữa lúc đang áp dụng, không có gì bị ghi đè (*Tệp đã thay đổi trong lúc áp dụng; chưa có gì thay đổi.* kèm nút **Áp dụng lại**).
+
+Trong [tệp `.hss`](/vi/docs/basics/hss), các khối `[graph]` (cùng `[template]`, `[effect]` và `[motion]`) cập nhật trực tiếp không cần bước Áp dụng. Dùng **Phụ đề › Dòng tạo tự động** (**Hiện dòng tạo tự động** với <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Sao chép hiệu ứng**, **Dán hiệu ứng**, **Cố định tất cả**, **Gieo lại tất cả**, **Cập nhật mức quy tắc…** và **Chạy mẫu**). Trong bảng phụ đề, nhãn ở cuối ô Văn bản của dòng nguồn (như *52 · graph glow*) mở rộng các dòng tạo tự động và có nút con mắt để ẩn khi xem trước; dòng nguồn nặng hiện biểu tượng đồng hồ mở **Phát chậm** kèm các mức nhẹ hơn (**Dùng mức này**). Nhấp chuột phải lên dòng nguồn để mở **Sửa đồ thị nút…**, **Gieo lại**, **Gieo lại…** (sáu bản xem trước động cho các hạt giống), **Cố định dòng**, **Ẩn khi xem trước**, **Sao chép hiệu ứng** và **Dán hiệu ứng**. Nhấp chuột phải lên từng dòng tạo tự động riêng lẻ để chọn **Chỉ đổi riêng dòng này…** (<kbd>F2</kbd>) hoặc **Bỏ dòng này ra** (giữ nguyên khi sinh lại).
+
+Các thao tác kéo thả và chỉnh sửa liên tiếp trên bảng vẽ gộp vào một bước hoàn tác **Sửa đồ thị**. **Đồ thị mới**, **Đổi tên…**, **Nhân bản**, **Xoá đồ thị** và **Áp dụng** mỗi lệnh là một bước hoàn tác riêng.
+
+## Ký tự [#characters]
+
+Đơn vị `char` khớp theo cụm ký tự hiển thị (giống mục [Ký tự](/vi/docs/karaoke/templater#characters) của trình xử lý mẫu): nguyên âm và dấu thanh tiếng Thái luôn bám chữ gốc (`กินน้ำ` tách thành `กิ`, `น`, `น้ำ`), còn dấu kết hợp và biểu tượng cảm xúc nối nhau giữ nguyên cụm. Hỗ trợ tiếng Thái do Jibrill đóng góp.
+
+## Dải, mảng bản sao và hạt [#strips-copies-and-particles]
+
+Ba nút thuộc nhóm **Đơn vị** sinh nhiều bản sao cho mỗi đơn vị kèm chỉ số và tổng số bản sao:
+
+- **Chuyển sắc bằng vùng cắt** chia khung bao của đơn vị thành các dải `\clip` ngang hoặc dọc theo pixel nguyên (kèm tuỳ chọn lề đệm) khít mép không kẽ hở, đồng thời nội suy màu từ các điểm dừng `#RRGGBB`.
+- **Mảng bản sao** xếp các bản sao theo lưới lấy đơn vị làm tâm, theo vòng tròn quanh nó, hoặc trải đều dọc theo một đường dẫn nét vẽ nối vào, xuất ra độ lệch, vị trí và góc `\frz` (Mảng bản sao theo đường dẫn mà chưa nối nét vẽ sẽ báo sự cố). Khi bật **Tương đối**, **Xoay** và **Tỷ lệ** biến đổi độ lệch của các bản sao quanh đơn vị.
+- **Hạt** rải ngẫu nhiên các bản sao bên trong hình chữ nhật hoặc hình elip có tâm tại đơn vị, dùng hạt giống đồ thị và hạt giống nút để cho kết quả giống hệt giữa các nền tảng (Linux và Windows cho cùng một bố cục). **Phạm vi** hoạt động giống [Ngẫu nhiên](#node-math-random).
+
+## Gộp nhiều mảnh vào một dòng [#build]
+
+Nút **Tạo dựng** (nhóm **Đầu ra**) gộp nhiều mảnh (âm tiết, chữ cái, hạt) thành một dòng xuất duy nhất để giảm số lượng dòng ở các hiệu ứng nặng. Nối các mảnh kèm thẻ và văn bản/nét vẽ vào Tạo dựng, rồi nối đầu ra **units** của Tạo dựng sang **Xuất** (văn bản mảnh chưa nối dây lấy mặc định theo văn bản đơn vị).
+
+- **Theo** chọn một dòng tạo dựng chứa tất cả mảnh của cả dòng nguồn hay chỉ các mảnh của một đơn vị.
+- **Thời gian:** dòng tạo dựng trải từ đầu mảnh sớm nhất đến cuối mảnh muộn nhất, cung cấp **piece_start** và **piece_end** bên trong khoảng đó cho các thẻ `\t`.
+- **Phạm vi và hạt giống:** **Phạm vi** của Tạo dựng định nghĩa **Từng mảnh** đối với các nút Ngẫu nhiên và Hạt phía sau (từng mảnh, từng đơn vị, từng dòng hay cả lượt chạy), còn **Hạt giống** cộng thêm vào hạt giống đồ thị.
+- **Di chuyển các mảnh:** bên trong Tạo dựng, nút [Di chuyển](#node-tags-move) ở chế độ **Từng mảnh (đường dẫn bóng)** đẩy từng mảnh chạy theo **Đường dẫn** (`x1, y1, x2, y2…`) hoặc **Biểu thức đường dẫn** Lua (`u.x + t * 80, u.y`), chia thời gian theo độ dài đoạn hoặc đều nhau (**Phân bổ thời gian**) trong **Có thời gian**, **T1** và **T2**, kèm **Tương đối**, **Xoay** và **Tỷ lệ**. Biểu thức đường dẫn Lua cần [Tin cậy Lua](#lua-trust).
+
+## Đỉnh âm thanh [#audio-peaks]
+
+**Đỉnh âm thanh** (nhóm **Âm thanh**) đo biên độ âm thanh trên từng âm tiết hoặc bất kỳ khoảng mili giây nào: **level** (`0` đến `1`, mẫu lớn nhất), cùng **low** và **high** (`-1` đến `1`).
+
+**Làm mịn** lấy trung bình trên một cửa sổ mili giây (hiển thị số khung hình tương đương như *≈ 3 khung hình* khi có mở video). **Điểm neo** lấy mẫu toàn bộ **Khoảng** hoặc đúng thời điểm **Đầu**, **Giữa** hay **Cuối**.
+
+Khi chưa nạp âm thanh, Đỉnh âm thanh xuất 0 kèm cảnh báo (*Không có âm thanh để đọc nên các mức đều bằng 0.*), vẫn giữ xem trước và **Áp dụng** hoạt động. Nạp tệp âm thanh mới sẽ tự chạy lại đồ thị.
+
+## Hoạ tiết thủ tục và đồ nét ảnh [#procedural-textures]
+
+Các nút trong nhóm **Hoạ tiết**, cùng **Phân mức hoạ tiết** (nhóm **Đơn vị**) và **Đồ nét** (nhóm **Nét vẽ**), tạo nhiễu, ô tế bào, sọc, bàn cờ, vòng đồng tâm và chuyển sắc theo hạt giống hoặc lấy mẫu từ tệp **Ảnh** cạnh kịch bản rồi đồ nét thành nét vẽ ASS hay thẻ `\clip`. Chọn nút hoạ tiết sẽ hiện mẫu xem trước thang xám trên vùng dòng nguồn trong bảng **Nút**, và **Phân mức hoạ tiết** báo dung lượng nét vẽ mỗi dòng. Xem [Hoạ tiết thủ tục và đồ nét ảnh](/vi/docs/karaoke/procedural-textures) để xem đủ bảng trường thông số, giới hạn và quy tắc xuất.
+
+## Nhịp đánh dấu và inline-fx [#highlights-and-inline-fx]
+
+Hai nút thuộc nhóm **Đơn vị** tương ứng với từ bổ trợ `multi` và `fx` của trình xử lý mẫu:
+
+- **Nhịp đánh dấu** xuất mỗi âm tiết một lần cho từng nhịp `#` (`{\k20}空{\k20}#`), cung cấp thời điểm đầu, cuối và thời lượng từng nhịp (ký tự thừa hưởng nhịp của âm tiết; furigana và dòng chỉ có một nhịp; nhịp dài bằng 0 bị bỏ qua theo mặc định giống `multi noblank`).
+- **Inline-fx** lọc ra các đơn vị khớp thẻ `{\-name}` chỉ định (ký tự thừa hưởng inline-fx của âm tiết; dòng không có; để trống tên sẽ giữ các đơn vị chưa gắn thẻ).
+
+## Văn bản và nét vẽ [#text-and-drawings]
+
+Hai nút nhóm **Nét vẽ** sinh hình vectơ cho **Xuất**:
+
+- **Chuyển văn bản thành nét vẽ** đổi văn bản đơn vị (hoặc văn bản nối vào) thành nét vẽ `\p1` bằng đúng phông kiểu chữ của dòng (cỡ chữ, đậm, nghiêng, gạch chân, gạch ngang, tỷ lệ và giãn cách), neo tại góc trên trái giống `text_to_shape` của Yutils (dùng kèm `\an7` và `\pos` tại mép trái/trên đơn vị), đồng thời xuất **width** và **height**. Nút dùng cơ chế tìm phông của video; phông kiểu chữ bị thiếu sẽ xuất nét vẽ rỗng và báo sự cố (*không đọc được phông "Missing" của Kiểu chữ nên trả về nét vẽ rỗng*).
+- **Kết hợp nét vẽ** thực hiện các phép toán tập hợp (**hợp nhất**, **trừ** `b` khỏi `a`, **giao**, **loại trừ**) giữa nét vẽ `a` và `b` theo quy tắc tô của libass, giữ nguyên tỷ lệ `\p` từng đầu vào và xuất ở `\p1`.
+
+## Mẫu dựng sẵn [#presets]
+
+**Từ mẫu có sẵn ›** chèn bất kỳ mẫu nào trong mười [cấu hình mẫu sẵn có](/vi/docs/karaoke/presets) chuẩn dưới dạng sơ đồ không dùng Lua thuộc nhóm *Cho dòng karaoke* (**Tô màu cổ điển**, **Hiện dần so le**, **Quét màu**, **Phóng nảy**, **Nảy lên**, **Phát sáng**, **Lấp lánh**, **Vang vọng**, **Chữ rơi**, **Đổi màu theo dòng**). Mỗi sơ đồ xuất các dòng khớp từng byte với bản mẫu của nó; Quét màu, Phát sáng và Vang vọng dùng hai nút **Xuất** cho hai lớp.
+
+Kế tiếp là mười sơ đồ ví dụ cho các nút mới ([dải, mảng bản sao và hạt](#strips-copies-and-particles), [Đỉnh âm thanh](#audio-peaks), [Nhịp đánh dấu và Inline-fx](#highlights-and-inline-fx), [Chuyển văn bản thành nét vẽ và Kết hợp nét vẽ](#text-and-drawings), và [Hoạ tiết thủ tục](#procedural-textures)):
+
+- **Dải chuyển sắc (Gradient strips):** tám dải `\clip` chuyển từ hồng sang xanh dương trên mỗi dòng.
+- **Vòng bản sao (Ring of copies):** tám bản sao âm tiết xoay quanh vòng tròn khi hát.
+- **Bung hạt (Particle burst):** mười hai bản sao âm tiết bay toả ra các điểm ngẫu nhiên rồi mờ dần.
+- **Nhịp theo âm thanh (Audio pulse):** co giãn âm tiết theo độ lớn âm thanh khi hát (cần mở sẵn âm thanh).
+- **Loé theo nhịp đánh dấu (Highlight flashes):** chớp viền sáng ở từng nhịp `#` (giống `multi`).
+- **Sơn và mây (Paint and cloud):** `{\-paint}` tô chuyển từ đỏ sang trắng, `{\-cloud}` bay lên và mờ đi, phần còn lại đứng yên.
+- **Viền rỗng chữ (Text outlines):** nét vẽ viền phông rỗng ruột dày dần khi hát.
+- **Chữ kẻ sọc ngang (Striped letters):** cắt từng chữ cái âm tiết thành các dải ngang mảnh hiện dần khi hát.
+- **Tô nhiễu (Noise fill):** bốn sắc độ nhiễu mềm từ `#5AB4FF` đến `#FFFFFF` trên mỗi dòng.
+- **Chữ kẻ sọc (Striped text):** sọc chéo hai màu chạy dọc từng dòng.
+
+Loé theo nhịp đánh dấu và Sơn và mây có thể [xuất thành dòng mẫu](#exporting-as-template-lines), còn Tô nhiễu và Chữ kẻ sọc xuất qua bộ chạy hoạ tiết thủ tục. Sáu sơ đồ còn lại dùng các nút chưa có dạng tương đương trong mẫu karaoke.
+
+Bên dưới nhóm *Cho các dòng đã chọn* là mười [sơ đồ typeset](#typesetting-graphs).
+
+## Sơ đồ typeset [#typesetting-graphs]
+
+Hiệu ứng nút cũng áp dụng cho dòng phụ đề thường thuộc mọi kiểu chữ, có hoặc không có thẻ karaoke. Chọn các dòng trong bảng phụ đề rồi mở **Phụ đề › Đồ thị typeset…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, cũng nằm dưới **Typeset ›** trong trình đơn chuột phải bảng phụ đề) để vào chế độ với các dòng đó được đánh dấu sẵn (nếu chưa chọn dòng nào, HikariSub nhắc *Hãy chọn các dòng cần chạy đồ thị typeset.*).
+
+Mười sơ đồ dựng sẵn nằm trong **Từ mẫu có sẵn ›** (*Cho các dòng đã chọn*): **Rung (Shake)**, **Máy đánh chữ (Typewriter)**, **Mờ dần theo chữ (Fade by letter)**, **Lắc lư (Wobble)**, **Nảy lên (Bounce)**, **Tia tập trung (Focus lines)**, **Hạt nhiễu (Grain)** (cần phông Grain), **Sắc sai (Chromatic aberration)**, **Di chuyển ngẫu nhiên (Random move)** và **Karaoke thành alpha (Karaoke to alpha)**. Tham số chính (như `amplitude` của Rung) được đưa ra thành nút giá trị riêng để chọn và chỉnh ngay trong bảng **Nút**.
+
+Trong tệp `.ass`, **Áp dụng** chèn các dòng tạo ra ngay sau từng dòng nguồn đã đánh dấu, chuyển dòng gốc thành ghi chú nhưng giữ nguyên Hiệu ứng của nó, và thay thế đầu ra cũ khi áp dụng lại. Trong tệp `.hss`, sơ đồ là khối `[graph]` trực tiếp và tự bỏ qua các dòng đã mang khối hiệu ứng hoặc chuyển động.
+
+- **Định vị:** lấy `\pos` đầu tiên hoặc điểm đầu `\move` của dòng, cùng thẻ `\an` đầu tiên (hoặc căn lề kiểu chữ).
+- **Dòng không có thẻ karaoke:** coi như một âm tiết duy nhất kéo dài trọn dòng tính từ đầu dòng.
+- **Dòng bị loại trừ:** dòng đồ thị, dòng mẫu/mã và dòng tạo tự động không bao giờ làm dòng nguồn.
+
+## Thư viện [#the-library]
+
+**Lưu vào thư viện** ghi tệp `<name>.json` vào thư mục `node-effects` trong [thư mục người dùng](/vi/docs/automation/user-folder#whats-in-it) (hoặc hỏi lưu vào **Dự án này** `.hikari` hay **Của bạn** khi đang ở trong [Dự án](/vi/docs/basics/files-and-formats#projects)), báo *Đã lưu vào thư viện của bạn* hoặc *Đã lưu vào thư viện của dự án này* và hỏi trước khi ghi đè. **Từ thư viện** nạp sơ đồ đã lưu vào tài liệu hiện tại; **Thêm nút** hiện chúng dưới dạng **Đoạn mẫu** để chèn vào sơ đồ đang mở.
+
+**Quản lý thư viện…** ở cuối **Từ thư viện** liệt kê các sơ đồ đã lưu (chia nhóm **Dự án này** và **Của bạn** trong Dự án, không gồm sơ đồ của plugin) kèm các nút **Đổi tên…** (<kbd>F2</kbd> hoặc nhấp đúp; trùng tên sẽ cảnh báo *Đã có đồ thị khác trong thư viện mang tên này.*), **Xoá** (<kbd>Delete</kbd>; hỏi xác nhận và giữ nguyên bản sao trong các tệp phụ đề) và **Chuyển sang dự án** / **Chuyển sang của bạn** (cảnh báo nếu trùng tên).
+
+[Plugin](/vi/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) có thể đóng góp sơ đồ trong trình đơn con riêng dưới **Từ thư viện**. Chèn một sơ đồ từ đó sẽ thêm dòng đồ thị chỉnh sửa được bình thường trong một bước hoàn tác; tắt hoặc gỡ plugin chỉ bỏ mục trình đơn con.
+
+## Xuất thành dòng mẫu [#exporting-as-template-lines]
+
+**Xuất thành dòng mẫu** nối các dòng [trình xử lý mẫu karaoke](/vi/docs/karaoke/templater) tương đương vào ngay sau dòng đồ thị (giữ nguyên dòng đồ thị, trong một bước hoàn tác *Xuất thành dòng mẫu*) để hiệu ứng chạy được cả trên Aegisub:
+
+- **Mẫu karaOK:** ghi cú pháp [karaOK](/vi/docs/karaoke/templater#karaok-templates) và đặt tệp sang chế độ karaOK (cần trình xử lý mẫu karaOK khi mở trên Aegisub).
+- **Mẫu Aegisub 3.2.2:** ghi cú pháp Aegisub 3.2.2 chuẩn.
+
+Chẳng hạn, **Tô màu cổ điển** xuất thành `line` + `lsyl` cho karaOK hoặc `pre-line` + `line` cho Aegisub 3.2.2. Cả mười [mẫu dựng sẵn](#presets) đều xuất được.
+
+Tính năng xuất hỗ trợ Nhịp đánh dấu (`multi`), Inline-fx (`fx`, hoặc `fxgroup` khi trống), Ngẫu nhiên, Hạt, mọi phép tính của Tính toán, Thẻ ASS, Nhiều thẻ ASS, cắt hình chữ nhật, các nút [hoạ tiết thủ tục](/vi/docs/karaoke/procedural-textures#exporting-as-template-lines) (trừ **Phân mức hoạ tiết** nằm trong vòng lặp khác và **Ảnh**), và [Tạo dựng](#build) (gồm phạm vi, hạt giống, `piece_start`/`piece_end`, Nhịp đánh dấu, inline-fx, Canh lại thời gian, furigana, cùng **Di chuyển** ở chế độ **Từng mảnh** dùng đường dẫn điểm hoặc biểu thức đường dẫn Lua đã tin cậy). Sau khi xuất một sơ đồ có Tạo dựng, thanh chế độ lưu ý rằng số đo chữ lấy từ phông của HikariSub nên có thể lệch nhẹ trên Aegisub.
+
+Sơ đồ dùng các tính năng không có trong mẫu karaoke sẽ không xuất được: nút Lua, [nút từ plugin](#nodes-from-plugins), nút Xuất có điều kiện, Chuyển sắc bằng vùng cắt, Mảng bản sao, Đỉnh âm thanh, Chuyển văn bản thành nét vẽ, Kết hợp nét vẽ, Thẻ nguồn, Với mỗi bật **Giữ thẻ** bên ngoài Tạo dựng, Hạt/Lặp lại có số lượng động bên ngoài Tạo dựng, Di chuyển ở chế độ **Từng mảnh** bên ngoài Tạo dựng, biểu thức đường dẫn Lua chưa tin cậy, và Nhịp đánh dấu trên cả dòng. Hộp thoại bật lên (*Những nút này không có dạng tương đương trong mẫu karaoke nên không thể xuất đồ thị:*) liệt kê từng nút gây cản trở kèm lý do (như **glyphs:** vẽ chữ bằng phông của HikariSub, điều mà trình xử lý mẫu không làm được) và cho nhấp trực tiếp để chọn nút đó.
+
+### Tệp karaOK [#karaok-files]
+
+Hiệu ứng nút tuân theo [ngôn ngữ mẫu](/vi/docs/karaoke/template-editor#the-template-language) của tệp: tệp karaOK làm tròn toạ độ tới 0.1 px và không coi âm tiết dài bằng 0 là trống, trong khi tệp Aegisub 3.2.2 dùng pixel nguyên và coi âm tiết dài bằng 0 là trống.
+
+## Xây dựng bằng Agent [#built-by-the-agent]
+
+[Bảng Agent](/vi/docs/ai/agent#building-node-effects) có thể dựng hoặc chỉnh sửa sơ đồ nút từng bước, xem trước đầu ra, rồi lưu hoặc áp dụng trong từng bước hoàn tác duy nhất (luôn yêu cầu xác nhận như mọi thao tác của agent).
+
+## Nút Lua [#lua-nodes]
+
+Nút **Lua** chạy đoạn mã Lua tuỳ chỉnh một lần cho mỗi dòng qua toàn bộ đơn vị của dòng đó, đọc đầu vào và ghi đầu ra qua biến toàn cục (Số, Văn bản, Màu sắc, Alpha, Thời gian, Điểm, Có hoặc không, hay Thẻ ASS).
+
+- **Môi trường giới hạn:** chỉ cung cấp các hàm cơ bản cùng `string`, `table`, `math` và `bit` (không có `io`, `os` hay `require`, chặn truy cập tệp và mạng).
+- **Tiến trình trợ giúp cô lập:** chạy trong tiến trình phụ được hộp cát ở cấp hệ điều hành không có quyền mạng (rơi về cùng bộ giới hạn Lua nếu hệ điều hành không hỗ trợ hộp cát).
+- **Tất định:** bỏ `math.random` (dùng nút **Ngẫu nhiên** thay thế), và trạng thái không lưu sang đơn vị hay dòng kế tiếp.
+- **Giới hạn 10 giây:** dòng nào chạy quá 10 giây sẽ bị ngắt và nút Áp dụng không ghi gì.
+
+Nút Lua cần [Tin cậy Lua](#lua-trust), và sơ đồ chứa nút Lua không bao giờ tự chạy qua [agent](#built-by-the-agent).
+
+## Tin cậy Lua [#lua-trust]
+
+Vì mã Lua trong tệp chạy với quyền người dùng hiện tại, sơ đồ có nút **Lua** hoặc biểu thức đường dẫn của **Di chuyển** sẽ làm mờ bảng vẽ và tạm dừng sau thanh thông báo *Tệp này chạy mã Lua với quyền của bạn.*
+
+- **Xem trước** tin cậy tệp để xem trước và áp dụng.
+- **Chi tiết** liệt kê quyền được cấp và chỉ rõ những nút nào chứa Lua (*Trong đồ thị này, mã Lua chạy trong nút “sweep”.*), kèm liên kết đến mục này.
+
+Trước khi tin cậy, video hiện *Tắt xem trước cho đến khi bạn tin cậy tệp này* và **Dòng nguồn** hiện *Chưa chạy gì cho đến khi bạn tin cậy mã Lua của tệp: chọn Xem trước ở thông báo phía trên.*
+
+Trạng thái tin cậy dùng chung với [Trình chỉnh sửa mẫu](/vi/docs/karaoke/template-editor#trusting-a-file) suốt thời gian tệp đang mở. Trong tệp `.hss`, thanh cảnh báo đầu tài liệu chặn mã Lua sau nút **Chạy mẫu**, **Chạy đồ thị** hoặc **Chạy mẫu và đồ thị**, cùng **Tin cậy thư mục…** (tin cậy các mẫu/đồ thị Lua, tập lệnh dự án và hook/bộ lọc Git trong thư mục đó; quản lý ở **Cài đặt › Chung › Thư mục tin cậy**). Sơ đồ không chứa Lua và [nút từ plugin](#nodes-from-plugins) không bao giờ hỏi xác nhận này.
+
+## Nút từ plugin [#nodes-from-plugins]
+
+[Plugin](/vi/docs/plugins/using-plugins) có thể bổ sung các nút liệt kê dưới tên plugin trong **Thêm nút**:
+
+- **Tin cậy thông qua plugin:** cài và bật plugin là đã cho phép các nút của nó chạy mà không cần tin cậy Lua theo từng tệp.
+- **Cùng hộp cát:** chạy trong cùng tiến trình trợ giúp với cùng giới hạn API và giới hạn thời gian 10 giây.
+- **Mã nằm trong plugin:** sơ đồ chỉ lưu mã định danh nút và giá trị trường, bỏ qua mọi mã nhúng bên trong tệp phụ đề.
+
+Nếu plugin bị thiếu, tắt, thu hồi hoặc không còn khớp khoá ký đã ghim, nút vẫn hiển thị kèm sự cố (*đến từ plugin "Zigzag", hiện đang tắt hoặc chưa được tin cậy*) và nút Áp dụng bị chặn.
+
+Sơ đồ có nút plugin không thể [xuất thành dòng mẫu](#exporting-as-template-lines) (*chạy trong tiến trình trợ giúp Lua của HikariSub, không chạy trong trình xử lý mẫu*).
+
+## Tham chiếu nút [#node-reference]
+
+Toàn bộ các nút tích hợp phân theo danh mục của **Thêm nút** (mở qua [Giới thiệu về nút này](#about-this-node); không liệt kê nút từ plugin).
+
+### Đơn vị [#units]
+
+#### Với mỗi [#node-units-for_each]
+
+Duyệt từng đơn vị của mỗi dòng karaoke mà sơ đồ áp dụng: cả dòng, các âm tiết, từng ký tự hoặc furigana. `skip_blank`, mặc định bật, bỏ qua các đơn vị có thời lượng bằng 0 hoặc chỉ chứa dấu cách. `keep_tags` giữ khối thẻ lệnh đầu tiên của dòng nguồn cùng các thẻ nội tuyến trên từng đơn vị. Khi sơ đồ đặt trùng thẻ, thẻ của sơ đồ thắng.
+
+#### Lặp lại [#node-units-repeat]
+
+Lặp mỗi đơn vị `count` lần, với `j` chạy từ 1 đến `count`.
+
+#### Khung hình [#node-units-frames]
+
+Xuất mỗi đơn vị một lần cho từng bước thời gian từ `start` đến `end`, tính bằng mili giây từ đầu tệp. Nếu bỏ trống, lấy đúng khoảng thời gian của đơn vị. `step` là độ dài một bước theo mili giây.
+
+#### Chuyển sắc bằng vùng cắt [#node-units-clip_gradient]
+
+Xuất mỗi đơn vị một lần cho từng dải của khung bao, xếp ngang từ trái sang phải hoặc xếp dọc từ trên xuống dưới. Mỗi bản sao nhận hình chữ nhật `\clip` của dải theo pixel nguyên khít cạnh nhau, kèm màu tương ứng dọc dải chuyển sắc. `padding` mở rộng khung ra cả bốn phía.
+
+#### Mảng bản sao [#node-units-array]
+
+Xuất mỗi đơn vị một lần cho mỗi bản sao: trên lưới lấy nó làm tâm, trên vòng tròn quanh nó, hoặc trải đều dọc theo một đường dẫn vẽ từ vị trí của nó. `angle` tính bằng độ đúng theo thẻ `\frz`. Khi bật `relative`, `rotation` xoay các độ lệch ngược chiều kim đồng hồ theo độ rồi cộng thêm vào `angle`, còn `scale` co giãn độ lệch theo phần trăm.
+
+#### Hạt [#node-units-particles]
+
+Xuất mỗi đơn vị một lần cho từng hạt, rải ngẫu nhiên trong hình chữ nhật hoặc hình elip có tâm tại đơn vị. `scope` dùng chung một bố cục cho cả lượt chạy, từng dòng hay từng đơn vị, hoặc cấp bố cục riêng cho từng mảnh (mặc định), giống nút [Ngẫu nhiên](#node-math-random). Cùng hạt giống đồ thị, hạt giống nút và dòng nguồn luôn cho ra bộ hạt giống hệt nhau trên mọi máy tính.
+
+#### Nhịp đánh dấu [#node-units-highlights]
+
+Xuất mỗi âm tiết hoặc ký tự một lần cho từng nhịp đánh dấu, giống từ bổ trợ `multi` của trình xử lý mẫu, kèm thời điểm đầu, cuối và thời lượng của nhịp. Đơn vị furigana hoặc dòng chỉ có một nhịp là chính nó.
+
+#### Inline-fx [#node-units-inline_fx]
+
+Chỉ giữ lại các đơn vị có inline-fx `{\-name}` (duy trì đến thẻ kế tiếp) khớp với `fx`, giống từ bổ trợ `fx` của trình xử lý mẫu. Ký tự thừa hưởng inline-fx của âm tiết, còn đơn vị dòng không có.
+
+#### Phân mức hoạ tiết [#node-units-texture_levels]
+
+Xuất mỗi đơn vị một lần cho từng mức của một hoạ tiết, đồ nét trên một vùng thành nét vẽ kiểu xếp chồng hoặc tách dải đặt cho `\an7\pos(0,0)`. Xem [Phân mức hoạ tiết](/vi/docs/karaoke/procedural-textures#texture-levels).
+
+#### Thông tin đơn vị [#node-units-info]
+
+Cung cấp các giá trị tương đương biến `$` của trình xử lý mẫu cho đơn vị hiện tại và dòng của nó, làm tròn đúng theo trình xử lý mẫu. Thời gian của âm tiết tính từ đầu dòng. `line_alignment` là `\an` đầu tiên của dòng, hoặc căn lề của kiểu chữ.
+
+#### Thẻ nguồn [#node-units-source_tags]
+
+Đọc giá trị của đơn vị từ thẻ định dạng trên dòng nguồn, hoặc từ kiểu chữ nếu dòng không đặt: bốn màu và bốn alpha, vị trí, tâm xoay, cỡ chữ, tỷ lệ, góc xoay và căn lề. `has_position` cho biết dòng có đặt vị trí hay không.
+
+### Giá trị [#values]
+
+#### Số [#node-values-number]
+
+Một giá trị số.
+
+#### Văn bản [#node-values-text]
+
+Một chuỗi văn bản.
+
+#### Màu sắc [#node-values-colour]
+
+Một giá trị màu.
+
+#### Điểm [#node-values-point]
+
+Một điểm tạo từ toạ độ.
+
+#### Chọn [#node-values-choose]
+
+Lấy một phần tử từ danh sách giá trị theo vị trí đếm từ 1. Vị trí vượt quá cuối danh sách sẽ quay vòng lại từ đầu.
+
+### Toán học [#math]
+
+#### Tính toán [#node-math-calculate]
+
+Tính một số từ các đầu vào theo **Phép toán (Op)**. Cả thẻ nút lẫn bảng Nút chỉ hiện các đầu vào dùng cho phép toán đang chọn với nhãn mô tả rõ (như **Từ thấp**) và giải thích phép toán ngay dưới **Op**. Các đầu vào đã nối dây vẫn giữ hiện khi đổi **Op** để không bao giờ làm đứt dây.
+
+| Phép toán | Đầu vào | Kết quả |
+| --- | --- | --- |
+| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Phép toán Lua tiêu chuẩn |
+| `modulo` | A, B | Số dư: `a - floor(a/b)*b` |
+| `floor`, `ceil`, `round` | A | Làm tròn xuống, lên, hoặc gần nhất (`floor(a + 0.5)`, nửa làm tròn lên) |
+| `absolute`, `negate`, `sign`, `fraction` | A | Giá trị tuyệt đối; đảo dấu; dấu `1`/`-1`/`0`; phần thập phân |
+| `square_root`, `log`, `exp` | A | Căn bậc hai, logarit tự nhiên hoặc `e^A` (`square_root` âm hoặc `log` không dương trả về 0 và báo sự cố) |
+| `sine`, `cosine`, `tangent` | A | Lượng giác của góc `A` tính bằng độ |
+| `atan2` | Y, X | Góc của `(X, Y)` tính bằng độ ngược chiều kim đồng hồ từ hướng phải |
+| `angle` | Từ, Đến | Hướng từ `Từ` đến `Đến` theo độ `\frz` (lên-phải là 45) |
+| `distance` | Từ, Đến | Khoảng cách Euclid giữa hai điểm |
+| `clamp` | Giá trị, Thấp, Cao | Giới hạn `Giá trị` trong đoạn `[Thấp, Cao]` |
+| `lerp` | A, B, T | Nội suy tuyến tính từ `A` (`T=0`) đến `B` (`T=1`) |
+| `map_range` | Giá trị, Từ thấp, Từ cao, Đến thấp, Đến cao | Ánh xạ `Giá trị` từ khoảng nguồn sang khoảng đích |
+| `snap` | Giá trị, Bước | Làm tròn `Giá trị` tới bội số gần nhất của `Bước` |
+| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Pha, Thấp, Cao | Sóng tuần hoàn lặp theo `Pha` từ `0`–`1`: sin và tam giác đạt đỉnh ở `0.5`; vuông giữ mức Thấp nửa đầu và Cao nửa sau; răng cưa tăng dần tới Cao rồi đặt lại ở `1` |
+| `ease` | T và **Làm mượt** | Giới hạn `T` trong `0`–`1` và làm mượt theo `linear`, `in`, `out` hoặc `in_out` (bậc hai) |
+
+Kết quả của `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log` và `exp` làm tròn đến phần triệu.
+
+#### So sánh [#node-math-compare]
+
+Kiểm tra `a` có thoả quan hệ đã chọn với `b` hay không.
+
+#### Tiến độ [#node-math-progress]
+
+Vị trí tương đối của `index` trong `count`, từ 0 ở phần tử đầu đến 1 ở phần tử cuối, có làm mượt.
+
+#### Ngẫu nhiên [#node-math-random]
+
+Một số ngẫu nhiên theo hạt giống từ `min` đến `max`, theo bội số của `step` tính từ `min` khi `step` lớn hơn 0. **Phạm vi** quyết định mức chia sẻ số: **Hạt giống đồ thị** cho cả lượt chạy, **Từng dòng**, **Từng đơn vị** (giống nhau qua các lần lặp và khung hình), hoặc **Từng mảnh** (mặc định: mỗi bản sao do nút đơn vị sinh ra như hạt, bản sao hay dải nhận số riêng). Bên dưới [Tạo dựng](#build), phạm vi của Tạo dựng xác định một mảnh là gì. Nút **Hạt giống mới** nằm cạnh ô **Hạt giống** (cộng thêm vào hạt giống đồ thị hiển thị bên dưới). Cùng hạt giống đồ thị, nút và phạm vi luôn cho ra cùng một số trên mọi máy tính.
+
+### Thời gian [#time]
+
+#### Canh lại thời gian [#node-time-retime]
+
+Tính thời điểm bắt đầu và kết thúc của dòng, giống cách hàm `retime(mode, start_offset, end_offset)` của trình xử lý mẫu hoạt động.
+
+#### So le [#node-time-stagger]
+
+Nhân `step` với vị trí của đơn vị: `index - 1` tính từ đầu, `count - index` tính từ cuối, hoặc khoảng cách tới giữa.
+
+### Thẻ ASS [#tags]
+
+#### Thẻ ASS [#node-tags-tag]
+
+Ghi một thẻ định dạng nối sau `before`. Chọn thẻ nào sẽ hiện ô chỉnh tương ứng: điểm cho `pos` và `org`, bốn cạnh hoặc nét vẽ cho `clip` và `iclip`, màu cho các thẻ màu và `c`, alpha cho các thẻ alpha, danh sách phông cho `fn`, kiểu chữ cho `r`, bảy trường cho `fade` đầy đủ, và số cho các thẻ còn lại như `kt`, `fe`, `pbo`, `a` và `fr`. `raw` ghi nguyên văn chuỗi nhập vào. Nét vẽ vùng cắt có dạng một hình chữ nhật thẳng góc toạ độ nguyên được rút gọn thành cắt hình chữ nhật `\clip(x1,y1,x2,y2)`.
+
+#### Nhiều thẻ ASS [#node-tags-tags]
+
+Ghi nhiều thẻ định dạng nối sau `before` theo đúng thứ tự. Mỗi hàng chứa một thẻ và giá trị của nó. **Thêm thẻ** thêm hàng mới, còn **Hiện làm đầu vào** biến hàng đó thành một cổng đầu vào mang tên thẻ.
+
+<figure>
+  <ThemedImage
+    light={severalTagsLight}
+    dark={severalTagsDark}
+    alt="Bảng Nút đang mở nút Nhiều thẻ ASS: các hàng pos và c nối từ Thẻ nguồn, blur 2 và bord 4 nhập giá trị trực tiếp, shad nối từ level của Đỉnh âm thanh, bên dưới là nút Thêm thẻ; phần dưới hiển thị chuỗi thẻ sinh ra trên dòng 2 và đầu ra nối tới Tạo dựng"
+    width={340}
+    height={530}
+    className="rounded-lg border"
+  />
+</figure>
+
+#### Di chuyển [#node-tags-move]
+
+Ghi `\move` nối sau `before`, kèm thời gian khi bật chế độ có thời gian. Khi bật `relative`, `from` và `to` là độ lệch tính từ vị trí đơn vị, xoay theo `rotation` và co giãn theo `scale`. Bên trong Tạo dựng, chế độ **Từng mảnh** di chuyển từng mảnh dọc theo đường dẫn: xem [Gộp nhiều mảnh vào một dòng](#build).
+
+#### Mờ dần [#node-tags-fade]
+
+Ghi `\fad` nối sau `before`.
+
+#### Biến đổi [#node-tags-transform]
+
+Ghi `\t` bọc `tags` nối sau `before`, kèm `t1` và `t2` khi có thời gian và `accel` khi khác 1.
+
+### Màu sắc [#colours]
+
+#### Chuyển sắc [#node-colours-gradient]
+
+Trả về màu tại tiến độ từ 0 đến 1 dọc theo các điểm dừng cách đều nhau.
+
+### Âm thanh [#audio]
+
+#### Đỉnh âm thanh [#node-audio-peaks]
+
+Đọc mức âm lượng trong khoảng thời gian của đơn vị, hoặc từ `start` đến `end` theo mili giây tính từ đầu tệp, đúng theo cách `audio.peaks` trong Hikari API đọc. `level` là mẫu lớn nhất từ 0 đến 1, còn `low` và `high` là mức thấp nhất và cao nhất từ -1 đến 1. `smoothing` lấy trung bình qua một cửa sổ mili giây, và `anchor` đọc toàn khoảng hoặc tại đúng thời điểm đầu, giữa hay cuối. Khi không có âm thanh, nút trả về 0 kèm cảnh báo. Xem [Đỉnh âm thanh](#audio-peaks).
+
+### Nét vẽ [#drawings]
+
+#### Hình dạng [#node-drawings-shape]
+
+Một nét vẽ vectơ.
+
+#### Chuyển văn bản thành nét vẽ [#node-drawings-text]
+
+Chuyển văn bản nối vào (hoặc văn bản của chính đơn vị nếu không nối) thành nét vẽ `\p1` bằng phông kiểu chữ của dòng, tính từ góc trên trái văn bản. `width` và `height` là kích thước văn bản.
+
+#### Kết hợp nét vẽ [#node-drawings-combine]
+
+Kết hợp `a` và `b` theo cách tô của libass: hợp nhất, trừ (lấy `a` bỏ `b`), giao, hoặc loại trừ (phần chỉ thuộc một trong hai hình). Tỷ lệ `\p` của từng hình được bảo toàn, kết quả xuất ở `\p1`.
+
+#### Đồ nét [#node-drawings-trace]
+
+Đồ nét vùng hoạ tiết lớn hơn hoặc bằng ngưỡng trên một khu vực thành một nét vẽ duy nhất. Xem [Đồ nét](/vi/docs/karaoke/procedural-textures#trace).
+
+### Hoạ tiết [#textures]
+
+Xem [Hoạ tiết thủ tục](/vi/docs/karaoke/procedural-textures) để xem bảng trường thông số và giới hạn đầy đủ.
+
+#### Nhiễu [#node-textures-noise]
+
+Nhiễu chuyển sắc cải tiến hoặc nhiễu giá trị theo hạt giống từ 0 đến 1, cộng dồn qua các tầng sóng, hỗ trợ chuyển động theo `time` dọc trục thứ ba.
+
+#### Hoa văn [#node-textures-pattern]
+
+Hoa văn chính xác không dùng hạt giống từ 0 đến 1: **Sọc**, **Bàn cờ**, **Vòng đồng tâm**, **Chuyển sắc tuyến tính** hoặc **Chuyển sắc toả tròn**.
+
+#### Ô tế bào [#node-textures-cells]
+
+Nhiễu ô tế bào theo hạt giống từ 0 đến 1: khoảng cách tới điểm gần nhất, cạnh giữa các ô, hoặc một giá trị phẳng cho mỗi ô.
+
+#### Pha trộn [#node-textures-mix]
+
+Kết hợp hai hoạ tiết theo từng điểm, giới hạn trong 0 đến 1: **Pha trộn**, **Cộng**, **Nhân**, **Nhỏ nhất** hoặc **Lớn nhất**.
+
+#### Điều chỉnh [#node-textures-adjust]
+
+Ánh xạ lại giá trị hoạ tiết với **Thấp** thành 0 và **Cao** thành 1, giới hạn khoảng và đảo ngược nếu bật.
+
+#### Lấy mẫu [#node-textures-sample]
+
+Đọc giá trị hoạ tiết từ 0 đến 1 tại một toạ độ pixel kịch bản duy nhất.
+
+### Văn bản [#text]
+
+#### Nối [#node-text-join]
+
+Nối các đơn vị của dòng hiện tại thành một chuỗi: khối thẻ định dạng của từng đơn vị, nối tiếp văn bản của nó (hoặc văn bản gốc của đơn vị nếu không nối dây).
+
+### Đầu ra [#output]
+
+#### Tạo dựng [#node-output-build]
+
+Gom nhiều mảnh vào một dòng duy nhất, kéo dài từ đầu mảnh sớm nhất tới cuối mảnh muộn nhất để đưa vào nút Xuất. `per` chọn gom theo cả dòng nguồn hay theo từng đơn vị, còn `scope` và `seed` điều khiển giá trị ngẫu nhiên phía dưới nó. Xem [Gộp nhiều mảnh vào một dòng](#build).
+
+#### Xuất [#node-output-emit]
+
+Xuất một dòng cho mỗi đơn vị: dòng nguồn áp dụng thời gian, lớp, thẻ và văn bản hoặc nét vẽ từ đầu vào, mang Hiệu ứng `fx` kèm tên đồ thị. Thời gian không nối dây giữ nguyên của dòng nguồn. Mỗi mốc thời gian được cắt cụt một lần xuống phần trăm giây giống trình xử lý mẫu karaoke. Các dòng sắp đúng thứ tự của trình xử lý mẫu: đơn vị dòng trước, rồi theo âm tiết, rồi theo `order`.
+
+### Nhóm [#groups]
+
+#### Nhóm [#node-groups-group]
+
+Một sơ đồ con gói trong một nút. Đầu vào của nó là các cổng của Đầu vào nhóm, còn đầu ra là các cổng của Đầu ra nhóm.
+
+#### Đầu vào nhóm [#node-groups-input]
+
+Nằm bên trong một nhóm, cung cấp các đầu vào của nhóm dưới dạng đầu ra.
+
+#### Đầu ra nhóm [#node-groups-output]
+
+Nằm bên trong một nhóm, nhận các đầu ra của nhóm dưới dạng đầu vào.
+
+### Lua [#lua]
+
+#### Lua [#node-lua-code]
+
+Chạy mã Lua trong tiến trình trợ giúp tự động hoá một lần cho mỗi dòng trên toàn bộ đơn vị của dòng đó, và chỉ chạy sau khi tệp được tin cậy Lua. Đầu vào đọc dưới dạng biến toàn cục và đầu ra gán qua biến toàn cục. Không có hàm sinh số ngẫu nhiên. Xem [Nút Lua](#lua-nodes).
+
+<PageCredits />

@@ -1,0 +1,70 @@
+---
+title: "Bám dính điểm bắt đầu giọng hát"
+description: "Cho ranh giới âm tiết khi kéo và các nhịp gõ bám dính vào điểm bắt đầu giọng hát phát hiện được."
+---
+
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+
+Khi bật **Bám dính vào điểm bắt đầu giọng hát**, việc kéo ranh giới âm tiết trong bảng Âm thanh hoặc nhấn phím trong [Gõ nhịp canh thời gian](/vi/docs/karaoke/tap-to-time) sẽ tự bám vào *điểm bắt đầu giọng hát* (thời điểm một âm tiết hát cất lên) gần nhất nếu có điểm nào ở gần.
+
+Mặc định tuỳ chọn này tắt vì thuật toán phát hiện gặp khó khăn với lối hát lướt êm khi các âm tiết nối liền nhau mà không tăng âm lượng đột ngột. Hãy thử bật trên từng bản nhạc và tắt đi khi thấy vướng.
+
+## Cách bật [#turning-it-on]
+
+Trong chế độ **Karaoke** của bảng Âm thanh, mở **Tuỳ chọn gõ nhịp** từ mũi tên cạnh nút Gõ nhịp và chọn **Bám dính vào điểm bắt đầu giọng hát** (khi bảng hẹp, mở **» › Tuỳ chọn gõ nhịp**).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Trình đơn Gõ nhịp, với mục Bám dính vào điểm bắt đầu giọng hát nằm giữa phần Mỗi âm tiết và Tốc độ"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+</figure>
+
+Tuỳ chọn này không có phím tắt và không nằm trong Cài đặt; HikariSub ghi nhớ trạng thái bật/tắt gần nhất. Nó chỉ tác dụng trong chế độ Karaoke và không xê dịch các ranh giới đã đặt từ trước.
+
+## Quá trình tìm điểm bắt đầu giọng hát [#finding-the-onsets]
+
+Ngay khi có âm thanh được mở và tuỳ chọn đang bật ở chế độ Karaoke, HikariSub quét ngầm trong nền trong lúc vẫn tiếp tục chỉnh sửa. Chức năng bám dính bắt đầu hoạt động ngay khi quét xong. Thanh trạng thái hiện *Đang tìm điểm bắt đầu giọng hát…*, sau đó hiện *Đã tìm thấy điểm bắt đầu giọng hát* trong năm giây, không hiện phần trăm tiến độ hay vạch đánh dấu trên dạng sóng.
+
+Các điểm phát hiện được lưu đệm theo từng tệp âm thanh cho đến khi thoát ứng dụng, nên mở lại cùng tệp âm thanh sẽ không phải quét lại. Đóng hay thay âm thanh, tắt tuỳ chọn, hoặc rời chế độ Karaoke sẽ huỷ lượt quét đang chạy.
+
+Một điểm bắt đầu giọng hát là bước tăng đột ngột về độ lớn trong dải tần giọng hát (150 đến 4000 Hz), đo trên lưới 10 ms:
+
+- Nốt ngân có rung giọng chỉ ghi nhận một lần; dao động cao độ trong phạm vi nửa cung không tạo điểm mới.
+- Các bước tăng nằm trong khoảng 50 ms gộp lại thành một điểm.
+- Mỗi điểm căn vào vị trí độ lớn tăng mạnh nhất từ 50 ms trước đến 30 ms sau; đoạn luyến giọng nhẹ không có bước tăng rõ giữ nguyên vị trí phát hiện ban đầu.
+- Âm thanh nhỏ hơn khoảng −48 dBFS và tiếng trầm dưới dải giọng hát được bỏ qua.
+
+Quá trình quét xử lý tối đa sáu giờ đầu tiên của tệp âm thanh.
+
+## Kéo ranh giới [#dragging-a-boundary]
+
+Ranh giới khi kéo sẽ bám vào điểm bắt đầu giọng hát gần nhất trong phạm vi 100 ms quanh con trỏ hoặc 16 pixel ở mức thu phóng hiện tại, lấy giá trị nhỏ hơn (phóng to hơn thì phạm vi hút hẹp hơn). Nếu khoảng cách bằng nhau, ưu tiên điểm sớm hơn.
+
+Khi kéo, ranh giới nhảy vào điểm ở gần và tự tách ra khi kéo đi xa. Ví dụ, với các điểm ở 3.87, 4.53 và 5.00 s, kéo tới 3.90 hay 3.96 s sẽ bám về 3.87 s, còn kéo tới 4.08 s vẫn giữ nguyên tại 4.08 s.
+
+- Điểm đích phải nằm giữa hai ranh giới liền kề; nếu không, HikariSub thử điểm gần kế tiếp hoặc giữ ranh giới tại con trỏ.
+- Ranh giới cuối cùng cũng bám dính và kéo thời gian kết thúc của dòng theo cùng.
+- Kéo chuột phải dịch toàn bộ các âm tiết sau theo đúng mức chênh lệch đã bám dính mà không bám riêng từng ranh giới phía sau.
+
+Tay cầm đầu dòng và cuối dòng không bám vào điểm bắt đầu giọng hát; chúng giữ cơ chế bám dính tiêu chuẩn theo khung hình chính và các dòng kề nhau.
+
+## Gõ nhịp [#tapping]
+
+Trong Gõ nhịp canh thời gian, mỗi lần nhấn phím bám vào điểm bắt đầu giọng hát gần nhất trong phạm vi 100 ms kể từ ranh giới trước trở đi (nhấn phím đánh dấu đầu âm tiết ở chế độ Giữ phím, hoặc ranh giới giữa hai âm tiết ở chế độ Nhấn phím). Thả phím không bao giờ bám dính, nên âm tiết kết thúc và khoảng nghỉ bắt đầu trong chế độ Giữ phím tại đúng thời điểm thả tay.
+
+## Những thao tác không bám dính [#what-doesnt-snap]
+
+- Nhấp vào ranh giới, hoặc dời ranh giới bằng **Di chuyển ranh giới âm tiết sau khi nhấp**.
+- Thao tác thả phím trong Gõ nhịp canh thời gian.
+- Tự động tách, **Tách âm tiết tại con trỏ** và thao tác ghép âm tiết.
+- Các ranh giới đã đặt sẵn trước khi bật tuỳ chọn.
+
+## Hoàn tác [#undo]
+
+Bám dính không tạo mục hoàn tác riêng: thao tác kéo có bám dính hoàn tác chung với lượt kéo, còn nhịp gõ có bám dính hoàn tác chung với bước *Canh thời gian bằng gõ nhịp* của dòng. Bật/tắt tuỳ chọn không thay đổi nội dung phụ đề.
