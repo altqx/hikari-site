@@ -34,7 +34,7 @@ function placeholders(text: string): string[] {
 }
 
 describe('i18n configuration', () => {
-  test('registers all 11 HikariSub locales with metadata and fallback to en', () => {
+  test('registers all 12 HikariSub locales with metadata and fallback to en', () => {
     expect(locales).toEqual([
       'en',
       'pl',
@@ -47,6 +47,7 @@ describe('i18n configuration', () => {
       'id',
       'vi',
       'pt',
+      'ja',
     ]);
     expect(i18n.defaultLanguage).toBe('en');
     expect(i18n.languages).toEqual([...locales]);
@@ -109,7 +110,7 @@ describe('formatMessage and hreflang alternates', () => {
     expect(formatMessage('{checked} · {notYet}', { checked: 174, notYet: 5 })).toBe('174 · 5');
   });
 
-  test('stripLocalePrefix and pageHead emit all 11 hreflang links plus x-default', () => {
+  test('stripLocalePrefix and pageHead emit all 12 hreflang links plus x-default', () => {
     expect(stripLocalePrefix('/en')).toBe('');
     expect(stripLocalePrefix('/th-TH/docs/basics/hss')).toBe('/docs/basics/hss');
     expect(stripLocalePrefix('/zh-Hans/docs')).toBe('/docs');
