@@ -104,7 +104,7 @@ HikariSub은 사람들이 어떤 기능을 쓰는지, 어디서 오류가 나는
 | `$geoip_disable` | `true`: PostHog가 위치 조회를 하지 않음 |
 | `$session_id` | 이번 실행의 무작위 세션 ID |
 | `$lib` | `hikarisub` |
-| `$lib_version` | 앱 버전(예: `0.1.0-beta.1`) |
+| `$lib_version` | 앱 버전(예: `0.1.0-rc.2`) |
 
 모든 이벤트에는 이벤트 이름과 초 단위 UTC 타임스탬프도 포함됩니다.
 
@@ -124,9 +124,9 @@ HikariSub은 사람들이 어떤 기능을 쓰는지, 어디서 오류가 나는
 | `$os` | `windows`, `linux`, `other` |
 | `$os_version` | OS 버전(예: `11`, `24.04`. 24자를 넘거나 영문자·숫자·`.`·`_`·`-` 외 문자가 있으면 `other`) |
 | `arch` | `x86_64`, `arm64`, `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur`(AUR 패키지 출시 시), `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur`(AUR 패키지 출시 시), `build_tree`(현재 Flatpak과 포터블 복사본은 `build_tree`로 보고됨) |
 | `qt_version` | UI 프레임워크 버전(예: `0.3.0`). 초기 베타 호환을 위해 `qt_version` 키 유지 |
-| `language` | 인터페이스 언어: `en`, `ko_KR`, `pl`, `ta`, `th_TH` |
+| `language` | 인터페이스 언어: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans`, `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white`, `high_contrast_black` |
 | `theme_follows_system` | `true` 또는 `false` |
 | `layout` | 시작 레이아웃: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved`(저장한 레이아웃, 이름은 보내지 않음), `custom` |
@@ -178,7 +178,7 @@ HikariSub은 사람들이 어떤 기능을 쓰는지, 어디서 오류가 나는
 - `script`: 기본 제공 스크립트와 내용이 그대로 일치하는 경우에만 파일 이름(공백은 `_`로 치환, 예: `strip-tags.lua`, `skew_gradient.lua`). 그 밖의 모든 스크립트는 이름 없이 `user script`로 보고됩니다. 유효성 검사에서 실행하지 않기로 거절한 매크로는 오류가 아니며 아무것도 보내지 않습니다.
 - `$exception_list`: 충돌 유형, 포착 방식, 스택 프레임이 담긴 항목 1개. 멈춤일 때 렌더 스레드 프레임이 있으면 두 번째 항목(`APP_HANG_RENDER_THREAD`)이 추가됩니다.
   - 유형: Linux 시그널(`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), Windows 예외 이름(`EXCEPTION_ACCESS_VIOLATION`) 또는 16진수 코드(`0x…`), 멈춤은 `APP_HANG`, [느린 시작](/ko-KR/docs/help/reporting-problems#freezes)은 `APP_SLOW_START`.
-  - 포착 방식: `signal`, `seh`, `watchdog`(미처리).
+  - 포착 방식: `signal`, `seh`, `watchdog`, `panic`(미처리).
   - 최대 32개의 스택 프레임(모듈 이름과 16진수 오프셋). HikariSub 파일과 시스템 라이브러리(`/usr`, `/lib`, Windows 폴더)만 이름이 남고 나머지는 `other`로 표기됩니다.
   - `0.1.0-beta.2`부터 이름이 남는 모듈 프레임에는 `image_addr`(모듈 로드 주소)와 `instruction_addr`(로드 주소+오프셋)이 포함됩니다. `other` 프레임에는 둘 다 빠집니다.
 - `$debug_images` (`0.1.0-beta.2`부터): PostHog가 릴리스 빌드의 심볼을 복원할 수 있도록 이름이 남는 각 모듈의 파일 이름(`code_file`), 로드 주소(`image_addr`), 빌드 디버그 ID(Linux GNU build-id 또는 Windows PDB GUID·age)를 담습니다. 사용자 컴퓨터가 아니라 바이너리 빌드를 식별하는 값입니다.
@@ -392,6 +392,6 @@ Discord 상태 표시는 경로, 자막 텍스트, 영상·소리 파일 이름,
 - **세션 저장:** 액세스 토큰과 리프레시 토큰은 일반 파일이나 로그가 아니라 로컬 전용 자격 증명 저장소(Windows 로컬 기기 자격 증명 또는 Linux 로컬 키링)에만 보관됩니다.
 - **서버 관리 암호화:** 동기화 스냅샷(선택한 설정, 단축키, 레이아웃, 스니펫·노드 라이브러리, 프리셋, 스타일 목록, 플러그인 목록 및 비비밀 설정)과 클라우드 스타일은 HikariSub이 관리하는 키로 계정별 `AES-256-GCM` 봉투 암호화를 거쳐 `accounts.hikarisub.org`에 저장되며, 인증된 요청을 처리할 때만 메모리에서 복호화됩니다. **종단간 암호화(E2EE)는 아닙니다.**
 - **절대 동기화되지 않는 항목:** API 키, 로그인 토큰, 플러그인 비밀 값, Git 호스트 계정, 신뢰하는 폴더와 스크립트, AI 설정과 스레드, 로컬 파일 경로, 장치 선택, 최근 파일, 열린 세션은 동기화를 통해 컴퓨터 밖으로 나가지 않습니다. 클라우드 스타일은 글꼴 이름만 저장하며 글꼴 파일은 올리지 않습니다.
-- **GitHub 복제:** **파일 › 설정 › 계정 › GitHub 복제**에서 비공개 저장소를 연결하면 읽기 전용 **HikariSub Repository Reader** GitHub App(`Contents: read`, `Metadata: read`)이 설치됩니다. 짧은 수명의 토큰은 `https://github.com`용 HTTPS Git 통신에만 전달되며 플러그인이나 AI 도구에는 절대 넘겨지지 않습니다.
+- **GitHub 복제:** **파일 › 설정 › 계정 › HikariSub 계정** 안의 **GitHub 복제**에서 비공개 저장소를 연결하면 읽기 전용 **HikariSub Repository Reader** GitHub App(`Contents: read`, `Metadata: read`)이 설치됩니다. 짧은 수명의 토큰은 `https://github.com`용 HTTPS Git 통신에만 전달되며 플러그인이나 AI 도구에는 절대 넘겨지지 않습니다.
 - **사용 데이터·충돌 보고서와 분리:** `accounts.hikarisub.org` 요청에는 `privacy.usageDataId`, 기기 ID, 충돌 ID가 담기지 않으며, 사용 데이터와 충돌 보고서에도 계정 ID나 GitHub 핸들이 담기지 않습니다. 충돌 보고서 마스킹 단계에서 계정 및 GitHub 토큰 접두사(`hka_`, `hkr_`, `ghu_`, `ghr_`)도 제거됩니다.
-- **내보내기 및 삭제:** **파일 › 설정 › 계정**의 **내 데이터 다운로드…**와 **내 계정 삭제…**로 저장된 모든 계정 데이터를 JSON으로 내려받거나 로컬 파일은 건드리지 않은 채 서버의 계정, 동기화 스냅샷, 클라우드 스타일을 영구 삭제할 수 있습니다.
+- **내보내기 및 삭제:** **파일 › 설정 › 계정 › 데이터 및 개인정보**의 **내 데이터 다운로드…**와 **내 계정 삭제…**로 저장된 모든 계정 데이터를 JSON으로 내려받거나 로컬 파일은 건드리지 않은 채 서버의 계정, 동기화 스냅샷, 클라우드 스타일을 영구 삭제할 수 있습니다.

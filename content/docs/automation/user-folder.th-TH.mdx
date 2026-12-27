@@ -49,17 +49,24 @@ shapes.toml             your shapes from Edit shapes
 tags.toml               your tags from Edit tags
 AGENTS.md               your instructions for the agent, if you write them
 ai/                     what HikariSub's AI keeps: threads, the MCP token and more
+  secrets/              encrypted AI keys on Windows
   skills/               your skills for the agent, one folder each with a SKILL.md
   scripts/              the Lua scripts the agent wrote and you ran
 automation/
   autoload/             scripts that load at start: the bundled ones and yours
   include/              modules that scripts require
+plugins/                installed WebAssembly plugins
+plugin-data/            each plugin's private storage folder
+plugin-programs/        downloaded external programs declared by plugins
+plugins.json            installed plugins, enabled state and non-secret plugin settings
 dictionaries/           spelling dictionaries (.dic and .aff) and UserDic.udic
 Harper/                 the grammar checker's dictionary and data, kept by harper-ls
 Import/                 the legacy settings import's snapshots, for Roll back…
 ReplaceBackup/          copies of files made before Replace in files changes them
 catalogs/               style catalogues (.sty) and fonts.toml, your font catalogues
-presets/                layouts.json, your saved layouts
+presets/                layouts.json (saved layouts) and ai-workflows/ (synced Studio workflows)
+mux-presets/            your personal MKV mux presets (.toml)
+mux-queue/              persistent Mux queue state (queue.json)
 node-effects/           your node effects library: one file per graph, from Save to the library
 recovery/               autosaved copies of your files, and earlier saves in saves/
 automation-backup-<date>/  your old automation and config folders, from the automation folder reset
@@ -83,7 +90,7 @@ log/  temp/  autosave/  folders scripts write to
 | ไฟล์ | ข้อมูลที่เก็บ |
 | --- | --- |
 | `settings.toml` | ค่าที่ตั้งไว้: หน้าการตั้งค่า ปุ่มแท็ก แถบเครื่องมือ และพรีเซ็ตกล่องโต้ตอบสคริปต์ |
-| `hotkeys.toml` | ปุ่มลัดที่แก้ไขแล้ว แยกตามขอบเขต: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]` และ `[automation]` สำหรับสคริปต์ |
+| `hotkeys.toml` | ปุ่มลัดที่แก้ไขแล้ว แยกตามขอบเขต: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, `[nodeGraph]` และ `[automation]` สำหรับสคริปต์และปลั๊กอิน |
 | `state.json` | สถานะส่วนติดต่อผู้ใช้ที่จำไว้: ตำแหน่งหน้าต่างและกล่องโต้ตอบ โฟลเดอร์ที่เลือกล่าสุด ไฟล์ล่าสุด ประวัติค้นหา สี คำตอบล่าสุดของกล่องโต้ตอบสคริปต์ อัปเดตที่ข้าม และรหัสข้อมูลการใช้งาน |
 
 แต่ละไฟล์ขึ้นต้นด้วย `version = 1` (`"version": 1` ใน `state.json`) ใน `settings.toml` คีย์ที่คั่นด้วยจุดจะกลายเป็นหมวด เช่น `audio.cacheFilesLimit` จะเขียนเป็น `cacheFilesLimit` ใต้ `[audio]` ส่วนใน `hotkeys.toml` แต่ละบรรทัดจับคู่คำสั่งกับปุ่มลัดและคอมเมนต์ชื่อคำสั่ง:
@@ -103,11 +110,11 @@ HikariSub เฝ้าดูไฟล์ `settings.toml` และนำกา�
 
 โปรแกรมเฝ้าดูเฉพาะ `settings.toml` เท่านั้น ให้แก้ไข `hotkeys.toml` และ `state.json` ขณะปิด HikariSub มิฉะนั้นโปรแกรมที่เปิดอยู่จะเขียนทับการแก้ไขจากหน่วยความจำ
 
-หากไฟล์ใดอ่านไม่ได้ตอนเริ่มโปรแกรม (รวมถึงไม่มี `version` หรือมีเลขรุ่นใหม่กว่า `1`) HikariSub จะไม่เขียนทับไฟล์นั้น แต่จะเปลี่ยนชื่อเป็น `settings.toml.broken` (หรือ `.broken-2` ฯลฯ) กลับไปใช้ค่าเริ่มต้น และแจ้งเตือนพร้อมเลขบรรทัดและคอลัมน์เพื่อให้ปิด HikariSub แก้ไขไฟล์ และเปลี่ยนชื่อกลับเพื่อใช้งานใหม่
+หากไฟล์ใดอ่านไม่ได้ตอนเริ่มโปรแกรม (รวมถึงไม่มี `version` หรือมีเลขรุ่นใหม่กว่า `1`) HikariSub จะไม่เขียนทับไฟล์นั้น แต่จะเปลี่ยนชื่อเป็น `settings.toml.broken` (หรือ `.broken-2` ฯลฯ) กลับไปใช้ค่าเริ่มต้น และแจ้งว่า "อ่าน settings.toml ไม่ได้ จึงรีเซ็ตการตั้งค่าเป็นค่าเริ่มต้น บันทึกต้นฉบับไว้เป็น settings.toml.broken แล้ว ออกจาก HikariSub แก้ไขแล้วเปลี่ยนชื่อกลับเพื่อกู้คืน" พร้อมเลขบรรทัดและคอลัมน์ ให้ปิด HikariSub แก้ไขไฟล์ และเปลี่ยนชื่อกลับเพื่อใช้งานใหม่
 
 ### จาก hikari.ini [#from-hikariini]
 
-รุ่นเก่าเก็บการตั้งค่าและปุ่มลัดไว้ใน `hikari.ini` เมื่อรุ่นใหม่เปิดขึ้นครั้งแรกโดยยังไม่มี `settings.toml` โปรแกรมจะแปลง `hikari.ini` เป็นทั้งสามไฟล์ครั้งเดียว เปลี่ยนชื่อไฟล์เดิมเป็น `hikari.ini.old` และบันทึกล็อกแจ้งไว้ ลบ `hikari.ini.old` ได้เมื่อตรวจดูแล้วว่าการตั้งค่าครบถ้วน
+รุ่นเก่าเก็บการตั้งค่าและปุ่มลัดไว้ใน `hikari.ini` เมื่อรุ่นใหม่เปิดขึ้นครั้งแรกโดยยังไม่มี `settings.toml` โปรแกรมจะแปลง `hikari.ini` เป็นทั้งสามไฟล์ครั้งเดียว เปลี่ยนชื่อไฟล์เดิมเป็น `hikari.ini.old` และบันทึกล็อกว่า "ย้ายการตั้งค่าจาก hikari.ini ไปยัง settings.toml, hotkeys.toml และ state.json แล้ว เก็บไฟล์สำรองไว้เป็น hikari.ini.old" ลบ `hikari.ini.old` ได้เมื่อตรวจดูแล้วว่าการตั้งค่าครบถ้วน
 
 **ไฟล์ › การตั้งค่า › ทั่วไป › รุ่นเดิม › นำเข้าการตั้งค่า…** ยังคงนำเข้าการตั้งค่าจาก HikariSub 0.0.x เข้ามาในไฟล์ชุดนี้ได้ และอ่านปุ่มลัดจาก Aegisub ได้ด้วย ดูที่[ปุ่มลัดจาก Aegisub](/th-TH/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)
 
@@ -123,7 +130,7 @@ HikariSub เฝ้าดูไฟล์ `settings.toml` และนำกา�
 
 เมื่อยังไม่มีไฟล์รายการ TOML โปรแกรมจะแปลงไฟล์ `.txt` ที่คู่กันครั้งเดียวตอนเริ่มทำงาน เปลี่ยนชื่อไฟล์เดิมต่อท้ายด้วย `.old` (เช่น `ShapesSettings.txt.old`) และจดไว้ในล็อก หากไฟล์เก่าอ่านไม่ได้ โปรแกรมจะปล่อยไฟล์นั้นไว้ตามเดิม โหลดค่าเริ่มต้น และลองใหม่ในครั้งถัดไป
 
-แก้ไขไฟล์รายการเฉพาะขณะปิด HikariSub ไฟล์ที่อ่านไม่ได้จะใช้ขั้นตอน `.broken` แบบเดียวกัน หากไฟล์รายการอ่านไม่ได้ระหว่างที่ HikariSub เปิดอยู่ การบันทึกครั้งถัดไปจะย้ายไฟล์ที่เสียไปเป็น `.broken` แล้วเขียนรายการจากหน่วยความจำลงไฟล์ใหม่พร้อมแจ้งเตือน
+แก้ไขไฟล์รายการเฉพาะขณะปิด HikariSub ไฟล์ที่อ่านไม่ได้จะใช้ขั้นตอน `.broken` แบบเดียวกัน ("อ่าน shapes.toml ไม่ได้ จึงรีเซ็ตเป็นค่าเริ่มต้น") หากไฟล์รายการอ่านไม่ได้ระหว่างที่ HikariSub เปิดอยู่ การบันทึกครั้งถัดไปจะย้ายไฟล์ที่เสียไปเป็น `.broken` แล้วเขียนรายการจากหน่วยความจำลงไฟล์ใหม่พร้อมข้อความ "อ่าน shapes.toml ไม่ได้ เก็บไฟล์สำรองไว้เป็น shapes.toml.broken และสร้างไฟล์ใหม่แล้ว"
 
 ## สคริปต์และพจนานุกรมที่ติดมากับโปรแกรม [#bundled-scripts-and-dictionaries]
 
@@ -131,7 +138,7 @@ HikariSub คัดลอกสคริปต์ โมดูล และพ�
 
 - ไฟล์ที่หายไปจะถูกคัดลอกกลับมา หากต้องการปิดสคริปต์ที่ติดมากับโปรแกรมแทนการลบไฟล์ ให้เอาเครื่องหมายติ๊กออกใน[แผงสคริปต์อัตโนมัติ](/th-TH/docs/automation/automation-panel#script-rows)
 - ไฟล์ที่ไม่ได้แก้ไขจะถูกแทนที่เมื่อ HikariSub ปล่อยรุ่นใหม่กว่า
-- ไฟล์ที่แก้ไขเองหรือที่ DependencyControl อัปเดตไว้จะถูกเก็บไว้ตามเดิม และล็อกจะบันทึกแจ้งไว้หนึ่งครั้งว่าไม่ได้เขียนทับไฟล์ที่แก้ไขไว้
+- ไฟล์ที่แก้ไขเองหรือที่ DependencyControl อัปเดตไว้จะถูกเก็บไว้ตามเดิม และล็อกจะบันทึกแจ้งไว้หนึ่งครั้งว่า "คง … ที่แก้ไขไว้แทนการเขียนทับด้วยรุ่นที่มากับโปรแกรม"
 - ไฟล์ที่ถูกถอดออกในรุ่นใหม่จะถูกลบหากไม่ได้แก้ไข หรือปล่อยไว้ตามเดิมหากเคยแก้ไข
 
 หากต้องการคืนค่าไฟล์ที่ติดมากับโปรแกรมที่เคยแก้ไขไว้ ให้ย้ายสำเนาที่แก้ไขออกจากโฟลเดอร์ผู้ใช้แล้วเปิด HikariSub ใหม่
@@ -152,7 +159,7 @@ HikariSub จะตรวจโฟลเดอร์โปรแกรมหล�
 - `hikari.ini` จะถูกแปลง[ตามด้านบน](#from-hikariini) โฟลเดอร์ `Dictionary` ย้ายไปที่ `dictionaries`, `Catalog` และแคตตาล็อกแบบอักษรไปที่ `catalogs`, เค้าโครงที่บันทึกไปที่ `presets`, `Recovery` ไปที่ `recovery` และเนื้อหาในโฟลเดอร์ Automation ย้ายมาไว้ชั้นบนสุดโดยรวม `automation/Autoload` กับ `Include` เข้ากับ `autoload` และ `include`
 - ดัชนีวิดีโอและแคชเสียงย้ายไปที่โฟลเดอร์แคช
 - ไฟล์ใดที่ชื่อซ้ำกับไฟล์ที่มีอยู่แล้วในโฟลเดอร์ผู้ใช้จะถูกปล่อยไว้ที่เดิมและแสดงในหัวข้อไม่ได้ย้ายใต้ **รายละเอียด**
-- ไฟล์ DependencyControl รุ่นเก่าจะถูกทิ้งไว้ที่เดิมเพราะ HikariSub มีรุ่นใหม่กว่าติดมาแล้ว
+- ไฟล์ DependencyControl รุ่นเก่าจะถูกทิ้งไว้ที่เดิม ("ปล่อย DependencyControl รุ่นเก่าไว้ที่เดิม เนื่องจาก HikariSub มีรุ่นที่ใหม่กว่ามาให้")
 - โฟลเดอร์เก่าที่ว่างแล้วจะถูกลบออก สิ่งที่ยังเหลืออยู่โปรแกรมไม่ได้ใช้แล้วและลบได้หลังตรวจสอบ บน Windows โฟลเดอร์ข้อมูลเดิมซ้อนอยู่ในโฟลเดอร์ผู้ใช้ใหม่ จึงอาจมีโฟลเดอร์ย่อย `HikariSub` ค้างอยู่สำหรับเก็บไฟล์ที่ถูกข้าม
 
 รุ่นพกพาและการเปิดโปรแกรมด้วย `HIKARISUB_USER_DIR` จะข้ามการย้ายนี้ โฟลเดอร์ของ HikariSub 0.0.x จะไม่ถูกย้ายหรือแตะต้อง ให้ใช้ **ไฟล์ › การตั้งค่า › ทั่วไป › รุ่นเดิม › นำเข้าการตั้งค่า…** เพื่อนำเข้าแทน (ดูที่[ย้ายจากรุ่นเดิม](/th-TH/docs/get-started/moving-from-legacy))
@@ -186,8 +193,8 @@ HikariSub 0.1.0-beta.4 จะรีเซ็ตโฟลเดอร์ `automat
 | ปัญหา | วิธีแก้ไข |
 | --- | --- |
 | หลังอัปเดตแล้วการตั้งค่ากลับเป็นค่าเริ่มต้น | รุ่นพกพาไม่ย้ายไฟล์จากโฟลเดอร์รุ่นเก่า และการย้ายจะข้ามโฟลเดอร์ผู้ใช้ที่มีไฟล์ตั้งค่าอยู่แล้ว ให้คัดลอกไฟล์เองขณะปิด HikariSub |
-| มีการแจ้งเตือนว่าอ่าน `settings.toml` (หรือไฟล์การตั้งค่า/ไฟล์รายการอื่น) ไม่ได้ | ไฟล์มีข้อผิดพลาดทางไวยากรณ์ ดูที่[การแก้ไขไฟล์ด้วยมือ](#editing-them-by-hand) |
+| มีการแจ้งเตือนว่า "อ่าน settings.toml ไม่ได้" (หรือไฟล์การตั้งค่า/ไฟล์รายการอื่น) | ไฟล์มีข้อผิดพลาดทางไวยากรณ์ ดูที่[การแก้ไขไฟล์ด้วยมือ](#editing-them-by-hand) |
 | การแจ้งเตือนระบุว่ามีบางรายการอยู่ที่เดิมไม่ได้ย้าย | โฟลเดอร์ผู้ใช้มีไฟล์ชื่อเดียวกันอยู่แล้ว ตรวจรายการที่ไม่ได้ย้ายใน **รายละเอียด** แล้วคัดลอกเฉพาะที่ต้องการ |
 | สคริปต์ที่ติดมากับโปรแกรมซึ่งเคยแก้ไขไม่ได้รับการแก้บั๊กจาก HikariSub | สำเนาที่แก้ไขไว้จะถูกเก็บไว้ ย้ายไฟล์นั้นออกจากโฟลเดอร์ผู้ใช้แล้วเปิดโปรแกรมใหม่เพื่อคืนค่าฉบับที่ติดมากับโปรแกรม |
 | สคริปต์ที่ติดมากับโปรแกรมที่ลบทิ้งกลับโผล่มาอีก | โปรแกรมจะกู้คืนไฟล์ที่ติดมากับโปรแกรมที่หายไปทุกครั้งที่เปิด ให้เอาติ๊กออกใน[แผงสคริปต์อัตโนมัติ](/th-TH/docs/automation/automation-panel#script-rows)แทน |
-| ล็อกแจ้งว่าคัดลอกไฟล์ที่ติดมากับโปรแกรมลงโฟลเดอร์ผู้ใช้ไม่ได้ | ตรวจพื้นที่ว่างบนดิสก์และสิทธิ์การเขียนโฟลเดอร์ HikariSub จะลองใหม่ตอนเปิดโปรแกรมครั้งถัดไป |
+| ล็อกแจ้งว่า "คัดลอก … ที่มากับโปรแกรมไปยังโฟลเดอร์ผู้ใช้ไม่ได้" | ตรวจพื้นที่ว่างบนดิสก์และสิทธิ์การเขียนโฟลเดอร์ HikariSub จะลองใหม่ตอนเปิดโปรแกรมครั้งถัดไป |
