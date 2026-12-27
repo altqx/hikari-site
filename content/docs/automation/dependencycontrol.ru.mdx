@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "Устанавливайте, обновляйте и удаляйте скрипты автоматизации из фидов с помощью встроенного DependencyControl Toolbox."
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl — пакетный менеджер для скриптов автоматизации. Скрипты объявляют нужные им модули, а DependencyControl скачивает их, проверяет обновления и устанавливает пакеты из **фидов** (JSON-файлов, которые авторы обычно публикуют на GitHub).
+
+В HikariSub уже встроены DependencyControl 0.9.1 и **DependencyControl Toolbox** 0.9.0 вместе с популярными библиотеками вроде ASSFoundation, Functional и модулей Aegisub-Motion. Дополнительно ставить ничего не нужно.
+
+В собственных сообщениях DependencyControl по-прежнему встречается слово «Aegisub» — в HikariSub оно относится к HikariSub.
+
+## Макросы Toolbox [#the-toolbox-macros]
+
+Toolbox — это скрипт автозагрузки в меню **Автоматизация › DependencyControl**:
+
+| Макрос | Действие |
+| --- | --- |
+| **DependencyControl › Install Script** | Устанавливает скрипт или модуль из фида |
+| **DependencyControl › Update Script** | Проверяет и устанавливает новую версию установленного скрипта или модуля |
+| **DependencyControl › Uninstall Script** | Удаляет установленный скрипт или модуль |
+| **DependencyControl › Manage Feeds** | Показывает известные фиды и позволяет доверять им, блокировать, удалять или добавлять новые |
+| **DependencyControl › Macro Configuration** | Задаёт группу меню (Menu Group) и собственный фид обновлений (Custom Update Feed) для скрипта |
+| **DependencyControl › Package Source Configuration** | Выбирает источник следующего обновления пакета без его немедленного запуска |
+| **DependencyControl › Global Configuration** | Общие настройки DependencyControl; см. [Настройки](#settings) |
+
+Они работают как любые другие макросы: вывод отображается на карточке прогресса и на вкладке **Запуски** панели автоматизации. См. [Запуск скриптов](/ru/docs/automation/running-scripts).
+
+## Установка скрипта [#installing-a-script]
+
+1. Выберите **Автоматизация › DependencyControl › Install Script**.
+2. DependencyControl опрашивает все известные ему фиды, показывая «Scanning 21 available feeds...» (или текущее число). Для этого нужен доступ в интернет; опрос может занять минуту или больше.
+3. В диалоге выводятся списки **Automation Scripts:** и **Modules:** с именем и версией, например `Abacus v1.1.0`. Нестандартные каналы указаны в квадратных скобках, уже установленные скрипты скрыты.
+4. Выберите скрипт, модуль или по одному из каждого списка и нажмите **OK**.
+
+   DependencyControl скачает файлы и все необходимые модули и завершит работу сообщениями «Installation of automation script 'Abacus' (v1.1.0) complete.» и «Please rescan your autoload directory for the changes to take effect.»
+
+5. Выберите **Автоматизация › Обновить скрипты автозагрузки**, чтобы новые макросы появились в меню.
+
+Если пакет доступен только из недоверенного фида, DependencyControl предупредит («The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust») и покажет URL фида. Выберите **Trust this time** (доверять в этот раз), **Always trust this feed** (всегда доверять), **Never (block this feed)** (заблокировать) или **Cancel**.
+
+Если пакет указывает собственный фид, но найти его удалось только в другом, DependencyControl выведет оба адреса с вопросом «… can only be satisfied from a feed other than the one it names». Выберите **Install from this feed** или **Cancel**.
+
+## Обновление скриптов [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="Диалог Update Script с полями Automation Scripts и Modules. Раскрыт список Modules с полем фильтрации и установленными модулями: a-mo.Log, a-mo.Math, ConfigHandler, DataHandler, DataWrapper, выбранный DependencyControl v0.9.1 [stable], dkjson и Line"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script показывает всё, что DependencyControl установил или загрузил.</figcaption>
+</figure>
+
+DependencyControl проверяет обновления сам. При запуске Toolbox проверяет все известные модули (показывая статус **Загрузка** в панели автоматизации), а каждый скрипт на DependencyControl проверяет себя при запуске одного из своих макросов. Каждый пакет проверяется не чаще одного раза в три с половиной дня (параметр **Check interval (s)** в Global Configuration).
+
+Чтобы обновиться сразу, выберите **Автоматизация › DependencyControl › Update Script**, укажите скрипт или модуль и нажмите **OK**. В конце журнала появится «Update of module '…' (v…) complete.» или «The module '…' is up-to-date (v…).» Затем выберите **Автоматизация › Обновить скрипты автозагрузки** или перезагрузите скрипт в панели автоматизации.
+
+Поскольку HikariSub копирует встроенные скрипты и модули в [папку пользователя](/ru/docs/automation/user-folder), DependencyControl может обновлять и встроенные скрипты в любой установке. Если более свежий выпуск HikariSub содержит новую версию файла, который уже обновил DependencyControl, HikariSub сохранит обновлённую копию и сделает запись в журнале; см. [Встроенные скрипты и словари](/ru/docs/automation/user-folder#bundled-scripts-and-dictionaries).
+
+Установленный пакет обновляется только из своего фида или того фида, откуда был установлен. Сменить источник следующего обновления можно через **Package Source Configuration**.
+
+Чтобы удалить скрипт или модуль, запустите **DependencyControl › Uninstall Script**, выберите пакет (сам DependencyControl и его обязательные модули в список не входят) и затем выполните **Автоматизация › Обновить скрипты автозагрузки**.
+
+## Где хранятся файлы [#where-its-files-are]
+
+Все файлы DependencyControl лежат в [папке пользователя](/ru/docs/automation/user-folder) (**Справка › Открыть папку пользователя**):
+
+| Папка | Содержимое |
+| --- | --- |
+| `automation/autoload` | Установленные скрипты автозагрузки (вместе со встроенными и пользовательскими) |
+| `automation/include` | Установленные модули (вместе со встроенными и пользовательскими) |
+| `config` | `l0.DependencyControl.json` и настройки отдельных скриптов |
+| `cache/l0.DependencyControl/feeds` | Кэш фидов на время **Feed cache lifetime (s)** (используется и офлайн) |
+| `log` | Файлы журналов |
+| `temp` | Незавершённые загрузки |
+
+## Сеть и сертификаты [#network-and-certificates]
+
+DependencyControl скачивает файлы только по `http` и `https`. В Windows используются системные сетевые настройки, прокси и хранилище сертификатов. В Linux — системные `libcurl` и сертификаты, а параметры прокси берутся из переменных `https_proxy` и `http_proxy`.
+
+Скрипты, скачивающие данные через встроенный модуль `DM.DownloadManager` в Linux, используют файл сертификатов из `SSL_CERT_FILE` или первый найденный файл из списка:
+
+- `/etc/ssl/certs/ca-certificates.crt` (Debian, Ubuntu, Arch)
+- `/etc/pki/tls/certs/ca-bundle.crt` (Fedora, RHEL)
+- `/etc/ssl/ca-bundle.pem` (openSUSE)
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+Если в вашей системе корневые сертификаты лежат по другому пути, запускайте HikariSub с переменной `SSL_CERT_FILE`, указывающей на нужный файл.
+
+Параметр **Block private hosts** включён по умолчанию и запрещает загрузки с локальной машины и из локальной сети. Отключите его в Global Configuration, если поднимаете локальный фид.
+
+## Если что-то пошло не так [#when-something-goes-wrong]
+
+Проверьте текст ошибки на карточке прогресса или на вкладке **Запуски**:
+
+| Сообщение | Что означает |
+| --- | --- |
+| «Failed to download feed: … (Could not connect to server)», затем «no suitable package could be found» | Нет подключения или требуется прокси. В Windows: «an internet connection is currently not available» |
+| «… can only be satisfied from a feed DependencyControl doesn't trust» | Ответьте на запрос или добавьте фид в доверенные через **Manage Feeds** |
+| «… because you blocked the feed (…)» | Разблокируйте фид в **Manage Feeds › Block List** |
+| «Skipped update of … because its entry point (…) is in Aegisub's data automation directory» | Файл есть только в папке программы, но не в папке пользователя. Перезапустите HikariSub, чтобы скопировать встроенные файлы, и повторите попытку |
+| «… another update initiated by … is already running» | Сейчас обновляется другой скрипт. Повторите попытку, когда он завершится |
+| «… because the updater is disabled» | В Global Configuration для **Update mode** выбрано `off` |
+| «Refusing to download from a private, loopback, or link-local address …» | См. **Block private hosts** выше |
+| «No download backend available.» | В Linux установите пакет `libcurl` из репозитория вашего дистрибутива |
+| «Please rescan your autoload directory for the changes to take effect.» | Это не ошибка; выберите **Автоматизация › Обновить скрипты автозагрузки** |
+
+Подробности смотрите в самых свежих файлах папки `log` — туда попадают и строки трассировки, скрытые с карточки прогресса.
+
+## Скрипты с DependencyControl [#scripts-that-use-dependencycontrol]
+
+Скрипт описывает себя и свои зависимости через запись DependencyControl, считывая имя, версию и автора из глобальных переменных скрипта и задавая уникальный `script_namespace`:
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- Каждый требуемый модуль задаётся строкой с именем либо таблицей с именем, минимальной версией `version` и адресом `feed`. Флаг `optional = true` позволяет скрипту загрузиться и без этого модуля.
+- `requireModules` возвращает модули в том же порядке, предварительно устанавливая или обновляя недостающие и устаревшие.
+- `registerMacro` регистрирует макрос с именем и описанием скрипта и проверяет обновления перед каждым запуском.
+
+`script_namespace` должен состоять минимум из двух частей через точку из букв, цифр, `-` и `_`, а `script_version` — содержать номер версии вроде `1.0.0`. Подробнее о модулях, `require` и остальном API читайте в разделе [Написание скриптов](/ru/docs/automation/writing-scripts#modules).
+
+Скрипты для DependencyControl 0.6 продолжают работать. Единственное отличие: в чистом профиле скрипты, которые создают пример пресета только при отсутствии собственного файла конфигурации (например, FbfTransform и GradientEverything от lyger), стартуют без этого пресета.
+
+## Настройки [#settings]
+
+В окне **DependencyControl › Global Configuration** параметры сгруппированы в четыре раздела. Поля, оставленные по умолчанию, автоматически переходят на будущие значения по умолчанию. Кнопка **Restore Defaults** сбрасывает все настройки после подтверждения, сохраняя списки фидов.
+
+| Раздел | Параметры |
+| --- | --- |
+| Updates | **Update mode**: `off`, `user-requested`, `dependency-resolution` или `auto-update` (по умолчанию). Каждый режим включает предыдущие: `user-requested` обновляет только по запросу, `dependency-resolution` также доустанавливает нужные модули. Кроме того: **Check interval (s)**, **Update wait (s)**, **Stale-lock timeout (s)**, лимиты запросов, **Offer all sources** и **Block private hosts** |
+| Feeds | **Fetch untrusted feeds** (`always`, `never` или `prompt`), лимиты обхода, **Feed cache lifetime (s)**, **Max feed size (bytes)**, **Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)** (по умолчанию 3), **Write logs to file**, ограничения по числу, сроку хранения и размеру журналов |
+| Paths | **Config directory**, **Log directory** и **Cache directory**, например `?user/config` (`?user` — папка автоматизации) |
+
+Наведите курсор на любое поле или переведите на него фокус, чтобы прочитать подсказку над кнопками диалога.
+
+**Macro Configuration** задаёт два параметра на скрипт: **Menu Group** помещает его макросы в подменю с этим именем внутри **Автоматизации**, а **Custom Update Feed** ограничивает обновления указанным фидом.

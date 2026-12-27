@@ -1,0 +1,278 @@
+---
+title: "Написание скриптов"
+description: "Пишите скрипты автоматизации на Lua и MoonScript с использованием API Automation 4 в HikariSub."
+---
+
+HikariSub выполняет скрипты на Lua и MoonScript поверх того же API Automation 4, что и Aegisub, поэтому большинство существующих скриптов работают без переделок. Скрипты исполняются на **LuaJIT 2.1** (Lua 5.1 с расширениями Lua 5.2 и FFI от LuaJIT) и **MoonScript 0.7.0**, как в Aegisub 3.5.
+
+## Первый макрос [#a-first-macro]
+
+Макрос — это функция, изменяющая субтитры. Этот пример добавляет `\be1` в начало каждой выделенной строки:
+
+```lua title="add-edgeblur.lua"
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_author = "You"
+script_version = "1"
+
+local function add_edgeblur(subs, selected, active)
+  for _, i in ipairs(selected) do
+    local line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+  end
+end
+
+aegisub.register_macro(script_name, script_description, add_edgeblur)
+```
+
+Тот же макрос на MoonScript — ключевое слово `export` делает глобальные переменные скрипта видимыми для HikariSub:
+
+```coffee title="add-edgeblur.moon"
+export script_name = "Add edgeblur"
+export script_description = "Adds \\be1 to the selected lines"
+export script_author = "You"
+export script_version = "1"
+
+add_edgeblur = (subs, selected, active) ->
+  for i in *selected
+    line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+
+aegisub.register_macro script_name, script_description, add_edgeblur
+```
+
+Сохраните файл, загрузите его через **Автоматизация › Загрузить скрипт…** и запустите **Add edgeblur** из меню «Автоматизация». Правки применятся одним шагом отмены с именем *Автоматизация: Add edgeblur*.
+
+## Где хранятся скрипты [#where-scripts-live]
+
+Файлы `.moon` компилируются как MoonScript, остальные — запускаются как Lua.
+
+- **Скрипты автозагрузки** подгружаются при старте из `automation/autoload` в [папке пользователя](/ru/docs/automation/user-folder) (**Справка › Открыть папку пользователя**):
+  - Windows: `%APPDATA%\HikariSub\automation\autoload`
+  - Linux: `~/.config/hikarisub/automation/autoload`
+  - Портативная сборка: `user/automation/autoload` внутри распакованной папки.
+
+  Туда же копируются встроенные скрипты; файл с тем же именем перекрывает встроенный.
+- **Автоматизация › Загрузить скрипт…** загружает скрипт для активного файла субтитров и записывает путь в заголовок `Automation Scripts`, чтобы он загружался и при следующих открытиях. Если в открытом файле указаны незагруженные скрипты, панель автоматизации предложит загрузить их.
+
+Скрипты перезагружаются по кнопке **Перезагрузить** в панели автоматизации, по команде **Автоматизация › Обновить скрипты автозагрузки** или при открытии меню «Автоматизация» после изменения файла на диске. При перезагрузке код верхнего уровня выполняется заново.
+
+## Глобальные переменные скрипта [#script-globals]
+
+HikariSub считывает эти глобальные переменные после выполнения кода верхнего уровня:
+
+| Переменная | Как используется |
+| --- | --- |
+| `script_name` | Название скрипта в панели автоматизации (если пусто, берётся имя файла). |
+| `script_description` | Всплывающая подсказка скрипта. |
+| `script_author` | |
+| `script_version` | |
+
+`script_namespace` игнорируется самим HikariSub и используется DependencyControl.
+
+## Регистрация макросов [#registering-macros]
+
+```lua
+aegisub.register_macro(name, description, process [, validate [, is_active]])
+```
+
+- `name` задаёт название пункта меню. Символ `/` создаёт подменю (например, `"Typesetting/Move"` превращается в **Автоматизация › Typesetting › Move**), общие префиксы делят одно подменю. В отличие от Aegisub, на каждом уровне сохраняется порядок регистрации, а не алфавитный, и макрос может сосуществовать с подменю с тем же именем.
+- `description` принимается, но в интерфейсе не выводится.
+- `process(subs, selected, active)` выполняет основную работу.
+- `validate(subs, selected, active)` — необязательная проверка, можно ли запустить макрос на текущем выделении. Возвращайте `true` (при желании с текстом подсказки для строки состояния) для разрешения или `false` и строку причины для отключения. HikariSub вызывает её при открытии меню «Автоматизация» или палитры команд и повторно прямо перед `process`; отказ или ошибка на этом этапе отменяет запуск без изменений и выводит причину на карточке прогресса.
+- `is_active(subs, selected, active)` — необязательная функция, вызываемая при открытии меню; если она возвращает `true`, рядом с макросом ставится галочка.
+
+При открытии меню на каждый вызов `validate` и `is_active` отводится 500 мс; по таймауту макрос остаётся доступным. Внутри этих функций диалоги бросают ошибку, правки `subs` отбрасываются, а запросы к хосту возвращают недоступность.
+
+Один скрипт может зарегистрировать на верхнем уровне сколько угодно макросов с разными именами.
+
+`aegisub.register_filter(name, description, priority, process, config)` регистрирует фильтр экспорта автоматизации для **Экспортировать как**. `process` получает копию субтитров и таблицу параметров по именам элементов управления; `config` (если задан) возвращает таблицу диалога для этого шага экспорта. См. [Экспорт](/ru/docs/basics/export).
+
+## Аргументы и результат макроса [#the-macros-arguments-and-result]
+
+Функция `process` получает:
+
+- `subs` — объект субтитров.
+- `selected` — массив индексов выделенных строк диалога в `subs`.
+- `active` — индекс активной строки или `0`.
+
+Верните `selected_indices, active_index`, чтобы изменить выделение, или не возвращайте ничего, чтобы оставить его прежним. Если вернуть выделение без индекса активной строки, активной станет первая выделенная строка.
+
+Макрос редактирует копию документа. HikariSub применяет результат только после нормального завершения `process`; ошибки и отмена оставляют документ нетронутым. Изменения фиксируются одним шагом отмены, если макрос не вызывает `aegisub.set_undo_point(description)` (см. [Точки отмены](#undo-points)). Пока макрос работает, его файл открыт только для чтения, остальные открытые файлы остаются редактируемыми. Одновременно выполняется только один макрос.
+
+### Точки отмены [#undo-points]
+
+`aegisub.set_undo_point(description)` закрывает шаг отмены с именем *Автоматизация: * + `description`, если с прошлой точки были правки (вызов без изменений ничего не делает). Правки после последней точки фиксируются ещё одним шагом с именем макроса, поэтому один вызов в самом конце даёт один шаг со своим названием. При ошибке или отмене не применяется ни один из шагов. Вызов во время проверки `validate` или вне макроса бросает ошибку «Attempt to set an undo point in a context where it makes no sense to do so.»
+
+## Объект субтитров [#the-subtitles-object]
+
+`subs` содержит все строки в порядке следования в файле (строки `[Script Info]`, затем стили, затем строки диалога) с индексацией от 1.
+
+| | |
+| --- | --- |
+| `subs[i]` | Копия строки `i` в виде таблицы или `nil` за пределами списка. |
+| `#subs`, `subs.n` | Число строк. |
+| `ipairs(subs)` | Перебор индексов и строк. |
+| `subs[i] = line` | Заменить строку `i` (класс `class` должен сохраниться). |
+| `subs[0] = line` | Добавить строку в конец. |
+| `subs[-i] = line` | Вставить строку перед строкой `i`. |
+| `subs[i] = nil` | Удалить строку `i`. |
+| `subs.append(line, ...)` | Добавить строки в конец. |
+| `subs.insert(i, line, ...)` | Вставить строки перед строкой `i`. |
+| `subs.delete(i, ...)` или `subs.delete({i, ...})` | Удалить строки. |
+| `subs.deleterange(first, last)` | Удалить строки с `first` по `last`. |
+| `subs.lengths()` | Только в HikariSub: количество строк info, стилей и диалога. |
+| `subs.script_resolution()` | Только в HikariSub: PlayResX и PlayResY (если не заданы — спрашивает и записывает). |
+
+Методы вызываются через точку (`subs.delete(i)`), а не двоеточие. Чтение `subs[i]` возвращает копию, поэтому после изменения полей таблицу нужно присвоить обратно.
+
+### Строки [#lines]
+
+У любой таблицы строки есть поля `class`, `section` и `raw`. Остальные поля зависят от `class`:
+
+**Диалог** (`class = "dialogue"`):
+
+| Поле | Тип | |
+| --- | --- | --- |
+| `comment` | boolean | Является ли строка комментарием. |
+| `layer` | number | |
+| `start_time`, `end_time` | number | Миллисекунды. |
+| `style`, `actor`, `effect` | string | |
+| `margin_l`, `margin_r`, `margin_t` | number | `margin_t` — вертикальный отступ; `margin_b` возвращает то же значение. |
+| `text` | string | Теги и текст. |
+| `text_translation` | string | Присутствует в режиме перевода, где `text` — перевод, а `text_translation` — оригинал. |
+| `extra` | table | Extradata в виде строковых пар ключ-значение (как в Aegisub 3.5); изменение заменяет и сохраняет extradata строки. |
+
+**Стиль** (`class = "style"`): `name`, `fontname`, `fontsize`, `color1` … `color4` (`&HAABBGGRR&`), `bold`, `italic`, `underline`, `strikeout` (логические), `scale_x`, `scale_y`, `spacing`, `angle`, `borderstyle`, `outline`, `shadow`, `align`, `margin_l`, `margin_r`, `margin_t`, `margin_b`, `encoding`. `borderstyle` использует значения ASS (1 = контур, 3 = непрозрачная подложка, 4 = непрозрачная подложка на каждую строку) и сохраняет любое записанное обратно значение.
+
+**Информация** (`class = "info"`): `key` и `value` из секции `[Script Info]`, например `PlayResX: 1280`.
+
+Чтобы создать новую строку, скопируйте существующую того же класса и измените её поля: записываемая таблица должна содержать все поля своего класса.
+
+## Диалоги [#dialogs]
+
+```lua
+local pressed, results = aegisub.dialog.display(controls [, buttons [, button_ids]])
+```
+
+`controls` — массив таблиц, каждая с полями `class`, `name`, координатами сетки `x`, `y`, `width`, `height` (по умолчанию 0, 0, 1, 1) и необязательной подсказкой `hint`:
+
+| `class` | Поля | Результат |
+| --- | --- | --- |
+| `label` | `label` | нет |
+| `edit`, `textbox` | `value` | строка |
+| `intedit` | `value`, `min`, `max` | целое число |
+| `floatedit` | `value`, `min`, `max`, `step` (шаг стрелок) | число |
+| `checkbox` | `label`, `value` | логическое |
+| `dropdown` | `items`, `value` | строка |
+| `color`, `coloralpha`, `alpha` | `value` (`&HBBGGRR&`, `#RRGGBB` или число) | `#RRGGBB`; `coloralpha` возвращает `#AARRGGBB` при ненулевой альфе |
+
+Если не передавать `buttons`, показываются кнопки OK и Отмена. `pressed` равен надписи нажатой кнопки, `""` для кнопки OK по умолчанию или `false` при отмене или закрытии окна. `results` сопоставляет имя каждого элемента его значению независимо от того, как закрыли диалог. `button_ids` связывает идентификаторы вроде `ok` и `cancel` с надписями кнопок, чтобы Enter нажимал `ok`, а `cancel` возвращал `false`.
+
+```lua
+local pressed, results = aegisub.dialog.display({
+  { class = "label", label = "Blur", x = 0, y = 0 },
+  { class = "floatedit", name = "blur", value = 1, min = 0, max = 20, step = 0.5, x = 1, y = 0 },
+}, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
+if not pressed then aegisub.cancel() end
+```
+
+Заголовок диалога берётся из имени макроса. HikariSub запоминает ответы для пресетов и **Автоматизация › Повторить последний запуск**.
+
+Диалоги выбора файлов принимают начальную папку перед именем файла и возвращают выбранный путь, таблицу путей при `multiple = true` или `nil` при отмене:
+
+```lua
+aegisub.dialog.open(title, folder, file, filter [, multiple [, must_exist]])
+aegisub.dialog.save(title, folder, file, filter [, dont_prompt_overwrite])
+```
+
+## Прогресс и отмена [#progress-and-cancelling]
+
+```lua
+aegisub.progress.title("Blurring")
+for n, i in ipairs(selected) do
+  if aegisub.progress.is_cancelled() then aegisub.cancel() end
+  aegisub.progress.task(("Line %d"):format(n))
+  aegisub.progress.set(n / #selected * 100)
+  -- ...
+end
+```
+
+Карточка прогресса появляется через секунду работы или при первой записи в журнал. Нажатие **Отмена** останавливает скрипт при следующем чтении/записи `subs`, вызове функции `aegisub` или проверке `is_cancelled()`. Проверяйте `is_cancelled()` внутри плотных циклов: если скрипт не остановился за три секунды после нажатия **Отмена**, карточка предложит **Остановить принудительно**. Вызовите `aegisub.cancel()`, чтобы завершить макрос как отменённый из кода.
+
+## Журнал и ошибки [#log-and-errors]
+
+```lua
+aegisub.log("Changed %d lines\n", count)
+aegisub.debug.out(2, "Style %s not found\n", name)
+```
+
+`aegisub.log` и `aegisub.debug.out` идентичны. Первый числовой аргумент задаёт уровень: 0 — критическая ошибка, 1 — ошибка, 2 — предупреждение, 3 — подсказка (по умолчанию). Уровни 4 и 5 по умолчанию скрыты. Дополнительные аргументы форматируются через `string.format`.
+
+Строки журнала попадают на карточку прогресса и во вкладку **Запуски** панели автоматизации (хранит 20 последних запусков). Вывод `print` не отображается.
+
+Ошибки загрузки показаны в строке скрипта в панели автоматизации с кнопкой **Показать ошибку целиком**. Ошибки выполнения макроса выводят стек вызовов на карточке прогресса (с номерами строк `.moon` для MoonScript). Ошибки проверок `validate` записываются в панель **Журнал**.
+
+`aegisub.progress`, `aegisub.debug`, `aegisub.log` и `aegisub.dialog` существуют только во время выполнения макроса, но не на верхнем уровне; во время `validate` прогресс и журнал недоступны.
+
+## Другие функции [#other-functions]
+
+| Функция | Что возвращает |
+| --- | --- |
+| `aegisub.text_extents(style, text)` | `width, height, descent, external_leading` текста `text` в стиле `style` (строка стиля). |
+| `aegisub.frame_from_ms(ms)`, `aegisub.ms_from_frame(frame)` | Номер кадра по времени и время по номеру кадра с округлением Aegisub (`nil` без видео). |
+| `aegisub.video_size()` | `width, height, aspect_ratio, aspect_type` или `nil` без видео. |
+| `aegisub.keyframes()` | Номера ключевых кадров. |
+| `aegisub.get_audio_selection()` | Начало и конец текущей строки или `nil` без аудио. |
+| `aegisub.get_frame(frame [, with_subtitles])` | Видеокадр с методами `:width()`, `:height()`, `:getPixel(x, y)` (`r, g, b`), `:getPixelFormatted(x, y)` (`&HBBGGRR&`) и `:data()` (FFI-указатель BGRA, шаг строки в байтах и `false` для неперевёрнутого буфера; действителен, пока жив кадр). |
+| `aegisub.parse_karaoke_data(line)` | Слоги караоке начиная с индекса 0 — у каждого есть `duration`, `start_time`, `end_time`, `tag`, `text` и `text_stripped`. Строка без тегов караоке возвращает один слог на всю её длительность, как в Aegisub. |
+| `aegisub.file_name()` | Имя файла субтитров или `nil`. |
+| `aegisub.project_properties()` | Пути к видео, аудио и ключевым кадрам, позиция видео, `video_zoom` (1 без видео) и `timecodes_file` (пустая строка, если нет). |
+| `aegisub.decode_path(path)` | Путь с раскрытым `?`-префиксом (см. таблицу ниже). |
+| `aegisub.gettext(text)` | Переведённая строка для скриптов со своими переводами. |
+| `aegisub.set_status_text(text)` | Только в HikariSub: задаёт текст строки состояния. |
+| `aegisub.gui.get_cursor()`, `set_cursor(pos)`, `get_selection()`, `set_selection(start, end)` | Позиция курсора и выделения в редакторе строки (нумерация с 1). |
+
+| Префикс для `decode_path` | Папка |
+| --- | --- |
+| `?script` | Папка файла субтитров |
+| `?video`, `?audio` | Папка видео или аудио |
+| `?user`, `?local` | [Папка пользователя](/ru/docs/automation/user-folder) |
+| `?data` | Встроенная папка автоматизации HikariSub |
+| `?temp` | `temp` внутри папки пользователя |
+| `?dictionary` | Встроенная папка `Dictionary` HikariSub |
+
+## Модули [#modules]
+
+`require` ищет сначала в папке скрипта, затем в `automation/include` папки пользователя, затем во встроенной `automation/Include` HikariSub, отдавая приоритет `.moon` перед `.lua` с тем же именем. `include("file.lua")` выполняет файл из тех же папок. `dofile` и `loadfile` недоступны.
+
+Начиная с 0.1.0-beta.3, базовые встроенные модули HikariSub (`karaskel`, `util`, `moonscript` и другие) всегда загружаются из собственной папки `automation/Include` HikariSub и не могут быть перекрыты пользовательскими копиями. Пакеты под управлением DependencyControl (`l0`, `a-mo`, `BM`, `DM`, `PT`, `requireffi`, `SubInspector`, `json`, `Yutils` и `lyger`) сохраняют обычный порядок поиска, чтобы обновления DependencyControl перекрывали встроенные копии.
+
+Среди встроенных модулей — `karaskel`, `utils`, `cleantags`, `unicode`, `re`, `lfs`, `json`, `Yutils`, `aegisub.clipboard`, `aegisub.util`, DependencyControl с его базовыми библиотеками и нативная библиотека для модуля `clipper2` из ILL в `automation/Include/clipper2/clipper2/` (там её находит `requireffi`; Lua-модули ILL ставятся в `automation/include` как обычно).
+
+Во встроенном `Yutils` функции `Yutils.shape.bounding`, `flatten`, `move`, `transform`, `to_outline` и `to_pixels` выполняются нативно с идентичными числовыми результатами, переходя на Lua в пограничных случаях. Пользовательская копия `Yutils` (например, из DependencyControl) работает без изменений.
+
+Во встроенном `karaskel` функции `karaskel.collect_head` и `karaskel.preproc_line` тоже выполняются нативно — вместе с `extract_color`, `trim` и `headtail` в `aegisub.util` (для строк) и `HSL_to_RGB` (для трёх чисел). Построенные на них вспомогательные функции (`interpolate_color`, `words`) также ускоряются, возвращая те же таблицы, порядок и ошибки и откатываясь на Lua при нестандартных входных данных вроде неполных таблиц стилей.
+
+## Как выполняются скрипты [#how-scripts-run]
+
+Каждый загруженный скрипт работает в отдельном процессе ОС:
+
+- При падении останавливается только этот скрипт; HikariSub отмечает его как **Остановлен** до перезагрузки.
+- Глобальные переменные скрипта сохраняются между запусками макросов до перезагрузки и изолированы от других скриптов.
+- У макросов нет ограничения по времени выполнения.
+- Скрипты работают без песочницы: `io`, `os`, FFI и нативные библиотеки исполняются с вашими правами, а отмена макроса не откатывает записи на диск.
+
+## Переход с Aegisub [#coming-from-aegisub]
+
+Скрипты видят API Aegisub 3.5.1 (`aegisub.version` равен `3.5.1`) плюс дополнения форка arch1t3cht. При переносе скриптов учитывайте отличия:
+
+- К именам шагов отмены добавляется префикс *Автоматизация: *, которого нет в Aegisub.
+- Описания макросов не отображаются, а подменю через `/` сохраняют порядок регистрации вместо сортировки по алфавиту.
+- `dialog.open` и `dialog.save` принимают папку перед именем файла.
+- Кнопка OK по умолчанию возвращает `""` вместо `true` (проверка `if pressed then` всё равно истинна).
+- `coloralpha` возвращает `#AARRGGBB`.
+- Уровни журнала выше 3 по умолчанию скрыты, а вывод `print` не показывается.
+- Скрипты Automation 3 не поддерживаются.

@@ -1,0 +1,826 @@
+---
+title: "Создание первого плагина"
+description: "Соберите WebAssembly-плагин для HikariSub на Rust, отладьте и протестируйте его на месте, настройте манифест и разрешения и опубликуйте в каталоге."
+---
+
+Полное описание контракта находится в [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), интерфейс WebAssembly Component Model — в [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`), перечень операций — в [Справочнике Hikari API](/ru/docs/plugins/api-reference), а готовые рабочие примеры плагинов — в [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples).
+
+## Перед началом работы [#before-you-start]
+
+Плагины с кодом — это компоненты WebAssembly (`wasm32-wasip2`), работающие в Wasmtime 48 LTS по WIT-миру `hikari:plugin@1.0.0`. LuaJIT больше не используется как среда выполнения плагинов (старые Lua-плагины не запускаются), а пакеты в формате отдельной программы-как-плагина упразднены. Lua остаётся языком для [скриптов автоматизации](/ru/docs/automation/running-scripts) и нод в `contributes.nodes` ([нодовые эффекты](/ru/docs/karaoke/node-effects#nodes-from-plugins)), а внешние программы, языковые серверы и MCP-серверы подключаются через `contributes.programs`.
+
+Понадобятся HikariSub, инструментарий Rust с целью `wasm32-wasip2` (`rustup target add wasm32-wasip2`) и архиватор zip. Пакетам, содержащим только ресурсы или языковой сервер, код WebAssembly не нужен.
+
+Папка плагина с кодом состоит из двух файлов: манифеста `hikari-plugin.json` и скомпилированного `.wasm`-компонента, указанного в поле `"wasm"` (например, `plugin.wasm`). Для установки содержимое папки упаковывается в zip-архив с расширением `.hikariplugin`.
+
+## Шаг 1: команда [#step-1-a-command]
+
+Создайте папку `first-plugin` с таким манифестом:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** — идентификатор в нижнем регистре в стиле обратного доменного имени; от него зависят имена папок хранения плагина, поэтому менять его потом нельзя.
+- **`api`** — минимальная версия Hikari API (`1`). Более старые сборки HikariSub отклонят пакет, показав оба номера версии.
+- **`hikari`** (необязательно) — минимальная стабильная версия HikariSub (например, `">=0.1.0"`, без суффиксов предварительных версий) при сохранении `"api": 1`.
+- **`wasm`** — путь к скомпилированному компоненту `wasm32-wasip2` внутри пакета.
+- **`$schema`** — подключает проверку в редакторе по [опубликованной схеме](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) (можно указать локальную копию или опустить поле).
+- **`contributes.commands`** — команды, добавляемые плагином.
+
+Создайте рядом библиотечный крейт Rust с зависимостью [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) из [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk):
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+Реализуйте `HikariPlugin` в `src/lib.rs`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** запускается при старте, подписывается на события и возвращает список идентификаторов команд, обрабатываемых плагином.
+- **`call`** вызывает любую операцию зафиксированной версии Hikari API v1 (здесь [`documents.get`](/ru/docs/plugins/api-reference#documentsget)), возвращая `Result<Value, ApiError>` с полями `code`, `message` и необязательным `data_json`.
+- **`notify_info`** (как и `notify_warning`, `notify_error`) показывает всплывающее уведомление при `toast == true` и пишет запись в журнал под именем плагина.
+- **`export_plugin!`** генерирует экспорты WebAssembly Component Model для `hikari:plugin@1.0.0`.
+
+Соберите компонент и скопируйте его в `first-plugin/plugin.wasm`:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. Упакуйте в архив содержимое папки, а не саму родительскую папку. В Linux:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   В Windows (изнутри `first-plugin`):
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. В HikariSub откройте **Автоматизация › Плагины**, выберите **⋯ › Установить из файла…** и укажите архив.
+3. Откройте файл субтитров и запустите **Автоматизация › First plugin › Count lines**.
+
+После изменений пересоберите `plugin.wasm`, увеличьте `version` и воспользуйтесь **Обновить из файла…** — либо не пересобирайте архив каждый раз и [работайте на месте](#work-on-it-in-place). Ошибки запуска отображаются в карточке плагина.
+
+## Шаг 2: панель [#step-2-a-panel]
+
+Панели рисуются нативно в GPUI по декларативному дереву виджетов с индексацией в массиве (`ui::WidgetTree`, лимиты: 2 000 узлов, глубина 24, 20 000 строк списка/дерева и 10 000 операций рисования на холсте; используются 9 ролей темы HikariSub). Объявите панель в `hikari-plugin.json` — при желании с полем `icon` (встроенная роль или `own:<id>`, по умолчанию берётся `icon` плагина, а затем `"plugins"`):
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+Подпишитесь на `document.changed` и `panel.changed` в `init` и отправляйте дерево виджетов через `ui::panel_render`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` подписывает на события Hikari API, приходящие в `HikariPlugin::on_event`; [`document.changed`](/ru/docs/plugins/api-reference#documentchanged) срабатывает после каждой правки, отмены и повтора. `ui::panel_render` передаёт обновлённое дерево виджетов при открытии панели и изменении документа.
+
+Допустимые имена событий: `document.changed`, [`document.saved`](/ru/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed` и [`macro.ran`](/ru/docs/plugins/api-reference#macroran); неизвестные имена отклоняются.
+
+Событие `document.saved` (с версии API 1) приходит только после успешной записи при командах «Сохранить», «Сохранить как», «Сохранить все» или «Сохранить перевод», передавая путь и записанную ревизию; при отмене или ошибке записи оно не отправляется. Поскольку `command.ran` сообщает лишь о запуске команды (и срабатывает даже при отмене диалога сохранения), на сохранение реагируйте именно через `document.saved`.
+
+Панели плагина закрыты до открытия через **Вид › Панели**, сначала появляются в области `area` из манифеста (`left` или `right` боковая панель, либо нижняя область `bottom`), а затем ведут себя как встроенные панели. Полный список виджетов смотрите в [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) и `interface ui` файла [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit).
+
+## Шаг 3: редактирование [#step-3-an-edit]
+
+Добавим команду и кнопку на панели, убирающие переносы `\N` в выделенных строках. Объявите команду в `hikari-plugin.json`:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+Прочитайте выделение и строки, соберите операции обновления и примените их атомарно через `document.apply`:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` записывает все операции из `ops` как один шаг отмены с именем плагина и `undoName` («First plugin: Join line breaks»); чтобы объединить в один шаг несколько правок, запусков макросов или команд, используйте [группы отмены](#undo-groups). Строки адресуются по стабильному `id`, а не по индексу. Если пользователь изменил файл до вызова `document.apply`, ничего не применится, а вызов вернёт `stale_revision`; многошаговые циклы чтения-записи оборачивайте в `edit_lock::lock()` / `edit_lock::unlock()`.
+
+Обработайте `"unbreak"` в `run_command` и зарегистрируйте в `init`:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+Добавьте `ButtonWidget` с `id: Some("unbreak".to_owned())` в столбец панели и обработайте клик в `on_event`. Каждому интерактивному виджету нужен уникальный `id` в дереве, чтобы события могли его определить.
+
+### Как отличить караоке и подключённые строки [#telling-karaoke-and-included-lines-apart]
+
+Плагины, проверяющие или редактирующие текст, могут запросить поля `kind` и `includedFrom` у `lines.list`, `lines.get` и `lines.find`, чтобы пропускать строки караоке, сгенерированные и подключённые строки:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | Значение |
+| --- | --- |
+| `line` | Обычная строка диалога |
+| `comment` | Строка комментария |
+| `karaoke` | Строка караоке: блок караоке `.hss` или строка с тегами `\k` |
+| `karaoke_part` | Кандзи или перевод внутри блока караоке `.hss` |
+| `generated` | Сгенерирована шаблоном караоке, графом нод или эффектом |
+| `template` | Шаблон караоке, его код или граф нод, хранящийся в комментарии |
+| `group` | Название группы строк |
+
+`includedFrom` содержит путь к исходному `.hss` относительно открытого файла или `null` для собственных строк файла; `kind` отражает тип подключённой строки в её исходном файле. Оба поля только для чтения и вычисляются при вызове (для `.ass` и неразмеченных строк `.hss` поле `kind` определяется по правилам импорта ASS). Подключённые строки и блоки караоке `.hss` редактировать через API нельзя.
+
+## Шаг 4: ИИ-инструменты [#step-4-ai-tools]
+
+Откройте команды для [ИИ-агента](/ru/docs/ai/agent) через `contributes.aiTools`:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** ссылается на идентификатор из `contributes.commands`. ИИ видит инструмент как `p_`, затем 8 шестнадцатеричных цифр из идентификатора плагина и команды и имя команды (например, `p_…_count`), а к `description` спереди добавляется имя плагина.
+- **`parameters`** — объект JSON Schema с `additionalProperties: false`; проверенные аргументы передаются в `run_command` через `args`.
+- **`result`** (необязательно) — схема для проверки JSON, возвращённого `run_command`, перед передачей ИИ.
+- **`mark`** — `read` для инструментов только для чтения или `write` для изменяющих состояние.
+
+Возвращаемое значение `run_command` становится результатом инструмента. Проверяйте `context["via"] == "ai"`, чтобы не показывать лишние всплывающие уведомления при вызовах от ИИ:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+Пока пользователь не включит **Доверять меткам инструментов от First plugin** (по умолчанию выключено) в карточке плагина, для всех инструментов действуют правила подтверждения записи. После включения инструменты `read` запускаются без запроса, а HikariSub принудительно блокирует правки, сетевые вызовы, запись файлов и изменение настроек кодом ошибки `read_tool`. Все инструменты работают строго в рамках разрешений плагина. См. [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Работа на месте [#work-on-it-in-place]
+
+Чтобы не собирать zip после каждой правки, загрузите папку плагина в режиме разработки:
+
+1. Откройте **Автоматизация › Плагины**, выберите **⋯ › Установить плагин в разработке…** и укажите папку `first-plugin`.
+2. Подтвердите загрузку из папки. Плагин запустится без подписи прямо с диска с меткой **Dev**.
+3. Пересобирайте `plugin.wasm` или правьте манифест и файлы ресурсов на месте — через 300 мс после изменений HikariSub повторно проверит и перезапустит плагин.
+
+Плагин в разработке хранит собственные данные, настройки и запомненные папки между перезагрузками, отдельно от установленной копии с тем же ID. Пока он загружен, он перекрывает установленную копию; кнопка **Выгрузить…** убирает плагин разработки (при желании удаляя его данные), не трогая исходную папку, и возвращает установленную копию.
+
+Если правка ломает проверку, HikariSub оставляет работать последнюю удачную версию и пишет ошибку в карточку плагина и журнал. Если в манифест добавлены новые разрешения, перезагрузка приостанавливается до нажатия **Проверить…** в карточке. Перезагрузка подхватывает `.wasm`-компонент, манифест, провайдеры автодополнения/подсказок, цветовые темы и значки (удаляя убранные из манифеста). Файлы и папки с точкой вроде `.git` игнорируются, символические ссылки запрещены.
+
+Плагины в разработке не обновляются автоматически и игнорируются каталогом. См. [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+## Тестирование [#test-it]
+
+Команды `hikari-plugin-host --test-plugin` и `hikarisub --test-plugin` прогоняют тесты без графического интерфейса на файле субтитров по построчному сценарию `tests.jsonl`. Этот пример проверяет команду `unbreak` из шага 3 на файле из двух строк с `\N` в первой строке:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+Запуск на собранном компоненте через `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+Либо через основной исполняемый файл приложения:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+Тестовый запускатор загружает папку как плагин разработки во временной папке пользователя (удаляемой при выходе, так что ваши настройки, плагины и связка ключей не затрагиваются), выдаёт все разрешения из манифеста без запросов и выводит их список перед стартом.
+
+`run` вызывает команду (с необязательной проверкой возвращаемых ключей через `expect`, например `{"run": "greet", "expect": {"hello": "Ana"}}`), `call` вызывает операцию [Hikari API](/ru/docs/plugins/api-reference) от имени плагина, а `expectDocument` сравнивает сохранённый ASS с эталонным файлом. Дополнительные типы шагов проверяют события, автодополнение, подсказки, экспорт и пользовательские запросы: заранее подготовьте ответ через `answer` (например, `{"answer": {"text": "Bo"}}` или `{"answer": {"pick": ["blue"]}}`); запрос без ответа проваливает шаг.
+
+При сбое выводятся номер строки `tests.jsonl`, фактический и ожидаемый результат. Коды возврата: `0` (всё прошло), `1` (провал шага), `2` (ошибка запускатора или загрузки); флаг `--json` включает машиночитаемый вывод. Лимит на один шаг — 10 секунд (переопределяется флагом `--timeout <ms>`), после чего плагин перезапускается для следующих шагов. Все типы шагов описаны в [разделе тестового стенда](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+### В CI [#in-your-ci]
+
+Тестам не нужен дисплей — они идут на CI-раннерах Linux и Windows с установленным HikariSub. В Linux запускайте команду выше из AppImage или установленного пакета.
+
+В Windows [установите HikariSub в тихом режиме](/ru/docs/get-started/install#setup-recommended) с ключами `/S /CURRENTUSER`. Поскольку `HikariSub.exe` — оконное приложение, перенаправьте его вывод в конвейер, чтобы PowerShell дождался завершения и сохранил `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## Манифест [#the-manifest]
+
+Каждое поле описано в [справочнике манифеста](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest). Помимо полей из шага 1:
+
+- **`hikari`** (необязательно). Минимальный стабильный выпуск HikariSub вида `">=MAJOR.MINOR.PATCH"` (без суффиксов предварительных версий), если используется возможность, появившаяся внутри API версии 1.
+- **`wasm`** (необязательно). Путь к компоненту `wasm32-wasip2` в пакете. Опускается для [пакетов данных](#data-only-packages) и чистых пакетов с языковым сервером или MCP-сервером.
+- **`description`, `homepage`.** Отображаются в панели **Плагины**.
+- **`contributes.panels`.** Принимает `id`, `title`, необязательные `area` (`left`, `right` или `bottom`), `icon` (встроенная роль или `own:<id>`, показывается на вкладках боковой панели, панелей и заголовках плавающих окон) и для плагинов с полным доверием необязательный `.html`-файл `entry` для веб-панели.
+- **`contributes.settings`.** Выводит настройки в **Файл › Настройки › Плагины**, читаются через `settings::get`. Закрытие окна настроек сохраняет правки даже в полях текста, числа, секрета и списка, оставшихся в фокусе. Вызов `settings.get` или `settings.set` через `api.call` для идентификатора настройки приложения, которого нет в `settings.list` (например, упразднённых ключей импорта прежней версии), возвращает `not_found`.
+  - Поддерживаемые типы: `boolean`, `integer`, `number`, `string` (с необязательным `"multiline": true`), `choice`, `list` (строки с `default` и `maxItems` до 256) и `secret`.
+  - Каждый вариант `choice` — объект `{value, title}`, где строчное `value` сохраняется и возвращается из `settings::get`, а `title` переводится для интерфейса.
+  - Поле `secret` не имеет значения по умолчанию, хранится в связке ключей ОС (никогда в `plugins.json` или проекте), возвращает `None` до загрузки при старте (после чего приходит `plugin_settings.changed`), записывается через `settings::set`, скрыто от остальных вызывающих Hikari API и удаляется при деинсталляции.
+  - Доверенные проекты могут переопределять несекретные настройки на вкладке **Проект**, если не указано `"projectable": false`.
+- **`contributes.commands`.** Также поддерживает `description`, `icon` и `when` (условия, которые должны выполняться одновременно, например `["selection", "!video"]`). В `run_command` передаются `(id, args, context)`, где `context["via"]` равен `menu`, `key`, `palette`, `status`, `api` или `ai`; см. [Меню, элементы строки состояния и горячие клавиши](#menus-status-items-and-shortcuts).
+- **`contributes.nodes`.** Lua-ноды для [нодовых эффектов](/ru/docs/karaoke/node-effects#nodes-from-plugins). Каждая объявляет `file`, `inputs` и `outputs`, появляется в **Добавить ноду** под именем плагина и выполняется в Lua-песочнице нод без доступа к Hikari API. См. [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) и пример [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`.** Статические ресурсы, считываемые HikariSub; см. [Пакеты ресурсов](#content-packs).
+- **`contributes.providers`.** Автодополнение и подсказки при наведении в редакторе строки; см. [Автодополнение, подсказки и проблемы](#completions-hovers-and-problems).
+- **`contributes.formats`.** Форматы импорта/экспорта субтитров; см. [Форматы](#formats).
+- **`contributes.programs`, `languageServers`, `mcpServers`.** Внешние программы и серверы; см. [Программы](#programs).
+- **`permissions`.** Запросы доступа с пояснениями для пользователя; см. ниже.
+- **`summary`, `icon`, `screenshots`.** Метаданные каталога плагинов (корневой `README.md` становится страницей описания).
+- **Переводы.** Файлы `i18n/<locale>.json`, читаемые через `i18n::t` и подстановки в манифесте; см. [Переводы](#translations).
+
+## Разрешения и уровни доверия [#permissions-and-tiers]
+
+Плагин получает только то, что объявил в манифесте; пользователь подтверждает права при установке и каждый раз, когда обновление запрашивает больше.
+
+- **Активный документ:** любой плагин может читать и изменять активный файл субтитров. Для доступа к остальным открытым вкладкам запросите `documents.all`.
+- **Файлы:** плагину выделяются личные папки данных и кэша, а также `project` для папки доверенного [проекта](/ru/docs/basics/files-and-formats#projects) (возвращает `not_found`, пока проект не доверенный). Для файлового ввода-вывода используйте `files::call`, для проверки `name` и `trusted` — `project.info`, подписываясь на `project.changed`. Плагин также может работать с выбранными или перетащенными пользователем файлами и папками из `permissions.files` через непрозрачные дескрипторы, без прямых путей. См. [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
+- **Сеть:** HikariSub проксирует HTTPS-запросы через `net::call` строго на узлы из `permissions.network`. См. [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
+- **Git:** `"vcs.read": "<reason>"` читает открытые репозитории (статус, диффы, ветки, теги, коммиты, историю строк, стэши, удалённые репозитории), `"vcs.write": "<reason>"` изменяет репозитории в доверенных папках, а `"hosts": "<reason>"` читает и изменяет запросы на слияние через учётную запись пользователя на хостинге без доступа к токену. См. [Git](#git).
+- **Ограниченный (уровень по умолчанию):** компонент WebAssembly (`wasm32-wasip2`, Wasmtime 48 LTS, лимит памяти 2 ГБ, лимит 10 000 элементов таблиц, минимальный интервал таймера 100 мс) в процессе `hikari-plugin-host` внутри песочницы ОС, где она поддерживается. Нехватка памяти и паники завершают вызов однострочной ошибкой, а следующая команда перезапускает плагин.
+- **Фоновый режим:** `"background": "<reason>"` запускает плагин вместе с HikariSub и открывает `timers::after`, `timers::every` и `timers::cancel` (не чаще раза в 100 мс) с доставкой в `HikariPlugin::on_timer` (метка при установке: *Работает в фоне, пока открыт HikariSub*). Без него вызовы таймеров возвращают `not_granted`.
+- **Программы:** `"programs": "<reason>"` обязательно, если `contributes.programs` не пуст; см. [Программы](#programs).
+- **Статус Discord:** `"presence": "<reason>"` разрешает задавать короткую строку статуса Discord; см. [Текст статуса Discord](#discord-status-text).
+- **Полное доверие:** `"tier": "unrestricted"` остаётся WebAssembly внутри песочницы ОС (где она поддерживается), но разрешает веб-панели (`entry` `.html` в `contributes.panels`) и расширенные права. Запрашивайте его, только если ограниченного уровня и нативных панелей виджетов недостаточно.
+
+Запросы без нужных прав возвращают `not_granted`; все коды ошибок перечислены в [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors).
+
+## Долгие задачи [#long-jobs]
+
+Команды и действия панелей, работающие дольше 10 секунд (например, сканирование кадров видео), должны вызывать `jobs::begin`:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+Между `jobs::begin` и возвратом над строкой состояния отображается карточка с названием плагина, заголовком, полосой прогресса (отрицательное значение включает индикатор без процента) и кнопкой **Отмена**. Регулярно проверяйте `jobs::cancelled(job_id)`: если обработчик не завершился через 5 секунд после отмены, карточка покажет **Остановить**, принудительно завершающую плагин со сбросом неприменённых изменений. Запускать задачу могут только команда, фоновый таймер или клик в панели либо диалоге плагина, не более одной на вызов.
+
+Другие события и команды этого плагина встают в очередь за активной задачей, а задачи разных плагинов складываются друг над другом (новые сверху).
+
+Вызовы плагина никогда не убиваются автоматически через 10 секунд. Любая не-фоновая загрузка, команда, событие или таймер без `jobs::begin`, длящиеся дольше 10 секунд, показывают карточку вроде *First plugin ещё работает* с кнопкой **Остановить**.
+
+## Пометки строк таблицы [#grid-row-marks]
+
+Выделяйте строки в таблице цветной полоской рядом с номером строки (например, строки, изменившиеся относительно коммита Git):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` принимает роль темы (`accent`, `warning`, `danger`, `success` или `muted`), а `tooltip` (от 1 до 200 символов) отображается при наведении после имени плагина и озвучивается программами чтения экрана. Повторная пометка заменяет предыдущую от того же плагина; пометки от нескольких плагинов делят полоску между собой. Один плагин может пометить до 20 000 строк на файл. Для снятия используется `marks.clear`, для чтения — `marks.list`.
+
+Пометки временные (не сохраняются и не попадают в историю отмены) и исчезают при остановке/отключении плагина или закрытии файла. Панель **Плагины** показывает активные пометки по файлам (например, *Отмечает 3 строки в ep01.ass*) с кнопкой **Очистить пометки**.
+
+## Макросы, ключевые кадры и кадры видео [#macros-keyframes-and-frames]
+
+Эти операции доступны любому плагину через `call` без дополнительных разрешений:
+
+- **`automation.macros` и `automation.run_macro`:** возвращают список загруженных макросов автоматизации и запускают выбранный макрос на выделении активной вкладки одним шагом отмены (выделение предварительно задаётся через `selection.set`). Передайте `answers` в виде объектов `{key, values, button, controls}`, как в [`macro.ran`](/ru/docs/plugins/api-reference#macroran), чтобы заполнить подходящие диалоги без их показа (если не указано `show = "prefilled"`; диалоги только с кнопками и изменившиеся диалоги показываются всегда). Ответы без `key` (например, импортированные пресеты) сопоставляются по типам и именам `controls` по порядку; если есть оба, приоритет у `key`, чтобы устаревший ключ открыл диалог. В возвращаемое значение попадает `dialogs` запуска, если плагин видит целевой файл, даже когда несколько событий `macro.ran` объединились. ИИ-вызывающие не могут запускать установленные макросы.
+- **`controls` в `macro.ran`:** перечисляет все элементы управления диалога, хранящие значения, по порядку (`name`, `kind`, `label` для флажка, `hint`, `items` для списка и числовые `min`, `max`, `step`), чего достаточно для воспроизведения диалога в собственном интерфейсе.
+- **`video.set_keyframes`:** заменяет ключевые кадры видео, как **Видео › Открыть ключевые кадры…**, или записывает и открывает файл ключевых кадров Aegisub, если передан дескриптор `file` с правом записи.
+- **`video.frames`:** возвращает до 256 кадров за вызов (каждый `stride`-й кадр, уменьшенный до `maxEdge` от 16 до 512, по умолчанию 64) в base64 (1-байтовая яркость luma или BGRA). Без субтитров (по умолчанию) кадры декодируются параллельно в фоне; при `subtitles: true` рендерятся последовательно с вшитыми субтитрами.
+
+### Группы отмены [#undo-groups]
+
+Оборачивайте многошаговую запись в `document.group_begin` (например, `{"name": "Clean up"}`) и `document.group_end`, чтобы все правки цели редактирования между ними (`document.apply`, `automation.run_macro`, `commands.run` и другие) свернулись в один шаг отмены с именем плагина и `name` («First plugin: Clean up»).
+
+Группа также закрывается сама при возврате из обработчика, остановке плагина или правке со стороны другого участника (например, при вводе текста или отмене пользователем), отделяя ранние правки плагина от последующих. У каждого плагина может быть открыта только одна группа (вложенный `group_begin` вернёт `invalid_params`), а второй плагин на том же файле получит `busy`. Доступно плагинам с API версии 1; ИИ-агенты и прочие вызывающие открывать группы отмены не могут.
+
+## Git [#git]
+
+Поскольку плагины не могут напрямую запускать бинарные файлы хоста, `git` за них вызывает HikariSub по трём разрешениям с пояснением причины:
+
+| Разрешение | Подпись для пользователя | Что открывает |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *Чтение открытых Git-репозиториев: изменения файлов, ветки, теги и история* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` и событие `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Изменение открытых Git-репозиториев: индексация, коммит, переключение веток, стэш, pull и push. HikariSub спрашивает перед потерей или отправкой данных* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Чтение запросов на слияние через вашу учётную запись на Git-хостинге, а также комментарии, ревью, создание и слияние после отдельного подтверждения каждый раз. Плагин никогда не получает ваш токен* | Все операции `hosts.*` от учётной записи пользователя на хостинге и событие `hosts.pull_requests_changed`. Плагин никогда не видит токен. |
+
+Параметры каждой операции приведены в [Справочнике Hikari API](/ru/docs/plugins/api-reference).
+
+- Действия, отправляющие или удаляющие данные (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, коммиты `amend`, принудительное удаление ветки `force`, индексация конфликта, индексация/снятие с перезаписью проиндексированной версии и все операции записи `hosts.*`), запрашивают подтверждение кнопками **Разрешить один раз** и **Запретить**. Отказ возвращает `refused` (`denied`). Одновременно на один плагин открыто не более одного запроса; параллельные запросы возвращают `busy`, как и повторы в течение 5 секунд после отказа (с увеличением задержки до 5 минут при повторных отказах). Остановка плагина закрывает открытый запрос.
+- Если ветка, коммит, URL удалённого репозитория, конфликтный файл или запрос на слияние изменились, пока диалог был открыт, вызов прерывается с `refused` (`changed_meanwhile`).
+- Запись разрешена только внутри доверенных папок (иначе `refused` с `untrusted`), никогда не перезаписывает удалённые коммиты принудительно и возвращает `busy` (`locked`), пока репозиторий меняет пользователь. `vcs.merge_resolve` берёт за основу версии обеих веток и предварительно отправляет в корзину вручную отредактированный файл. Файлы, скрытые от ИИ, скрыты и от плагинов.
+- События `vcs.changed` и `hosts.pull_requests_changed` несут `{repository}` (объединяясь в последнее событие при занятости). Если опустить `repository` в вызове Git, используется единственный открытый репозиторий.
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** возвращает `{root, path, head, branches, tags, commits}` для репозитория активного файла (или `document`), где `head` — `{ref, commit}` (`ref` равен `null` при detached HEAD, `head` равен `null` до первого коммита), до 500 веток и 500 тегов (сначала новые) и до `limit` коммитов от HEAD (по умолчанию 50, максимум 200) вида `{commit, summary, author, time}`. Несохранённые файлы опираются на репозиторий проекта с `path: null`.
+- **`vcs.show`** возвращает UTF-8 содержимое файла субтитров на ревизии `ref` в `{ref, commit, path, text}`. В `ref` допустимы ветка, тег, коммит или выражение вроде `HEAD~2`, но запрещены начальный `-`, `:` и пробелы.
+
+Для `vcs.refs` и `vcs.show` HikariSub запускает `git` из `PATH` (Git for Windows в Windows) без системной конфигурации, пейджеров, хуков, fsmonitor, проверки подписей, фильтров, textconv, внешних диффов и сетевых транспортов (сохраняя пользовательский конфиг для `safe.directory`), с таймаутом 10 секунд и лимитом файла 16 МиБ.
+
+Ошибки содержат поле `reason`:
+
+- `unavailable`: `no_git` (нет `git` в `PATH`), `timed_out` или `failed`.
+- `not_found`: `no_repository`, `no_ref`, `no_file` (файла нет на этой ревизии, например после переименования) или `no_path` (несохранённый файл).
+- `refused`: `unsafe_repository` (добавьте в `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile` или `untrusted`.
+- `busy`: `locked` (репозиторий изменяется пользователем или внешней программой).
+
+## Меню, элементы строки состояния и горячие клавиши [#menus-status-items-and-shortcuts]
+
+Плагины могут размещать команды в меню, добавлять элементы в строку состояния и предлагать горячие клавиши по умолчанию:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** `location` принимает `grid.context` (контекстное меню таблицы), `lineEditor.context` (контекстное меню редактора строки) или `menuBar` (меню **Автоматизация** после **Плагины**). Записи сохраняют порядок из манифеста с разделителями между группами и плагинами; при этом каждая команда остаётся и в подменю самого плагина в **Автоматизации**.
+- **Условия `when`:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke` и `translation` (префикс `!` для отрицания). Невыполненные условия делают команду неактивной с пояснением причины (например, *Нужно выделение*) и отключают её горячую клавишу.
+- **`statusItems`:** до 4 элементов на плагин в правом краю строки состояния с `text`, `icon` или обоими и необязательным обработчиком клика `command`. Обновляются через `status.set` (`{id, text, icon, tooltip, tone, visible}`, где `tone` — `normal`, `warning` или `danger`). Пользователь может скрывать и показывать их по `title` через контекстное меню строки состояния; при остановке плагина элементы пропадают.
+- **`keybindings`:** по одному сочетанию на запись в порядке модификаторов `Ctrl`, `Alt`, `Shift`, `Meta`, обязательно с `Ctrl` или `Alt` (либо `F1`–`F24`). Значения по умолчанию действуют во время работы плагина, если пользователь не переопределил и не очистил команду (очищенные остаются пустыми) и сочетание не занято другим владельцем (в карточке плагина будет пометка о конфликте).
+
+Манифесты со ссылками на необъявленные команды, дублирующимися привязками клавиш или повтором одной команды в одном и том же меню отклоняются при установке. См. [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
+
+## Быстрый выбор и поля ввода [#quick-picks-and-input-boxes]
+
+Открывайте всплывающие списки и поля ввода в стиле палитры команд через `ui::quick_pick` и `ui::input_box`:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** ждёт выбора и возвращает выбранные идентификаторы (либо отмену / шаг назад) в виде JSON. Поддерживает флажки `many: true` и многошаговые сценарии через `step: {current, total}` и `back: true`.
+- **`ui::input_box(spec_json)`** возвращает введённый текст в JSON, поддерживает маскирование `password: true` и проверку на лету `validation: {pattern, message, min_length, max_length}`.
+
+Всплывающие окна разрешены только при обработке действия пользователя (команды из меню, клавиши, палитры или элемента строки состояния; клика/кнопки в панели или диалоге; либо задачи, запущенной из них). Вызовы из таймеров, событий или `plugins.run` возвращают `refused` (`not_user_initiated`), а вызовы от ИИ/MCP — `not_granted`. Одновременно открывается не более одного окна, всегда с именем плагина в заголовке. См. [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes).
+
+## Автодополнение, подсказки и проблемы [#completions-hovers-and-problems]
+
+Плагины могут предоставлять автодополнение, подсказки при наведении и диагностику проблем в полях текста и перевода [редактора строки](/ru/docs/basics/line-editor).
+
+Объявите провайдеры в `hikari-plugin.json`:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` задаёт символы, открывающие список вместе с <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**Вызвать автодополнение**), а `fields` принимает `text`, `translation` или оба (по умолчанию `["text"]`). Реализуйте `provide_completion` и `provide_hover` в `HikariPlugin`:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+Варианты дополнения показываются после встроенных тегов с `label`, `detail` и именем плагина (до 200 корректных записей в виде `{"items": [...]}` или простого массива; некорректные записи вроде `from` без `to` отбрасываются). Выбор варианта заменяет UTF-16 диапазон `from`..`to` на `insert` (или `label`). Флаг `snippet: true` включает позиции перехода, как у [фрагментов манифеста](#content-packs).
+
+Запросы подсказки при наведении отправляются после задержки указателя на тексте в 500 мс; первый ответивший плагин (в порядке установки) выводит *текст · плагин*. Для обоих обработчиков действует таймаут 1 секунда; запоздавшие ответы игнорируются, а новые запросы отменяют ожидающие.
+
+Чтобы вывести проблемы в панели «Проблемы», волнистыми линиями в редакторе строки и пометками в таблице, вызовите `problems.set`:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+Каждая проблема задаёт `line`, необязательное `field` (по умолчанию `text`), необязательный UTF-16 диапазон `from`–`to` (если не указан — вся строка), `severity` (`error`, `warning`, `info` или `hint`), `message`, необязательный `code` и до 8 быстрых исправлений `fixes` (`title` и правки поля `edits`). `problems.set` заменяет проблемы плагина в наборе `set` для этого файла (до 20 000 на файл), отклоняя устаревший `revision` кодом `stale_revision`. Для очистки используется `problems.clear`, для чтения всех источников — `problems.list`, для применения исправления одним шагом отмены — `problems.fix`, для отслеживания изменений — событие `problems.changed`.
+
+Проблемы никогда не сохраняются и не попадают в историю отмены; редактирование поля строки очищает её проблемы до новой отправки (обычно по `document.changed`), а остановка плагина удаляет все его проблемы. `problems.set` и `problems.clear` доступны только плагинам. См. [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) и [`problems.set`](/ru/docs/plugins/api-reference#problemsset).
+
+## Пакеты ресурсов [#content-packs]
+
+Плагины могут поставлять статические ресурсы только для чтения без кода — они появляются рядом со встроенными с именем плагина и пропадают при отключении или удалении плагина:
+
+| Ключ | Формат записи | Где отображается |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`, каталог `.sty` со строками `Style:` | Каталоги менеджера стилей под *Из плагинов* как `<title> (<plugin>)`. **Скопировать в мои каталоги** создаёт редактируемую копию. |
+| `karaokePresets` | `{id, path}`, файл пресета `.ass` с Title и Description | Редактор шаблонов: **Создать › Из пресета**, после встроенных. |
+| `graphs` | `{id, title, path}`, файл графа нодовых эффектов `.json` | Нодовые эффекты: **Из библиотеки**, в подменю с именем плагина. |
+| `snippets` | `{id, title, prefix, insert, description}` прямо в манифесте (`prefix` вроде `\fad`, однострочный ASS `insert` с позициями перехода, необязательное `description`) | Список тегов редактора строки внутри `{…}`, после встроенных, с `title`, `description` и именем плагина. |
+| `dictionaries` | `{language, title, aff, dic}`, пара Hunspell вроде `en_US` | Языки корректора в виде `<title> (<plugin>)`, после пользовательских и встроенных словарей (не перекрывает существующие языки). |
+| `layouts` | `{id, title, path}`, файл раскладки панелей `.json` | **Вид › Раскладка**, переключатель раскладок и **Управление раскладками** как `<title> (<plugin>)` (пользовательская раскладка с тем же именем имеет приоритет). |
+
+Отсутствующие или повреждённые файлы ресурсов и фрагменты с ошибками в позициях перехода отклоняют пакет при установке с указанием проблемного файла. См. [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+Фрагменты появляются, когда `prefix` совпадает с вводимым тегом (так, `\fa` предлагает `\fad`):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+`$1`–`$9` задают позиции перехода, `${1:200}` — значения по умолчанию (поддерживается вложенность вроде `${1:${2:0},${3:500}}`, а повторяющиеся номера синхронно дублируют ввод), `$0` — конечную позицию курсора. Вставка фрагмента подставляет значения по умолчанию и выделяет первую позицию; <kbd>Tab</kbd> и <kbd>Shift</kbd>+<kbd>Tab</kbd> переключаются между ними до `$0` (или конца). <kbd>Esc</kbd>, клик снаружи или удаление фрагмента выходят из этого режима и возвращают обычную работу <kbd>Tab</kbd> и <kbd>Esc</kbd>.
+
+## Форматы [#formats]
+
+Объявите форматы импорта/экспорта субтитров в `contributes.formats` как `{id, title, extensions, import, export}` (включая `import`, `export` или оба) и реализуйте `export_format` и `import_format` в `HikariPlugin`:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **Экспорт:** появляется в **Файл › Экспортировать как…** и **Файл › Сохранить как…** как `<title> (<plugin>)`. `export_format` возвращает сырые байты файла, которые записывает HikariSub (получая строки, выбранные в **Экспортировать как…**).
+- **Импорт:** открывается через **Файл › Открыть субтитры…** и перетаскиванием. Первыми пробуются встроенные форматы с подходящим расширением, затем форматы плагинов в порядке установки. Возвращайте строки в формате `insert_line` из `document.apply`, стили в формате `set_style` и Script Info в виде строковых пар ключ-значение; несоответствие схеме прерывает открытие с указанием плагина и JSON-пути (например, `/lines/3/start`).
+- **Сохранение и лимиты:** файлы, открытые через плагин, сохраняются обратно через него, если включён `export`. Ограничение размера данных — 48 МиБ в каждую сторону; у обработчиков форматов нет таймаута, и они могут запускать долгие задачи.
+
+В `formats.list` и поле `format` ответа `documents.list` форматы плагинов имеют вид `plugin:<plugin id>/<format id>`. См. [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats).
+
+## Программы [#programs]
+
+Включайте или скачивайте внешние вспомогательные программы через `contributes.programs` (с обязательным пояснением в `permissions.programs`) — для языковых серверов, MCP-серверов или CLI-инструментов, вызываемых из WebAssembly через `programs.run`. Каждая запись сопоставляет платформы (`linux-x64`, `windows-x64` и т. д.) со встроенным путём `path` или загрузкой `download` (`url`, `sha256`, `size`, а также необязательные `archive` и `entry` для zip/tar.gz).
+
+Загрузки выполняются по HTTPS при первом запуске плагина, проверяются по `size` (до 1 ГиБ) и `sha256` и распаковываются без символических ссылок. Пока параметр «Разрешить плагинам подключаться к интернету» выключен, ничего не скачивается, а панель **Плагины** показывает кнопку **Скачать сейчас**. Окно установки раскрывает хост и размер каждой загрузки, а неиспользуемые папки загрузок удаляются, когда они больше не нужны ни активной, ни откатной версии (или после завершения процессов).
+
+На платформах без подходящей записи панель **Плагины** выводит *недоступна для этого компьютера*. В каталоге плагинов можно также публиковать отдельные пакеты для разных платформ с общим подписанным манифестом — без подходящего пакета отображается *Недоступно для этого компьютера*.
+
+Каждая программа работает в песочнице ОС HikariSub (даже у плагинов с полным доверием) с доступом только к собственной папке, папкам данных и кэша плагина и переданным файлам. Для выхода в сеть нужно `"network": true`. В Windows программы работают в AppContainer, если для несовместимых сред выполнения не запрошено `"confinement": "lowIntegrity"`. Если песочницу применить нельзя, программа не запускается. См. [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
+
+### Языковые серверы [#language-servers]
+
+Языковой сервер общается по LSP 3.17 через stdin/stdout. Объявите программу в `contributes.programs` и сошлитесь на неё в `contributes.languageServers` (чистым пакетам с языковым сервером компонент `"wasm"` не нужен). Например, [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) запускает `typos-lsp` для текста и перевода:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+Обязательны только `id`, `title` и `program`; по умолчанию `fields: ["text"]`, `tags: "blank"`, `scope: "document"` и `languageId: "plaintext"`. `initializationOptions` передаётся без изменений. Манифесты со ссылками на необъявленные программы или дублирующимися ID серверов отклоняются.
+
+HikariSub выступает LSP-клиентом внутри песочницы программы:
+
+- При `"scope": "document"` каждое поле из `fields` открывается как один текстовый документ на открытый файл субтитров (строка *n* соответствует строке субтитров *n*, комментарии заменены пустыми строками для сохранения нумерации). При `"scope": "line"` открыта только активная строка редактора строки, с отправкой полных обновлений через 250 мс после паузы в наборе.
+- `"tags": "blank"` заменяет блоки тегов, `\N`, `\n` и `\h` пробелами той же длины, чтобы смещения символов совпадали, а быстрые исправления не трогали теги; `"keep"` отправляет исходный текст для серверов, умеющих работать с тегами.
+- Диагностика выводится в панели [Проблемы](/ru/docs/checking/qc-notes#problems) под заголовком `title` и волнистыми линиями в редакторе строки. До 8 быстрых исправлений на диагностику доступны по **Быстрое исправление** (<kbd>Alt</kbd>+<kbd>Enter</kbd>), предпочтительные первыми; многострочные правки и (в режиме `"tags": "blank"`) правки, задевающие теги, отфильтровываются.
+- Автодополнение добавляется в список редактора строки после встроенных и плагинных подсказок (по триггерам или <kbd>Ctrl</kbd>+<kbd>Space</kbd>, таймаут 1 с), а подсказки при наведении показываются, если ни один плагин не ответил.
+- `workspace/configuration` отдаёт настройки плагина; уведомления LSP log/showMessage и stderr пишутся в панель журнала под именем плагина.
+- Серверы запускаются при открытии первого документа, останавливаются при остановке или выключении плагина, перезапускаются при обновлении, смене настроек или загрузке и автоматически перезапускаются до 3 раз за 5 минут при падении, после чего останавливаются с пометкой *Typos остановлен.* и кнопкой **Запустить снова**.
+
+См. [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems).
+
+### MCP-серверы [#mcp-servers]
+
+Объявите MCP-серверы в `contributes.mcpServers` как `{id, title, description, program}` со ссылкой на объявленную программу. Они появляются в **Файл › Настройки › ИИ › MCP › MCP-серверы** как `<title> (<plugin>)`, изначально выключены до ручного включения пользователем, работают в песочнице программ, подставляют настройки плагина в переменные окружения через `${setting:<id>}` и считают инструменты недоверенными до подтверждения. Добавление сервера в обновлении запускает проверку разрешений. См. [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Текст статуса Discord [#discord-status-text]
+
+С разрешением `permissions.presence` вызывайте `call("presence.set_text", json!({ "text": "..." }))`, чтобы задать до 64 символов однострочного текста без разметки (пустая строка или `null` очищают его). Текст выводится только в месте `{plugin}` шаблона присутствия и только когда плагин выбран в **Текст из плагина**. При выходе или отключении текст сбрасывается; HikariSub ограничивает частоту обновлений статуса до одного раза в 4 секунды, не возвращая ошибок при более частых вызовах. См. [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text).
+
+## Пакеты данных [#data-only-packages]
+
+Пакет без `wasm` и без `programs` не исполняет хост-код и может включать только `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes` и `icons`. Ему запрещены `"tier": "unrestricted"`, `permissions` и `settings`, а окно установки показывает лишь добавляемые ресурсы и подпись. Плагины с кодом также могут поставлять темы и значки вместе с кодом.
+
+- **`contributes.themes`:** цветовые темы (`{id, title, type, path}`), соответствующие схеме тем и проходящие проверки контрастности HikariSub; доступны в **Файл › Настройки › Внешний вид** и **Начало работы › Из плагинов** под идентификатором `plugin:<plugin id>/<theme id>`.
+- **`contributes.iconThemes`:** `{id, title, path}`, где в папке `path` лежит `<role>.svg` для каждой роли из [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (при отсутствии ролей пакет отклоняется). Включение добавляет раздел **Значки** в **Файл › Настройки › Внешний вид** и **Начало работы** с пунктом **HikariSub** и `<title> — <plugin>` (например, *Round — Looks*), сохраняясь в `appearance.iconTheme`. Новые роли будущих версий HikariSub подставляются из встроенных значков.
+- **`contributes.icons`:** собственные значки плагина (`{id, path}`), на которые ссылаются как `own:<id>` в командах, панелях и элементах строки состояния без конфликтов между плагинами.
+
+При выключении, удалении или отзыве плагина цветовые темы возвращаются к встроенной теме того же типа, а `appearance.iconTheme` сбрасывается на `hikarisub` с уведомлением. Во время обновлений темы остаются активными.
+
+Чтобы быстро создать заготовку плагина темы из текущей темы, выберите **Плагины › ⋯ › Сохранить копию как плагин темы…** и укажите папку. Создастся каталог `<theme>-copy` (или `-copy-2` и т. д.) с `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, тема `<title> copy`, без `wasm`) и `themes/<theme>.json`, после чего он сразу загрузится как плагин разработки для [работы на месте](#work-on-it-in-place). Экспортированная тема сохраняет вычисленные цвета, опуская производные от акцентного цвета ключи, чтобы они продолжали следовать за выбором пользователя.
+
+Каждый SVG-значок должен иметь `viewBox="0 0 16 16"`, рисоваться только через `currentColor`, не содержать тегов `<style>` и символических ссылок и укладываться в 64 КиБ на файл и 4 МиБ на тему. HikariSub и каталог проверяют эти правила при установке и загрузке. См. [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+
+## Переводы [#translations]
+
+Строки манифеста можно подгружать из файлов `i18n/<locale>.json`. Любая строка вида `%key%` (например, `"title": "%count.title%"`) ищется сначала в `i18n/<locale>.json`, затем в `i18n/<language>.json`, затем в `i18n/en.json` (так же работает `i18n::t`); остальные строки выводятся буквально.
+
+Переводу подлежат `name`, `description`, `summary`, подписи к скриншотам, причины разрешений и названия/описания команд, элементов строки состояния, панелей, настроек и других разделов; см. [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text). Пакеты, в которых упомянутого ключа нет в `i18n/en.json` или файлы `i18n/*.json` не являются JSON-объектами, отклоняются. Описания [ИИ-инструментов](#step-4-ai-tools) и префиксы с именем плагина всегда берутся из `i18n/en.json`.
+
+Смена языка в HikariSub сразу обновляет панель **Плагины**, палитру, меню, строку состояния, панели и настройки, тогда как запущенные плагины сохраняют исходный `InitContext.locale` до перезапуска. Каталог использует `i18n/en.json` для английского и остальные файлы `i18n/` для локализованных названий, описаний, подписей и причин разрешений (с откатом на английский); переводы никогда не меняют идентификаторы, версии, загрузки и разрешения.
+
+## WIT-интерфейс и Rust SDK [#wit-interface-and-rust-sdk]
+
+Рабочее пространство [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) содержит крейт `hikari-plugin-api` и полные примеры WebAssembly-плагинов (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`), ориентированные на [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+Любой язык с поддержкой WebAssembly Component Model (`wasm32-wasip2`) может сгенерировать привязки по `hikari-plugin.wit` под мир `hikari:plugin@1.0.0`.
+
+## Подпись пакета [#sign-it]
+
+Подпись подтверждает авторство пакета и позволяет HikariSub проверять, что обновления пришли от того же автора:
+
+1. Один раз создайте пару ключей [minisign](https://jedisct1.github.io/minisign/) и берегите закрытый ключ (для смены ключа придётся связываться с каталогом):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. Добавьте base64-строку из `you.pub` в `hikari-plugin.json` в поле `publicKey`.
+3. Подписывайте каждый релизный архив и распространяйте файл `<архив>.minisig` рядом с ним:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+При первой установке подписанного пакета HikariSub проверяет подпись по `publicKey` и закрепляет этот ключ; при обновлении другим ключом пользователю придётся подтвердить доверие заново.
+
+## Публикация [#publish-it]
+
+Индекс каталога собирается из репозитория [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) (подробности в его README):
+
+1. Начинайте `id` плагина со своего имени пользователя на GitHub, например `alice.line-tools`.
+2. Включите в пакет поля `summary`, `license` в формате SPDX и корневой `README.md`.
+3. Откройте запрос на слияние, добавляющий `plugins/<id>.json` с вашим открытым ключом; первая публикация проверяется вручную.
+4. Опубликуйте выпуск GitHub с файлами `<id>-<version>.hikariplugin` и `.minisig`. Реестр проверит и опубликует его в течение 30 минут, взяв описание выпуска как список изменений и доставив автообновление пользователям каталога.
+5. Обновления с дополнительными разрешениями проходят ручную проверку, а пользователи с установленным плагином подтверждают новые права перед обновлением.
+
+## Что дальше [#next]
+
+- [Использование плагинов](/ru/docs/plugins/using-plugins) — установка, обновление и работа с плагинами со стороны пользователя.
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) — подробная документация по диалогам, событиям, файлам, сети, панелям и менеджеру плагинов.
+- [Справочник Hikari API](/ru/docs/plugins/api-reference) — все операции, события и типы v1 со схемами, сгенерированные из HikariSub.
+- [Plugin SDK и примеры](https://github.com/altqx/hikari/tree/main/plugin-sdk) — `hikari-plugin-api` и полные порты WebAssembly-плагинов (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` и `macro-chains`).
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) — пример плагина с Lua-нодой для нодовых эффектов.
