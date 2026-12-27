@@ -49,17 +49,24 @@ shapes.toml             suas formas de Editar formas
 tags.toml               suas tags de Editar tags
 AGENTS.md               suas instruções para o agente, se criadas
 ai/                     dados da IA do HikariSub: conversas, token MCP e mais
+  secrets/              chaves de IA criptografadas no Windows
   skills/               suas habilidades para o agente, uma pasta por habilidade com um SKILL.md
   scripts/              scripts Lua escritos pelo agente e executados por você
 automation/
   autoload/             scripts carregados ao iniciar: os integrados e os seus
   include/              módulos carregados pelos scripts com require
+plugins/                plugins WebAssembly instalados
+plugin-data/            pasta de armazenamento privado de cada plugin
+plugin-programs/        programas externos baixados declarados por plugins
+plugins.json            plugins instalados, estado ativado e configurações não secretas de plugins
 dictionaries/           dicionários ortográficos (.dic e .aff) e UserDic.udic
 Harper/                 dicionário e dados do verificador gramatical, mantidos pelo harper-ls
 Import/                 cópias da importação de configurações da versão anterior, para Reverter…
 ReplaceBackup/          cópias de segurança feitas antes de Substituir em arquivos alterar arquivos
 catalogs/               catálogos de estilos (.sty) e fonts.toml, seus catálogos de fontes
-presets/                layouts.json, seus layouts salvos
+presets/                layouts.json (layouts salvos) e ai-workflows/ (fluxos de trabalho do estúdio sincronizados)
+mux-presets/            suas predefinições pessoais de mux MKV (.toml)
+mux-queue/              estado persistente da Fila de mux (queue.json)
 node-effects/           sua biblioteca de efeitos de nós: um arquivo por grafo, de Salvar na biblioteca
 recovery/               cópias de salvamento automático e salvamentos anteriores em saves/
 automation-backup-<date>/  suas antigas pastas automation e config, criadas na redefinição da pasta de automação
@@ -83,7 +90,7 @@ As configurações ficam divididas em três arquivos, cada um armazenando apenas
 | Arquivo | Conteúdo |
 | --- | --- |
 | `settings.toml` | Suas preferências: páginas de Configurações, botões de tags, barra de ferramentas e predefinições de caixas de diálogo de scripts |
-| `hotkeys.toml` | Atalhos alterados por escopo: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]` e `[automation]` para scripts |
+| `hotkeys.toml` | Atalhos alterados por escopo: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, `[nodeGraph]` e `[automation]` para scripts e plugins |
 | `state.json` | Estado lembrado da interface: posições de janelas e caixas de diálogo, pastas de seletores, arquivos recentes, buscas, cores, últimas respostas de scripts, atualizações ignoradas e ID de dados de uso |
 
 Cada arquivo começa com `version = 1` (`"version": 1` em `state.json`). Em `settings.toml`, chaves com ponto viram seções, então `audio.cacheFilesLimit` fica como `cacheFilesLimit` dentro de `[audio]`. Em `hotkeys.toml`, cada linha associa um comando ao atalho e traz um comentário com o nome do comando:
@@ -103,7 +110,7 @@ Se uma edição salva introduzir erro de sintaxe em `settings.toml`, o HikariSub
 
 Apenas `settings.toml` é monitorado. Edite `hotkeys.toml` e `state.json` com o HikariSub fechado, senão o aplicativo em execução sobrescreve suas alterações com os dados da memória.
 
-Se algum desses arquivos falhar na leitura ao iniciar (incluindo falta de `version` ou versão maior que `1`), o HikariSub nunca sobrescreve o arquivo. Ele renomeia para `settings.toml.broken` (ou `.broken-2` etc.), volta aos padrões e mostra um aviso explicando que o arquivo foi preservado como `.broken`, com detalhes de linha e coluna. Feche o HikariSub, corrija o arquivo e devolva o nome original.
+Se algum desses arquivos falhar na leitura ao iniciar (incluindo falta de `version` ou versão maior que `1`), o HikariSub nunca sobrescreve o arquivo. Ele renomeia para `settings.toml.broken` (ou `.broken-2` etc.), volta aos padrões e mostra "Não foi possível ler settings.toml, então as configurações foram redefinidas para o padrão. O original foi salvo como settings.toml.broken; feche o HikariSub, corrija-o e renomeie de volta para restaurar." com detalhes de linha e coluna. Feche o HikariSub, corrija o arquivo e devolva o nome original.
 
 ### Vindo do hikari.ini [#from-hikariini]
 
@@ -123,7 +130,7 @@ Listas salvas também usam TOML com `version = 1`:
 
 Quando um arquivo TOML de lista não existe, o HikariSub converte o arquivo `.txt` correspondente uma vez ao iniciar, renomeia o antigo com `.old` (como `ShapesSettings.txt.old`) e registra a migração. Se o arquivo antigo falhar na leitura, fica intacto, os padrões são carregados e a conversão tenta de novo na próxima inicialização.
 
-Edite arquivos de listas apenas com o HikariSub fechado. Arquivos ilegíveis seguem o mesmo fluxo de recuperação `.broken`. Se um arquivo de lista ficar ilegível com o HikariSub aberto, o próximo salvamento move o arquivo com erro para `.broken` e grava a lista da memória acompanhada de um aviso.
+Edite arquivos de listas apenas com o HikariSub fechado. Arquivos ilegíveis seguem o mesmo fluxo de recuperação `.broken` ("Não foi possível ler shapes.toml, então ele foi redefinido para o padrão."). Se um arquivo de lista ficar ilegível com o HikariSub aberto, o próximo salvamento move o arquivo com erro para `.broken` e grava a lista da memória com o aviso "Não foi possível ler shapes.toml. Um backup foi mantido como shapes.toml.broken e um novo arquivo foi criado."
 
 ## Scripts e dicionários integrados [#bundled-scripts-and-dictionaries]
 
@@ -131,7 +138,7 @@ O HikariSub copia seus scripts, módulos e dicionários ortográficos integrados
 
 - Arquivos ausentes são copiados de volta. Para desativar um script integrado sem apagá-lo, desmarque a caixa dele no [painel Automação](/pt/docs/automation/automation-panel#script-rows).
 - Arquivos intactos são substituídos quando o HikariSub traz uma versão mais nova.
-- Arquivos editados por você ou atualizados pelo DependencyControl são mantidos, com uma anotação única no Registro informando que a cópia alterada foi preservada.
+- Arquivos editados por você ou atualizados pelo DependencyControl são mantidos, e o Registro anota uma vez: "Seu … modificado foi mantido em vez de ser sobrescrito pela versão integrada."
 - Arquivos removidos de uma versão nova são apagados se estiverem intactos, ou mantidos se tiverem sido editados.
 
 Para restaurar um arquivo integrado modificado, retire sua cópia da pasta do usuário e reinicie o HikariSub.
@@ -152,7 +159,7 @@ Na primeira vez que o HikariSub inicia com uma pasta do usuário sem configuraç
 - `hikari.ini` é convertido [como descrito acima](#from-hikariini). `Dictionary` vai para `dictionaries`, `Catalog` e catálogos de fontes vão para `catalogs`, layouts salvos vão para `presets`, `Recovery` vai para `recovery`, e o conteúdo da pasta Automation sobe para o nível principal com `automation/Autoload` e `Include` mesclados em `autoload` e `include`.
 - Índices de vídeo e caches de áudio vão para a pasta de cache.
 - Qualquer arquivo que conflite com um arquivo já existente na pasta do usuário fica onde estava e aparece em **Não movidos** dentro de **Detalhes**.
-- Arquivos antigos do DependencyControl permanecem onde estavam, pois o HikariSub inclui uma versão mais recente.
+- Arquivos antigos do DependencyControl permanecem onde estavam ("O DependencyControl antigo foi deixado para trás porque o HikariSub já inclui uma versão mais nova.").
 - Pastas antigas vazias são removidas. O que sobrar não é mais usado e pode ser apagado após conferência. No Windows, a antiga pasta de dados ficava dentro da nova pasta do usuário, então uma subpasta `HikariSub` remanescente pode conter arquivos pulados.
 
 Cópias portáteis e execuções com `HIKARISUB_USER_DIR` pulam essa migração. Pastas do HikariSub 0.0.x nunca são movidas nem alteradas; importe-as em **Arquivo › Configurações › Geral › Versão anterior › Importar configurações…** (veja [Migrando do legado](/pt/docs/get-started/moving-from-legacy)).
@@ -186,8 +193,8 @@ Em uma cópia portátil, copie a pasta `user` para dentro da pasta descompactada
 | Problema | O que fazer |
 | --- | --- |
 | Após uma atualização, as configurações voltaram aos padrões | Cópias portáteis não migram arquivos de pastas antigas, e a migração pula pastas do usuário que já têm configurações. Copie os arquivos manualmente com o HikariSub fechado |
-| Um aviso informa erro de leitura em `settings.toml` (ou outro arquivo de configurações/lista) | O arquivo tem um erro de sintaxe; veja [Editar manualmente](#editing-them-by-hand) |
+| Um aviso diz "Não foi possível ler settings.toml" (ou outro arquivo de configurações/lista) | O arquivo tem um erro de sintaxe; veja [Editar manualmente](#editing-them-by-hand) |
 | O aviso informa que alguns itens permaneceram onde estavam | A pasta do usuário já tinha arquivos com aqueles nomes. Confira **Não movidos** em **Detalhes** e copie o que precisar |
 | Um script integrado editado não recebe correções do HikariSub | Cópias modificadas são preservadas; mova a sua para fora da pasta do usuário e reinicie para restaurar a versão integrada |
 | Um script integrado apagado volta a aparecer | A inicialização restaura arquivos integrados ausentes. Desmarque a caixa dele no [painel Automação](/pt/docs/automation/automation-panel#script-rows) |
-| O Registro informa erro ao copiar um arquivo integrado para a pasta do usuário | Verifique o espaço em disco e as permissões de gravação da pasta; o HikariSub tenta novamente na próxima inicialização |
+| O Registro diz "Não foi possível copiar o arquivo integrado … para a pasta do usuário." | Verifique o espaço em disco e as permissões de gravação da pasta; o HikariSub tenta novamente na próxima inicialização |

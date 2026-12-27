@@ -49,7 +49,7 @@ Abaixo do campo ficam o [seletor de modelos](#choosing-a-model) (com **Esforço 
 | --- | --- |
 | **Perguntar** | Perguntas e inspeção somente leitura; sem edições |
 | **Editar** | Edições diretas em legendas, estilos, temporização e typesetting |
-| **Planejar** | Pesquisar e montar um plano antes de alterar arquivos |
+| **Planejar** | Pesquisar e montar um plano antes de editar |
 | **Honya** | Tradução guiada por glossário, TLC e revisão de bíblia de personagens |
 | **Swarm** | Coordenar agentes especialistas entre cenas e tarefas |
 
@@ -84,7 +84,7 @@ A **Linha do tempo da conversa** exibe cada turno:
   - Cartões **Comparação de quadros** comparam **Antes**, **Depois** e uma **Divisão** ajustável (**Mais estreito** / **Mais largo**) diretamente na linha do tempo.
   - Cartões **Clipe de prévia gravado** reproduzem clipes temporários (`hikari://clips/<id>`) inline com **Reproduzir** / **Pausar**, **Abrir prévia** e **Ir para o início**.
   - Cartões **Edição de código em lote** (**Script**, **Patch HSS**, **Edição em lote**, *Simulação*) resumem linhas, estilos e blocos afetados com **Prévia do script**, **Prévia do diff** e **Desfazer tudo de uma vez** expansíveis.
-- **Acompanhar IA** (*Acompanhando IA* / *Acompanhando `<worker>`*): acompanha o que o agente está inspecionando ou editando nos painéis Vídeo, Grade, Áudio, Editor de nós e Estilos (atualizando até 4 Hz sem roubar o foco e pausando automaticamente quando você interage, com **Pausado — retomar acompanhamento da IA** e **Parar de acompanhar IA**).
+- **Acompanhar IA** (*Acompanhando IA* / *Acompanhando `<worker>`*): acompanha o que o agente está inspecionando ou editando nos painéis Vídeo, Grade, Áudio, Editor de nós e Estilos (atualizando até 4 Hz sem roubar o foco e pausando automaticamente quando você interage, com **Pausado · retomar acompanhamento da IA** e **Parar de acompanhar IA**).
 - **Planos de tarefas** marcados conforme etapas de trabalhos longos avançam.
 - **Área de ações pendentes:** perguntas, propostas, solicitações de scripts Lua e aprovações de subagentes (*De `<worker>`*, **Abrir `<worker>`**) ficam fixadas em uma faixa paginada **Ações pendentes** acima do campo (*1 / N*, **Ação pendente anterior**, **Próxima ação pendente**) para que a rolagem nunca as esconda.
 - **Avisos** como *O turno falhou* com o motivo do erro e **Tentar turno novamente**.
@@ -103,13 +103,13 @@ O agente segue instruções escritas em `AGENTS.md`:
 
 As instruções carregam nesta ordem: as do próprio HikariSub, as suas e depois as do projeto. Cada arquivo é lido até 32 KiB, e arquivos vazios ou ausentes são ignorados. O `AGENTS.md` de um projeto carrega independentemente da confiança na pasta porque é texto puro e não concede permissões. Claude Code, Codex e [agentes ACP](#acp-agents) recebem essas mesmas instruções em vez de seus próprios arquivos de instruções; Claude Code e Codex as recarregam ao retomar, e agentes ACP as recebem antes da primeira mensagem e em novas sessões.
 
-Quando o projeto da conversa atual tem um `AGENTS.md` não vazio, uma faixa acima da conversa informa *As instruções de AGENTS.md deste projeto estão ativas* com um botão **Abrir**.
+Quando o projeto da conversa atual tem um `AGENTS.md` não vazio, uma faixa acima da conversa informa *Instruções AGENTS.md do projeto ativas* com um botão **Abrir**.
 
 ## Arquivos do projeto [#project-files]
 
 Em uma janela com um [projeto](/pt/docs/basics/files-and-formats#projects), o agente pode ler, modificar e criar arquivos dentro da pasta do projeto. As gravações aguardam no [painel Revisão](/pt/docs/ai/review#project-files) e só chegam ao disco quando você clica em **Manter**, independentemente da confiança na pasta; até lá, o agente lê a própria versão pendente. Arquivos abertos em uma aba são editados por operações de legendas.
 
-Arquivos excluídos nas suas configurações ou em qualquer projeto que contenha a pasta ficam ocultos do agente. Se `project.toml` ou `project.local.toml` de um projeto existir mas não puder ser lido, todos os arquivos daquele projeto ficam ocultos da IA, e a resposta informa *Não foi possível ler o arquivo de configurações deste projeto, por isso seus arquivos não foram enviados à IA:* com o caminho.
+Arquivos excluídos nas suas configurações ou em qualquer projeto que contenha a pasta ficam ocultos do agente. Se `project.toml` ou `project.local.toml` de um projeto existir mas não puder ser lido, todos os arquivos daquele projeto ficam ocultos da IA, e a resposta informa *Não foi possível ler o arquivo de configurações deste projeto, por isso os arquivos dele ficam ocultos para a IA:* com o caminho.
 
 Qualquer gravação dentro de `.hikari` pede permissão em todos os modos: veja [A lista de confirmação obrigatória](#the-always-ask-list). [O que é enviado](/pt/docs/help/what-is-sent#ai) lista os arquivos que nunca vão para a IA.
 
@@ -141,7 +141,7 @@ Essas operações devolvem texto ao agente sem alterar o arquivo; gravar o texto
 
 Para um [modelo](/pt/docs/karaoke/templater), o agente gera uma prévia da saída em uma linha sem alterar o arquivo e depois roda o gerador de modelos em todas as linhas de karaokê ou nas indicadas. Isso substitui a saída anterior do gerador em uma única etapa de desfazer que aguarda em [Revisão](/pt/docs/ai/review), conforme o modo da conversa.
 
-Em arquivos `.hss`, modelos de karaokê e grafos de nós ficam em blocos `[template]` e `[graph]` separados, e não em linhas de comentário. Nenhuma ferramenta de IA escreve blocos `[template]` ainda: escrever um modelo ou grafo ASS como linha Comment dentro de um `.hss` o deixa como comentário inativo, sinalizado por `document.apply` em `idleTemplates`. Para blocos de grafo, o agente usa `effects.save`.
+Em arquivos `.hss`, modelos de karaokê e grafos de nós ficam em blocos `[template]` e `[graph]` separados, e não em linhas de comentário. O agente pode editar blocos `[template]` e outros blocos `.hss` por meio de `hss.patch` (as alterações aguardam em Revisão, e código Lua novo ou alterado ainda aguarda confiança em Lua antes de rodar), e usa `effects.save` para blocos de grafo; escrever um modelo ou grafo ASS como linha Comment via `document.apply` o deixa como comentário inativo, sinalizado em `idleTemplates`.
 
 ### WhisperX e Montreal Forced Aligner [#whisperx-and-the-montreal-forced-aligner]
 
@@ -213,7 +213,7 @@ As conversas seguem **Arquivo › Configurações › IA › Pesquisa na web ›
 - **Citações:** etiquetas numeradas acompanham afirmações citadas. Passe o ponteiro sobre uma etiqueta para ver título da página, site, trecho citado (quando fornecido) e **Abrir no navegador**.
 - **Fontes:** listadas abaixo de respostas com citações; mais de cinco se recolhem em **Mostrar mais 2**.
 - **Sugestões do Google:** respostas do Gemini que pesquisaram incluem chips de sugestão do Google, que abrem no navegador ao clicar.
-- **Erros de serviço:** cotas esgotadas ou chaves recusadas aparecem inline (como *O Brave Search não tem mais pesquisas disponíveis* ou *O Brave Search recusou a chave do HikariSub*, seguido por *O serviço de pesquisa respondeu 429. A resposta continua sem pesquisar na web.*) com **Abrir Configurações › IA**.
+- **Erros de serviço:** cotas esgotadas ou chaves recusadas aparecem inline (como *O Brave Search não tem mais pesquisas disponíveis* ou *O Brave Search recusou a chave do HikariSub*, seguido por *A pesquisa na web retornou 429; continuando sem pesquisa na web.*) com **Abrir Configurações › IA**.
 
 Somente links `http` e `https` são abertos, sempre no navegador padrão. Veja [O que é enviado](/pt/docs/help/what-is-sent#ai) para saber o que as pesquisas enviam e armazenam.
 
@@ -264,7 +264,7 @@ Veja [O que é enviado](/pt/docs/help/what-is-sent#ai) para saber o que servidor
 
 Em vez de um provedor de API, as conversas podem rodar em um agente instalado no computador: Claude Code ou (no Linux e em sandboxes suportadas) Codex e [agentes ACP](#acp-agents). Quando `claude` está no `PATH`, o [seletor de modelos](#choosing-a-model) lista **Claude Code** primeiro, seguido por **Codex** (quando `codex` está no `PATH`) e quaisquer agentes ACP. Nenhum provedor de API é necessário.
 
-Cada agente ganha um grupo no seletor de modelos começando por **Padrão do agente**, seguido pelos próprios modelos. O HikariSub busca a lista de modelos na primeira vez que o seletor é aberto (*Carregando modelos…*) e a guarda em cache entre sessões. Em caso de falha, mantém a lista em cache e mostra *Não foi possível carregar os modelos* com o motivo (como *Demorou mais de 30 segundos.*) e **Tentar novamente**. É possível trocar de modelo dentro do mesmo agente no meio da conversa.
+Cada agente ganha um grupo no seletor de modelos começando por **Padrão do agente**, seguido pelos próprios modelos. O HikariSub busca a lista de modelos na primeira vez que o seletor é aberto (*Carregando modelos…*) e a guarda em cache entre sessões. Em caso de falha, mantém a lista em cache e mostra *Não foi possível carregar os modelos* com o motivo (como *Tempo esgotado após 30 segundos.*) e **Tentar novamente**. É possível trocar de modelo dentro do mesmo agente no meio da conversa.
 
 Agentes externos recebem suas instruções [AGENTS.md](#agentsmd-instructions) e as do projeto (inclusive ao retomar). As ferramentas nativas de arquivos deles ficam desativadas para que toda leitura ou edição passe pelo HikariSub.
 
@@ -321,11 +321,11 @@ No Windows, o HikariSub armazena chaves e logins de IA em uma pasta privada em v
 
 ### Quando um agente não é oferecido [#when-an-agent-isnt-offered]
 
-Codex e agentes ACP exigem sandbox do sistema operacional para isolar suas pastas. Em sistemas sem esse suporte (como um kernel Linux sem Landlock), eles ficam ocultos do seletor de modelos e **Agentes externos** mostra *Não disponível: este sistema não consegue restringi-lo às próprias pastas.* Se o HikariSub não conseguir abrir um canal privado de ferramentas, a linha mostra *Não disponível: o HikariSub não consegue abrir um canal privado de ferramentas para ele neste sistema.* O Claude Code continua disponível porque todas as ferramentas próprias dele ficam desligadas.
+Codex e agentes ACP exigem sandbox do sistema operacional para isolar suas pastas. Em sistemas sem esse suporte (como um kernel Linux sem Landlock), eles ficam ocultos do seletor de modelos e **Agentes externos** mostra *Indisponível: este sistema não consegue isolá-lo em suas próprias pastas.* Se o HikariSub não conseguir abrir um canal privado de ferramentas, a linha mostra *Indisponível: o HikariSub não consegue abrir um canal privado de ferramentas neste sistema.* O Claude Code continua disponível porque todas as ferramentas próprias dele ficam desligadas.
 
 Conversas já existentes vinculadas a um agente indisponível falham com *Este agente não pode iniciar aqui* e **Abrir Configurações › IA**.
 
-Agentes ACP personalizados cujo comando esteja dentro de um projeto aberto também são bloqueados (*Não disponível: o comando está dentro de um projeto aberto, que ele poderia ler.*).
+Agentes ACP personalizados cujo comando esteja dentro de um projeto aberto também são bloqueados (*Indisponível: o comando dele fica dentro de uma pasta de projeto aberta.*).
 
 ## Modos [#modes]
 
@@ -397,7 +397,7 @@ O agente pode escrever um script de [Automação](/pt/docs/automation/running-sc
 
 - nome do script, macro alvo (se especificada) e aba alvo;
 - código numerado do script (primeiras 12 linhas, com **Mostrar todas as … linhas** para o resto);
-- módulos do [DependencyControl](/pt/docs/automation/dependencycontrol) exigidos e versões instaladas (módulos ausentes exibem *… não está instalado, então o script vai parar ao carregar.*).
+- módulos do [DependencyControl](/pt/docs/automation/dependencycontrol) exigidos e versões instaladas (módulos ausentes exibem *… não está instalado, então este script vai falhar ao carregar.*).
 
 Escolha **Executar**, **Não executar** ou **Diga ao agente o que fazer…** (não há **Permitir nesta conversa**; rodar o mesmo script de novo pede aprovação novamente).
 
@@ -411,7 +411,7 @@ Nesta versão, o agente não escreve novos plugins porque plugins compilam para 
 
 Toda instalação pede confirmação em qualquer modo (inclusive Acesso total; o avaliador nunca decide). O cartão (*Instalar este plugin?*, *pergunta em todos os modos*) mostra os mesmos detalhes de [instalar a partir de um arquivo](/pt/docs/plugins/using-plugins#from-a-file):
 
-- nível (*Restrito: executa na sandbox.* ou *Confiança total: pode exibir painéis web próprios dentro do HikariSub.*);
+- nível (*Restrito: roda em sandbox.* ou *Confiança total: pode exibir seus próprios painéis web dentro do HikariSub.*);
 - estado da assinatura ([Não verificado](/pt/docs/plugins/using-plugins#trust) e chave de assinatura, quando houver);
 - permissões solicitadas e comandos adicionados;
 - prévia dos arquivos do pacote com **Mostrar todos os … arquivos**.
@@ -445,7 +445,7 @@ A **Lista de conversas** (**Todas as conversas** ou *Este projeto*) organiza e p
 
 - **Filtros e tipos:** filtre por **Todas**, **Em execução**, **Precisa de atenção**, **Fixadas** ou **Arquivadas**, com selos de tipo (**Chat**, **Honya**, **Typeset**, **Swarm**), *em execução*, *no limite* ou *Acesso total*.
 - **Busca em texto completo:** **Pesquisar conversas** busca títulos, nomes de arquivos e conteúdo das mensagens em escritas Unicode, CJK, tailandesa, coreana e latina (*Nenhuma conversa correspondente* quando vazia). Pressione <kbd>Esc</kbd> para limpar a busca ou sair da lista.
-- **Ações de conversa:** clique com o botão direito em uma conversa (ou abra **⋯** ao lado de **+**) para **Fixar conversa** / **Desafixar conversa**, **Arquivar conversa** / **Desarquivar conversa**, **Bifurcar conversa** (ramificar a partir de um turno sem alterar a conversa original), definir um **Grupo** (**Sem grupo**, **Novo grupo…**, **Agrupar episódios automaticamente**), **Renomear conversa…**, **Exportar como Markdown…**, **Compactar conversa**, **Nova conversa a partir do resumo** ou **Excluir conversa…** (*As mensagens são excluídas. As alterações feitas continuam nas legendas e na revisão.*). As conversas se agrupam sob **Fixadas**, grupos personalizados ou de episódios, **Recolhidas** e **Arquivadas**.
+- **Ações de conversa:** clique com o botão direito em uma conversa (ou abra **⋯** ao lado de **+**) para **Fixar conversa** / **Desafixar conversa**, **Arquivar conversa** / **Desarquivar conversa**, **Bifurcar conversa** (ramificar a partir de um turno sem alterar a conversa original), definir um **Grupo** (**Sem grupo**, **Novo grupo…**, **Agrupar episódios automaticamente**), **Renomear conversa…**, **Exportar como Markdown…**, **Compactar conversa**, **Nova conversa a partir do resumo** ou **Excluir conversa…** (*Exclui as mensagens desta conversa. As edições nas legendas permanecem no documento e em Revisão.*). As conversas se agrupam sob **Fixadas**, grupos personalizados ou de episódios, **Recolhidas** e **Arquivadas**.
 
 Clique com o botão direito em qualquer resposta para **Copiar** ou **Selecionar tudo**.
 
@@ -459,12 +459,12 @@ Use <kbd>Seta para cima</kbd> e <kbd>Seta para baixo</kbd> para escolher uma aç
 
 Seis predefinições vêm integradas:
 
-- **Traduzir seleção**: *Traduz linhas selecionadas mantendo tags ASS e temporização*
-- **Polir com Honya**: *Aprimora diálogos usando o glossário do projeto e as regras de voz*
-- **Corrigir temporização e CPS**: *Corrige sobreposições, encaixe em quadros-chave e velocidade de leitura alta*
-- **Fazer typesetting da placa no cursor**: *Inspeciona o quadro no cursor e faz o typesetting da placa visível*
-- **Inspecionar e explicar tags**: *Explica tags ASS e efeitos de estilo sem editar linhas*
-- **Instrução personalizada…**: *Envia sua própria instrução com esta seleção anexada*
+- **Traduzir seleção**: *Traduzir linhas selecionadas preservando tags ASS e temporização*
+- **Polir com Honya**: *Polir linhas usando o glossário e as regras de voz do projeto*
+- **Corrigir temporização e CPS**: *Corrigir sobreposições, encaixe em quadros-chave e CPS alto*
+- **Fazer typesetting da placa no cursor**: *Inspecionar o quadro atual e fazer o typesetting da placa visível*
+- **Inspecionar e explicar tags**: *Explicar tags de substituição ASS e estilos sem editar*
+- **Instrução personalizada…**: *Executar um prompt personalizado nesta seleção*
 
 ## Fluxos de trabalho do estúdio [#studio-workflows]
 

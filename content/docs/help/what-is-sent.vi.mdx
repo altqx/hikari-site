@@ -104,7 +104,7 @@ Mọi thuộc tính đều bị ràng buộc vào một tập mã cho phép cố
 | `$geoip_disable` | `true`: PostHog không tra cứu vị trí địa lý |
 | `$session_id` | Mã phiên ngẫu nhiên của lần chạy hiện tại |
 | `$lib` | `hikarisub` |
-| `$lib_version` | Phiên bản ứng dụng, ví dụ `0.1.0-beta.1` |
+| `$lib_version` | Phiên bản ứng dụng, ví dụ `0.1.0-rc.2` |
 
 Mỗi sự kiện cũng mang tên sự kiện và mốc thời gian UTC chính xác đến từng giây.
 
@@ -124,9 +124,9 @@ Các thuộc tính của `app_started`:
 | `$os` | `windows`, `linux` hoặc `other` |
 | `$os_version` | Phiên bản hệ điều hành, ví dụ `11` hoặc `24.04` (`other` nếu dài hơn 24 ký tự hoặc chứa ký tự ngoài chữ cái, chữ số, `.`, `_` và `-`) |
 | `arch` | `x86_64`, `arm64` hoặc `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (khi các gói AUR ra mắt) hoặc `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (khi các gói AUR ra mắt) hoặc `build_tree` (Flatpak và bản di động hiện báo là `build_tree`) |
 | `qt_version` | Phiên bản khung giao diện (như `0.3.0`), giữ nguyên tên khoá `qt_version` từ các bản beta trước |
-| `language` | Ngôn ngữ giao diện: `en`, `ko_KR`, `pl`, `ta` hoặc `th_TH` |
+| `language` | Ngôn ngữ giao diện: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans` hoặc `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white` hoặc `high_contrast_black` |
 | `theme_follows_system` | `true` hoặc `false` |
 | `layout` | Bố cục lúc mở: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (bố cục tự lưu, không bao giờ gửi tên) hoặc `custom` |
@@ -178,7 +178,7 @@ Giới hạn tần suất mỗi phiên chạy: `command_used` gửi một lần 
 - `script`: tên tệp của tập lệnh tích hợp (khoảng trắng thay bằng `_`, ví dụ `strip-tags.lua` hoặc `skew_gradient.lua`), chỉ khi nội dung tệp vẫn khớp bản đi kèm. Mọi tập lệnh khác báo là `user script` không kèm tên. Macro từ chối chạy do điều kiện kiểm tra không tính là lỗi và không gửi gì.
 - `$exception_list`: một mục ghi loại sự cố, cơ chế bắt lỗi và khung ngăn xếp. Báo cáo treo bổ sung thêm mục thứ hai (`APP_HANG_RENDER_THREAD`) chứa khung ngăn xếp của luồng kết xuất nếu có:
   - loại: tín hiệu Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), tên ngoại lệ Windows (`EXCEPTION_ACCESS_VIOLATION`) hoặc mã hex (`0x…`), `APP_HANG` cho treo ứng dụng, hoặc `APP_SLOW_START` cho [khởi động chậm](/vi/docs/help/reporting-problems#freezes);
-  - cơ chế bắt: `signal`, `seh` hoặc `watchdog` (chưa xử lý);
+  - cơ chế bắt: `signal`, `seh`, `watchdog` hoặc `panic` (chưa xử lý);
   - tối đa 32 khung ngăn xếp, mỗi khung gồm tên mô-đun và độ lệch hex. Chỉ tệp của HikariSub và thư viện hệ thống (`/usr`, `/lib`, thư mục Windows) mới giữ tên; phần còn lại là `other`;
   - từ `0.1.0-beta.2`, các khung có tên mô-đun còn kèm `image_addr` (địa chỉ nạp mô-đun) và `instruction_addr` (địa chỉ nạp cộng độ lệch). Khung `other` bỏ qua cả hai.
 - `$debug_images` (từ `0.1.0-beta.2`): với mỗi mô-đun có tên, ghi tên tệp (`code_file`), địa chỉ nạp (`image_addr`) và mã gỡ lỗi bản dựng (GNU build-id trên Linux hoặc PDB GUID và age trên Windows) để PostHog ánh xạ ký hiệu cho bản phát hành. Mã này chỉ định danh bản biên dịch, không định danh máy của bạn.
@@ -392,6 +392,6 @@ Plugin gắn nhãn **Toàn quyền** sẽ hỏi **Cài đặt với toàn quyề
 - **Lưu phiên:** access token và refresh token nằm trong kho thông tin xác thực cục bộ không đồng bộ (kho cục bộ của Windows hoặc keyring cục bộ trên Linux), không bao giờ ghi ra tệp văn bản thuần hay nhật ký.
 - **Mã hoá do máy chủ quản lý:** các bản đồng bộ (cài đặt, phím tắt, bố cục, thư viện đoạn mã/nút, cấu hình sẵn, danh mục kiểu chữ và danh sách/cài đặt không bí mật của plugin mà bạn chọn đồng bộ) cùng Kiểu chữ đám mây được mã hoá khi lưu trên `accounts.hikarisub.org` bằng mã hoá phong bì `AES-256-GCM` riêng từng tài khoản với khoá do HikariSub quản lý, và chỉ giải mã trong bộ nhớ lúc phục vụ yêu cầu đã xác thực của bạn. **Đây không phải mã hoá đầu cuối (end-to-end).**
 - **Những gì không bao giờ đồng bộ:** khoá API, token đăng nhập, bí mật của plugin, tài khoản máy chủ Git, thư mục và tập lệnh tin cậy, cài đặt và luồng hội thoại AI, đường dẫn tệp cục bộ, lựa chọn thiết bị, tệp gần đây và phiên đang mở không bao giờ rời máy qua tính năng đồng bộ. Kiểu chữ đám mây chỉ lưu tên phông chữ, không bao giờ tải tệp phông chữ lên.
-- **Sao chép kho GitHub:** kết nối kho riêng tư trong **Tệp › Cài đặt › Tài khoản › Sao chép kho GitHub** sẽ cài đặt GitHub App chỉ đọc **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token ngắn hạn của nó chỉ cấp cho Git qua HTTPS tới `https://github.com`, không bao giờ chuyển cho plugin hay công cụ AI.
+- **Sao chép kho GitHub:** kết nối kho riêng tư trong mục **Sao chép GitHub** thuộc **Tệp › Cài đặt › Tài khoản › Tài khoản HikariSub** sẽ cài đặt GitHub App chỉ đọc **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token ngắn hạn của nó chỉ cấp cho Git qua HTTPS tới `https://github.com`, không bao giờ chuyển cho plugin hay công cụ AI.
 - **Không liên kết với dữ liệu sử dụng hay báo cáo sự cố:** yêu cầu gửi tới `accounts.hikarisub.org` không bao giờ mang `privacy.usageDataId`, mã máy hay mã sự cố; ngược lại, dữ liệu sử dụng và báo cáo sự cố không bao giờ mang mã tài khoản hay tên tài khoản GitHub của bạn. Bộ lọc báo cáo sự cố tự động xoá các tiền tố token tài khoản và GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) trước khi gửi.
-- **Xuất và xoá dữ liệu:** **Tải xuống dữ liệu của tôi…** và **Xoá tài khoản của tôi…** trong **Tệp › Cài đặt › Tài khoản** cho phép xuất toàn bộ dữ liệu tài khoản dạng JSON hoặc xoá vĩnh viễn tài khoản, bản đồng bộ và Kiểu chữ đám mây khỏi máy chủ mà không động vào các tệp trên máy bạn.
+- **Xuất và xoá dữ liệu:** **Tải dữ liệu của tôi…** và **Xoá tài khoản của tôi…** trong **Tệp › Cài đặt › Tài khoản › Dữ liệu và quyền riêng tư** cho phép xuất toàn bộ dữ liệu tài khoản dạng JSON hoặc xoá vĩnh viễn tài khoản, bản đồng bộ và Kiểu chữ đám mây khỏi máy chủ mà không động vào các tệp trên máy bạn.
