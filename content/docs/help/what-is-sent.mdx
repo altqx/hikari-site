@@ -104,7 +104,7 @@ Every property is restricted to a fixed allowlist ID, bucket, boolean, version o
 | `$geoip_disable` | `true`: PostHog makes no location lookup |
 | `$session_id` | This run's random session ID |
 | `$lib` | `hikarisub` |
-| `$lib_version` | The app version, such as `0.1.0-beta.1` |
+| `$lib_version` | The app version, such as `0.1.0-rc.2` |
 
 Every event also carries its name and a UTC timestamp to the second.
 
@@ -124,9 +124,9 @@ Every event also carries its name and a UTC timestamp to the second.
 | `$os` | `windows`, `linux` or `other` |
 | `$os_version` | OS version, such as `11` or `24.04` (`other` if longer than 24 characters or outside letters, digits, `.`, `_` and `-`) |
 | `arch` | `x86_64`, `arm64` or `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (when the AUR packages are out) or `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (when the AUR packages are out) or `build_tree` (Flatpak and portable copies currently report as `build_tree`) |
 | `qt_version` | The UI framework version (such as `0.3.0`), kept under the `qt_version` key from earlier betas |
-| `language` | Interface language: `en`, `ko_KR`, `pl`, `ta` or `th_TH` |
+| `language` | Interface language: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans` or `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white` or `high_contrast_black` |
 | `theme_follows_system` | `true` or `false` |
 | `layout` | Opening layout: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (a saved layout, never its name) or `custom` |
@@ -178,7 +178,7 @@ Frequency caps per run: `command_used` sends once per `(command, via)` pair; `pa
 - `script`: file name of a bundled script (spaces replaced with `_`, such as `strip-tags.lua` or `skew_gradient.lua`), only if its contents still match the bundled copy. All other scripts report as `user script` without their name. A macro whose validation check declines to run is not an error and sends nothing.
 - `$exception_list`: one entry with the crash type, capture mechanism and stack frames. Freezes add a second entry (`APP_HANG_RENDER_THREAD`) with the render thread's frames when present:
   - type: Linux signal (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), Windows exception name (`EXCEPTION_ACCESS_VIOLATION`) or hex code (`0x…`), `APP_HANG` for a freeze, or `APP_SLOW_START` for a [slow start](/en/docs/help/reporting-problems#freezes);
-  - capture mechanism: `signal`, `seh`, or `watchdog` (unhandled);
+  - capture mechanism: `signal`, `seh`, `watchdog` or `panic` (unhandled);
   - up to 32 stack frames, each a module name and hex offset. Only HikariSub files and system libraries (`/usr`, `/lib`, Windows folder) are named; anything else is `other`;
   - from `0.1.0-beta.2`, named-module frames also include `image_addr` (module load address) and `instruction_addr` (load address plus offset). `other` frames omit both.
 - `$debug_images` (from `0.1.0-beta.2`): for each named module, its file name (`code_file`), load address (`image_addr`) and build debug ID (Linux GNU build-id or Windows PDB GUID and age) so PostHog can symbolicate release builds. Identifies the binary build, not your machine.
@@ -392,6 +392,6 @@ A [HikariSub account](/en/docs/customize/accounts) is optional; HikariSub makes 
 - **Session storage:** access and refresh tokens stay in a non-roaming local credential store (Windows local-machine credentials or Linux local keyring), never in plain files or logs.
 - **Server-managed encryption:** synced snapshots (your opted-in settings, shortcuts, layouts, snippets/node library, presets, style catalogues and plugin list/non-secret settings) and Cloud styles are encrypted at rest on `accounts.hikarisub.org` with per-account `AES-256-GCM` envelope encryption using keys held by HikariSub, and decrypted in memory only while serving your authenticated request. **This is not end-to-end encrypted.**
 - **What never syncs:** API keys, sign-in tokens, plugin secrets, Git host accounts, trusted folders and scripts, AI settings and threads, local file paths, device choices, recent files and open sessions never leave your computer through sync. Cloud styles store font names only and never upload font files.
-- **GitHub cloning:** connecting private repositories under **File › Settings › Account › GitHub cloning** installs the read-only **HikariSub Repository Reader** GitHub App (`Contents: read`, `Metadata: read`). Its short-lived token passes only to Git over HTTPS for `https://github.com`, never to plugins or AI tools.
+- **GitHub cloning:** connecting private repositories under **GitHub cloning** in **File › Settings › Account › HikariSub account** installs the read-only **HikariSub Repository Reader** GitHub App (`Contents: read`, `Metadata: read`). Its short-lived token passes only to Git over HTTPS for `https://github.com`, never to plugins or AI tools.
 - **No linkage to usage data or crash reports:** requests to `accounts.hikarisub.org` never carry `privacy.usageDataId`, machine IDs or crash IDs, and usage data and crash reports never carry your account ID or GitHub handle. Crash-report scrubbing strips account and GitHub token prefixes (`hka_`, `hkr_`, `ghu_`, `ghr_`) before sending.
-- **Export and deletion:** **Download my data…** and **Delete my account…** in **File › Settings › Account** export all stored account data as JSON or permanently delete your account, synced snapshots and Cloud styles from the server while leaving local files untouched.
+- **Export and deletion:** **Download my data…** and **Delete my account…** in **File › Settings › Account › Your data and privacy** export all stored account data as JSON or permanently delete your account, synced snapshots and Cloud styles from the server while leaving local files untouched.

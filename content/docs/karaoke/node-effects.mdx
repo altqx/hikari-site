@@ -95,7 +95,7 @@ Node panel edits share the same **Edit graph** undo step as canvas edits.
 
 ### Source lines
 
-Lists candidate lines: karaoke lines matching the graph's style, or all lines for a [typesetting graph](#typesetting-graphs). Each row has a checkbox, line number, start time, style and text. Checked lines persist with the graph in the file. In `.hss` files, ticked lines that already carry a gradient, layers, frames or motion are skipped and noted in the header (*1 chosen line has an effect or motion, so the graph skips it*).
+Lists candidate lines: karaoke lines matching the graph's style, or all lines for a [typesetting graph](#typesetting-graphs). Each row has a checkbox, line number, start time, style and text. Checked lines persist with the graph in the file. In `.hss` files, ticked lines that already carry a gradient, layers, frames or motion are skipped and noted in the header (*1 chosen line already has an effect or motion and will be skipped*).
 
 - **Defaults:** karaoke graphs start with all lines ticked; typesetting graphs start with the Grid's selection (legacy typesetting graphs start with their previously applied lines).
 - **Selection:** click a row to preview it, navigate with <kbd>Up</kbd> / <kbd>Down</kbd>, extend selection with <kbd>Ctrl</kbd> / <kbd>Shift</kbd>, and press <kbd>Space</kbd> to toggle ticks on selected rows.
@@ -112,7 +112,7 @@ Inputs sit on the left of a node and outputs on the right; drag output to input 
 - **Type and cycle checks:** incompatible inputs dim while dragging, and dropping on one explains why (*A Text can’t connect to a Number input.*). Wires that would create a cycle are rejected.
 - **Single wire per input:** dropping onto a wired input replaces its wire; drag off an input to reconnect or drop on empty space to disconnect. Unwired inputs appear hollow with their inline value.
 - **Quick-add on drop:** dropping a wire on empty space opens **Add node** filtered to nodes accepting that output.
-- **Inserting into a wire:** hovering thickens a wire and reveals **+** at its midpoint on long wires to insert a compatible node inline. Dropping a node onto a compatible wire inserts it too (incompatible drops report *That node doesn’t fit into this wire.*). Click a wire to select it, <kbd>Delete</kbd> to remove it, <kbd>Esc</kbd> to deselect.
+- **Inserting into a wire:** hovering thickens a wire and reveals **+** at its midpoint on long wires to insert a compatible node inline. Dropping a node onto a compatible wire inserts it too (incompatible drops report *That node can’t be inserted into this wire.*). Click a wire to select it, <kbd>Delete</kbd> to remove it, <kbd>Esc</kbd> to deselect.
 
 Open **Add node** from the Graph header, by double-clicking empty canvas, with <kbd>Shift</kbd>+<kbd>A</kbd>, or by typing any letter on the canvas. It includes:
 
@@ -224,7 +224,7 @@ Without a script resolution, the badge notes *Preview · no script resolution ·
   />
 </figure>
 
-In `.ass` files, nothing modifies the document until you press **Apply**, which runs in the background (showing *Applying node effect · 120 of 480 karaoke lines* with **Stop**), replaces the graph's prior output, and comments out processed karaoke lines with Effect `karaoke`. Finished runs report totals (*Applied: 960 lines from 480 karaoke lines in 38 ms*). If the document changes mid-apply, nothing overwrites your edits (*The file changed while applying; nothing changed.* with **Apply again**).
+In `.ass` files, nothing modifies the document until you press **Apply**, which runs in the background (showing *Applying node effect · 120 of 480 karaoke lines* with **Stop**), replaces the graph's prior output, and comments out processed karaoke lines with Effect `karaoke`. Finished runs report totals (*Applied: 960 lines from 480 karaoke lines in 38 ms*). If the document changes mid-apply, nothing overwrites your edits (*The file changed while applying. Nothing was written.* with **Apply again**).
 
 In [`.hss` files](/en/docs/basics/hss), `[graph]` (along with `[template]`, `[effect]` and `[motion]`) blocks update live with no Apply step. Use **Subtitles › Generated lines** (**Show generated lines** with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Copy effect**, **Paste effect**, **Bake all**, **Reroll all**, **Update rules…** and **Run templates**). In the Grid, a badge at the end of a source line's Text cell (such as *52 · graph glow*) expands generated lines and includes an eye toggle to hide them in preview; slow source lines show a clock icon opening **Slow to play** with faster presets (**Use it**). Right-click a source line for **Edit node graph…**, **Reroll**, **Reroll…** (six animated seed previews), **Bake**, **Hide in the preview**, **Copy effect** and **Paste effect**. Right-click an individual generated line for **Change only this line…** (<kbd>F2</kbd>) or **Leave this line out** (preserved across regeneration).
 
@@ -300,7 +300,7 @@ Under *For selected lines* sit the ten [typesetting graphs](#typesetting-graphs)
 
 ## Typesetting graphs
 
-Node effects also target ordinary lines of any style, with or without karaoke tags. Select lines in the Grid and open **Subtitles › Typesetting graph…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, also under **Typesetting ›** in the Grid right-click menu) to enter the mode with those lines ticked (with no selection, HikariSub prompts *Select the lines a typesetting graph should run on.*).
+Node effects also target ordinary lines of any style, with or without karaoke tags. Select lines in the Grid and open **Subtitles › Typesetting graph…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, also under **Typesetting ›** in the Grid right-click menu) to enter the mode with those lines ticked (with no selection, HikariSub prompts *Select the lines to run a typesetting graph on.*).
 
 Ten ready-made graphs live under **From a preset ›** (*For selected lines*): **Shake**, **Typewriter**, **Fade by letter**, **Wobble**, **Bounce**, **Focus lines**, **Grain** (requires the Grain font), **Chromatic aberration**, **Random move**, and **Karaoke to alpha**. Their parameters (such as Shake's `amplitude`) are exposed as value nodes you can select and tweak in the **Node** panel.
 
@@ -329,7 +329,7 @@ For example, **Classic fill** exports as `line` + `lsyl` for karaOK or `pre-line
 
 Export supports Highlights (`multi`), Inline-fx (`fx`, or `fxgroup` when empty), Random, Particles, every Calculate op, Tag, Several tags, rectangle clips, [procedural texture](/en/docs/karaoke/procedural-textures#exporting-as-template-lines) nodes (except **Texture levels** inside another loop, and **Image**), and [Build](#build) (including scope, seed, `piece_start`/`piece_end`, Highlights, inline-fx, Retime, furigana, and **Move** in **Pieces** mode with point paths or trusted Lua path expressions). After exporting a Build graph, the mode bar notes that text metrics come from HikariSub's fonts and may sit slightly differently in Aegisub.
 
-Graphs using non-template features cannot export: Lua nodes, [plugin nodes](#nodes-from-plugins), conditional Emit, Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings, Source tags, For each with **Keep tags** outside Build, Particles/Repeat with dynamic counts outside Build, Move in **Pieces** mode outside Build, untrusted Lua path expressions, and Highlights on whole lines. A popup (*These nodes have no form in a karaoke template, so the graph can't be exported:*) lists every blocking node with its reason (such as **glyphs:** draws text with HikariSub's fonts, which the templater can't) and lets you click any entry to select it.
+Graphs using non-template features cannot export: Lua nodes, [plugin nodes](#nodes-from-plugins), conditional Emit, Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings, Source tags, For each with **Keep tags** outside Build, Particles/Repeat with dynamic counts outside Build, Move in **Pieces** mode outside Build, untrusted Lua path expressions, and Highlights on whole lines. A popup (*These nodes have no equivalent in a karaoke template, so the graph can’t be exported:*) lists every blocking node with its reason (such as **glyphs:** draws text with HikariSub's fonts, which the templater can't) and lets you click any entry to select it.
 
 ### karaOK files
 
@@ -352,12 +352,12 @@ Lua nodes require [Lua trust](#lua-trust), and graphs containing them never exec
 
 ## Lua trust [#lua-trust]
 
-Because Lua code in a file runs with your permissions, graphs with a **Lua** node or a **Move** Path expression dim the canvas and pause behind a bar reading *This file runs Lua code with your rights.*
+Because Lua code in a file runs with your permissions, graphs with a **Lua** node or a **Move** Path expression dim the canvas and pause behind a bar reading *This file runs Lua code with your permissions.*
 
 - **Preview** trusts the file for preview and apply.
 - **Details** lists what trust grants and which nodes contain Lua (*In this graph, Lua code runs in the node “sweep”.*), linking here.
 
-Until trusted, video shows *Preview off until you trust this file* and **Source lines** shows *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
+Until trusted, video shows *Preview off until you trust this file* and **Source lines** shows *Nothing runs until you trust this file’s Lua code. Choose Preview above to allow it.*
 
 Trust is shared with the [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) for the duration the file stays open. In `.hss` files, a top warning bar gates Lua behind **Run templates**, **Run graphs** or **Run templates and graphs**, plus **Trust folder…** (trusts Lua templates/graphs, project scripts, and Git hooks/filters in that folder; managed in **Settings › General › Trusted folders**). Graphs without Lua and [plugin nodes](#nodes-from-plugins) never prompt.
 
@@ -571,6 +571,10 @@ An exact unseeded pattern from 0 to 1: **Stripes**, **Checkers**, **Rings**, **L
 #### Cells [#node-textures-cells]
 
 Seeded cell noise from 0 to 1: distance to the nearest point, edges between cells, or one flat value per cell.
+
+#### Image [#node-textures-image]
+
+Samples an image file beside the document (0 to 1) for tracing into vector drawings. Cannot export to template lines. See [Image](/en/docs/karaoke/procedural-textures#image).
 
 #### Mix [#node-textures-mix]
 

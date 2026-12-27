@@ -49,17 +49,24 @@ shapes.toml             your shapes from Edit shapes
 tags.toml               your tags from Edit tags
 AGENTS.md               your instructions for the agent, if you write them
 ai/                     what HikariSub's AI keeps: threads, the MCP token and more
+  secrets/              encrypted AI keys on Windows
   skills/               your skills for the agent, one folder each with a SKILL.md
   scripts/              the Lua scripts the agent wrote and you ran
 automation/
   autoload/             scripts that load at start: the bundled ones and yours
   include/              modules that scripts require
+plugins/                installed WebAssembly plugins
+plugin-data/            each plugin's private storage folder
+plugin-programs/        downloaded external programs declared by plugins
+plugins.json            installed plugins, enabled state and non-secret plugin settings
 dictionaries/           spelling dictionaries (.dic and .aff) and UserDic.udic
 Harper/                 the grammar checker's dictionary and data, kept by harper-ls
 Import/                 the legacy settings import's snapshots, for Roll back…
 ReplaceBackup/          copies of files made before Replace in files changes them
 catalogs/               style catalogues (.sty) and fonts.toml, your font catalogues
-presets/                layouts.json, your saved layouts
+presets/                layouts.json (saved layouts) and ai-workflows/ (synced Studio workflows)
+mux-presets/            your personal MKV mux presets (.toml)
+mux-queue/              persistent Mux queue state (queue.json)
 node-effects/           your node effects library: one file per graph, from Save to the library
 recovery/               autosaved copies of your files, and earlier saves in saves/
 automation-backup-<date>/  your old automation and config folders, from the automation folder reset
@@ -83,7 +90,7 @@ Settings span three files, each storing only values that differ from defaults:
 | File | What it holds |
 | --- | --- |
 | `settings.toml` | Your choices: Settings pages, tag buttons, toolbar and script dialog presets |
-| `hotkeys.toml` | Changed shortcuts by scope: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, and `[automation]` for scripts |
+| `hotkeys.toml` | Changed shortcuts by scope: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, `[nodeGraph]`, and `[automation]` for scripts and plugins |
 | `state.json` | Remembered UI state: window and dialog positions, picker folders, recent files, searches, colours, last script dialog answers, skipped updates and usage data ID |
 
 Each file begins with `version = 1` (`"version": 1` in `state.json`). In `settings.toml`, dotted keys become sections, so `audio.cacheFilesLimit` is `cacheFilesLimit` under `[audio]`. In `hotkeys.toml`, each line pairs a command with its shortcut and a comment naming the command:
@@ -103,11 +110,11 @@ If a saved edit introduces a syntax error in `settings.toml`, HikariSub keeps th
 
 Only `settings.toml` is watched. Edit `hotkeys.toml` and `state.json` while HikariSub is closed, or the running app will overwrite your edits from memory.
 
-If any of these files fails to parse at startup (including a missing `version` or one newer than `1`), HikariSub never overwrites it. It renames the file to `settings.toml.broken` (or `.broken-2`, etc.), falls back to defaults, and shows "settings.toml could not be read, so its settings are back at their defaults. The file is kept as settings.toml.broken: fix it while HikariSub is closed and give it its name back to use it again." with line and column details. Close HikariSub, repair the file, and rename it back.
+If any of these files fails to parse at startup (including a missing `version` or one newer than `1`), HikariSub never overwrites it. It renames the file to `settings.toml.broken` (or `.broken-2`, etc.), falls back to defaults, and shows "Couldn’t read settings.toml, so settings were reset to defaults. The original was saved as settings.toml.broken; quit HikariSub, fix it and rename it back to restore." with line and column details. Close HikariSub, repair the file, and rename it back.
 
 ### From hikari.ini
 
-Older versions kept settings and shortcuts in `hikari.ini`. The first time a newer version starts without `settings.toml`, it converts `hikari.ini` into the three files once, renames it to `hikari.ini.old`, and logs "Your settings moved from hikari.ini to settings.toml, hotkeys.toml and state.json. The old file is kept as hikari.ini.old." Delete `hikari.ini.old` once you verify your settings.
+Older versions kept settings and shortcuts in `hikari.ini`. The first time a newer version starts without `settings.toml`, it converts `hikari.ini` into the three files once, renames it to `hikari.ini.old`, and logs "Migrated settings from hikari.ini to settings.toml, hotkeys.toml and state.json. Kept a backup as hikari.ini.old." Delete `hikari.ini.old` once you verify your settings.
 
 **File › Settings › General › Legacy › Import settings…** still imports HikariSub 0.0.x settings into these files, and can also read Aegisub shortcuts; see [Shortcuts from Aegisub](/en/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
 
@@ -123,7 +130,7 @@ Saved lists also use TOML with `version = 1`:
 
 When a TOML list file is missing, HikariSub converts the matching `.txt` file once at startup, renames the old file with `.old` (such as `ShapesSettings.txt.old`), and logs the move (e.g. "ShapesSettings.txt moved to shapes.toml. The old file is kept as ShapesSettings.txt.old."). If an old file fails to parse, it is left untouched, defaults load, and the next start retries.
 
-Edit list files only while HikariSub is closed. Unreadable list files follow the same `.broken` recovery flow ("shapes.toml could not be read, so its list is back at its defaults."). If a list file becomes unreadable while HikariSub is running, the next save moves the broken file to `.broken` and writes the in-memory list with the notice "shapes.toml could not be read, so it is kept as shapes.toml.broken and a new one is saved."
+Edit list files only while HikariSub is closed. Unreadable list files follow the same `.broken` recovery flow ("Couldn’t read shapes.toml, so it was reset to defaults."). If a list file becomes unreadable while HikariSub is running, the next save moves the broken file to `.broken` and writes the in-memory list with the notice "Couldn’t read shapes.toml. Kept a backup as shapes.toml.broken and created a new file."
 
 ## Bundled scripts and dictionaries
 
@@ -131,7 +138,7 @@ HikariSub copies its bundled scripts, modules and spelling dictionaries into you
 
 - Missing files are copied back in. To disable a bundled script instead of deleting it, untick its box in the [Automation panel](/en/docs/automation/automation-panel#script-rows).
 - Unchanged files are replaced when HikariSub ships a newer version.
-- Files you edited or DependencyControl updated are kept, and the Log notes once: "Kept your changed …; the new bundled version was not copied over it."
+- Files you edited or DependencyControl updated are kept, and the Log notes once: "Kept your modified … instead of overwriting it with the bundled version."
 - Files dropped from a newer release are removed if unchanged, or left alone if you edited them.
 
 To reset a modified bundled file, move your copy out of the user folder and restart HikariSub.
@@ -152,7 +159,7 @@ The first time HikariSub starts with a user folder that has no settings (`settin
 - `hikari.ini` converts [as above](#from-hikariini). `Dictionary` moves into `dictionaries`, `Catalog` and font catalogues into `catalogs`, saved layouts into `presets`, `Recovery` into `recovery`, and the Automation folder's contents to the top level with `automation/Autoload` and `Include` merged into `autoload` and `include`.
 - Video indexes and audio caches move to the cache folder.
 - Any file colliding with an existing user-folder file stays put and appears under **Not moved** in **Details**.
-- Old DependencyControl files stay behind ("The old DependencyControl stayed behind: HikariSub brings a newer one.").
+- Old DependencyControl files stay behind ("Left the older DependencyControl behind because HikariSub bundles a newer version.").
 - Empty old folders are removed. Whatever remains is unused and safe to delete once checked. On Windows, the old data folder sits inside the new user folder, so a leftover `HikariSub` subfolder may hold skipped files.
 
 Portable copies and launches with `HIKARISUB_USER_DIR` skip this migration. HikariSub 0.0.x folders are never moved or altered; import them via **File › Settings › General › Legacy › Import settings…** (see [Moving from legacy](/en/docs/get-started/moving-from-legacy)).
@@ -186,8 +193,8 @@ For a portable copy, copy its `user` folder into the unpacked directory of the n
 | Problem | What to do |
 | --- | --- |
 | After an update, your settings are back at defaults | Portable copies don't migrate files from earlier folders, and migration skips user folders that already have settings. Copy files over by hand while HikariSub is closed |
-| A notice says "settings.toml could not be read" (or another settings/list file) | The file contains a syntax error; see [Editing them by hand](#editing-them-by-hand) |
+| A notice says "Couldn’t read settings.toml" (or another settings/list file) | The file contains a syntax error; see [Editing them by hand](#editing-them-by-hand) |
 | The notice says some items stayed where they were | Your user folder already had files with those names. Check **Not moved** in **Details** and copy what you need |
 | A bundled script you edited isn't getting HikariSub's fixes | Modified copies are kept; move yours out of the user folder and restart to restore the bundled version |
 | A deleted bundled script keeps reappearing | Startup restores missing bundled files. Untick its box in the [Automation panel](/en/docs/automation/automation-panel#script-rows) instead |
-| The Log says "Could not copy the bundled … into the user folder." | Check disk space and folder write permissions; HikariSub retries on the next startup |
+| The Log says "Couldn’t copy bundled … into the user folder." | Check disk space and folder write permissions; HikariSub retries on the next startup |

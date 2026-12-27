@@ -355,7 +355,7 @@ Skip re-zipping on every edit by loading your plugin folder as a dev plugin:
 2. Confirm *Load “First plugin” 0.1.0 from its folder?* The plugin runs unsigned from disk with a **Dev** badge.
 3. Rebuild `plugin.wasm` or edit the manifest or content files in place. HikariSub re-validates and restarts the plugin 300 ms after changes.
 
-A dev plugin keeps its own data, settings and remembered folders across reloads, separate from any installed copy with the same ID. While loaded, it overrides the installed copy (*The installed 0.1.0 is overridden by a dev plugin until you unload it.*); **Unload…** removes the dev plugin (optionally deleting its data) without touching your source folder and restores the installed copy.
+A dev plugin keeps its own data, settings and remembered folders across reloads, separate from any installed copy with the same ID. While loaded, it overrides the installed copy (*A dev plugin overrides the installed 0.1.0 until unloaded.*); **Unload…** removes the dev plugin (optionally deleting its data) without touching your source folder and restores the installed copy.
 
 If an edit breaks validation, HikariSub keeps the last good version running and logs the error in the plugin's details and Log panel. If a manifest edit adds permissions, reloading pauses until you click **Review…** in details. Reloading picks up the `.wasm` component, manifest, completion/hover providers, colour themes and icons (removing any theme or icon deleted from the manifest). Dotfiles and dot-directories such as `.git` are ignored, and symlinks are refused.
 
@@ -513,9 +513,9 @@ Because plugins cannot invoke host binaries, HikariSub runs `git` on their behal
 
 | Permission | Label shown to the user | What it opens |
 | --- | --- | --- |
-| `"vcs.read": "<reason>"` | *Read the git repositories you have open: their files’ changes, branches, tags and history:* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, and the event `vcs.changed`. |
-| `"vcs.write": "<reason>"` | *Change the git repositories you have open: stage, commit, switch branches, stash, pull and push. HikariSub asks you before anything is lost or sent:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
-| `"hosts": "<reason>"` | *Read pull requests with your account at the Git site, and comment, review, create and merge once you agree each time. It never gets your token:* | Everything under `hosts.` with the user's account at the site, and the event `hosts.pull_requests_changed`. The plugin never sees the token. |
+| `"vcs.read": "<reason>"` | *Read open Git repositories (changes, branches, tags and history):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, and the event `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Modify open Git repositories (stage, commit, switch branches, stash, pull and push). HikariSub asks before discarding or pushing:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Use your Git host account to read pull requests and, with your approval each time, comment, review, create and merge. Never sees your token:* | Everything under `hosts.` with the user's account at the site, and the event `hosts.pull_requests_changed`. The plugin never sees the token. |
 
 See the [Hikari API reference](/en/docs/plugins/api-reference) for each operation's parameters.
 
@@ -710,7 +710,7 @@ In `formats.list` and `documents.list`'s `format`, plugin formats use `plugin:<p
 
 ## Programs
 
-Bundle or download external helper programs in `contributes.programs` (with `permissions.programs` giving the reason) for language servers, MCP servers, or CLI tools invoked from WebAssembly via `programs.run`. Each entry maps target platforms (`linux-x64`, `windows-x64`, etc.) to either a bundled `path` or a `download` (`url`, `sha256`, `size`, plus optional `archive` and `entry` for zip/tar.gz).
+Bundle or download external helper programs in `contributes.programs` (with `permissions.programs` giving the reason) for language servers, MCP servers, or CLI tools invoked from WebAssembly via `programs.run`. Each entry maps target platforms (`linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-x64`, `macos-arm64`) to either a bundled `path` or a `download` (`url`, `sha256`, `size`, plus optional `archive` and `entry` for zip/tar.gz).
 
 Downloads fetch over HTTPS on first plugin start, verified against `size` (up to 1 GiB) and `sha256`, and unpacked without symlinks. While "Let plugins connect to the internet" is off, nothing downloads and the **Plugins** panel offers **Download now**. Install prompts disclose each download's host and size, and unused download folders are pruned once neither the active nor rollback version needs them (or after running processes exit).
 
@@ -763,7 +763,7 @@ A package with neither `wasm` nor `programs` runs no host code and may contain o
 - **`contributes.iconThemes`:** `{id, title, path}`, where `path` holds a `<role>.svg` for every role in [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (missing roles reject the package). Enabling one adds an **Icons** section to **File › Settings › Appearance** and **Getting started**, listing **HikariSub** plus `<title> — <plugin>` (such as *Round — Looks*), saved in `appearance.iconTheme`. New roles added in future HikariSub versions fall back to built-in icons.
 - **`contributes.icons`:** custom plugin icons (`{id, path}`), referenced as `own:<id>` in commands, panels or status items without colliding across plugins.
 
-Disabling, uninstalling or revoking a plugin falls back colour themes to the matching built-in type and resets `appearance.iconTheme` to `hikarisub`, posting *“…” from … is no longer available, so HikariSub uses … in its place.* or *The icons “…” from … are no longer available, so HikariSub uses its own.* Themes stay active during updates.
+Disabling, uninstalling or revoking a plugin falls back colour themes to the matching built-in type and resets `appearance.iconTheme` to `hikarisub`, posting *“…” from … is no longer available; switched to ….* or *Icons “…” from … are no longer available; using HikariSub’s default icons.* Themes stay active during updates.
 
 To scaffold a theme plugin from your current theme, open **Plugins › ⋯ › Save a copy as a theme plugin…** and pick a folder. It creates `<theme>-copy` (or `-copy-2`, etc.) with `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, theme titled `<title> copy`, no `wasm`) and `themes/<theme>.json`, then loads it as a dev plugin so you can [work on it in place](#work-on-it-in-place). The exported theme keeps resolved colours while omitting accent-derived keys so they continue following the user's accent choice.
 
@@ -779,7 +779,7 @@ Switching HikariSub's language updates the **Plugins** panel, palette, menus, st
 
 ## WIT interface and Rust SDK
 
-The [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) workspace provides the `hikari-plugin-api` crate and complete WebAssembly plugin examples (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` and `macro-chains`) targeting [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+The [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) workspace provides the `hikari-plugin-api` crate and complete WebAssembly plugin examples (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` and `macro-chains`) targeting [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
 
 ```sh
 rustup target add wasm32-wasip2
@@ -822,5 +822,5 @@ The marketplace builds its index from [altqx/hikari-plugins](https://github.com/
 - [Using plugins](/en/docs/plugins/using-plugins) covers installing, updating and running plugins from the user side.
 - [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) documents dialogs, events, files, networking, panels and the plugin manager.
 - [Hikari API reference](/en/docs/plugins/api-reference) lists every v1 operation, event and type with schemas, generated from HikariSub.
-- [Plugin SDK and examples](https://github.com/altqx/hikari/tree/main/plugin-sdk) holds `hikari-plugin-api` and complete WebAssembly plugin ports (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` and `macro-chains`).
+- [Plugin SDK and examples](https://github.com/altqx/hikari/tree/main/plugin-sdk) holds `hikari-plugin-api` and complete WebAssembly plugin examples (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` and `macro-chains`).
 - [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) shows a plugin that contributes a Lua node-effects node.
