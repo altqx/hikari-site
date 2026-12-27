@@ -49,17 +49,24 @@ shapes.toml             hình dạng từ Chỉnh sửa hình dạng
 tags.toml               thẻ từ Chỉnh sửa thẻ
 AGENTS.md               chỉ dẫn riêng cho agent, nếu có tạo
 ai/                     dữ liệu HikariSub AI lưu giữ: hội thoại, mã thông báo MCP và các mục khác
+  secrets/              khoá AI đã mã hoá trên Windows
   skills/               kỹ năng dành cho agent, mỗi thư mục chứa một tệp SKILL.md
   scripts/              tập lệnh Lua do agent viết và bạn đã chạy
 automation/
   autoload/             tập lệnh tự động tải khi khởi động: bản đi kèm và bản của bạn
   include/              mô-đun mà tập lệnh gọi bằng require
+plugins/                các plugin WebAssembly đã cài
+plugin-data/            thư mục lưu trữ riêng của từng plugin
+plugin-programs/        các chương trình ngoài đã tải về do plugin khai báo
+plugins.json            danh sách plugin đã cài, trạng thái bật/tắt và cài đặt không bí mật của plugin
 dictionaries/           từ điển chính tả (.dic và .aff) và UserDic.udic
 Harper/                 từ điển và dữ liệu của trình kiểm tra ngữ pháp do harper-ls lưu
 Import/                 ảnh chụp cài đặt khi nhập từ phiên bản cũ, dùng cho Hoàn nguyên…
 ReplaceBackup/          bản sao tệp tạo ra trước khi Thay thế trong tệp chỉnh sửa chúng
 catalogs/               danh mục kiểu chữ (.sty) và fonts.toml (danh mục phông chữ)
-presets/                layouts.json, các bố cục đã lưu
+presets/                layouts.json (bố cục đã lưu) và ai-workflows/ (quy trình Studio đã đồng bộ)
+mux-presets/            cấu hình đóng gói MKV cá nhân (.toml)
+mux-queue/              trạng thái lưu bền của Hàng đợi đóng gói MKV (queue.json)
 node-effects/           thư viện hiệu ứng nút: mỗi sơ đồ một tệp, từ Lưu vào thư viện
 recovery/               bản tự động lưu và các bản lưu trước đó trong saves/
 automation-backup-<date>/  thư mục automation và config cũ, từ lần đặt lại thư mục tự động hoá
@@ -83,7 +90,7 @@ Cài đặt được tách thành ba tệp, mỗi tệp chỉ ghi các giá tr�
 | Tệp | Lưu giữ |
 | --- | --- |
 | `settings.toml` | Lựa chọn của bạn: các trang Cài đặt, nút thẻ định dạng, thanh công cụ và cấu hình sẵn hộp thoại tập lệnh |
-| `hotkeys.toml` | Phím tắt đã thay đổi theo phạm vi: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]` và `[automation]` cho tập lệnh |
+| `hotkeys.toml` | Phím tắt đã thay đổi theo phạm vi: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, `[nodeGraph]` và `[automation]` cho tập lệnh và plugin |
 | `state.json` | Trạng thái giao diện ghi nhớ: vị trí cửa sổ và hộp thoại, thư mục chọn tệp, tệp gần đây, tìm kiếm, màu sắc, câu trả lời hộp thoại tập lệnh gần nhất, bản cập nhật đã bỏ qua và mã dữ liệu sử dụng |
 
 Mỗi tệp bắt đầu bằng `version = 1` (`"version": 1` trong `state.json`). Trong `settings.toml`, khoá có dấu chấm trở thành bảng mục, ví dụ `audio.cacheFilesLimit` là `cacheFilesLimit` dưới `[audio]`. Trong `hotkeys.toml`, mỗi dòng ghép lệnh với phím tắt kèm chú thích tên lệnh:
@@ -103,11 +110,11 @@ Nếu thao tác lưu làm phát sinh lỗi cú pháp trong `settings.toml`, Hika
 
 Chỉ `settings.toml` được theo dõi trực tiếp. Hãy đóng HikariSub trước khi sửa tay `hotkeys.toml` và `state.json`, nếu không ứng dụng đang chạy sẽ ghi đè bản từ bộ nhớ lên.
 
-Nếu một trong các tệp này không thể phân tích cú pháp lúc khởi động (kể cả thiếu `version` hoặc lớn hơn `1`), HikariSub tuyệt đối không ghi đè nó. Ứng dụng đổi tên tệp thành `settings.toml.broken` (hoặc `.broken-2`, v.v.), quay về giá trị mặc định và thông báo "Không thể đọc settings.toml nên các cài đặt đã trở về mặc định. Tệp được giữ lại dưới tên settings.toml.broken: hãy sửa khi đã đóng HikariSub rồi đổi lại tên cũ để dùng lại." kèm số dòng và cột lỗi. Đóng HikariSub, sửa tệp rồi đặt lại tên ban đầu.
+Nếu một trong các tệp này không thể phân tích cú pháp lúc khởi động (kể cả thiếu `version` hoặc lớn hơn `1`), HikariSub tuyệt đối không ghi đè nó. Ứng dụng đổi tên tệp thành `settings.toml.broken` (hoặc `.broken-2`, v.v.), quay về giá trị mặc định và thông báo "Không thể đọc settings.toml nên cài đặt đã được đặt lại về mặc định. Bản gốc được lưu thành settings.toml.broken; hãy thoát HikariSub, sửa tệp rồi đổi tên lại để khôi phục." kèm số dòng và cột lỗi. Đóng HikariSub, sửa tệp rồi đặt lại tên ban đầu.
 
 ### Từ hikari.ini [#from-hikariini]
 
-Các phiên bản cũ lưu cài đặt và phím tắt trong `hikari.ini`. Lần đầu phiên bản mới khởi chạy mà chưa có `settings.toml`, ứng dụng chuyển đổi `hikari.ini` sang ba tệp mới một lần, đổi tên tệp cũ thành `hikari.ini.old` và ghi nhật ký "Cài đặt của bạn đã chuyển từ hikari.ini sang settings.toml, hotkeys.toml và state.json. Tệp cũ được giữ lại dưới tên hikari.ini.old." Có thể xoá `hikari.ini.old` sau khi kiểm tra mọi cài đặt đều đầy đủ.
+Các phiên bản cũ lưu cài đặt và phím tắt trong `hikari.ini`. Lần đầu phiên bản mới khởi chạy mà chưa có `settings.toml`, ứng dụng chuyển đổi `hikari.ini` sang ba tệp mới một lần, đổi tên tệp cũ thành `hikari.ini.old` và ghi nhật ký "Đã chuyển cài đặt từ hikari.ini sang settings.toml, hotkeys.toml và state.json. Giữ bản sao lưu là hikari.ini.old." Có thể xoá `hikari.ini.old` sau khi kiểm tra mọi cài đặt đều đầy đủ.
 
 **Tệp › Cài đặt › Chung › Phiên bản cũ › Nhập cài đặt…** vẫn nhập cài đặt từ HikariSub 0.0.x vào các tệp này và cũng đọc được phím tắt từ Aegisub; xem [Phím tắt từ Aegisub](/vi/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
 
@@ -123,7 +130,7 @@ Các danh sách đã lưu cũng dùng định dạng TOML với `version = 1`:
 
 Khi thiếu tệp danh sách TOML, HikariSub chuyển đổi tệp `.txt` tương ứng một lần khi khởi động, đổi tên tệp cũ thêm đuôi `.old` (như `ShapesSettings.txt.old`) và ghi nhật ký (ví dụ "ShapesSettings.txt đã chuyển sang shapes.toml. Tệp cũ được giữ lại dưới tên ShapesSettings.txt.old."). Nếu tệp cũ lỗi cú pháp, nó được giữ nguyên, danh sách mặc định được nạp và lần khởi động sau sẽ thử chuyển đổi lại.
 
-Chỉ sửa các tệp danh sách khi đã đóng HikariSub. Tệp danh sách không đọc được áp dụng cùng cơ chế khôi phục `.broken` ("Không thể đọc shapes.toml nên danh sách đã trở về mặc định."). Nếu tệp danh sách bị hỏng trong lúc HikariSub đang chạy, lần lưu tiếp theo sẽ chuyển tệp hỏng sang `.broken` và ghi danh sách hiện có trong bộ nhớ kèm thông báo "Không thể đọc shapes.toml nên tệp được giữ lại dưới tên shapes.toml.broken và một tệp mới đã được lưu."
+Chỉ sửa các tệp danh sách khi đã đóng HikariSub. Tệp danh sách không đọc được áp dụng cùng cơ chế khôi phục `.broken` ("Không thể đọc shapes.toml nên đã đặt lại về mặc định."). Nếu tệp danh sách bị hỏng trong lúc HikariSub đang chạy, lần lưu tiếp theo sẽ chuyển tệp hỏng sang `.broken` và ghi danh sách hiện có trong bộ nhớ kèm thông báo "Không thể đọc shapes.toml. Đã giữ bản sao lưu thành shapes.toml.broken và tạo tệp mới."
 
 ## Tập lệnh và từ điển đi kèm [#bundled-scripts-and-dictionaries]
 
@@ -131,7 +138,7 @@ HikariSub chép các tập lệnh, mô-đun và từ điển chính tả đi kè
 
 - Tệp bị thiếu được chép lại vào. Muốn tắt một tập lệnh đi kèm thay vì xoá tệp, hãy bỏ chọn nó trong [bảng Tự động hoá](/vi/docs/automation/automation-panel#script-rows).
 - Tệp chưa chỉnh sửa sẽ được cập nhật khi HikariSub phát hành phiên bản mới hơn.
-- Tệp bạn tự sửa hoặc đã được DependencyControl cập nhật sẽ được giữ lại, và Nhật ký ghi một lần: "Đã giữ bản … đã chỉnh sửa của bạn; phiên bản đi kèm mới không ghi đè lên."
+- Tệp bạn tự sửa hoặc đã được DependencyControl cập nhật sẽ được giữ lại, và Nhật ký ghi một lần: "Đã giữ nguyên … bạn đã chỉnh sửa thay vì ghi đè bằng bản tích hợp sẵn."
 - Tệp không còn đi kèm ở bản phát hành mới sẽ bị xoá nếu chưa bị chỉnh sửa, hoặc giữ nguyên nếu bạn đã sửa.
 
 Để đưa một tệp đi kèm đã chỉnh sửa về nguyên bản, hãy di chuyển bản trong thư mục người dùng ra nơi khác rồi khởi động lại HikariSub.
@@ -152,7 +159,7 @@ Lần đầu HikariSub khởi chạy với thư mục người dùng chưa có t
 - `hikari.ini` chuyển đổi [như mô tả ở trên](#from-hikariini). `Dictionary` chuyển vào `dictionaries`, `Catalog` và danh mục phông chữ vào `catalogs`, bố cục đã lưu vào `presets`, `Recovery` vào `recovery`, còn nội dung thư mục Tự động hoá chuyển lên cấp gốc với `automation/Autoload` và `Include` gộp vào `autoload` và `include`.
 - Chỉ mục video và bộ nhớ đệm âm thanh chuyển sang thư mục bộ nhớ đệm.
 - Mọi tệp trùng tên với tệp đã có trong thư mục người dùng được giữ nguyên chỗ cũ và liệt kê dưới mục **Chưa di chuyển** trong **Chi tiết**.
-- Tệp DependencyControl cũ được để lại ("Bản DependencyControl cũ được giữ nguyên vị trí: HikariSub mang theo phiên bản mới hơn.").
+- Tệp DependencyControl cũ được để lại ("Đã giữ lại DependencyControl cũ vì HikariSub tích hợp sẵn phiên bản mới hơn.").
 - Các thư mục cũ đã rỗng sẽ được xoá. Những gì còn sót lại đều không còn được dùng và có thể xoá sau khi kiểm tra. Trên Windows, thư mục dữ liệu cũ nằm ngay trong thư mục người dùng mới, nên một thư mục con `HikariSub` còn lại có thể đang giữ các tệp bị bỏ qua.
 
 Bản di động và phiên khởi chạy với `HIKARISUB_USER_DIR` bỏ qua bước di chuyển này. Thư mục của HikariSub 0.0.x không bao giờ bị di chuyển hay thay đổi; hãy nhập chúng qua **Tệp › Cài đặt › Chung › Phiên bản cũ › Nhập cài đặt…** (xem [Chuyển từ phiên bản cũ](/vi/docs/get-started/moving-from-legacy)).
@@ -190,4 +197,4 @@ Với bản di động, chỉ cần chép thư mục `user` vào thư mục gi�
 | Thông báo ghi một số mục được giữ nguyên chỗ cũ | Thư mục người dùng đã có sẵn tệp trùng tên. Kiểm tra mục **Chưa di chuyển** trong **Chi tiết** và chép thủ công những tệp cần thiết |
 | Tập lệnh đi kèm bạn từng sửa không nhận bản vá mới của HikariSub | Bản đã chỉnh sửa được giữ lại; chuyển bản của bạn ra khỏi thư mục người dùng rồi khởi động lại để khôi phục bản đi kèm |
 | Tập lệnh đi kèm đã xoá cứ tự hiện lại | Lần khởi động sau tự khôi phục tệp đi kèm bị thiếu. Thay vào đó, hãy bỏ chọn nó trong [bảng Tự động hoá](/vi/docs/automation/automation-panel#script-rows) |
-| Nhật ký ghi "Không thể sao chép tệp đi kèm … vào thư mục người dùng." | Kiểm tra dung lượng trống và quyền ghi thư mục; HikariSub sẽ thử lại ở lần khởi động tiếp theo |
+| Nhật ký ghi "Không thể sao chép … tích hợp sẵn vào thư mục người dùng." | Kiểm tra dung lượng trống và quyền ghi thư mục; HikariSub sẽ thử lại ở lần khởi động tiếp theo |

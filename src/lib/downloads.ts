@@ -1,5 +1,5 @@
 // Download data from hikari's releases and their update manifests (hikarisub-update.json).
-// The manifest format is hikari's tools/release/make-update-manifest.py on qt; the
+// The manifest format is hikari's tools/release/make-update-manifest.py on main; the
 // channels follow docs/distribution.md. Pure functions only: scripts/fetch-downloads.ts
 // does the network part at build time.
 
@@ -50,8 +50,18 @@ export function prereleaseLabel(version: string, short = false): string {
   return isRc ? 'Release candidate' : 'Beta';
 }
 
-/** What each OS downloads first. */
+/** What each OS downloads first (x64 default). */
 export const primaryKind: Record<Os, PackageKind> = { windows: 'nsis', linux: 'appimage' };
+
+/** Primary download package per OS and CPU architecture. */
+export const primaryKindByArch: Record<Os, Record<Arch, PackageKind>> = {
+  windows: { x64: 'nsis', arm64: 'nsis-windows-arm64' },
+  linux: { x64: 'appimage', arm64: 'appimage-linux-arm64' },
+};
+
+export function primaryKindFor(os: Os, arch: Arch = 'x64'): PackageKind {
+  return primaryKindByArch[os][arch];
+}
 
 /** Off until the AUR packages are out (owner, 2026-10-28): set to true to show their links again. */
 export const aurPublished = false;
@@ -283,6 +293,18 @@ export function detectOs(userAgent: string, platform = ''): Os | undefined {
   if (/Windows|Win32|Win64/i.test(text)) return 'windows';
   if (/Android|CrOS/i.test(text)) return undefined;
   if (/Linux|X11|FreeBSD/i.test(text)) return 'linux';
+  return undefined;
+}
+
+/** The CPU architecture to offer first, from Client Hints or the browser's user agent. */
+export function detectArch(userAgent: string, architecture = ''): Arch | undefined {
+  const hint = architecture.trim();
+  if (hint) {
+    if (/^(?:arm|arm64|aarch64)$/i.test(hint)) return 'arm64';
+    if (/^(?:x86|x86_64|x64|amd64)$/i.test(hint)) return 'x64';
+  }
+  if (/\b(?:arm64|aarch64)\b/i.test(userAgent)) return 'arm64';
+  if (/\b(?:x86_64|x64|win64|wow64|amd64)\b/i.test(userAgent)) return 'x64';
   return undefined;
 }
 

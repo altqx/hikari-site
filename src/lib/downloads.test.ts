@@ -4,12 +4,14 @@ import qtManifest from '../../tests/fixtures/manifest-0.1.0-beta.1.json';
 import legacyReleases from '../../tests/fixtures/releases-0.0.2.json';
 import {
   compareVersions,
+  detectArch,
   detectOs,
   type GitHubRelease,
   parseManifest,
   parseVersion,
   pickReleases,
   prereleaseLabel,
+  primaryKindFor,
   toChannel,
 } from './downloads';
 
@@ -294,8 +296,30 @@ describe('detectOs', () => {
   test('reads common user agents', () => {
     expect(detectOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')).toBe('windows');
     expect(detectOs('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36')).toBe('linux');
+    expect(detectOs('Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36')).toBe('linux');
     expect(detectOs('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36')).toBeUndefined();
     expect(detectOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')).toBeUndefined();
     expect(detectOs('Mozilla/5.0', 'Windows')).toBe('windows');
+  });
+});
+
+describe('detectArch & primaryKindFor', () => {
+  test('prefers Client Hints architecture over frozen Win64 user agent', () => {
+    expect(detectArch('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'arm')).toBe('arm64');
+    expect(detectArch('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'x86')).toBe('x64');
+  });
+
+  test('detects Linux aarch64 and x86_64 from user agent', () => {
+    expect(detectArch('Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36')).toBe('arm64');
+    expect(detectArch('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36')).toBe('x64');
+    expect(detectArch('Mozilla/5.0 (Windows NT 10.0; ARM64) AppleWebKit/537.36')).toBe('arm64');
+    expect(detectArch('Mozilla/5.0')).toBeUndefined();
+  });
+
+  test('picks matching primary package kind per OS and architecture', () => {
+    expect(primaryKindFor('windows', 'x64')).toBe('nsis');
+    expect(primaryKindFor('windows', 'arm64')).toBe('nsis-windows-arm64');
+    expect(primaryKindFor('linux', 'x64')).toBe('appimage');
+    expect(primaryKindFor('linux', 'arm64')).toBe('appimage-linux-arm64');
   });
 });

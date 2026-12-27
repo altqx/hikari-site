@@ -2,11 +2,13 @@ import { useParams } from '@tanstack/react-router';
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
+  type Arch,
   archNames,
   aurPackages,
   aurPublished,
   aurUrl,
   type Channel,
+  detectArch,
   detectOs,
   formatSize,
   mainChannel,
@@ -14,6 +16,7 @@ import {
   type Package,
   packageKinds,
   primaryKind,
+  primaryKindFor,
   releasesUrl,
 } from '@/lib/downloads';
 import { downloads } from '@/lib/downloads-data';
@@ -21,14 +24,35 @@ import { formatMessage, getMessages, type SiteMessages } from '@/lib/site-i18n';
 
 const osNames: Record<Os, string> = { windows: 'Windows', linux: 'Linux' };
 
-function useVisitorOs() {
+interface UserAgentData {
+  platform?: string;
+  getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }>;
+}
+
+function useVisitorTarget() {
   // Detected after hydration, so the pre-rendered page and the first render agree.
-  const [os, setOs] = useState<Os>();
+  const [target, setTarget] = useState<{ os?: Os; arch?: Arch }>({});
   useEffect(() => {
-    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-    setOs(detectOs(nav.userAgent, nav.userAgentData?.platform));
+    let cancelled = false;
+    const nav = navigator as Navigator & { userAgentData?: UserAgentData };
+    const os = detectOs(nav.userAgent, nav.userAgentData?.platform);
+    const arch = detectArch(nav.userAgent);
+    setTarget({ os, arch });
+    if (os && nav.userAgentData?.getHighEntropyValues) {
+      nav.userAgentData
+        .getHighEntropyValues(['architecture'])
+        .then(({ architecture }) => {
+          if (cancelled) return;
+          const hinted = detectArch(nav.userAgent, architecture);
+          if (hinted && hinted !== arch) setTarget({ os, arch: hinted });
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
   }, []);
-  return os;
+  return target;
 }
 
 const buttonClass =
@@ -117,7 +141,7 @@ function Formats({ channel, m }: { channel: Channel; m: SiteMessages['downloads'
 export function DownloadButton() {
   const { lang } = useParams({ strict: false });
   const m = getMessages(lang).downloads;
-  const os = useVisitorOs();
+  const { os, arch } = useVisitorTarget();
   const channel = mainChannel(downloads);
 
   if (!channel) {
@@ -132,7 +156,15 @@ export function DownloadButton() {
     );
   }
 
-  const primary = os && channel.packages.find((pkg) => pkg.kind === primaryKind[os]);
+  const primary =
+    os &&
+    (channel.packages.find((pkg) => pkg.kind === primaryKindFor(os, arch ?? 'x64')) ??
+      channel.packages.find((pkg) => pkg.kind === primaryKind[os]));
+  const showPrimaryArch =
+    !!os &&
+    channel.packages.some(
+      (pkg) => packageKinds[pkg.kind].os === os && packageKinds[pkg.kind].arch === 'arm64',
+    );
   const beta = downloads.stable && downloads.beta;
 
   return (
@@ -147,7 +179,10 @@ export function DownloadButton() {
           {primary && os ? (
             <>
               {formatMessage(m.downloadFor, { os: osNames[os] })}
-              <span className="font-normal opacity-80">{localizedKindLabel(primary.kind, m)}</span>
+              <span className="font-normal opacity-80">
+                {localizedKindLabel(primary.kind, m)}
+                {showPrimaryArch && ` · ${archNames[packageKinds[primary.kind].arch]}`}
+              </span>
             </>
           ) : (
             m.download

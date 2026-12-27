@@ -355,7 +355,7 @@ for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() 
 2. 確認*要從資料夾載入「First plugin」0.1.0 嗎？*後，外掛會以未簽署狀態直接從磁碟執行，並附帶 **Dev** 徽章。
 3. 直接重新編譯 `plugin.wasm`，或修改資訊清單與靜態內容檔。變更後 300 ms，HikariSub 會自動重新驗證並重啟外掛。
 
-開發中外掛在重載之間保留獨立的資料、設定與已記住資料夾，與同 ID 的正式安裝版本互不干擾。載入期間會暫時覆蓋正式版（提示*在卸載開發中外掛前，已安裝的 0.1.0 會暫時被覆蓋。*）；點擊**卸載…**會移除開發版（可選是否刪除其資料）並恢復原安裝版，不會更動原始碼資料夾。
+開發中外掛在重載之間保留獨立的資料、設定與已記住資料夾，與同 ID 的正式安裝版本互不干擾。載入期間會暫時覆蓋正式版（提示*開發中外掛目前覆寫了已安裝的 0.1.0，直到卸載為止。*）；點擊**卸載…**會移除開發版（可選是否刪除其資料）並恢復原安裝版，不會更動原始碼資料夾。
 
 若修改導致驗證失敗，HikariSub 會維持最後一次正常版本運作，並於外掛詳細資料與記錄面板寫入錯誤。若資訊清單新增了權限，重載會暫停，須於詳細資料點擊**檢視…**核准。熱重載涵蓋 `.wasm` 元件、資訊清單、補全與懸停提供者、色彩主題與圖示（自資訊清單移除的主題或圖示亦會同步撤除）。會自動忽略 `.git` 等點開頭的檔案與目錄，並拒絕符號連結。
 
@@ -710,7 +710,7 @@ call(
 
 ## 外部程式 [#programs]
 
-在 `contributes.programs` 中宣告隨附或下載的外部輔助程式（並於 `permissions.programs` 說明理由），供語言伺服器、MCP 伺服器，或透過 `programs.run` 從 WebAssembly 呼叫的 CLI 工具使用。每項會將目標平台（`linux-x64`、`windows-x64` 等）對應至封裝內的 `path`，或遠端 `download`（含 `url`、`sha256`、`size`，壓縮檔另加選用的 `archive` 與 `entry` 支援 zip／tar.gz）。
+在 `contributes.programs` 中宣告隨附或下載的外部輔助程式（並於 `permissions.programs` 說明理由），供語言伺服器、MCP 伺服器，或透過 `programs.run` 從 WebAssembly 呼叫的 CLI 工具使用。每項會將目標平台（`linux-x64`、`linux-arm64`、`windows-x64`、`windows-arm64`、`macos-x64`、`macos-arm64`）對應至封裝內的 `path`，或遠端 `download`（含 `url`、`sha256`、`size`，壓縮檔另加選用的 `archive` 與 `entry` 支援 zip／tar.gz）。
 
 遠端下載於外掛首次啟動時透過 HTTPS 抓取，校驗 `size`（上限 1 GiB）與 `sha256`，並禁止符號連結解壓縮。當「允許外掛程式連線至網際網路」關閉時不會下載，**外掛程式**面板會提供**立即下載**。安裝提示會詳列下載主機與檔案大小；不再為現行版本或回復版本所需的下載目錄會於無程序佔用時自動清理。
 
@@ -763,7 +763,7 @@ HikariSub 會在外部程式沙箱內擔任 LSP 用戶端：
 - **`contributes.iconThemes`**：`{id, title, path}`，其中 `path` 資料夾必須為 [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) 內列出的每一個角色提供 `<role>.svg`（缺漏任一角色皆會拒絕安裝）。啟用後，**檔案 › 設定 › 外觀**與**快速入門**會出現**圖示**區段，列出 **HikariSub** 與 `<title> — <plugin>`（如 *Round — Looks*），設定存於 `appearance.iconTheme`。未來新版 HikariSub 新增的圖示角色會自動回退使用內建圖示。
 - **`contributes.icons`**：外掛專屬自訂圖示（`{id, path}`），於命令、面板或狀態列項目中以 `own:<id>` 引用，不會與其他外掛衝突。
 
-停用、解除安裝或撤銷外掛時，色彩主題會回退至同類型內建主題，`appearance.iconTheme` 重設為 `hikarisub`，並跳出對應通知。外掛更新期間主題會保持啟用。
+停用、解除安裝或撤銷外掛時，色彩主題會回退至同類型內建主題，`appearance.iconTheme` 重設為 `hikarisub`，並跳出對應通知（*來自 …… 的主題「……」已無法使用，已切換為 ……。*或*來自 …… 的圖示「……」已無法使用，已改用 HikariSub 預設圖示。*）。外掛更新期間主題會保持啟用。
 
 若想以目前主題為藍本快速建立主題外掛，請開啟**外掛程式 › ⋯ › 另存副本為主題外掛程式…**並挑選資料夾。HikariSub 會建立 `<theme>-copy`（或 `-copy-2` 等），產生 `hikari-plugin.json`（`id` 為 `local.<theme>-copy`、`version` 為 `1.0.0`、主題標題 `<title> copy`、不含 `wasm`）與 `themes/<theme>.json`，並自動以開發中外掛載入以供[就地編輯](#work-on-it-in-place)。匯出的主題會保留解析後的色彩，但刻意省略由強調色衍生的鍵值，讓它們繼續跟隨使用者的強調色設定。
 
@@ -779,7 +779,7 @@ HikariSub 會在外部程式沙箱內擔任 LSP 用戶端：
 
 ## WIT 介面與 Rust SDK [#wit-interface-and-rust-sdk]
 
-[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作區提供 `hikari-plugin-api` crate 以及對應 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 外掛範例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）：
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作區提供 `hikari-plugin-api` crate 以及對應 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 外掛範例（`first-plugin`、`ebu-stl`、`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）：
 
 ```sh
 rustup target add wasm32-wasip2
@@ -822,5 +822,5 @@ cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wa
 - [使用外掛程式](/zh-Hant/docs/plugins/using-plugins)：從使用者角度說明安裝、更新與使用外掛。
 - [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md)：涵蓋對話方塊、事件、檔案、網路、面板與外掛管理員的完整規格。
 - [Hikari API 參考](/zh-Hant/docs/plugins/api-reference)：由 HikariSub 自動產生的 v1 全部作業、事件與型別結構描述。
-- [Plugin SDK 與範例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 與完整 WebAssembly 官方外掛範例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）。
+- [Plugin SDK 與範例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 與完整 WebAssembly 外掛範例（`first-plugin`、`ebu-stl`、`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 與 `macro-chains`）。
 - [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)：示範如何透過外掛提供自訂 Lua 節點特效節點。

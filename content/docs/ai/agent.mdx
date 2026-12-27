@@ -32,7 +32,7 @@ Type in the box at the bottom of the panel and press <kbd>Enter</kbd> or **Send*
   - `@style` (**Style**): an ASS style definition
   - `@hss` (**HSS**): a `.hss` node-effect block
   - `@frame` (**Frame**): the current or a timed video frame
-  - `@video` (**Video clip**): a video and audio clip range (falls back to keyframes when the model lacks native video: *Keyframe fallback (model lacks native video)*)
+  - `@video` (**Video clip**): a video and audio clip range (falls back to keyframes when the model lacks native video: *Keyframes only (model doesn’t support video)*)
   - `@audio` (**Audio slice**): an audio segment and onsets
   - `@glossary` (**Glossary**): the project translation glossary
   - `@skill` (**Skill**): activate an installed `SKILL.md`
@@ -47,9 +47,9 @@ Below the box sit the [model picker](#choosing-a-model) (with **Reasoning effort
 
 | Workflow mode | Focus |
 | --- | --- |
-| **Ask** | Read-only questions and inspection; makes no edits |
+| **Ask** | Read-only questions and inspection; no edits |
 | **Edit** | Direct subtitle, style, timing and typesetting edits |
-| **Plan** | Research first and outline a plan before changing files |
+| **Plan** | Research and outline a plan before editing |
 | **Honya** | Glossary-guided translation, TLC and character bible review |
 | **Swarm** | Coordinate specialist agents across scenes and tasks |
 
@@ -84,7 +84,7 @@ The **Conversation timeline** displays each turn:
   - **Frame comparison** cards compare **Before**, **After** and an adjustable **Split** (**Narrower** / **Wider**) inline in the timeline.
   - **Burned preview clip** cards play scratch clips (`hikari://clips/<id>`) inline with **Play** / **Pause**, **Open preview** and **Jump to start**.
   - **Batch code edit** cards (**Script**, **HSS patch**, **Batch edit**, *Dry run*) summarize affected lines, styles and blocks with expandable **Script preview**, **Diff preview** and **Atomic undo**.
-- **Follow AI** (*Following AI* / *Following `<worker>`*): tracks what the agent is inspecting or editing across the Video, Grid, Audio, Node editor and Styles panels (updating at up to 4 Hz without stealing focus, and auto-pausing when you interact, with **Paused — resume following AI** and **Stop following AI**).
+- **Follow AI** (*Following AI* / *Following `<worker>`*): tracks what the agent is inspecting or editing across the Video, Grid, Audio, Node editor and Styles panels (updating at up to 4 Hz without stealing focus, and auto-pausing when you interact, with **Paused · resume following AI** and **Stop following AI**).
 - **Task plans** ticked off as multi-step work progresses.
 - **Pending actions dock:** questions, proposals, Lua script prompts and sub-agent approvals (*From `<worker>`*, **Open `<worker>`**) pin to a paginated **Pending actions** strip above the composer (*1 / N*, **Previous pending action**, **Next pending action**) so scrolling never hides them.
 - **Notices** such as *Turn failed* with the error reason and **Retry the turn**.
@@ -103,13 +103,13 @@ The agent follows instructions written in `AGENTS.md`:
 
 Instructions load in order: HikariSub's own, yours, then the Project's. Each file is read up to 32 KiB, and empty or missing files are skipped. A Project's `AGENTS.md` loads regardless of folder trust because it is plain text and grants no permissions. Claude Code, Codex and [ACP agents](#acp-agents) receive these same instructions instead of their own instruction files; Claude Code and Codex reload them on resume, and ACP agents receive them before the first message and on new sessions.
 
-When the current thread's Project has a non-empty `AGENTS.md`, a banner above the thread notes *This project's AGENTS.md instructions are on* with an **Open** button.
+When the current thread's Project has a non-empty `AGENTS.md`, a banner above the thread notes *Project AGENTS.md instructions active* with an **Open** button.
 
 ## Project files
 
 In a window with a [Project](/en/docs/basics/files-and-formats#projects), the agent can read, modify and create files inside the Project folder. Writes wait in the [Review panel](/en/docs/ai/review#project-files) and reach disk only when you press **Keep**, regardless of folder trust; until then, the agent reads its pending version. Files open in a tab are edited through subtitle operations instead.
 
-Files excluded in your settings or any enclosing Project are hidden from the agent. If a Project's `project.toml` or `project.local.toml` exists but can't be read, all files in that Project stay hidden from AI, and the reply reports *The settings file of this Project can’t be read, so its files are kept from AI:* with the path.
+Files excluded in your settings or any enclosing Project are hidden from the agent. If a Project's `project.toml` or `project.local.toml` exists but can't be read, all files in that Project stay hidden from AI, and the reply reports *Couldn’t read this project’s settings file, so its files are hidden from AI:* with the path.
 
 Any write inside `.hikari` asks first in every mode: see [The always-ask list](#the-always-ask-list). [What is sent](/en/docs/help/what-is-sent#ai) lists files never sent to AI.
 
@@ -141,7 +141,7 @@ Those operations return text to the agent without editing the file; writing the 
 
 For a [template](/en/docs/karaoke/templater), the agent previews output from one line without editing the file, then runs the karaoke templater across all karaoke lines or the ones you name. This replaces prior templater output in one undo step waiting in [Review](/en/docs/ai/review), following the thread's mode.
 
-In `.hss` files, karaoke templates and node graphs are separate `[template]` and `[graph]` blocks rather than Comment lines. No AI tool writes `[template]` blocks yet: writing an ASS template or graph as a Comment line inside a `.hss` leaves it as an idle comment, reported by `document.apply` in `idleTemplates`. For graph blocks, the agent uses `effects.save`.
+In `.hss` files, karaoke templates and node graphs are separate `[template]` and `[graph]` blocks rather than Comment lines. The agent can edit `[template]` and other `.hss` blocks through `hss.patch` (changes wait in Review, and new or edited Lua still waits for Lua trust before running), and uses `effects.save` for graph blocks; writing an ASS template or graph as a Comment line through `document.apply` leaves it as an idle comment, reported in `idleTemplates`.
 
 ### WhisperX and the Montreal Forced Aligner
 
@@ -213,7 +213,7 @@ Threads follow **File › Settings › AI › Web search › Let AI search the w
 - **Citations:** numbered chips follow cited claims. Hover a chip for the page title, site, quoted passage (when provided) and **Open in browser**.
 - **Sources:** listed below replies with citations; more than five fold under **Show 2 more**.
 - **Google's suggestions:** Gemini replies that searched include Google's search suggestion chips, opening in your browser on click.
-- **Service errors:** exhausted quotas or rejected keys report the error inline (such as *Brave Search has no searches left* or *Brave Search refused HikariSub's key*, followed by *The search service answered 429. The answer goes on without searching the web.*) with **Open Settings › AI**.
+- **Service errors:** exhausted quotas or rejected keys report the error inline (such as *Brave Search has no searches left* or *Brave Search refused HikariSub's key*, followed by *Web search returned 429; continuing without web search.*) with **Open Settings › AI**.
 
 Only `http` and `https` links open, always in your browser. See [What is sent](/en/docs/help/what-is-sent#ai) for what searches send and store.
 
@@ -264,7 +264,7 @@ See [What is sent](/en/docs/help/what-is-sent#ai) for what external MCP servers 
 
 Instead of an API provider, threads can run on an agent installed on your computer: Claude Code, or (on Linux and supported sandboxes) Codex and [ACP agents](#acp-agents). When `claude` is on your `PATH`, the [model picker](#choosing-a-model) lists **Claude Code** first, followed by **Codex** (when `codex` is on `PATH`) and any ACP agents. No API provider is needed.
 
-Each agent has a group in the model picker starting with **Agent default**, followed by its own models. HikariSub fetches the model list the first time you open the picker (*Loading models…*) and caches it across sessions. On failure, it keeps the cached list and shows *Couldn't load models* with the reason (such as *It took longer than 30 seconds.*) and **Try again**. You can switch models inside the same agent mid-thread.
+Each agent has a group in the model picker starting with **Agent default**, followed by its own models. HikariSub fetches the model list the first time you open the picker (*Loading models…*) and caches it across sessions. On failure, it keeps the cached list and shows *Couldn't load models* with the reason (such as *Timed out after 30 seconds.*) and **Try again**. You can switch models inside the same agent mid-thread.
 
 External agents receive your [AGENTS.md](#agentsmd-instructions) and Project instructions (including on resume). Their built-in file tools stay disabled so every file read or edit goes through HikariSub.
 
@@ -311,7 +311,7 @@ To connect a standalone Claude Code or Codex session to HikariSub instead, see [
 
 ### On Windows
 
-On Windows, Codex and ACP agents (OpenCode, Antigravity and custom agents) run with low rights instead of inside an app container. They can read your files and other apps' saved passwords, but can write only to their own folders, cannot read HikariSub's keys, and edit subtitles only through HikariSub's tools. Concurrent low-rights agents can access each other's folders. **File › Settings › AI › External agents** warns on their rows: *On Windows this agent runs with low rights. It can read your files and other apps' saved passwords, but not HikariSub's keys.*
+On Windows, Codex and ACP agents (OpenCode, Antigravity and custom agents) run with low rights instead of inside an app container. They can read your files and other apps' saved passwords, but can write only to their own folders, cannot read HikariSub's keys, and edit subtitles only through HikariSub's tools. Concurrent low-rights agents can access each other's folders. **File › Settings › AI › External agents** warns on their rows: *On Windows, this agent runs with reduced permissions. It can still read your files and other apps’ saved passwords, but not HikariSub’s keys.*
 
 Claude Code still runs inside an app container and carries no warning.
 
@@ -321,11 +321,11 @@ On Windows, HikariSub stores AI keys and sign-ins in a private folder instead of
 
 ### When an agent isn't offered
 
-Codex and ACP agents require OS sandboxing to confine their folders. On systems without it (such as a Linux kernel without Landlock), they are hidden from the model picker and **External agents** shows *Not offered: this system can't keep it to its own folders.* If HikariSub cannot open a private tools channel, rows show *Not offered: HikariSub can't open a private tools channel for it on this system.* Claude Code stays available because all of its own tools are off.
+Codex and ACP agents require OS sandboxing to confine their folders. On systems without it (such as a Linux kernel without Landlock), they are hidden from the model picker and **External agents** shows *Unavailable: this system can’t isolate it to its own folders.* If HikariSub cannot open a private tools channel, rows show *Unavailable: HikariSub can’t open a private tools channel on this system.* Claude Code stays available because all of its own tools are off.
 
 Existing threads pinned to an unavailable agent fail with *This agent can't start here* and **Open Settings › AI**.
 
-Custom ACP agents whose command resides inside an open Project are also blocked (*Not offered: its command is inside an open project, which it could read.*).
+Custom ACP agents whose command resides inside an open Project are also blocked (*Unavailable: its command lives inside an open project folder.*).
 
 ## Modes
 
@@ -369,7 +369,7 @@ Each row shows the old text struck through beside the new text, or *Inserted*, *
 
 Proposals apply or decline as a unit and have no **Allow in this thread**.
 
-If your subtitles change while a proposal waits, it turns *out of date* (*The subtitles changed after the agent read them.*) and disables **Apply**; press **Ask again** to re-read and re-propose, or **Decline**.
+If your subtitles change while a proposal waits, it turns *out of date* (*Subtitles changed since the agent read them.*) and disables **Apply**; press **Ask again** to re-read and re-propose, or **Decline**.
 
 New proposals focus **Apply** only when focus is inside the Agent panel outside the text box, so pressing <kbd>Enter</kbd> while typing never accepts one by accident. Stopping the turn, hitting a [cost cap](#cost-caps) or deleting the thread discards pending proposals.
 
@@ -397,7 +397,7 @@ The agent can write an [Automation](/en/docs/automation/running-scripts) script 
 
 - the script name, target macro (if specified) and target tab;
 - numbered script source (first 12 lines, with **Show all … lines** for the rest);
-- required [DependencyControl](/en/docs/automation/dependencycontrol) modules and installed versions (missing modules warn *… isn't installed, so the script will stop when it loads.*).
+- required [DependencyControl](/en/docs/automation/dependencycontrol) modules and installed versions (missing modules warn *… isn’t installed, so this script will fail to load.*).
 
 Choose **Run**, **Don't run**, or **Tell the agent instead…** (no **Allow in this thread**; running the same script again prompts again).
 
@@ -411,7 +411,7 @@ The agent cannot write new plugins in this version because plugins compile to We
 
 Every install prompts in every mode (including Full access; the judge never decides). The card (*Install this plugin?*, *asks in every mode*) shows the same details as [installing from a file](/en/docs/plugins/using-plugins#from-a-file):
 
-- tier (*Restricted: it runs in the sandbox.* or *Full trust: it may show its own web panels inside HikariSub.*);
+- tier (*Restricted: runs in the sandbox.* or *Full trust: can show its own web panels inside HikariSub.*);
 - signature status ([Unverified](/en/docs/plugins/using-plugins#trust) and signing key if present);
 - requested permissions and added commands;
 - package file preview with **Show all … files**.
@@ -445,7 +445,7 @@ The **Thread Rail** (**All threads** or *This project*) organizes and searches y
 
 - **Filters and kinds:** filter by **All**, **Running**, **Needs attention**, **Pinned** or **Archived**, with badges for thread kind (**Chat**, **Honya**, **Typeset**, **Swarm**), *running*, *at cap* or *Full access*.
 - **Full-text search:** **Search threads** searches titles, file names and message content across Unicode, CJK, Thai, Korean and Latin scripts (*No threads match* when empty). Press <kbd>Esc</kbd> to clear search or leave the list.
-- **Thread actions:** right-click a thread (or open **⋯** beside **+**) to **Pin thread** / **Unpin thread**, **Archive thread** / **Unarchive thread**, **Fork thread** (branch from a turn without altering the parent), assign a **Group** (**No group**, **New group…**, **Auto-group episodes**), **Rename thread…**, **Export as Markdown…**, **Compact thread**, **New thread from summary**, or **Delete thread…** (*Its messages are deleted. Changes it made stay in your subtitles and in the review.*). Threads group under **Pinned**, custom or episode groups, **Tucked** and **Archived**.
+- **Thread actions:** right-click a thread (or open **⋯** beside **+**) to **Pin thread** / **Unpin thread**, **Archive thread** / **Unarchive thread**, **Fork thread** (branch from a turn without altering the parent), assign a **Group** (**No group**, **New group…**, **Auto-group episodes**), **Rename thread…**, **Export as Markdown…**, **Compact thread**, **New thread from summary**, or **Delete thread…** (*Deletes this thread’s messages. Subtitle edits stay in your document and Review.*). Threads group under **Pinned**, custom or episode groups, **Tucked** and **Archived**.
 
 Right-click any reply to **Copy** or **Select all**.
 
@@ -459,12 +459,12 @@ Use <kbd>Up</kbd> and <kbd>Down</kbd> to pick an action, <kbd>Enter</kbd> to sen
 
 Six presets are built in:
 
-- **Translate selection**: *Translate selected lines while keeping ASS tags and timing*
-- **Polish with Honya**: *Polish dialogue using the project glossary and voice rules*
-- **Fix timing and CPS**: *Fix overlaps, keyframe snaps, and high reading speed*
-- **Typeset sign at playhead**: *Inspect the frame at the playhead and typeset the visible sign*
-- **Inspect and explain tags**: *Explain override tags and style effects without editing lines*
-- **Custom instruction…**: *Send your own instruction with this selection attached*
+- **Translate selection**: *Translate selected lines, preserving ASS tags and timing*
+- **Polish with Honya**: *Polish lines using the project glossary and voice rules*
+- **Fix timing and CPS**: *Fix overlaps, keyframe snapping and high CPS*
+- **Typeset sign at playhead**: *Inspect the current frame and typeset the visible sign*
+- **Inspect and explain tags**: *Explain ASS override tags and styles without editing*
+- **Custom instruction…**: *Run a custom prompt on this selection*
 
 ## Studio workflows
 
@@ -508,7 +508,7 @@ A thread can delegate slices of work to sub-agents, each running its own thread 
 
 A parent timeline card such as *3 sub-agents · 2 running · 1 needs you* offers **Stop all** plus each sub-agent's status, **Open** and **Stop**. **Open** views the sub-agent read-only (*Sub-agent of* `<parent>`, *Read-only; talk to it through the parent.*), with a footer showing its mode (*capped by the parent*), line scope and **Stop**. Press <kbd>Esc</kbd> or **Back to the parent thread** to return.
 
-Before a turn launches a third sub-agent, HikariSub shows a one-time estimate (*Estimate for 3 sub-agents*) with approximate tokens and cost. Press **Run** to continue, or **Cancel** to block further sub-agents for that turn (*Cancelled. No more sub-agents start this turn.*).
+Before a turn launches a third sub-agent, HikariSub shows a one-time estimate (*Estimate for 3 sub-agents*) with approximate tokens and cost. Press **Run** to continue, or **Cancel** to block further sub-agents for that turn (*Cancelled. No further sub-agents will start this turn.*).
 
 Finished sub-agents return their results to the parent. Sub-agents are saved with their parent (not listed separately in **Threads**) and deleted with it. Any sub-agent running when HikariSub quits reopens interrupted, with its finished edits intact in Review.
 

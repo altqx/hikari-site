@@ -49,17 +49,24 @@ shapes.toml             在“编辑图形”中保存的图形
 tags.toml               在“编辑标签”中保存的标签
 AGENTS.md               供 AI 智能体遵循的自定义指令（若已创建）
 ai/                     HikariSub AI 数据：会话记录、MCP 令牌等
+  secrets/              Windows 上的加密 AI 密钥
   skills/               供智能体使用的技能，每个子目录包含一个 SKILL.md
   scripts/              由智能体编写并经运行保存的 Lua 脚本
 automation/
   autoload/             启动时自动加载的脚本（含内置脚本与自定义脚本）
   include/              供脚本 require 的模块
+plugins/                已安装的 WebAssembly 插件
+plugin-data/            各插件的私有存储目录
+plugin-programs/        插件声明并下载的外部程序
+plugins.json            已安装插件、启用状态与非机密插件设置
 dictionaries/           拼写检查词典（.dic 与 .aff）及 UserDic.udic
 Harper/                 harper-ls 维护的语法检查词典与数据
 Import/                 导入旧版设置时生成的快照，供“回滚…”使用
 ReplaceBackup/          执行“在文件中替换”前自动创建的备份
 catalogs/               样式库（.sty）与字体库 fonts.toml
-presets/                layouts.json，存放已保存的布局
+presets/                layouts.json（已保存的布局）与 ai-workflows/（已同步的 Studio 工作流）
+mux-presets/            个人 MKV 封装预设（.toml）
+mux-queue/              持久化封装队列状态（queue.json）
 node-effects/           节点特效库：通过“保存到库”生成的各个节点图文件
 recovery/               自动保存副本，早期保存快照位于 saves/
 automation-backup-<date>/  自动化文件夹重置时移出的旧 automation 与 config 目录
@@ -83,7 +90,7 @@ log/  temp/  autosave/  脚本写入的日志、临时与自动保存目录
 | 文件 | 内容 |
 | --- | --- |
 | `settings.toml` | 用户偏好：各设置页选项、标签按钮、工具栏及脚本对话框预设 |
-| `hotkeys.toml` | 按作用域分组的自定义快捷键：`[global]`、`[grid]`、`[editor]`、`[video]`、`[audio]` 以及脚本使用的 `[automation]` |
+| `hotkeys.toml` | 按作用域分组的自定义快捷键：`[global]`、`[grid]`、`[editor]`、`[video]`、`[audio]`、`[nodeGraph]` 以及脚本与插件使用的 `[automation]` |
 | `state.json` | 记住的界面状态：窗口与对话框位置、文件选择器目录、最近文件、搜索历史、常用颜色、脚本对话框上次输入、已跳过更新以及使用数据 ID |
 
 三个文件顶部均带有 `version = 1`（`state.json` 中为 `"version": 1`）。在 `settings.toml` 中，带点号的键名会展开为节，例如 `audio.cacheFilesLimit` 对应 `[audio]` 下的 `cacheFilesLimit`。在 `hotkeys.toml` 中，每行将命令与快捷键配对，并附注释标明命令名：
@@ -103,11 +110,11 @@ HikariSub 会实时监视 `settings.toml`，保存修改后无需重启即可立
 
 只有 `settings.toml` 会被实时监视。如需手动修改 `hotkeys.toml` 或 `state.json`，请先关闭 HikariSub，否则运行中的程序会用内存状态覆盖改动。
 
-如果任一配置文件在启动时无法解析（包括缺少 `version` 字段或版本号高于 `1`），HikariSub 绝不会直接覆写它，而是将其重命名为 `settings.toml.broken`（或 `.broken-2` 等），回退到默认值并弹出提示：“无法读取 settings.toml，相关设置已恢复默认值。原文件已保留为 settings.toml.broken：请关闭 HikariSub，修复后改回原名即可重新启用。”并附带出错的行列号。关闭程序修复文件并改回原文件名即可恢复。
+如果任一配置文件在启动时无法解析（包括缺少 `version` 字段或版本号高于 `1`），HikariSub 绝不会直接覆写它，而是将其重命名为 `settings.toml.broken`（或 `.broken-2` 等），回退到默认值并弹出提示：“无法读取 settings.toml，已将设置重置为默认值。原文件已保存为 settings.toml.broken；如需恢复，请退出 HikariSub，修复后改回原名。”并附带出错的行列号。关闭程序修复文件并改回原文件名即可恢复。
 
 ### 从 hikari.ini 迁移 [#from-hikariini]
 
-早期版本将设置和快捷键统一存放在 `hikari.ini` 中。新版本首次在不存在 `settings.toml` 的情况下启动时，会一次性将 `hikari.ini` 转换为上述三个文件，将旧文件改名为 `hikari.ini.old`，并在日志中记录：“设置已从 hikari.ini 迁移至 settings.toml、hotkeys.toml 和 state.json。旧文件已保留为 hikari.ini.old。”确认设置无误后即可删除 `hikari.ini.old`。
+早期版本将设置和快捷键统一存放在 `hikari.ini` 中。新版本首次在不存在 `settings.toml` 的情况下启动时，会一次性将 `hikari.ini` 转换为上述三个文件，将旧文件改名为 `hikari.ini.old`，并在日志中记录：“已将设置从 hikari.ini 迁移至 settings.toml、hotkeys.toml 和 state.json，原文件备份为 hikari.ini.old。”确认设置无误后即可删除 `hikari.ini.old`。
 
 **文件 › 设置 › 常规 › 旧版 › 导入设置…**仍支持导入 HikariSub 0.0.x 设置，并可读取 Aegisub 快捷键，详见[从 Aegisub 导入快捷键](/zh-Hans/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)。
 
@@ -123,7 +130,7 @@ HikariSub 会实时监视 `settings.toml`，保存修改后无需重启即可立
 
 当对应的 TOML 列表文件不存在时，HikariSub 会在启动时一次性转换旧的 `.txt` 文件，为旧文件加上 `.old` 后缀（如 `ShapesSettings.txt.old`）并写入日志（例如“ShapesSettings.txt 已迁移至 shapes.toml。旧文件已保留为 ShapesSettings.txt.old。”）。若旧文件解析失败，系统会保留原文件、先加载默认列表，并在下次启动时重试。
 
-手动编辑列表文件前请先关闭 HikariSub。无法读取的列表文件采用与配置文件相同的 `.broken` 恢复流程（“无法读取 shapes.toml，列表已恢复默认值。”）。如果列表文件在程序运行期间损坏，下次保存时系统会将损坏文件移为 `.broken`，再写出内存中的列表，并弹出通知：“无法读取 shapes.toml，已保留为 shapes.toml.broken 并保存了新文件。”
+手动编辑列表文件前请先关闭 HikariSub。无法读取的列表文件采用与配置文件相同的 `.broken` 恢复流程（“无法读取 shapes.toml，已重置为默认值。”）。如果列表文件在程序运行期间损坏，下次保存时系统会将损坏文件移为 `.broken`，再写出内存中的列表，并弹出通知：“无法读取 shapes.toml，已将原文件备份为 shapes.toml.broken 并创建了新文件。”
 
 ## 内置脚本与词典 [#bundled-scripts-and-dictionaries]
 
@@ -131,7 +138,7 @@ HikariSub 会把内置的脚本、模块与拼写词典复制到用户文件夹�
 
 - 缺失的文件会自动补齐。如需停用某个内置脚本，请勿直接删文件，而应在[自动化面板](/zh-Hans/docs/automation/automation-panel#script-rows)中取消勾选。
 - 未改动过的文件会在 HikariSub 发布更新版本时自动替换。
-- 用户手动编辑过或经 DependencyControl 更新的文件会被保留，日志中会记录一次：“已保留你修改过的 ……，未用新内置版本覆盖。”
+- 用户手动编辑过或经 DependencyControl 更新的文件会被保留，日志中会记录一次：“已保留你修改过的 ……，未用内置版本覆盖。”
 - 新版不再附带的文件，若未经修改会被自动清理，若已修改则保持原样。
 
 若想将改过的内置文件恢复出厂状态，只需将其移出用户文件夹再重启 HikariSub。
@@ -152,7 +159,7 @@ HikariSub 会把内置的脚本、模块与拼写词典复制到用户文件夹�
 - `hikari.ini` 按[前文规则](#from-hikariini)完成转换；`Dictionary` 迁入 `dictionaries`，`Catalog` 与字体库迁入 `catalogs`，已保存布局迁入 `presets`，`Recovery` 迁入 `recovery`，自动化目录内容上移至顶层，且 `automation/Autoload` 与 `Include` 分别合并至 `autoload` 与 `include`。
 - 视频索引与音频缓存迁至缓存目录。
 - 若与新用户文件夹中已有文件重名，旧文件留在原处并在**详情**的**未移动**下列出。
-- 旧版 DependencyControl 文件留在原处（“旧版 DependencyControl 未迁移：HikariSub 已内置更新版本。”）。
+- 旧版 DependencyControl 文件留在原处（“旧版 DependencyControl 未被迁移，因为 HikariSub 已内置更新版本。”）。
 - 迁空的旧目录会被删除；剩余未迁文件已不再使用，核对后可安全删除。在 Windows 上，旧数据目录恰好位于新用户文件夹内部，因此残留的 `HikariSub` 子目录里可能存放着被跳过的文件。
 
 便携版及通过 `HIKARISUB_USER_DIR` 启动的实例会跳过此迁移。HikariSub 0.0.x 的旧目录绝不会被移动或修改，请通过**文件 › 设置 › 常规 › 旧版 › 导入设置…**导入（见[从旧版迁移](/zh-Hans/docs/get-started/moving-from-legacy)）。

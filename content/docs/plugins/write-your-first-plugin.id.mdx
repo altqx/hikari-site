@@ -355,7 +355,7 @@ Lewati proses zip ulang setiap kali menyunting dengan memuat folder plugin sebag
 2. Konfirmasi *Muat “First plugin” 0.1.0 dari foldernya?* Plugin berjalan tanpa tanda tangan langsung dari disk dengan lencana **Dev**.
 3. Kompilasi ulang `plugin.wasm` atau ubah manifes dan berkas konten di tempat. HikariSub memvalidasi ulang dan memulai ulang plugin 300 ms setelah perubahan.
 
-Plugin pengembang menyimpan data, pengaturan, dan folder yang diingatnya sendiri di antara muat ulang, terpisah dari salinan terpasang dengan ID sama. Selama dimuat, plugin ini menggantikan salinan terpasang (*Versi terpasang 0.1.0 ditimpa oleh plugin pengembang sampai Anda mengeluarkannya.*); **Keluarkan…** melepas plugin pengembang (opsional sambil menghapus datanya) tanpa menyentuh folder sumber dan memulihkan salinan terpasang.
+Plugin pengembang menyimpan data, pengaturan, dan folder yang diingatnya sendiri di antara muat ulang, terpisah dari salinan terpasang dengan ID sama. Selama dimuat, plugin ini menggantikan salinan terpasang (*Plugin dev menimpa 0.1.0 yang terpasang sampai dilepas.*); **Keluarkan…** melepas plugin pengembang (opsional sambil menghapus datanya) tanpa menyentuh folder sumber dan memulihkan salinan terpasang.
 
 Jika suntingan gagal validasi, HikariSub tetap menjalankan versi baik terakhir dan mencatat galatnya di detail plugin serta panel Log. Jika suntingan manifes menambah izin, pemuatan ulang dijeda sampai **Tinjau…** diklik di detail. Pemuatan ulang mengambil komponen `.wasm`, manifes, penyedia pelengkapan/petunjuk layang, tema warna, dan ikon (sekaligus menghapus tema atau ikon yang dihapus dari manifes). Berkas dan direktori bertitik seperti `.git` diabaikan, dan symlink ditolak.
 
@@ -513,9 +513,9 @@ Karena plugin tidak dapat menjalankan biner host secara langsung, HikariSub menj
 
 | Izin | Label yang ditampilkan ke pengguna | Cakupan operasi |
 | --- | --- | --- |
-| `"vcs.read": "<reason>"` | *Membaca repositori git yang Anda buka: perubahan berkas, cabang, tag, dan riwayatnya:* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, dan event `vcs.changed`. |
-| `"vcs.write": "<reason>"` | *Mengubah repositori git yang Anda buka: stage, commit, pindah cabang, stash, pull, dan push. HikariSub bertanya sebelum ada data hilang atau terkirim:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
-| `"hosts": "<reason>"` | *Membaca permintaan tarik dengan akun Anda di situs Git, serta berkomentar, meninjau, membuat, dan menggabungkan setelah Anda setujui tiap kali. Plugin tidak pernah menerima token Anda:* | Semua operasi di bawah `hosts.` dengan akun pengguna di situs Git, dan event `hosts.pull_requests_changed`. Plugin tidak pernah melihat token. |
+| `"vcs.read": "<reason>"` | *Membaca repositori Git yang terbuka (perubahan, cabang, tag, dan riwayat):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, dan event `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Mengubah repositori Git yang terbuka (menyiapkan, komit, pindah cabang, stash, pull, dan push). HikariSub meminta konfirmasi sebelum membuang perubahan atau melakukan push:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Menggunakan akun host Git Anda untuk membaca permintaan tarik dan, dengan persetujuan Anda setiap kali, berkomentar, meninjau, membuat, serta menggabungkan. Tidak pernah melihat token Anda:* | Semua operasi di bawah `hosts.` dengan akun pengguna di situs Git, dan event `hosts.pull_requests_changed`. Plugin tidak pernah melihat token. |
 
 Lihat [Referensi Hikari API](/id/docs/plugins/api-reference) untuk parameter masing-masing operasi.
 
@@ -710,7 +710,7 @@ Pada `formats.list` dan bidang `format` di `documents.list`, format plugin memak
 
 ## Program [#programs]
 
-Bundel atau unduh program pembantu eksternal di `contributes.programs` (dengan `permissions.programs` berisi alasannya) untuk server bahasa, server MCP, atau alat CLI yang dipanggil dari WebAssembly lewat `programs.run`. Tiap entri memetakan platform target (`linux-x64`, `windows-x64`, dll.) ke `path` bawaan atau `download` (`url`, `sha256`, `size`, serta `archive` dan `entry` opsional untuk zip/tar.gz).
+Bundel atau unduh program pembantu eksternal di `contributes.programs` (dengan `permissions.programs` berisi alasannya) untuk server bahasa, server MCP, atau alat CLI yang dipanggil dari WebAssembly lewat `programs.run`. Tiap entri memetakan platform target (`linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-x64`, `macos-arm64`) ke `path` bawaan atau `download` (`url`, `sha256`, `size`, serta `archive` dan `entry` opsional untuk zip/tar.gz).
 
 Unduhan diambil lewat HTTPS pada peluncuran pertama plugin, diverifikasi terhadap `size` (hingga 1 GiB) dan `sha256`, lalu diekstrak tanpa symlink. Selama "Izinkan plugin terhubung ke internet" mati, tidak ada yang diunduh dan panel **Plugin** menawarkan **Unduh sekarang**. Dialog pemasangan menyebutkan host dan ukuran tiap unduhan, dan folder unduhan tak terpakai dibersihkan setelah tidak lagi dibutuhkan versi aktif maupun versi pengembalian (atau setelah prosesnya berakhir).
 
@@ -763,7 +763,7 @@ Paket tanpa `wasm` maupun `programs` tidak menjalankan kode host dan hanya boleh
 - **`contributes.iconThemes`:** `{id, title, path}`, dengan `path` memuat `<role>.svg` untuk setiap peran di [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (peran yang hilang menyebabkan paket ditolak). Mengaktifkannya menambahkan bagian **Ikon** ke **Berkas › Pengaturan › Tampilan** dan **Mulai cepat**, mendaftar **HikariSub** serta `<title> — <plugin>` (seperti *Round — Looks*), tersimpan di `appearance.iconTheme`. Peran baru di versi HikariSub mendatang memakai ikon bawaan.
 - **`contributes.icons`:** ikon kustom plugin (`{id, path}`), dirujuk sebagai `own:<id>` di perintah, panel, atau item status tanpa bentrok antarplugin.
 
-Mematikan, mencopot, atau mencabut plugin mengembalikan tema warna ke tema bawaan bertipe sama dan mengatur ulang `appearance.iconTheme` ke `hikarisub`, menampilkan pemberitahuan *“…” dari … tidak lagi tersedia, sehingga HikariSub memakai … sebagai gantinya.* atau *Ikon “…” dari … tidak lagi tersedia, sehingga HikariSub memakai ikonnya sendiri.* Tema tetap aktif selama pembaruan.
+Mematikan, mencopot, atau mencabut plugin mengembalikan tema warna ke tema bawaan bertipe sama dan mengatur ulang `appearance.iconTheme` ke `hikarisub`, menampilkan pemberitahuan *“…” dari … tidak lagi tersedia; beralih ke ….* atau *Ikon “…” dari … tidak lagi tersedia; menggunakan ikon bawaan HikariSub.* Tema tetap aktif selama pembaruan.
 
 Untuk membuat kerangka plugin tema dari tema aktif, buka **Plugin › ⋯ › Simpan salinan sebagai plugin tema…** lalu pilih folder. Fitur ini membuat `<theme>-copy` (atau `-copy-2`, dst.) berisi `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, tema berjudul `<title> copy`, tanpa `wasm`) dan `themes/<theme>.json`, lalu memuatnya sebagai plugin pengembang agar dapat [dikembangkan langsung di tempat](#work-on-it-in-place). Tema hasil ekspor menyimpan warna terhitung sambil mengosongkan kunci turunan aksen agar tetap mengikuti pilihan warna aksen pengguna.
 
@@ -779,7 +779,7 @@ Mengganti bahasa HikariSub langsung memperbarui panel **Plugin**, palet, menu, b
 
 ## Antarmuka WIT dan Rust SDK [#wit-interface-and-rust-sdk]
 
-Workspace [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) menyediakan crate `hikari-plugin-api` dan contoh plugin WebAssembly lengkap (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`) untuk [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+Workspace [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) menyediakan crate `hikari-plugin-api` dan contoh plugin WebAssembly lengkap (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`) untuk [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
 
 ```sh
 rustup target add wasm32-wasip2
@@ -822,5 +822,5 @@ Bursa plugin menyusun indeksnya dari [altqx/hikari-plugins](https://github.com/a
 - [Menggunakan plugin](/id/docs/plugins/using-plugins) membahas pemasangan, pembaruan, dan penggunaan plugin dari sisi pengguna.
 - [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) mendokumentasikan dialog, event, berkas, jaringan, panel, dan pengelola plugin.
 - [Referensi Hikari API](/id/docs/plugins/api-reference) mencantumkan seluruh operasi, event, dan tipe v1 beserta skemanya, dihasilkan langsung dari HikariSub.
-- [Plugin SDK dan contoh](https://github.com/altqx/hikari/tree/main/plugin-sdk) berisi `hikari-plugin-api` dan port lengkap plugin WebAssembly (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`).
+- [Plugin SDK dan contoh](https://github.com/altqx/hikari/tree/main/plugin-sdk) berisi `hikari-plugin-api` dan contoh lengkap plugin WebAssembly (`first-plugin`, `ebu-stl`, `ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`).
 - [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) menunjukkan plugin yang menyumbangkan simpul efek simpul berbahan Lua.

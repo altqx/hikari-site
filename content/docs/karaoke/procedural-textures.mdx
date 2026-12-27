@@ -111,7 +111,7 @@ Loads a raster image (PNG, JPEG, WebP, GIF or BMP) relative to the script and sa
 | --- | --- | --- | --- |
 | **Offset** | `(0, 0)` | Point (px) | Shifts the image before sampling |
 | **File** | Empty | Relative path | Relative path to an image beside the script (in `.hss`, HikariSub also stores its SHA-256) |
-| **Scale** | `100` % | Percentage | Scale relative to source image pixels |
+| **Scale** | `100` % | At least `1` % | Scale relative to source image pixels |
 | **Channel** | **Luminance** | **Luminance**, **Alpha**, **Red**, **Green**, **Blue** | Image channel sampled |
 | **Repeat** | **Once** | **Once**, **Tile** | Place once or tile in both axes |
 | **Space** | **Screen** | **Screen**, **Unit** | Samples in script pixels or from each unit's top left |
@@ -121,7 +121,7 @@ Output: **texture** (`Texture`).
 - Paths must be relative and remain inside the Project folder (or the document's folder when no Project is open). Absolute paths, paths escaping the folder, files over **64 MB**, and images over **8192 px** per side or **16 million pixels** (`16,777,216`) are rejected.
 - The cache keys on the file's SHA-256 on disk, so saving edits to the image refreshes the traced preview automatically.
 - Source control treats images as binary (files over 50 MB trigger the large-file prompt), and MKV muxing does not attach them.
-- **Image** cannot export to template lines (*Cannot export to template lines: the templater can’t read image files.*).
+- **Image** cannot export to template lines (*Can’t export to template lines: the templater can’t read image files.*).
 
 ### Modifiers
 
@@ -209,9 +209,10 @@ Three limits guard against oversized output:
 
 Procedural texture graphs export via **Export as template lines** (**karaOK templates** and **Aegisub 3.2.2 templates**). **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Trace** and **Texture levels** emit matching Lua code so exported templates reproduce the node engine's output.
 
-Two cases cannot export:
+Three cases cannot export:
 
 - **Texture levels** inside another loop (such as under **Repeat** or **Particles**), which reports *traces a texture inside another loop, which a template can't*.
-- **Image** (`textures.image`), which reports *Cannot export to template lines: the templater can’t read image files.*
+- **Texture levels** feeding into **Highlights** or **Inline-fx** downstream, which reports *traces a texture before the highlights or inline-fx after it, which a template can't*.
+- **Image** (`textures.image`), which reports *Can’t export to template lines: the templater can’t read image files.*
 
 <PageCredits />

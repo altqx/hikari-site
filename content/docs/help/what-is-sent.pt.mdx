@@ -104,7 +104,7 @@ Cada propriedade é restrita a um ID de lista permitida, faixa de tempo, boolean
 | `$geoip_disable` | `true`: o PostHog não consulta localização |
 | `$session_id` | ID de sessão aleatório desta execução |
 | `$lib` | `hikarisub` |
-| `$lib_version` | A versão do aplicativo, como `0.1.0-beta.1` |
+| `$lib_version` | A versão do aplicativo, como `0.1.0-rc.2` |
 
 Cada evento também leva seu nome e um carimbo de data/hora UTC com precisão de segundos.
 
@@ -124,9 +124,9 @@ Propriedades de `app_started`:
 | `$os` | `windows`, `linux` ou `other` |
 | `$os_version` | Versão do SO, como `11` ou `24.04` (`other` se tiver mais de 24 caracteres ou caracteres fora de letras, dígitos, `.`, `_` e `-`) |
 | `arch` | `x86_64`, `arm64` ou `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (quando os pacotes AUR forem lançados) ou `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (quando os pacotes AUR forem lançados) ou `build_tree` (Flatpak e cópias portáteis atualmente informam `build_tree`) |
 | `qt_version` | Versão do framework de interface (como `0.3.0`), mantida na chave `qt_version` desde betas anteriores |
-| `language` | Idioma da interface: `en`, `ko_KR`, `pl`, `ta` ou `th_TH` |
+| `language` | Idioma da interface: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans` ou `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white` ou `high_contrast_black` |
 | `theme_follows_system` | `true` ou `false` |
 | `layout` | Layout inicial: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (layout salvo, nunca seu nome) ou `custom` |
@@ -178,7 +178,7 @@ Limites de frequência por execução: `command_used` envia uma vez por par `(co
 - `script`: nome do arquivo de um script incluído no aplicativo (espaços trocados por `_`, como `strip-tags.lua` ou `skew_gradient.lua`), somente se o conteúdo ainda corresponder à cópia original. Todos os outros scripts são registrados como `user script`, sem nome. Uma macro cuja validação impede a execução não conta como erro e não envia nada.
 - `$exception_list`: uma entrada com o tipo de falha, mecanismo de captura e quadros de pilha. Travamentos adicionam uma segunda entrada (`APP_HANG_RENDER_THREAD`) com os quadros da thread de renderização quando disponíveis:
   - tipo: sinal do Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nome de exceção do Windows (`EXCEPTION_ACCESS_VIOLATION`) ou código hexadecimal (`0x…`), `APP_HANG` para travamento, ou `APP_SLOW_START` para um [início lento](/pt/docs/help/reporting-problems#freezes);
-  - mecanismo de captura: `signal`, `seh` ou `watchdog` (não tratado);
+  - mecanismo de captura: `signal`, `seh`, `watchdog` ou `panic` (não tratado);
   - até 32 quadros de pilha, cada um com nome do módulo e deslocamento hexadecimal. Apenas arquivos do HikariSub e bibliotecas do sistema (`/usr`, `/lib`, pasta do Windows) recebem nome; todo o resto vira `other`;
   - a partir da `0.1.0-beta.2`, quadros de módulos nomeados também incluem `image_addr` (endereço de carga do módulo) e `instruction_addr` (endereço de carga mais deslocamento). Quadros `other` omitem ambos.
 - `$debug_images` (a partir da `0.1.0-beta.2`): para cada módulo nomeado, nome do arquivo (`code_file`), endereço de carga (`image_addr`) e ID de depuração do build (GNU build-id no Linux ou GUID e age do PDB no Windows) para que o PostHog simbolize builds de lançamento. Identifica a compilação binária, não sua máquina.
@@ -392,6 +392,6 @@ Ter uma [conta HikariSub](/pt/docs/customize/accounts) é opcional; o HikariSub 
 - **Armazenamento da sessão:** tokens de acesso e atualização ficam em um cofre de credenciais local que não faz roaming (credenciais locais da máquina no Windows ou chaveiro local no Linux), nunca em arquivos de texto nem em logs.
 - **Criptografia gerenciada pelo servidor:** snapshots sincronizados (configurações escolhidas, atalhos, layouts, biblioteca de snippets/nós, predefinições, catálogos de estilos e lista de plugins/configurações não secretas) e estilos na nuvem ficam criptografados em repouso em `accounts.hikarisub.org` com criptografia de envelope `AES-256-GCM` por conta usando chaves mantidas pelo HikariSub, sendo descriptografados em memória apenas ao atender sua requisição autenticada. **Não é criptografia de ponta a ponta.**
 - **O que nunca sincroniza:** chaves de API, tokens de login, segredos de plugins, contas de serviços Git, pastas e scripts confiáveis, configurações e conversas de IA, caminhos de arquivos locais, escolha de dispositivos, arquivos recentes e sessões abertas nunca saem do computador pela sincronização. Estilos na nuvem guardam apenas nomes de fontes e nunca enviam arquivos de fonte.
-- **Clonagem do GitHub:** conectar repositórios privados em **Arquivo › Configurações › Conta › Clonagem do GitHub** instala o GitHub App somente leitura **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Seu token de curta duração vai apenas para o Git via HTTPS em `https://github.com`, nunca para plugins ou ferramentas de IA.
+- **Clonagem do GitHub:** conectar repositórios privados em **Clonagem do GitHub** dentro de **Arquivo › Configurações › Conta › Conta HikariSub** instala o GitHub App somente leitura **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Seu token de curta duração vai apenas para o Git via HTTPS em `https://github.com`, nunca para plugins ou ferramentas de IA.
 - **Sem vínculo com dados de uso ou relatórios de falha:** requisições para `accounts.hikarisub.org` nunca enviam `privacy.usageDataId`, IDs de máquina nem IDs de falha, e dados de uso ou relatórios de falha nunca incluem seu ID de conta ou usuário do GitHub. A higienização de relatórios de falha remove prefixos de tokens de conta e do GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) antes do envio.
-- **Exportação e exclusão:** **Baixar meus dados…** e **Excluir minha conta…** em **Arquivo › Configurações › Conta** exportam todos os dados armazenados da conta em JSON ou excluem permanentemente sua conta, snapshots sincronizados e estilos na nuvem do servidor, deixando os arquivos locais intactos.
+- **Exportação e exclusão:** **Baixar meus dados…** e **Excluir minha conta…** em **Arquivo › Configurações › Conta › Seus dados e privacidade** exportam todos os dados armazenados da conta em JSON ou excluem permanentemente sua conta, snapshots sincronizados e estilos na nuvem do servidor, deixando os arquivos locais intactos.

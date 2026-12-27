@@ -14,7 +14,7 @@ To mux your open subtitles into an MKV file:
 3. Review the four numbered cards: **Video**, **Subtitles**, **Chapters** and **Output** (or switch from **Simple** to **Advanced** at the top of the window for tracks from other files, appending, splitting, attachments and editing in place).
 4. Click **Mux** to run it now, or **Add to queue** to run it in the [Mux queue](#mux-queue).
 
-On Windows, both the setup installer (136 MiB / 142.5 MB) and the portable zip (229 MiB / 240.2 MB) bundle **MKVToolNix 104.0** (in `mkvtoolnix` beside the program, alongside Git and Git LFS). On Linux, MKVToolNix comes from your system. Muxing needs **MKVToolNix 54.0 or newer**. HikariSub checks the folder set in **File › Settings › Conversion › Muxing › MKVToolNix folder** (or saved by **Locate MKVToolNix…**), then `PATH` and the usual install folders (such as `Program Files\MKVToolNix` on Windows), and finally the bundled copy on Windows. If no usable copy is found, the window shows install instructions and **Locate MKVToolNix…** so you can choose its folder with **Choose the MKVToolNix folder**. See [Requirements](#requirements) for features that need newer MKVToolNix releases.
+On Windows (both x64 and Windows 11 ARM64), the setup installer and the portable zip bundle **MKVToolNix 104.0** in a `mkvtoolnix` folder beside the program (alongside Git and Git LFS); on Windows 11 ARM64, the bundled x64 MKVToolNix binaries run under Windows 11 Prism emulation. On Linux, MKVToolNix comes from your system. Muxing needs **MKVToolNix 54.0 or newer**. HikariSub checks the folder set in **File › Settings › Conversion › Muxing › MKVToolNix folder** (or saved by **Locate MKVToolNix…**), then `PATH` and the usual install folders (such as `Program Files\MKVToolNix` on Windows), and finally the bundled copy on Windows. If no usable copy is found, the window shows install instructions and **Locate MKVToolNix…** so you can choose its folder with **Choose the MKVToolNix folder**. See [Requirements](#requirements) for features that need newer MKVToolNix releases.
 
 ### The four steps
 
@@ -37,13 +37,13 @@ Click **Mux** to start. If the destination file already exists (or a job in the 
 
 While muxing runs, a progress bar shows the percentage complete. At 100%, the label changes to **Checking the file…** while HikariSub verifies the output's title, track count, track types/codecs/names/languages/flags, attachments, chapter editions, fonts and input hash against the plan.
 
-Clicking **Cancel**, pressing <kbd>Esc</kbd>, or trying to close the window while muxing runs opens the confirmation prompt (*Stop muxing? The unfinished file is deleted.*), with **Keep muxing** and **Stop**.
+Clicking **Cancel**, pressing <kbd>Esc</kbd>, or trying to close the window while muxing runs opens the confirmation prompt (*Stop muxing? The incomplete output file will be deleted.*), with **Keep muxing** and **Stop**.
 
 When it finishes, the window reports:
 
 - *`<file>` is ready* (or *`<count>` files are ready* for a split output with multiple files)
-- *`<file>` is ready, with warnings from MKVToolNix* (followed by the warning lines)
-- *`<file>` was not made* (followed by error details or mismatch lines; if an unfinished output was kept, it notes *The unfinished file was kept, and nothing was replaced.*)
+- *`<file>` is ready (with MKVToolNix warnings)* (followed by the warning lines)
+- *Couldn’t create `<file>`* (followed by error details or mismatch lines; if an unfinished output was kept, it notes *Kept the incomplete file; no existing files were overwritten.*)
 
 Use **Show in folder** to reveal the output file, **Back** to return to the steps, or **Close** to dismiss the window.
 
@@ -53,9 +53,9 @@ The summary line under the **Subtitles** track list reports one of:
 
 - **Checking the fonts…** while reading the video's embedded fonts, the document's attached fonts and your external font folders.
 - **N font(s), all found** or **no fonts used**.
-- A warning: **N font(s) missing**, **N font(s) substituted**, **1 font lacks characters** / **N fonts lack characters**, **A font the subtitles use is left out**, **Subtitles look different with only these fonts**, or **Fonts weren’t checked. The MKV keeps the fonts the video already has.**
+- A warning: **N font(s) missing**, **N font(s) substituted**, **1 font lacks characters** / **N fonts lack characters**, **A used subtitle font was excluded**, **Subtitles render differently with only these fonts**, or **Fonts weren’t checked. Existing fonts in the video will be kept.**
 
-When you click **Show**, any family-level warnings (*Not on this computer*, *Drawn with another font*, or *Has no `<characters>`*) appear first as plain rows without checkboxes. Below them, each font file has a checkbox to toggle whether it is attached and a status (*In the video*, *For subtitles*, *Only the characters in use*, *Can’t be subset, attached whole*, *Unused*, or *Its licence doesn’t allow embedding*).
+When you click **Show**, any family-level warnings (*Not on this computer*, *Drawn with another font*, or *Has no `<characters>`*) appear first as plain rows without checkboxes. Below them, each font file has a checkbox to toggle whether it is attached and a status (*In the video*, *For subtitles*, *Only the characters in use*, *Can’t subset; attached whole*, *Unused*, or *Licence forbids embedding*).
 
 ## The Chapters panel
 
@@ -69,7 +69,7 @@ The default edition's chapters also appear as thin vertical marks along the [Vid
 
 Two buttons sit at the top of the panel:
 
-- **Add chapter here:** adds a chapter at the video's current frame. It is disabled when no video is open or the document cannot hold chapters. If a chapter already starts at that frame (*A chapter already starts at this frame.*) or the default edition is ordered (*The default edition is ordered, so a new chapter needs an end and a place in the order.*), a notice explains why nothing was added.
+- **Add chapter here:** adds a chapter at the video's current frame. It is disabled when no video is open or the document cannot hold chapters. If a chapter already starts at that frame (*A chapter already starts at this frame.*) or the default edition is ordered (*The default edition is ordered, so new chapters need an end time and a position.*), a notice explains why nothing was added.
 - **Edit chapters…:** opens the [Chapter editor](#chapter-editor).
 
 | Action | Mouse or key |
@@ -173,7 +173,7 @@ Switch the window from **Simple** to **Advanced** to access extra mux controls a
 
 - **Tracks from other files and appending:** Click **Add files…** to pull video, audio or subtitle tracks from other files, or **Append files…** to join video files end to end (shown as *Then `<file>`*). MKVToolNix cannot stretch a track of a video with appended files.
 - **Splitting output:** Under **Output › Split**, choose **Don’t split**, **After a size**, **After a duration**, **At timestamps**, **Only parts, by timestamps**, **Only parts, by frames**, **After frames** or **Before chapters**, then fill in **Where to split**.
-- **Editing a file in place:** Under **Output**, click **Edit this file in place…** (requires `mkvpropedit`) to update the title, track names, languages, flags, chapters or attachments on a copy first, verify the copy, and then replace the source file. HikariSub asks *Change `<file>` itself?* (**Edit in place** or **Cancel**) and warns if the file has hard links or how much free space the copy needs. Changes that require rewriting the streams show **Needs a full mux**.
+- **Editing a file in place:** Under **Output**, click **Edit this file in place…** (requires `mkvpropedit`) to update the title, track names, languages, flags, chapters or attachments on a copy first, verify the copy, and then replace the source file. HikariSub asks *Modify `<file>` in place?* (**Edit in place** or **Cancel**) and warns if the file has hard links or how much free space the copy needs. Changes that require rewriting the streams show **Needs a full mux**.
 - **More output and font options:** **Global tags file**, **Segment info file**, **Segment UID**, **Previous segment UID**, **Next segment UID**, **Additional options**, **WebM mode**, **Stop after the video ends** (MKVToolNix 76.0+), **Add attachment…**, **Subset fonts** and **Legacy font types, for older players** (MKVToolNix 67.0+).
 
 To bring in an existing MKVToolNix GUI setup, click **Import MKVToolNix settings…** at the top of the **Mux to MKV…** window and pick a `.mtxcfg` file (unsupported items such as playlists, audio emphasis or files appended to something other than the video are reported above the steps). Click **Export recipe…** at the bottom left to write a **Recipe (.mux.hss), for other episodes to include**, **Options for mkvmerge (.options.json)**, or a **Command line (.command.txt)** (PowerShell on Windows).

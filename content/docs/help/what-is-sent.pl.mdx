@@ -104,7 +104,7 @@ Każda właściwość ograniczona jest do stałej listy dozwolonych identyfikato
 | `$geoip_disable` | `true`: PostHog nie sprawdza lokalizacji |
 | `$session_id` | Losowy identyfikator bieżącego uruchomienia |
 | `$lib` | `hikarisub` |
-| `$lib_version` | Wersja aplikacji, np. `0.1.0-beta.1` |
+| `$lib_version` | Wersja aplikacji, np. `0.1.0-rc.2` |
 
 Każde zdarzenie ma również swoją nazwę oraz znacznik czasu UTC z dokładnością do sekundy.
 
@@ -124,9 +124,9 @@ Właściwości `app_started`:
 | `$os` | `windows`, `linux` lub `other` |
 | `$os_version` | Wersja systemu, np. `11` lub `24.04` (`other`, jeśli ma ponad 24 znaki albo znaki spoza liter, cyfr, `.`, `_` i `-`) |
 | `arch` | `x86_64`, `arm64` lub `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (gdy pakiety AUR będą dostępne) lub `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (gdy pakiety AUR będą dostępne) lub `build_tree` (Flatpak i kopie przenośne obecnie raportują się jako `build_tree`) |
 | `qt_version` | Wersja frameworka interfejsu (np. `0.3.0`), zachowana pod kluczem `qt_version` z wcześniejszych wersji beta |
-| `language` | Język interfejsu: `en`, `ko_KR`, `pl`, `ta` lub `th_TH` |
+| `language` | Język interfejsu: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans` lub `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white` lub `high_contrast_black` |
 | `theme_follows_system` | `true` lub `false` |
 | `layout` | Układ początkowy: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (zapisany układ, nigdy jego nazwa) lub `custom` |
@@ -178,7 +178,7 @@ Limity częstotliwości na sesję: `command_used` wysyła się raz na parę `(co
 - `script`: nazwa pliku wbudowanego skryptu (spacje zastąpione znakiem `_`, np. `strip-tags.lua` lub `skew_gradient.lua`), ale tylko jeśli jego treść nadal odpowiada wbudowanej kopii. Wszystkie inne skrypty raportowane są jako `user script` bez podawania nazwy. Makro, którego funkcja walidacji odmawia uruchomienia, nie jest błędem i niczego nie wysyła.
 - `$exception_list`: jeden wpis z rodzajem awarii, mechanizmem przechwycenia i ramkami stosu. Zawieszenia dodają drugi wpis (`APP_HANG_RENDER_THREAD`) z ramkami wątku renderującego, jeśli są dostępne:
   - typ: sygnał Linuksa (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nazwa wyjątku Windowsa (`EXCEPTION_ACCESS_VIOLATION`) lub kod szesnastkowy (`0x…`), `APP_HANG` dla zawieszenia albo `APP_SLOW_START` dla [wolnego startu](/pl/docs/help/reporting-problems#freezes);
-  - mechanizm przechwycenia: `signal`, `seh` lub `watchdog` (nieobsłużony);
+  - mechanizm przechwycenia: `signal`, `seh`, `watchdog` lub `panic` (nieobsłużony);
   - do 32 ramek stosu, każda to nazwa modułu i przesunięcie szesnastkowe. Z nazwy wymieniane są wyłącznie pliki HikariSub i biblioteki systemowe (`/usr`, `/lib`, folder Windows); wszystko inne to `other`;
   - od `0.1.0-beta.2` ramki nazwanych modułów zawierają także `image_addr` (adres załadowania modułu) i `instruction_addr` (adres załadowania plus przesunięcie). Ramki `other` pomijają oba pola.
 - `$debug_images` (od `0.1.0-beta.2`): dla każdego nazwanego modułu nazwa pliku (`code_file`), adres załadowania (`image_addr`) i identyfikator debugowania kompilacji (linuksowy GNU build-id lub windowsowy PDB GUID z polem age), aby PostHog mógł symbolizować kompilacje wydawnicze. Identyfikuje to kompilację binarną, nie Twój komputer.
@@ -392,6 +392,6 @@ Wtyczki oznaczone jako **Pełne zaufanie** wyświetlają przy instalacji przycis
 - **Przechowywanie sesji:** tokeny dostępu i odświeżania trafiają do nieromingowego lokalnego magazynu poświadczeń (lokalne poświadczenia komputera w Windowsie lub lokalny pęk kluczy na Linuksie), nigdy do zwykłych plików ani dzienników.
 - **Szyfrowanie zarządzane przez serwer:** zsynchronizowane migawki (wybrane ustawienia, skróty, układy, biblioteka wycinków i węzłów, presety, katalogi stylów oraz lista wtyczek wraz z nietajnymi ustawieniami) i Style w chmurze są szyfrowane w spoczynku na `accounts.hikarisub.org` za pomocą szyfrowania kopertowego `AES-256-GCM` dla każdego konta kluczami przechowywanymi przez HikariSub, a odszyfrowywane w pamięci tylko podczas obsługi Twojego uwierzytelnionego żądania. **Nie jest to szyfrowanie end-to-end.**
 - **Co nigdy nie podlega synchronizacji:** klucze API, tokeny logowania, tajne ustawienia wtyczek, konta serwerów Git, zaufane foldery i skrypty, ustawienia i wątki AI, lokalne ścieżki plików, wybrane urządzenia, ostatnie pliki i otwarte sesje nigdy nie opuszczają komputera w ramach synchronizacji. Style w chmurze zapisują wyłącznie nazwy czcionek i nigdy nie przesyłają plików czcionek.
-- **Klonowanie z GitHuba:** podłączenie prywatnych repozytoriów w **Plik › Ustawienia › Konto › Klonowanie z GitHuba** instaluje aplikację GitHub **HikariSub Repository Reader** z uprawnieniami wyłącznie do odczytu (`Contents: read`, `Metadata: read`). Jej krótkotrwały token jest przekazywany wyłącznie do Gita po HTTPS dla `https://github.com`, nigdy do wtyczek ani narzędzi AI.
+- **Klonowanie z GitHuba:** podłączenie prywatnych repozytoriów w sekcji **Klonowanie z GitHuba** w **Plik › Ustawienia › Konto › Konto HikariSub** instaluje aplikację GitHub **HikariSub Repository Reader** z uprawnieniami wyłącznie do odczytu (`Contents: read`, `Metadata: read`). Jej krótkotrwały token jest przekazywany wyłącznie do Gita po HTTPS dla `https://github.com`, nigdy do wtyczek ani narzędzi AI.
 - **Brak powiązania z danymi o użytkowaniu i raportami awarii:** żądania do `accounts.hikarisub.org` nigdy nie zawierają `privacy.usageDataId`, identyfikatorów sprzętu ani raportów awarii, a dane o użytkowaniu i raporty awarii nigdy nie zawierają identyfikatora Twojego konta ani nazwy użytkownika na GitHubie. Oczyszczanie raportów awarii usuwa przed wysłaniem prefiksy tokenów konta i GitHuba (`hka_`, `hkr_`, `ghu_`, `ghr_`).
-- **Eksport i usuwanie:** przyciski **Pobierz moje dane…** oraz **Usuń moje konto…** w **Plik › Ustawienia › Konto** eksportują wszystkie dane konta przechowywane na serwerze w formacie JSON albo trwale usuwają konto, zsynchronizowane migawki i Style w chmurze z serwera, pozostawiając lokalne pliki nietknięte.
+- **Eksport i usuwanie:** przyciski **Pobierz moje dane…** oraz **Usuń moje konto…** w **Plik › Ustawienia › Konto › Twoje dane i prywatność** eksportują wszystkie dane konta przechowywane na serwerze w formacie JSON albo trwale usuwają konto, zsynchronizowane migawki i Style w chmurze z serwera, pozostawiając lokalne pliki nietknięte.

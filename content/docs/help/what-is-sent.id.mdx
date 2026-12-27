@@ -104,7 +104,7 @@ Tiap properti dibatasi pada ID daftar izin tetap, rentang nilai (bucket), boolea
 | `$geoip_disable` | `true`: PostHog tidak mencari lokasi |
 | `$session_id` | ID sesi acak untuk sesi ini |
 | `$lib` | `hikarisub` |
-| `$lib_version` | Versi aplikasi, misalnya `0.1.0-beta.1` |
+| `$lib_version` | Versi aplikasi, misalnya `0.1.0-rc.2` |
 
 Setiap kejadian juga menyertakan namanya dan stempel waktu UTC hingga satuan detik.
 
@@ -124,9 +124,9 @@ Properti `app_started`:
 | `$os` | `windows`, `linux`, atau `other` |
 | `$os_version` | Versi OS, seperti `11` atau `24.04` (`other` jika lebih dari 24 karakter atau memuat karakter selain huruf, angka, `.`, `_`, dan `-`) |
 | `arch` | `x86_64`, `arm64`, atau `other` |
-| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (saat paket AUR sudah rilis), atau `build_tree` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (saat paket AUR sudah rilis), atau `build_tree` (Flatpak dan salinan portabel saat ini dilaporkan sebagai `build_tree`) |
 | `qt_version` | Versi kerangka UI (seperti `0.3.0`), dipertahankan di bawah kunci `qt_version` dari beta sebelumnya |
-| `language` | Bahasa antarmuka: `en`, `ko_KR`, `pl`, `ta`, atau `th_TH` |
+| `language` | Bahasa antarmuka: `en`, `id`, `ko_KR`, `pl`, `pt`, `ru`, `ta`, `th_TH`, `vi`, `zh_Hans`, atau `zh_Hant` |
 | `theme` | `light`, `dark`, `high_contrast_white`, atau `high_contrast_black` |
 | `theme_follows_system` | `true` atau `false` |
 | `layout` | Tata letak pembuka: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (tata letak tersimpan, tidak pernah namanya), atau `custom` |
@@ -178,7 +178,7 @@ Batas frekuensi per sesi: `command_used` dikirim sekali per pasangan `(command, 
 - `script`: nama berkas skrip bawaan (spasi diganti `_`, misalnya `strip-tags.lua` atau `skew_gradient.lua`), hanya jika isinya masih persis sama dengan salinan bawaan. Skrip lain dilaporkan sebagai `user script` tanpa namanya. Makro yang validasinya menolak berjalan bukanlah eror dan tidak mengirim apa pun.
 - `$exception_list`: satu entri berisi jenis eror fatal, mekanisme tangkapan, dan bingkai tumpukan. Kejadian macet menambahkan entri kedua (`APP_HANG_RENDER_THREAD`) berisi bingkai utas render bila tersedia:
   - jenis: sinyal Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nama pengecualian Windows (`EXCEPTION_ACCESS_VIOLATION`) atau kode heksadesimal (`0x…`), `APP_HANG` untuk macet, atau `APP_SLOW_START` untuk [start lambat](/id/docs/help/reporting-problems#freezes);
-  - mekanisme tangkapan: `signal`, `seh`, atau `watchdog` (tidak tertangani);
+  - mekanisme tangkapan: `signal`, `seh`, `watchdog`, atau `panic` (tidak tertangani);
   - hingga 32 bingkai tumpukan, tiap bingkai berupa nama modul dan offset heksadesimal. Hanya berkas HikariSub dan pustaka sistem (`/usr`, `/lib`, folder Windows) yang diberi nama; sisanya dicatat `other`;
   - mulai `0.1.0-beta.2`, bingkai modul bernama juga menyertakan `image_addr` (alamat muat modul) dan `instruction_addr` (alamat muat ditambah offset). Bingkai `other` tidak menyertakan keduanya.
 - `$debug_images` (mulai `0.1.0-beta.2`): untuk tiap modul bernama, nama berkasnya (`code_file`), alamat muatnya (`image_addr`), dan ID debug build (Linux GNU build-id atau Windows PDB GUID dan age) agar PostHog dapat menyimbolkan build rilis. Ini mengidentifikasi build biner, bukan komputer Anda.
@@ -392,6 +392,6 @@ Plugin bertanda **Kepercayaan penuh** meminta konfirmasi lewat **Pasang dengan a
 - **Penyimpanan sesi:** token akses dan token penyegar disimpan di penyimpanan kredensial lokal non-roaming (kredensial mesin lokal Windows atau gantungan kunci lokal Linux), tidak pernah di berkas teks biasa maupun log.
 - **Enkripsi terkelola server:** cuplikan sinkronisasi (pengaturan pilihan, pintasan, tata letak, cuplikan/pustaka simpul, prasetel, katalog gaya, serta daftar plugin dan pengaturan non-rahasia) beserta gaya awan dienkripsi saat disimpan di `accounts.hikarisub.org` memakai enkripsi amplop `AES-256-GCM` per akun dengan kunci yang dipegang HikariSub, dan didekripsi di memori hanya saat melayani permintaan terautentikasi Anda. **Ini bukan enkripsi ujung-ke-ujung.**
 - **Yang tidak pernah disinkronkan:** kunci API, token masuk, rahasia plugin, akun host Git, folder dan skrip terpercaya, pengaturan dan utas AI, jalur berkas lokal, pilihan perangkat, berkas terbaru, dan sesi terbuka tidak pernah meninggalkan komputer lewat sinkronisasi. Gaya awan hanya menyimpan nama fon dan tidak pernah mengunggah berkas fon.
-- **Kloning GitHub:** menyambungkan repositori privat di bawah **Berkas › Pengaturan › Akun › Kloning GitHub** memasang Aplikasi GitHub baca-saja **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token berumur pendeknya hanya diteruskan ke Git lewat HTTPS untuk `https://github.com`, tidak pernah ke plugin atau alat AI.
+- **Kloning GitHub:** menyambungkan repositori privat di bawah **Kloning GitHub** di **Berkas › Pengaturan › Akun › Akun HikariSub** memasang Aplikasi GitHub baca-saja **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token berumur pendeknya hanya diteruskan ke Git lewat HTTPS untuk `https://github.com`, tidak pernah ke plugin atau alat AI.
 - **Tanpa tautan ke data penggunaan atau laporan eror fatal:** permintaan ke `accounts.hikarisub.org` tidak pernah membawa `privacy.usageDataId`, ID mesin, atau ID eror fatal, dan data penggunaan maupun laporan eror fatal tidak pernah membawa ID akun atau nama pengguna GitHub Anda. Penyamaran laporan eror fatal menghapus awalan token akun dan GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) sebelum dikirim.
-- **Ekspor dan penghapusan:** **Unduh data saya…** dan **Hapus akun saya…** di **Berkas › Pengaturan › Akun** mengekspor seluruh data akun tersimpan sebagai JSON atau menghapus permanen akun, cuplikan sinkronisasi, dan gaya awan dari server tanpa menyentuh berkas lokal.
+- **Ekspor dan penghapusan:** **Unduh data saya…** dan **Hapus akun saya…** di **Berkas › Pengaturan › Akun › Data dan privasi Anda** mengekspor seluruh data akun tersimpan sebagai JSON atau menghapus permanen akun, cuplikan sinkronisasi, dan gaya awan dari server tanpa menyentuh berkas lokal.
