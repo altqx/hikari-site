@@ -1,0 +1,826 @@
+---
+title: "Membuat plugin pertama"
+description: "Bangun plugin WebAssembly HikariSub dengan Rust, uji dan debug langsung di tempat, atur manifes dan izinnya, lalu terbitkan."
+---
+
+Untuk kontrak lengkapnya, lihat [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), antarmuka WebAssembly Component Model di [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`), [Referensi Hikari API](/id/docs/plugins/api-reference), serta contoh plugin lengkap di [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples).
+
+## Sebelum memulai [#before-you-start]
+
+Plugin berkode adalah komponen WebAssembly (`wasm32-wasip2`) yang berjalan di atas Wasmtime 48 LTS terhadap WIT world `hikari:plugin@1.0.0`. LuaJIT tidak lagi menjadi runtime host plugin (plugin Lua lama tidak berjalan), dan paket program mandiri sebagai plugin telah dihentikan. Lua tetap menjadi bahasa untuk [skrip otomatisasi](/id/docs/automation/running-scripts) dan simpul `contributes.nodes` pada [efek simpul](/id/docs/karaoke/node-effects#nodes-from-plugins), sementara plugin dapat membundel program eksternal, server bahasa, dan server MCP lewat `contributes.programs`.
+
+Yang diperlukan adalah HikariSub, toolchain Rust dengan target `wasm32-wasip2` (`rustup target add wasm32-wasip2`), dan utilitas zip. Paket yang hanya membawa konten atau server bahasa tidak memerlukan kode WebAssembly.
+
+Folder plugin berkode memerlukan dua berkas: `hikari-plugin.json` (manifes) dan komponen `.wasm` hasil kompilasi yang disebutkan pada `"wasm"` (misalnya `plugin.wasm`). Kompres isi folder tersebut menjadi arsip `.hikariplugin` untuk memasangnya.
+
+## Langkah 1: membuat perintah [#step-1-a-command]
+
+Buat folder `first-plugin` berisi manifes berikut:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** memakai format reverse-DNS huruf kecil dan menjadi nama folder penyimpanan plugin; jangan diubah di kemudian hari.
+- **`api`** menetapkan versi minimum Hikari API (`1`). Versi HikariSub yang lebih lama menolak paket sambil menampilkan kedua nomor versi.
+- **`hikari`** (opsional) menetapkan rilis stabil minimum HikariSub (misalnya `">=0.1.0"`, tidak boleh memakai tag prarilis) dengan tetap mempertahankan `"api": 1`.
+- **`wasm`** menunjuk ke komponen `wasm32-wasip2` hasil kompilasi di dalam paket.
+- **`$schema`** mengaktifkan validasi penyunting terhadap [skema yang diterbitkan](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) (dapat diarahkan ke salinan lokal atau dihilangkan).
+- **`contributes.commands`** mendeklarasikan perintah yang ditambahkan plugin.
+
+Buat crate pustaka Rust di sebelahnya dengan [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) dari [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk):
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+Implementasikan `HikariPlugin` di `src/lib.rs`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** berjalan saat plugin mulai, mendaftarkan langganan event bila perlu, dan mengembalikan daftar ID perintah yang ditangani plugin.
+- **`call`** memanggil operasi pada permukaan Hikari API v1 yang telah dibekukan (di sini [`documents.get`](/id/docs/plugins/api-reference#documentsget)), mengembalikan `Result<Value, ApiError>` berisi `code`, `message`, dan `data_json` opsional.
+- **`notify_info`** (bersama `notify_warning` dan `notify_error`) menampilkan pemberitahuan saat `toast` bernilai `true` dan mencatat ke panel Log atas nama plugin.
+- **`export_plugin!`** menghasilkan ekspor WebAssembly Component Model untuk `hikari:plugin@1.0.0`.
+
+Kompilasi komponen lalu salin ke `first-plugin/plugin.wasm`:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. Kompres isi foldernya, bukan folder induknya. Di Linux:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   Di Windows, dari dalam `first-plugin`:
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. Di HikariSub, buka **Otomatisasi › Plugin**, pilih **⋯ › Pasang dari berkas…**, lalu pilih arsip tersebut.
+3. Buka berkas subtitel dan jalankan **Otomatisasi › First plugin › Count lines**.
+
+Setelah mengubah kode, kompilasi ulang `plugin.wasm`, naikkan `version`, lalu gunakan **Perbarui dari berkas…**, atau lewati pengemasan dengan [mengembangkan langsung di tempat](#work-on-it-in-place). Galat saat mulai tampil di detail plugin.
+
+## Langkah 2: membuat panel [#step-2-a-panel]
+
+Panel dirender secara native di GPUI dari pohon widget deklaratif berindeks arena (`ui::WidgetTree`, dibatasi 2.000 simpul, kedalaman 24, 20.000 baris daftar/pohon, dan 10.000 operasi gambar kanvas, memakai 9 peran tema HikariSub). Deklarasikan panel di `hikari-plugin.json`, dengan `icon` opsional (peran bawaan atau `own:<id>`, jatuh kembali ke `icon` plugin lalu `"plugins"`):
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+Berlangganan `document.changed` dan `panel.changed` di `init`, lalu kirim pohon widget dengan `ui::panel_render`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` mendaftarkan event Hikari API yang dikirim ke `HikariPlugin::on_event`; [`document.changed`](/id/docs/plugins/api-reference#documentchanged) terpicu setelah setiap suntingan, urungkan, dan ulangi. `ui::panel_render` mengirim pohon widget terbaru setiap kali panel dibuka atau dokumen berubah.
+
+Nama event yang valid adalah `document.changed`, [`document.saved`](/id/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed`, dan [`macro.ran`](/id/docs/plugins/api-reference#macroran); nama yang tidak dikenal ditolak.
+
+`document.saved` (sejak API versi 1) hanya terpicu setelah Simpan, Simpan sebagai, Simpan semua, atau Simpan terjemahan selesai menulis ke disk, membawa jalur dan revisi yang ditulis; penyimpanan yang dibatalkan atau gagal tidak memicu apa pun. Karena `command.ran` melaporkan pemicu alih-alih hasil akhir (tetap terpicu meski dialog Simpan dibatalkan), gunakan `document.saved` untuk bereaksi terhadap penyimpanan.
+
+Panel plugin tetap tertutup sampai dibuka dari **Tampilan › Panel**, pertama kali muncul di `area` manifes (bilah sisi `left` atau `right`, atau sematan `bottom`) dan setelahnya berperilaku seperti panel bawaan. Lihat [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) dan `interface ui` di [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) untuk daftar semua jenis widget.
+
+## Langkah 3: menyunting dokumen [#step-3-an-edit]
+
+Tambahkan perintah dan tombol panel untuk mengganti pemisah baris `\N` pada baris terpilih. Deklarasikan perintah di `hikari-plugin.json`:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+Baca pilihan baris dan daftar baris, kumpulkan operasi pembaruan, lalu terapkan secara atomik dengan `document.apply`:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` menerapkan seluruh operasi di `ops` sebagai satu langkah urungkan yang dinamai menurut plugin dan `undoName` ("First plugin: Join line breaks"); untuk menggabungkan beberapa suntingan, makro, atau perintah ke satu langkah, gunakan [grup urungkan](#undo-groups). Baris dirujuk memakai `id` yang stabil, bukan indeks baris. Jika pengguna menyunting berkas sebelum `document.apply` dijalankan, tidak ada yang diterapkan dan panggilan mengembalikan `stale_revision`; bungkus alur baca-lalu-terapkan banyak panggilan dengan `edit_lock::lock()` / `edit_lock::unlock()`.
+
+Tangani `"unbreak"` di `run_command` dan daftarkan di `init`:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+Tambahkan `ButtonWidget` dengan `id: Some("unbreak".to_owned())` ke kolom panel lalu tangani event klik di `on_event`. Setiap widget interaktif membutuhkan `id` unik di dalam pohon agar event bisa mengenalinya.
+
+### Membedakan baris karaoke dan baris yang disertakan [#telling-karaoke-and-included-lines-apart]
+
+Plugin yang memeriksa atau menyunting teks dapat meminta `kind` dan `includedFrom` dari `lines.list`, `lines.get`, dan `lines.find` untuk melewati baris karaoke, baris hasil generasi, serta baris yang disertakan dari berkas lain:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | Arti |
+| --- | --- |
+| `line` | Baris dialog biasa |
+| `comment` | Baris komentar |
+| `karaoke` | Baris karaoke: blok karaoke `.hss`, atau baris yang diatur waktunya dengan tag `\k` |
+| `karaoke_part` | Bagian kanji atau terjemahan dari blok karaoke `.hss` |
+| `generated` | Dihasilkan oleh templat karaoke, graf simpul, atau efek |
+| `template` | Templat karaoke, kodenya, atau graf simpul yang disimpan dalam komentar |
+| `group` | Nama sebuah grup baris |
+
+`includedFrom` berisi jalur sumber `.hss` relatif terhadap berkas terbuka, atau `null` untuk baris milik berkas terbuka; `kind` mencerminkan jenis baris yang disertakan pada berkas sumbernya. Kedua bidang ini hanya baca dan dihitung per panggilan (pada berkas `.ass` dan baris `.hss` tanpa penanda, `kind` mengikuti aturan impor ASS). Baris yang disertakan dan blok karaoke `.hss` tidak dapat disunting lewat API.
+
+## Langkah 4: alat AI [#step-4-ai-tools]
+
+Sediakan perintah bagi [agen AI](/id/docs/ai/agent) melalui `contributes.aiTools`:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** merujuk ID dari `contributes.commands`. AI melihat alat dengan nama `p_` diikuti 8 digit heksadesimal turunan ID plugin dan perintah ditambah nama perintahnya (mis. `p_…_count`), dengan nama plugin ditambahkan di awal `description`.
+- **`parameters`** berupa objek JSON Schema dengan `additionalProperties: false`; argumen tervalidasi dikirim ke `run_command` sebagai `args`.
+- **`result`** (opsional) memvalidasi JSON kembalian `run_command` sebelum diserahkan ke AI.
+- **`mark`** bernilai `read` untuk alat hanya baca atau `write` untuk alat yang mengubah state.
+
+Nilai balik `run_command` menjadi hasil alat. Periksa `context["via"] == "ai"` untuk menahan pemberitahuan UI saat dipanggil AI:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+Sampai pengguna mengaktifkan **Percayai tanda alat dari First plugin** (mati secara bawaan) di detail plugin, setiap alat mengikuti aturan persetujuan tulis. Begitu dipercaya, alat `read` berjalan tanpa meminta izin, sementara HikariSub menegakkan isolasi hanya baca dengan menolak suntingan, panggilan jaringan, penulisan berkas, dan perubahan pengaturan menggunakan kode `read_tool`. Semua alat berjalan ketat di bawah izin yang dimiliki plugin. Lihat [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Mengembangkan langsung di tempat [#work-on-it-in-place]
+
+Lewati proses zip ulang setiap kali menyunting dengan memuat folder plugin sebagai plugin pengembang:
+
+1. Buka **Otomatisasi › Plugin**, pilih **⋯ › Pasang plugin pengembang…**, lalu pilih folder `first-plugin`.
+2. Konfirmasi *Muat “First plugin” 0.1.0 dari foldernya?* Plugin berjalan tanpa tanda tangan langsung dari disk dengan lencana **Dev**.
+3. Kompilasi ulang `plugin.wasm` atau ubah manifes dan berkas konten di tempat. HikariSub memvalidasi ulang dan memulai ulang plugin 300 ms setelah perubahan.
+
+Plugin pengembang menyimpan data, pengaturan, dan folder yang diingatnya sendiri di antara muat ulang, terpisah dari salinan terpasang dengan ID sama. Selama dimuat, plugin ini menggantikan salinan terpasang (*Versi terpasang 0.1.0 ditimpa oleh plugin pengembang sampai Anda mengeluarkannya.*); **Keluarkan…** melepas plugin pengembang (opsional sambil menghapus datanya) tanpa menyentuh folder sumber dan memulihkan salinan terpasang.
+
+Jika suntingan gagal validasi, HikariSub tetap menjalankan versi baik terakhir dan mencatat galatnya di detail plugin serta panel Log. Jika suntingan manifes menambah izin, pemuatan ulang dijeda sampai **Tinjau…** diklik di detail. Pemuatan ulang mengambil komponen `.wasm`, manifes, penyedia pelengkapan/petunjuk layang, tema warna, dan ikon (sekaligus menghapus tema atau ikon yang dihapus dari manifes). Berkas dan direktori bertitik seperti `.git` diabaikan, dan symlink ditolak.
+
+Plugin pengembang tidak pernah diperbarui otomatis dan diabaikan oleh bursa plugin. Lihat [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+## Pengujian [#test-it]
+
+`hikari-plugin-host --test-plugin` dan `hikarisub --test-plugin` menjalankan uji tanpa tampilan (headless) terhadap berkas subtitel memakai skrip `tests.jsonl` per baris. Contoh berikut menguji perintah `unbreak` dari Langkah 3 pada berkas dua baris yang memiliki `\N` di baris 1:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+Jalankan terhadap komponen hasil build memakai `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+Atau melalui biner aplikasi lengkap:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+Runner memuat folder sebagai plugin pengembang di dalam folder pengguna sementara (dihapus saat keluar sehingga pengaturan, plugin, dan keychain tetap utuh), memberikan seluruh izin manifes tanpa bertanya, lalu mencantumkannya sebelum berjalan.
+
+`run` memanggil perintah (opsional mencocokkan kunci hasil dengan `expect`, seperti `{"run": "greet", "expect": {"hello": "Ana"}}`), `call` memanggil operasi [Hikari API](/id/docs/plugins/api-reference) atas nama plugin, dan `expectDocument` membandingkan keluaran ASS tersimpan dengan berkas referensi. Jenis langkah tambahan menguji event, pelengkapan, petunjuk layang, ekspor, dan dialog pengguna: antrekan jawaban sebelum pertanyaan memakai `answer` (mis. `{"answer": {"text": "Bo"}}` atau `{"answer": {"pick": ["blue"]}}`); pertanyaan tanpa jawaban menggagalkan langkah.
+
+Langkah yang gagal mencetak nomor baris `tests.jsonl`, hasil aktual, dan hasil yang diharapkan. Kode keluar adalah `0` (semua lulus), `1` (langkah gagal), dan `2` (galat harness atau muat); tambahkan `--json` untuk keluaran ramah mesin. Tiap langkah memiliki batas waktu 10 detik (ubah dengan `--timeout <ms>`), lalu memulai ulang plugin untuk langkah berikutnya. Lihat [test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools) untuk seluruh jenis langkah.
+
+### Di CI [#in-your-ci]
+
+Pengujian tidak memerlukan layar dan berjalan di runner CI Linux maupun Windows yang sudah terpasang HikariSub. Di Linux, jalankan perintah di atas dari AppImage atau paket terpasang.
+
+Di Windows, [pasang HikariSub secara senyap](/id/docs/get-started/install#setup-recommended) dengan `/S /CURRENTUSER`. Karena `HikariSub.exe` adalah aplikasi berjendela, alirkan keluarannya lewat pipe agar PowerShell menunggu sampai selesai dan menjaga `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## Manifes [#the-manifest]
+
+[Referensi manifes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) mendokumentasikan semua bidang. Selain bidang di Langkah 1:
+
+- **`hikari`** (opsional). Rilis stabil minimum HikariSub berformat `">=MAJOR.MINOR.PATCH"` (tanpa tag prarilis) bila bergantung pada fitur yang ditambahkan di dalam API versi 1.
+- **`wasm`** (opsional). Jalur komponen `wasm32-wasip2` di dalam paket. Kosongkan untuk [paket khusus data](#data-only-packages) atau paket murni server bahasa / server MCP.
+- **`description`, `homepage`.** Ditampilkan di panel **Plugin**.
+- **`contributes.panels`.** Menerima `id`, `title`, `area` opsional (`left`, `right`, atau `bottom`), `icon` opsional (peran bawaan atau `own:<id>`, tampil di tab bilah sisi, tab sematan, dan tajuk jendela apung), serta `entry` berkas `.html` opsional bagi plugin kepercayaan penuh untuk panel tampilan web kustom.
+- **`contributes.settings`.** Menampilkan pengaturan di **Berkas › Pengaturan › Plugin** yang dibaca lewat `settings::get`. Menutup Pengaturan mempertahankan suntingan pada kolom teks, angka, rahasia, dan daftar yang sedang fokus. Memanggil `settings.get` atau `settings.set` lewat `api.call` pada ID pengaturan aplikasi yang tidak tercantum di `settings.list` (seperti kunci impor versi lama yang sudah pensiun) mengembalikan `not_found`.
+  - Tipe yang didukung: `boolean`, `integer`, `number`, `string` (dengan `"multiline": true` opsional), `choice`, `list` (string dengan `default` dan `maxItems` hingga 256), serta `secret`.
+  - Setiap opsi `choice` berbentuk `{value, title}`, dengan `value` huruf kecil yang disimpan dan dikembalikan oleh `settings::get`, sedangkan `title` diterjemahkan untuk tampilan.
+  - `secret` tidak memiliki nilai bawaan, disimpan di keychain OS (tidak pernah di `plugins.json` atau Proyek), mengembalikan `None` sampai dimuat saat startup (diikuti `plugin_settings.changed`), dapat ditulis lewat `settings::set`, tersembunyi dari pemanggil Hikari API lain, dan dihapus saat pencopotan.
+  - Proyek tepercaya dapat menimpa pengaturan nonrahasia di tab **Proyek** kecuali `"projectable": false` ditetapkan.
+- **`contributes.commands`.** Juga menerima `description`, `icon`, dan `when` (kondisi yang seluruhnya harus terpenuhi, misalnya `["selection", "!video"]`). `run_command` menerima `(id, args, context)`, dengan `context["via"]` bernilai `menu`, `key`, `palette`, `status`, `api`, atau `ai`; lihat [Menu, item status, dan pintasan](#menus-status-items-and-shortcuts).
+- **`contributes.nodes`.** Simpul Lua untuk [efek simpul](/id/docs/karaoke/node-effects#nodes-from-plugins). Masing-masing mendeklarasikan `file`, `inputs`, dan `outputs`, muncul di **Tambah simpul** di bawah nama plugin, dan berjalan di sandbox simpul Lua tanpa akses Hikari API. Lihat [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) dan [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`.** Konten statis yang dibaca HikariSub; lihat [Paket konten](#content-packs).
+- **`contributes.providers`.** Pelengkapan dan petunjuk layang di penyunting baris; lihat [Pelengkapan, petunjuk layang, dan masalah](#completions-hovers-and-problems).
+- **`contributes.formats`.** Format impor/ekspor subtitel; lihat [Format](#formats).
+- **`contributes.programs`, `languageServers`, `mcpServers`.** Program eksternal dan server; lihat [Program](#programs).
+- **`permissions`.** Permintaan akses disertai alasan untuk pengguna; lihat di bawah.
+- **`summary`, `icon`, `screenshots`.** Metadata bursa plugin (`README.md` di akar menjadi halaman deskripsi).
+- **Terjemahan.** Berkas `i18n/<locale>.json` yang dimuat lewat `i18n::t` dan placeholder manifes; lihat [Terjemahan](#translations).
+
+## Izin dan tingkat kepercayaan [#permissions-and-tiers]
+
+Plugin hanya memperoleh apa yang dideklarasikan manifesnya; pengguna menyetujui izin saat pemasangan dan setiap kali pembaruan meminta tambahan.
+
+- **Dokumen aktif:** setiap plugin dapat membaca dan menyunting berkas subtitel aktif. Minta `documents.all` untuk mengakses tab terbuka lainnya.
+- **Berkas:** plugin mendapat folder data dan tembolok pribadi, ditambah `project` untuk folder [Proyek](/id/docs/basics/files-and-formats#projects) tepercaya (mengembalikan `not_found` sampai dipercaya). Gunakan `files::call` untuk I/O berkas dan `project.info` untuk mengecek `name` serta `trusted`, sambil mendengarkan `project.changed`. Plugin juga bisa mengakses berkas atau folder yang dipilih/diseret pengguna sesuai deklarasi `permissions.files` melalui handle buram, tidak pernah lewat jalur mentah. Lihat [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
+- **Jaringan:** HikariSub meneruskan permintaan HTTPS lewat `net::call` khusus ke host yang terdaftar di `permissions.network`. Lihat [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
+- **Git:** `"vcs.read": "<reason>"` membaca repositori terbuka (status, diff, cabang, tag, komit, riwayat baris, stash, remote), `"vcs.write": "<reason>"` mengubah repositori di folder tepercaya, dan `"hosts": "<reason>"` membaca serta menulis permintaan tarik melalui akun host pengguna tanpa membuka token. Lihat [Git](#git).
+- **Terbatas (tingkat bawaan):** berjalan sebagai komponen WebAssembly terisolasi (`wasm32-wasip2`, Wasmtime 48 LTS, batas memori 2 GB, batas 10.000 elemen tabel, interval timer minimum 100 ms) di dalam proses `hikari-plugin-host` bersandbox OS bila didukung. Kekurangan memori dan panic menghentikan panggilan dengan galat satu baris, lalu perintah berikutnya memulai ulang plugin.
+- **Latar belakang:** `"background": "<reason>"` menjalankan plugin bersama HikariSub dan membuka `timers::after`, `timers::every`, serta `timers::cancel` (minimal 100 ms), yang dikirim ke `HikariPlugin::on_timer` (label pemasangan: *Bekerja di latar belakang selama HikariSub terbuka:*). Tanpa izin ini, pemanggilan timer mengembalikan `not_granted`.
+- **Program:** `"programs": "<reason>"` wajib diisi apabila `contributes.programs` tidak kosong; lihat [Program](#programs).
+- **Status Discord:** `"presence": "<reason>"` mengizinkan pengaturan teks status Discord singkat; lihat [Teks status Discord](#discord-status-text).
+- **Kepercayaan penuh:** `"tier": "unrestricted"` tetap berjalan sebagai WebAssembly di dalam sandbox OS bila didukung, sambil membuka panel tampilan web kustom (`entry` `.html` di `contributes.panels`) dan izin lebih luas. Minta hanya jika tingkat terbatas dan panel widget tidak mencukupi.
+
+Panggilan tanpa izin mengembalikan `not_granted`; lihat [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors) untuk daftar semua kode galat.
+
+## Tugas berdurasi panjang [#long-jobs]
+
+Perintah atau tindakan panel yang berjalan lebih dari 10 detik (misalnya memindai bingkai video) sebaiknya memanggil `jobs::begin`:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+Antara `jobs::begin` dan selesai, kartu di atas bilah status menampilkan nama plugin, judul, bilah progres (kirim nilai negatif untuk bilah tak tentu), dan tombol **Batal**. Periksa `jobs::cancelled(job_id)` secara berkala; jika penangan belum keluar 5 detik sesudah **Batal**, kartu menawarkan **Hentikan** untuk menutup plugin dan membuang hasil yang belum diterapkan. Hanya perintah, callback timer latar belakang, atau klik pada panel/dialog plugin yang dapat memulai tugas, satu kali per panggilan.
+
+Event dan perintah lain untuk plugin tersebut mengantre di belakang tugas aktif, sementara tugas dari beberapa plugin bertumpuk dari yang paling baru.
+
+Panggilan plugin tidak pernah dimatikan otomatis setelah 10 detik. Pemuatan, perintah, event, atau timer non-tugas yang berjalan melewati 10 detik menampilkan kartu seperti *First plugin masih bekerja* dengan tombol **Hentikan**.
+
+## Penanda baris di daftar subtitel [#grid-row-marks]
+
+Sorot baris di daftar subtitel memakai bilah berwarna di samping nomor baris (misalnya baris yang berubah sejak ref Git tertentu):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` menerima peran tema (`accent`, `warning`, `danger`, `success`, atau `muted`), dan `tooltip` (1 hingga 200 karakter) muncul saat kursor diarahkan setelah nama plugin serta dibacakan pembaca layar sebagai "ditandai oleh" plugin diikuti kiat alatnya. Menandai ulang sebuah baris mengganti penanda milik plugin; beberapa plugin yang menandai satu baris membagi bilahnya. Tiap plugin dapat menandai hingga 20.000 baris per berkas. Gunakan `marks.clear` untuk menghapus penanda dan `marks.list` untuk membacanya kembali.
+
+Penanda bersifat sementara (tidak pernah disimpan atau masuk riwayat urungkan) dan hilang saat plugin berhenti, dimatikan, atau berkas ditutup. Panel **Plugin** mendaftar penanda aktif per berkas (misalnya *Menandai 3 baris di ep01.ass*) bersama **Hapus penanda**.
+
+## Makro, bingkai kunci, dan bingkai video [#macros-keyframes-and-frames]
+
+Operasi berikut tersedia untuk setiap plugin melalui `call` tanpa izin tambahan:
+
+- **`automation.macros` dan `automation.run_macro`:** mendaftar makro otomatisasi yang dimuat dan menjalankan salah satunya pada pilihan tab aktif sebagai satu langkah urungkan (atur pilihan lebih dulu lewat `selection.set`). Kirim `answers` sebagai objek `{key, values, button, controls}` sesuai format [`macro.ran`](/id/docs/plugins/api-reference#macroran) untuk mengisi dialog yang cocok tanpa menampilkannya (kecuali `show = "prefilled"`; pertanyaan khusus tombol dan dialog yang berubah tetap muncul). Jawaban tanpa `key` (seperti prasetel impor) dicocokkan berdasarkan jenis dan nama `controls` secara berurutan; bila keduanya ada, `key` diutamakan sehingga kunci usang tetap membuka dialog. Nilai balik menyertakan `dialogs` eksekusi apabila plugin dapat melihat berkas target, meski beberapa event `macro.ran` digabung. Pemanggil AI tidak boleh menjalankan makro terpasang.
+- **`controls` pada `macro.ran`:** mendaftar kontrol bernilai tiap dialog sesuai urutan (`name`, `kind`, `label` kotak centang, `hint`, `items` tarik-turun, serta `min`, `max`, `step` angka), cukup untuk menyusun ulang formulir pada dialog plugin sendiri.
+- **`video.set_keyframes`:** mengganti bingkai kunci video layaknya **Video › Buka bingkai kunci…**, atau menulis sekaligus membuka berkas bingkai kunci Aegisub jika diberi handle `file` yang dapat ditulis.
+- **`video.frames`:** mengembalikan hingga 256 bingkai per panggilan (setiap bingkai ke-`stride`, diskalakan ke `maxEdge` antara 16 dan 512, bawaan 64) dalam format base64 luma 1-byte atau BGRA. Tanpa subtitel (bawaan), dekode bingkai berjalan paralel di latar belakang; dengan `subtitles: true`, bingkai dirender berurutan bersama subtitelnya.
+
+### Grup urungkan [#undo-groups]
+
+Bungkus penulisan multi-langkah di antara `document.group_begin` (mis. `{"name": "Clean up"}`) dan `document.group_end` agar setiap suntingan pada target suntingan di tengahnya (dari `document.apply`, `automation.run_macro`, `commands.run`, atau penulisan lain) menyatu menjadi satu langkah urungkan bernama plugin dan `name` (misalnya "First plugin: Clean up").
+
+Grup juga tertutup otomatis saat penangan selesai, saat plugin berhenti, atau saat pihak lain (seperti pengguna yang mengetik atau mengurungkan) menyunting dokumen, memisahkan suntingan plugin sebelum dan sesudahnya. Tiap plugin hanya dapat membuka satu grup pada satu waktu (`group_begin` bersarang mengembalikan `invalid_params`), dan plugin kedua yang mencoba membuka grup pada berkas sama mendapat `busy`. Tersedia bagi plugin sejak API versi 1; agen AI dan pemanggil lain tidak dapat membuka grup urungkan.
+
+## Git [#git]
+
+Karena plugin tidak dapat menjalankan biner host secara langsung, HikariSub menjalankan `git` mewakili plugin di bawah tiga izin yang dideklarasikan bersama alasannya:
+
+| Izin | Label yang ditampilkan ke pengguna | Cakupan operasi |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *Membaca repositori git yang Anda buka: perubahan berkas, cabang, tag, dan riwayatnya:* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes`, dan event `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Mengubah repositori git yang Anda buka: stage, commit, pindah cabang, stash, pull, dan push. HikariSub bertanya sebelum ada data hilang atau terkirim:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Membaca permintaan tarik dengan akun Anda di situs Git, serta berkomentar, meninjau, membuat, dan menggabungkan setelah Anda setujui tiap kali. Plugin tidak pernah menerima token Anda:* | Semua operasi di bawah `hosts.` dengan akun pengguna di situs Git, dan event `hosts.pull_requests_changed`. Plugin tidak pernah melihat token. |
+
+Lihat [Referensi Hikari API](/id/docs/plugins/api-reference) untuk parameter masing-masing operasi.
+
+- Tindakan yang mengirim atau membuang pekerjaan (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, komit `amend`, hapus cabang `force`, stage konflik, stage/unstage yang menimpa versi staged, dan seluruh penulisan `hosts.`) selalu menanyakan **Izinkan sekali** dan **Jangan izinkan**. Penolakan mengembalikan `refused` (`denied`). Hanya satu dialog konfirmasi yang boleh terbuka per plugin; permintaan bersamaan mengembalikan `busy`, begitu juga percobaan ulang dalam 5 detik sesudah penolakan (meningkat hingga 5 menit pada penolakan berulang). Menghentikan plugin menutup dialog yang terbuka.
+- Jika cabang, komit, URL remote, berkas konflik, atau permintaan tarik berubah saat dialog terbuka, panggilan dibatalkan dengan `refused` (`changed_meanwhile`).
+- Penulisan hanya berjalan di dalam folder tepercaya (jika tidak, mengembalikan `refused` dengan `untrusted`), tidak pernah menimpa paksa komit remote, dan mengembalikan `busy` (`locked`) saat pengguna sedang mengubah repositori. `vcs.merge_resolve` dimulai dari kedua versi cabang dan memindahkan berkas yang disunting manual ke tempat sampah lebih dulu. Berkas yang disembunyikan dari AI tetap tersembunyi dari plugin.
+- `vcs.changed` dan `hosts.pull_requests_changed` membawa `{repository}` (digabung ke event terbaru saat sibuk). Mengosongkan `repository` pada panggilan Git menargetkan satu-satunya repositori yang terbuka.
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** mengembalikan `{root, path, head, branches, tags, commits}` untuk repositori berkas aktif (atau `document`), dengan `head` berupa `{ref, commit}` (`ref` bernilai `null` saat detached, `head` bernilai `null` sebelum komit pertama), hingga 500 cabang dan 500 tag dari yang terbaru, serta hingga `limit` komit dari HEAD (bawaan 50, maksimal 200) sebagai `{commit, summary, author, time}`. Berkas yang belum disimpan jatuh ke repositori Proyek dengan `path: null`.
+- **`vcs.show`** mengembalikan isi berkas subtitel UTF-8 pada `ref` dalam `{ref, commit, path, text}`. `ref` menerima cabang, tag, komit, atau revisi seperti `HEAD~2`, dan menolak awalan `-`, `:`, serta spasi.
+
+Untuk `vcs.refs` dan `vcs.show`, HikariSub memanggil `git` dari `PATH` (Git for Windows di Windows) tanpa konfigurasi sistem, pager, hook, fsmonitor, pemeriksaan tanda tangan, filter, textconv, external diff, atau transpor jaringan (tetap membaca konfigurasi pengguna untuk `safe.directory`), dengan batas waktu 10 detik dan batas berkas 16 MiB.
+
+Galat membawa bidang `reason`:
+
+- `unavailable`: `no_git` (`git` tidak ada di `PATH`), `timed_out`, atau `failed`.
+- `not_found`: `no_repository`, `no_ref`, `no_file` (tidak ada di ref tersebut, mis. sesudah ganti nama), atau `no_path` (berkas belum disimpan).
+- `refused`: `unsafe_repository` (tambahkan ke `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile`, atau `untrusted`.
+- `busy`: `locked` (repositori sedang diubah pengguna atau alat eksternal).
+
+## Menu, item status, dan pintasan [#menus-status-items-and-shortcuts]
+
+Plugin dapat menaruh perintah di menu, menambahkan item bilah status, dan mengusulkan pintasan bawaan:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** `location` berupa `grid.context` (menu klik kanan daftar subtitel), `lineEditor.context` (menu klik kanan penyunting baris), atau `menuBar` (menu **Otomatisasi** sesudah **Plugin**). Entri mengikuti urutan manifes dengan pemisah antargrup dan antarplugin, dan setiap perintah tetap ada di submenu **Otomatisasi** milik plugin.
+- **Kondisi `when`:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke`, dan `translation` (awalan `!` untuk negasi). Kondisi yang tidak terpenuhi menonaktifkan perintah disertai alasan (misalnya *Memerlukan pilihan*) dan menahan pintasannya.
+- **`statusItems`:** hingga 4 item per plugin di ujung bilah status berisi `text`, `icon`, atau keduanya, dengan `command` klik opsional. Perbarui lewat `status.set` (`{id, text, icon, tooltip, tone, visible}`, dengan `tone` bernilai `normal`, `warning`, atau `danger`). Pengguna bisa menampilkan/menyembunyikan berdasarkan `title` lewat menu klik kanan bilah status; item hilang saat plugin berhenti.
+- **`keybindings`:** satu pintasan per entri dengan urutan pengubah `Ctrl`, `Alt`, `Shift`, `Meta`, wajib menyertakan `Ctrl` atau `Alt` (atau `F1`–`F24`). Bawaan berlaku saat plugin berjalan kecuali pengguna menimpa atau menghapus pintasan perintah tersebut (penghapusan tetap diingat) atau pemilik lain sudah memakai tombolnya (tampil di detail sebagai *Ctrl+Alt+K dipakai oleh* …).
+
+Manifes yang merujuk perintah tak terdeklarasi, menetapkan satu tombol dua kali, atau meletakkan satu perintah dua kali di lokasi menu yang sama ditolak saat pemasangan. Lihat [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
+
+## Pilihan cepat dan kotak masukan [#quick-picks-and-input-boxes]
+
+Buka sembulan daftar dan kotak teks bergaya palet perintah milik HikariSub dengan `ui::quick_pick` dan `ui::input_box`:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** menunggu sampai pemilihan selesai dan mengembalikan ID terpilih (atau status batal / kembali) sebagai JSON. Mendukung kotak centang `many: true` serta alur bertahap melalui `step: {current, total}` dan `back: true`.
+- **`ui::input_box(spec_json)`** mengembalikan teks masukan sebagai JSON, mendukung penyamaran `password: true` dan validasi langsung `validation: {pattern, message, min_length, max_length}`.
+
+Sembulan hanya diizinkan saat menangani tindakan yang dipicu pengguna (perintah dari menu, pintasan, palet, atau item status; klik atau tombol di panel/dialog; atau tugas yang dimulai darinya). Panggilan dari timer, event, atau `plugins.run` mengembalikan `refused` (`not_user_initiated`), sementara pemanggil AI/MCP menerima `not_granted`. Hanya satu sembulan yang tampil pada satu waktu dan selalu berjudul nama plugin. Lihat [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes).
+
+## Pelengkapan, petunjuk layang, dan masalah [#completions-hovers-and-problems]
+
+Plugin dapat menyediakan pelengkapan, petunjuk layang, dan laporan masalah di kolom teks serta terjemahan pada [penyunting baris](/id/docs/basics/line-editor).
+
+Deklarasikan penyedia pelengkapan dan petunjuk layang di `hikari-plugin.json`:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` menentukan karakter pembuka sembulan di samping <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**Picu pelengkapan**), dan `fields` menerima `text`, `translation`, atau keduanya (bawaan `["text"]`). Implementasikan `provide_completion` dan `provide_hover` pada `HikariPlugin`:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+Item pelengkapan tampil sesudah tag bawaan dengan `label`, `detail`, dan nama plugin (hingga 200 item valid, menerima `{"items": [...]}` atau larik langsung; entri cacat seperti `from` tanpa `to` dibuang). Memilih item mengganti rentang offset UTF-16 `from`..`to` dengan `insert` (atau `label`). Menetapkan `snippet: true` mengaktifkan pemberhentian tab seperti [cuplikan manifes](#content-packs).
+
+Permintaan petunjuk layang terpicu setelah kursor diam di atas teks selama 500 ms; plugin pertama yang menjawab (sesuai urutan pemasangan) menampilkan *teks · plugin*. Kedua penangan memiliki batas waktu 1 detik; jawaban terlambat diabaikan dan permintaan baru menggantikan yang tertunda.
+
+Untuk melaporkan masalah ke panel Masalah, garis bergelombang penyunting baris, dan penanda daftar subtitel, panggil `problems.set`:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+Tiap masalah menyebutkan `line`, `field` opsional (bawaan `text`), rentang UTF-16 `from`–`to` opsional (seluruh baris jika dikosongkan), `severity` (`error`, `warning`, `info`, atau `hint`), `message`, `code` opsional, dan hingga 8 perbaikan cepat `fixes` (`title` dan `edits` bidang). `problems.set` mengganti daftar masalah plugin di bawah `set` untuk berkas tersebut (hingga 20.000 per berkas), dan menolak `revision` yang tidak cocok dengan `stale_revision`. Gunakan `problems.clear` untuk menghapus, `problems.list` untuk memeriksa semua sumber, `problems.fix` untuk menerapkan perbaikan sebagai satu langkah urungkan, dan `problems.changed` untuk memantau perubahan.
+
+Masalah tidak pernah disimpan atau masuk riwayat urungkan; menyunting bidang baris menghapus masalah pada baris itu hingga dilaporkan lagi (biasanya saat `document.changed`), dan menghentikan plugin menghapus semua masalahnya. `problems.set` dan `problems.clear` khusus untuk plugin. Lihat [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) dan [`problems.set`](/id/docs/plugins/api-reference#problemsset).
+
+## Paket konten [#content-packs]
+
+Plugin dapat menyertakan aset statis hanya baca tanpa kode, tampil bersama item bawaan dengan nama pluginnya dan hilang saat plugin dimatikan atau dicopot:
+
+| Kunci | Tiap entri | Muncul di |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`, katalog `.sty` berisi baris `Style:` | Katalog Pengelola gaya di bawah *Dari plugin* sebagai `<title> (<plugin>)`. **Salin ke katalog saya** membuat salinan yang dapat disunting. |
+| `karaokePresets` | `{id, path}`, prasetel `.ass` dengan Title dan Description | Penyunting templat **Baru › Dari prasetel**, sesudah prasetel bawaan. |
+| `graphs` | `{id, title, path}`, berkas `.json` graf efek simpul | Efek simpul **Dari pustaka**, di submenu bernama plugin. |
+| `snippets` | `{id, title, prefix, insert, description}` langsung di manifes (`prefix` seperti `\fad`, `insert` ASS satu baris dengan pemberhentian tab, `description` opsional) | Daftar tag penyunting baris di dalam `{…}`, sesudah tag bawaan, menampilkan `title`, `description`, dan nama plugin. |
+| `dictionaries` | `{language, title, aff, dic}`, pasangan Hunspell seperti `en_US` | Bahasa pemeriksa ejaan sebagai `<title> (<plugin>)`, sesudah kamus pengguna dan bawaan (tidak menimpa bahasa yang sudah ada). |
+| `layouts` | `{id, title, path}`, berkas `.json` susunan panel | **Tampilan › Tata letak**, pemilih tata letak, dan **Kelola tata letak** sebagai `<title> (<plugin>)` (tata letak pengguna bernama sama tetap menang). |
+
+Berkas yang hilang, berkas aset tidak valid, atau cuplikan dengan pemberhentian tab rusak menyebabkan paket ditolak saat pemasangan sambil menyebutkan nama berkas bermasalah. Lihat [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+Cuplikan tampil setiap kali `prefix` cocok dengan tag yang diketik (jadi `\fa` menawarkan `\fad`):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+Gunakan `$1`–`$9` untuk pemberhentian tab, `${1:200}` untuk nilai bawaan (bersarang seperti `${1:${2:0},${3:500}}` didukung, dan angka yang diulang mencerminkan teks), serta `$0` untuk posisi akhir kursor. Menyisipkan cuplikan mengisi nilai bawaan dan memilih pemberhentian pertama; <kbd>Tab</kbd> dan <kbd>Shift</kbd>+<kbd>Tab</kbd> berpindah antar-pemberhentian hingga `$0` (atau akhir). Menekan <kbd>Esc</kbd>, mengklik di luar, atau menghapus cuplikan keluar dari mode pemberhentian tab dan mengembalikan fungsi normal <kbd>Tab</kbd> dan <kbd>Esc</kbd>.
+
+## Format [#formats]
+
+Deklarasikan format impor/ekspor subtitel di `contributes.formats` sebagai `{id, title, extensions, import, export}` (mengaktifkan `import`, `export`, atau keduanya) lalu implementasikan `export_format` dan `import_format` pada `HikariPlugin`:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **Ekspor:** tampil di **Berkas › Ekspor sebagai…** dan **Berkas › Simpan sebagai…** sebagai `<title> (<plugin>)`. `export_format` mengembalikan byte berkas mentah agar ditulis HikariSub (menerima baris terpilih di **Ekspor sebagai…**).
+- **Impor:** dibuka lewat **Berkas › Buka subtitel…** dan seret-lepas. Format bawaan dengan ekstensi cocok dicoba lebih dulu, lalu format plugin sesuai urutan pemasangan. Kembalikan `lines` sesuai bentuk `insert_line` milik `document.apply`, `styles` sesuai `set_style`, dan Script Info berupa pasangan kunci-nilai string; ketidakcocokan skema menggagalkan pembukaan sambil melaporkan plugin dan jalur JSON (seperti `/lines/3/start`).
+- **Penyimpanan dan batas:** berkas yang dibuka melalui plugin disimpan kembali lewat plugin itu jika `export` didukung. Batas muatan 48 MiB per arah; penangan format tidak memiliki batas waktu dan boleh memulai tugas panjang.
+
+Pada `formats.list` dan bidang `format` di `documents.list`, format plugin memakai bentuk `plugin:<plugin id>/<format id>`. Lihat [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats).
+
+## Program [#programs]
+
+Bundel atau unduh program pembantu eksternal di `contributes.programs` (dengan `permissions.programs` berisi alasannya) untuk server bahasa, server MCP, atau alat CLI yang dipanggil dari WebAssembly lewat `programs.run`. Tiap entri memetakan platform target (`linux-x64`, `windows-x64`, dll.) ke `path` bawaan atau `download` (`url`, `sha256`, `size`, serta `archive` dan `entry` opsional untuk zip/tar.gz).
+
+Unduhan diambil lewat HTTPS pada peluncuran pertama plugin, diverifikasi terhadap `size` (hingga 1 GiB) dan `sha256`, lalu diekstrak tanpa symlink. Selama "Izinkan plugin terhubung ke internet" mati, tidak ada yang diunduh dan panel **Plugin** menawarkan **Unduh sekarang**. Dialog pemasangan menyebutkan host dan ukuran tiap unduhan, dan folder unduhan tak terpakai dibersihkan setelah tidak lagi dibutuhkan versi aktif maupun versi pengembalian (atau setelah prosesnya berakhir).
+
+Platform tanpa entri yang cocok menampilkan *tidak tersedia untuk komputer ini* di panel **Plugin**. Bursa plugin juga mendukung paket per platform yang berbagi satu manifes bertanda tangan, menampilkan *Tidak tersedia untuk komputer ini* bila tidak ada paket yang sesuai.
+
+Setiap program berjalan di dalam sandbox OS milik HikariSub (termasuk untuk plugin kepercayaan penuh), dibatasi pada foldernya sendiri, folder data dan tembolok plugin, serta berkas yang diserahkan. Akses jaringan memerlukan `"network": true`. Di Windows, program berjalan di AppContainer kecuali `"confinement": "lowIntegrity"` diminta untuk runtime yang tidak kompatibel dengan AppContainer. Jika sandbox tidak bisa diterapkan, program menolak dijalankan. Lihat [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
+
+### Server bahasa [#language-servers]
+
+Program server bahasa berbicara LSP 3.17 melalui stdin/stdout. Deklarasikan di `contributes.programs` lalu rujuk dari `contributes.languageServers` (paket murni server bahasa tidak memerlukan komponen `"wasm"`). Sebagai contoh, [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) menjalankan `typos-lsp` pada teks dan terjemahan:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+Hanya `id`, `title`, dan `program` yang wajib; bawaannya `fields: ["text"]`, `tags: "blank"`, `scope: "document"`, dan `languageId: "plaintext"`. `initializationOptions` diteruskan apa adanya. Manifes yang merujuk program tak terdeklarasi atau ID server ganda ditolak.
+
+HikariSub berperan sebagai klien LSP di dalam sandbox program:
+
+- Dengan `"scope": "document"`, setiap bidang di `fields` dibuka sebagai satu dokumen teks per berkas subtitel terbuka (baris ke-*n* sejajar dengan baris subtitel ke-*n*, dengan baris komentar dikosongkan agar nomor baris tetap cocok). Dengan `"scope": "line"`, hanya baris aktif di penyunting baris yang dibuka, mengirim pembaruan penuh 250 ms setelah berhenti mengetik.
+- `"tags": "blank"` mengganti blok tag, `\N`, `\n`, dan `\h` dengan spasi sepanjang karakter aslinya agar offset karakter tetap sejajar dan perbaikan cepat tidak merusak tag; `"keep"` mengirim teks mentah untuk server yang memahami tag.
+- Diagnostik muncul di panel [Masalah](/id/docs/checking/qc-notes#problems) di bawah `title` dan sebagai garis bergelombang di penyunting baris. Hingga 8 perbaikan cepat per diagnostik tampil pada **Perbaikan cepat** (<kbd>Alt</kbd>+<kbd>Enter</kbd>), yang diutamakan tampil lebih dulu, sambil menyaring suntingan multibaris atau (pada `"tags": "blank"`) suntingan yang menyentuh tag.
+- Pelengkapan bergabung ke sembulan penyunting baris sesudah pelengkapan bawaan dan plugin (pada karakter pemicu atau <kbd>Ctrl</kbd>+<kbd>Space</kbd>, batas waktu 1 detik), dan petunjuk layang tampil bila tidak ada plugin lain yang menjawab.
+- `workspace/configuration` mengembalikan pengaturan plugin; notifikasi LSP log/showMessage dan stderr masuk ke panel Log atas nama plugin.
+- Server mulai saat dokumen pertama dibuka, berhenti saat plugin berhenti atau dimatikan, dimulai ulang saat pembaruan/perubahan pengaturan/unduhan selesai, dan otomatis dimulai ulang hingga 3 kali dalam 5 menit saat crash sebelum berhenti dengan pesan *Typos berhenti.* dan tombol **Mulai lagi**.
+
+Lihat [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems).
+
+### Server MCP [#mcp-servers]
+
+Deklarasikan server MCP di `contributes.mcpServers` sebagai `{id, title, description, program}` yang merujuk program terdeklarasi. Server muncul di **Berkas › Pengaturan › AI › MCP › Server MCP** sebagai `<title> (<plugin>)`, berstatus mati sampai dinyalakan pengguna, berjalan di sandbox program, memperluas pengaturan plugin pada variabel lingkungannya melalui `${setting:<id>}`, dan memperlakukan alat sebagai belum dipercaya sampai disetujui. Menambahkan server dalam pembaruan memicu tinjauan izin. Lihat [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Teks status Discord [#discord-status-text]
+
+Dengan `permissions.presence`, panggil `call("presence.set_text", json!({ "text": "..." }))` untuk mengatur hingga 64 karakter teks biasa satu baris (string kosong atau `null` menghapusnya). Teks hanya muncul di posisi `{plugin}` pada templat status pengguna dan hanya saat plugin terpilih di **Teks dari plugin**. Teks diatur ulang saat keluar atau dinonaktifkan, dan HikariSub membatasi pembaruan status sekali setiap 4 detik tanpa galat pada panggilan yang lebih cepat. Lihat [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text).
+
+## Paket khusus data [#data-only-packages]
+
+Paket tanpa `wasm` maupun `programs` tidak menjalankan kode host dan hanya boleh memuat `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes`, dan `icons`. Paket ini tidak boleh menyetel `"tier": "unrestricted"`, `permissions`, atau `settings`, dan dialog pemasangannya hanya mencantumkan konten yang ditambahkan serta penanda tangannya. Plugin berkode juga dapat menyertakan tema dan ikon bersama kodenya.
+
+- **`contributes.themes`:** tema warna (`{id, title, type, path}`) yang mengikuti skema tema dan lulus uji kontras HikariSub, tercantum di **Berkas › Pengaturan › Tampilan** dan **Mulai cepat › Dari plugin** sebagai `plugin:<plugin id>/<theme id>`.
+- **`contributes.iconThemes`:** `{id, title, path}`, dengan `path` memuat `<role>.svg` untuk setiap peran di [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (peran yang hilang menyebabkan paket ditolak). Mengaktifkannya menambahkan bagian **Ikon** ke **Berkas › Pengaturan › Tampilan** dan **Mulai cepat**, mendaftar **HikariSub** serta `<title> — <plugin>` (seperti *Round — Looks*), tersimpan di `appearance.iconTheme`. Peran baru di versi HikariSub mendatang memakai ikon bawaan.
+- **`contributes.icons`:** ikon kustom plugin (`{id, path}`), dirujuk sebagai `own:<id>` di perintah, panel, atau item status tanpa bentrok antarplugin.
+
+Mematikan, mencopot, atau mencabut plugin mengembalikan tema warna ke tema bawaan bertipe sama dan mengatur ulang `appearance.iconTheme` ke `hikarisub`, menampilkan pemberitahuan *“…” dari … tidak lagi tersedia, sehingga HikariSub memakai … sebagai gantinya.* atau *Ikon “…” dari … tidak lagi tersedia, sehingga HikariSub memakai ikonnya sendiri.* Tema tetap aktif selama pembaruan.
+
+Untuk membuat kerangka plugin tema dari tema aktif, buka **Plugin › ⋯ › Simpan salinan sebagai plugin tema…** lalu pilih folder. Fitur ini membuat `<theme>-copy` (atau `-copy-2`, dst.) berisi `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, tema berjudul `<title> copy`, tanpa `wasm`) dan `themes/<theme>.json`, lalu memuatnya sebagai plugin pengembang agar dapat [dikembangkan langsung di tempat](#work-on-it-in-place). Tema hasil ekspor menyimpan warna terhitung sambil mengosongkan kunci turunan aksen agar tetap mengikuti pilihan warna aksen pengguna.
+
+Tiap SVG ikon wajib memakai `viewBox="0 0 16 16"`, menggambar hanya dengan `currentColor`, bebas elemen `<style>`, tanpa symlink, di bawah 64 KiB per berkas dan 4 MiB per tema. HikariSub dan bursa plugin menegakkan aturan ini saat pemasangan dan pemuatan. Lihat [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+
+## Terjemahan [#translations]
+
+String manifes dapat dimuat dari berkas `i18n/<locale>.json`. Setiap string berformat `%key%` (seperti `"title": "%count.title%"`) dicari di `i18n/<locale>.json`, lalu `i18n/<language>.json`, lalu `i18n/en.json` (sama seperti `i18n::t`); string lain ditampilkan apa adanya.
+
+Bidang yang dapat diterjemahkan meliputi `name`, `description`, `summary`, keterangan tangkapan layar, alasan izin, serta judul/deskripsi perintah, item status, panel, pengaturan, dan kontribusi lainnya; lihat [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text). Paket yang kehilangan kunci rujukan di `i18n/en.json` atau memiliki berkas `i18n/*.json` bukan objek ditolak. Deskripsi [alat AI](#step-4-ai-tools) beserta awalan nama pluginnya selalu dibaca dari `i18n/en.json`.
+
+Mengganti bahasa HikariSub langsung memperbarui panel **Plugin**, palet, menu, bilah status, panel, dan pengaturan, sedangkan plugin yang sedang berjalan tetap mempertahankan `InitContext.locale` sampai dimulai ulang. Bursa plugin memakai `i18n/en.json` untuk bahasa Inggris dan berkas `i18n/` lain untuk nama, ringkasan, deskripsi, keterangan, dan alasan izin terlokalisasi, kembali ke bahasa Inggris bila tidak tersedia; terjemahan tidak pernah mengubah ID, versi, unduhan, atau izin.
+
+## Antarmuka WIT dan Rust SDK [#wit-interface-and-rust-sdk]
+
+Workspace [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) menyediakan crate `hikari-plugin-api` dan contoh plugin WebAssembly lengkap (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`) untuk [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+Bahasa pemrograman apa pun dengan perkakas WebAssembly Component Model (`wasm32-wasip2`) dapat membangkitkan binding dari `hikari-plugin.wit` dan menargetkan world `hikari:plugin@1.0.0`.
+
+## Menandatangani paket [#sign-it]
+
+Tanda tangan membuktikan kepemilikan paket dan memungkinkan HikariSub memverifikasi bahwa pembaruan berasal dari pembuat yang sama:
+
+1. Buat pasangan kunci [minisign](https://jedisct1.github.io/minisign/) satu kali dan simpan kunci rahasianya dengan aman (mengganti kunci mengharuskan menghubungi pengelola bursa plugin):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. Tambahkan baris base64 dari `you.pub` ke `hikari-plugin.json` sebagai `publicKey`.
+3. Tandatangani setiap arsip rilis dan sertakan `<archive>.minisig` di sampingnya:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+HikariSub memverifikasi pemasangan bertanda tangan pertama terhadap `publicKey` dan menyematkan kunci tersebut; pembaruan yang ditandatangani kunci berbeda meminta pengguna mempercayainya ulang.
+
+## Menerbitkan ke bursa plugin [#publish-it]
+
+Bursa plugin menyusun indeksnya dari [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) (lihat README repositori itu untuk panduan lengkap):
+
+1. Awali `id` plugin dengan nama pengguna GitHub Anda, misalnya `alice.line-tools`.
+2. Sertakan `summary`, `license` SPDX, dan `README.md` di akar paket.
+3. Buka permintaan tarik yang menambahkan `plugins/<id>.json` berisi kunci publik Anda; pendaftaran pertama ditinjau secara manual.
+4. Terbitkan rilis GitHub yang memuat `<id>-<version>.hikariplugin` beserta berkas `.minisig`-nya. Registri memverifikasi dan menerbitkannya dalam 30 menit, memakai catatan rilis sebagai daftar perubahan dan mengirim pembaruan otomatis ke pengguna bursa.
+5. Pembaruan yang meminta izin tambahan menunggu peninjauan, dan pengguna yang sudah memasang harus menyetujui izin baru sebelum memperbarui.
+
+## Selanjutnya [#next]
+
+- [Menggunakan plugin](/id/docs/plugins/using-plugins) membahas pemasangan, pembaruan, dan penggunaan plugin dari sisi pengguna.
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) mendokumentasikan dialog, event, berkas, jaringan, panel, dan pengelola plugin.
+- [Referensi Hikari API](/id/docs/plugins/api-reference) mencantumkan seluruh operasi, event, dan tipe v1 beserta skemanya, dihasilkan langsung dari HikariSub.
+- [Plugin SDK dan contoh](https://github.com/altqx/hikari/tree/main/plugin-sdk) berisi `hikari-plugin-api` dan port lengkap plugin WebAssembly (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, dan `macro-chains`).
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) menunjukkan plugin yang menyumbangkan simpul efek simpul berbahan Lua.

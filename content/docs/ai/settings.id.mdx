@@ -1,0 +1,97 @@
+---
+title: "Pengaturan AI"
+description: "Nyalakan atau matikan AI, tambahkan penyedia dan kunci API, tetapkan model ke tiap peran, dan perbarui komponen AI."
+---
+
+**Berkas › Pengaturan › AI** (di antara **Pintasan** dan **Pembaruan dan privasi**) mengatur penyedia, kunci API, peran model, agen eksternal, MCP, dan komponen AI. Semua perubahan langsung berlaku.
+
+Bagian-bagiannya mencakup:
+
+- **Fitur AI**: [Menyalakan AI](#turning-ai-on) dan [Mematikan AI](#turning-ai-off)
+- **Penyedia** dan **Model**: [Penyedia](#providers) dan [Model](#models)
+- **Pencarian web**: [Mencari di web](/id/docs/ai/agent#searching-the-web)
+- **Agen eksternal**: [Agen di komputer ini](/id/docs/ai/agent#agents-on-this-computer) dan [Memperbarui Claude Code dan Codex](#updating-claude-code-and-codex)
+- **MCP**: [Menghubungkan agen](/id/docs/ai/connect-an-agent), [Server MCP](/id/docs/ai/agent#mcp-servers), dan **Izinkan mereka membaca keahlian Anda** (mati secara bawaan: lihat [Agen di luar HikariSub](/id/docs/ai/skills#agents-outside-hikarisub))
+- **Agen**, **Keahlian**, dan **Tindakan sebaris**: [Pengaturan agen](/id/docs/ai/agent#settings), [Keahlian di Pengaturan](/id/docs/ai/skills#in-settings), dan [Pengaturan tindakan sebaris](/id/docs/ai/inline-actions#settings)
+- **Komponen AI**: [Komponen AI](#ai-components)
+- **Privasi**: **Jangan pernah kirim ke AI** (mendaftar jalur yang dikecualikan, dengan **Buka berkas pengaturan** untuk menyuntingnya), **Gunakan tembolok prompt**, dan **Yang dikirim ke penyedia** ([Data yang dikirim](/id/docs/help/what-is-sent#ai)). Jika `project.toml` atau `project.local.toml` milik Proyek ada tetapi tidak dapat dibaca, seluruh berkas dalam Proyek tersebut juga disembunyikan dari AI.
+
+## Menyalakan AI [#turning-ai-on]
+
+AI dimulai dalam keadaan mati pada pemasangan baru; tidak ada komponen AI yang diunduh atau dijalankan sampai dinyalakan. Pembaruan dari pemasangan yang sudah memiliki penyedia atau komponen AI tetap membiarkan AI menyala.
+
+Nyalakan fitur ini dengan menekan **Nyalakan AI** di [panel Agen](/id/docs/ai/agent#opening-the-panel) (dibuka lewat **Sunting › Nyalakan AI…**), atau dengan menghapus centang **Matikan semua fitur AI** di **Berkas › Pengaturan › AI**.
+
+AI aktif tanpa memulai ulang aplikasi. Jika [komponen AI](#ai-components) belum terpasang, HikariSub langsung mengunduhnya tanpa memandang status **Perbarui komponen AI secara otomatis**, sembari menampilkan kemajuan di **Komponen AI** dan pada bilah di atas panel Agen. Bila gagal, bilah menampilkan *Komponen AI gagal diunduh. Periksa koneksi dan coba lagi.* beserta tombol **Coba lagi** di kedua tempat.
+
+## Penyedia [#providers]
+
+HikariSub tidak menghubungi penyedia mana pun sebelum ditambahkan. **Tambah penyedia** mendukung **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, dan **Titik akhir kustom…**:
+
+- **Nama**: label yang tampil di daftar model.
+- **Id**: pengenal tetap yang dapat disalin (`openrouter`, `openai`, `anthropic`, `gemini`, atau `custom`, lalu `-2`, `-3`, dst. untuk entri tambahan berjenis sama). Proyek merujuk penyedia menggunakan id ini untuk [model penerjemah dan peninjau](/id/docs/ai/inline-actions#a-projects-models) serta [kunci AI](/id/docs/basics/files-and-formats#project-ai-keys).
+- **Kunci**: tersembunyi saat diketik, dengan tombol **Tampilkan kunci**. **Google Gemini** menerima **Kunci API Gemini** (dilengkapi tautan **Dapatkan kunci di Google AI Studio**); Vertex AI dan akun Google Cloud tidak didukung.
+- **Masuk dengan OpenRouter…**: membuka `openrouter.ai` di peramban untuk membuat kunci khusus HikariSub, menyimpannya di gantungan kunci, lalu langsung menambahkan dan menguji penyedia.
+- **URL dasar** dan **API** (**Chat Completions** atau **Responses**): untuk titik akhir kustom. Kunci bersifat opsional bagi server lokal seperti Ollama atau LM Studio; kunci hanya dikirim melalui HTTPS, ke localhost, atau ke rekan Tailscale.
+- **Uji koneksi** mengambil daftar model penyedia tanpa menyimpan; **Tambah** menyimpan penyedia.
+
+Jika [komponen AI](#ai-components) masih belum terpasang, menambahkan penyedia pertama akan mengunduhnya (menampilkan ukurannya lebih dulu). Penyedia baru tersimpan setelah kuncinya berhasil masuk ke gantungan kunci; bila gantungan kunci tidak tersedia atau akses ditolak, HikariSub melaporkan *Gantungan kunci sistem tidak tersedia* atau *Akses ke gantungan kunci ditolak*.
+
+Setiap baris penyedia menampilkan hasil uji terakhir (misalnya *Terhubung*), jumlah model, dan status gantungan kunci, bersama tombol **Uji koneksi**, **Sunting**, dan **Hapus**:
+
+- **Sunting** membiarkan kolom kunci kosong untuk mempertahankan kunci tersimpan; mengetik kunci baru akan menggantinya. Kunci tersimpan tidak pernah ditampilkan lagi. Jika penyedia menolak kunci, baris menampilkan *Ganti kunci lewat Sunting*.
+- **Keluar** (pada formulir **Sunting** penyedia OpenRouter) menghapus kunci dari komputer ini; hapus juga di OpenRouter secara terpisah jika perlu.
+- **Hapus** meminta konfirmasi dulu, menghapus kunci dari gantungan kunci, dan mengembalikan peran yang memakai modelnya ke model Obrolan.
+
+### Kunci di Windows [#keys-on-windows]
+
+Di Windows, HikariSub menyimpan kunci AI dan kredensial masuk di folder privat `ai/secrets` dalam folder pengguna, bukan di Windows Credential Manager. Setiap kunci disimpan sebagai berkas tersendiri yang terenkripsi khusus untuk akun Windows tersebut sehingga tidak dapat dibaca oleh agen eksternal berhak akses rendah. Jika folder tidak dapat dibatasi hanya untuk akun tersebut (misalnya pada diska FAT32 atau exFAT), penyimpanan dibatalkan dan Pengaturan melaporkan *Tidak ada yang disimpan karena folder kunci HikariSub tidak dapat dibuat privat untuk Anda, misalnya pada diska FAT32 atau exFAT.* Di Linux, kunci disimpan di gantungan kunci sistem.
+
+## Model [#models]
+
+Bagian **Model** menetapkan model dari penyedia yang sudah ditambahkan ke setiap peran:
+
+| Peran | Kegunaan |
+| --- | --- |
+| **Obrolan** | [Agen](/id/docs/ai/agent) dan [tindakan sebaris](/id/docs/ai/inline-actions) selain Terjemahkan serta Perbaiki ejaan dan tata bahasa |
+| **Penerjemah** | Terjemahkan |
+| **Peninjau** | Perbaiki ejaan dan tata bahasa |
+| **Visi** | Model yang mampu membaca gambar (hanya menampilkan model visi) |
+| **Hakim** | [Hakim](/id/docs/ai/agent#the-judge) yang meninjau suntingan agen di mode Otomatis |
+
+Setiap tombol peran membuka [pemilih model](/id/docs/ai/agent#choosing-a-model) dengan pencarian yang sama seperti di panel Agen, hanya menampilkan model dari penyedia yang terpasang yang dikelompokkan per penyedia (tanpa kelompok **Terbaru** atau agen eksternal). Pencarian mencocokkan nama model, id, atau nama penyedia.
+
+Semua peran selain **Obrolan** dapat disetel ke **Sama seperti obrolan** (baris paling atas), dan peran yang kosong otomatis kembali ke Obrolan. **Segarkan model** memuat ulang daftar model dari semua penyedia. Penyedia pertama otomatis mengisi **Obrolan** jika masih kosong, dan menambah atau masuk ke penyedia langsung memperbarui daftar di sini maupun di panel Agen.
+
+## Komponen AI [#ai-components]
+
+Komponen AI bertugas berkomunikasi dengan penyedia AI. Komponen ini tidak ikut dibundel di pemasang HikariSub; [menyalakan AI](#turning-ai-on) akan mengunduhnya. **Komponen AI** menampilkan:
+
+- Versi **Komponen AI**, **Berjalan di** (versi Bun), dan **Pustaka penyedia** (versi SDK Anthropic, OpenAI, dan Google Gen AI)
+- **Status**: *Belum terpasang* (dengan **Pasang**), *Mengunduh komponen AI* (dengan kemajuan dan **Batal**), alasan kegagalan (dengan **Coba lagi**), atau setelah terpasang: *Terpasang*, *Terkini* (dengan waktu pemeriksaan terakhir), *Memeriksa…*, pembaruan tersedia (dengan ukuran dan **Perbarui sekarang**), kemajuan unduhan (dengan **Batal**), atau *siap · aktif setelah AI menganggur selama 2 menit*
+- **Periksa sekarang** (setelah terpasang) dan **Yang baru** (catatan rilis)
+
+Pemeriksaan yang gagal melaporkan *Tidak dapat memeriksa: tidak ada koneksi* (beserta waktu pemeriksaan berhasil terakhir) atau *Tidak dapat memeriksa: tanda tangan tidak valid*, sembari mempertahankan versi yang terpasang. Pesan *Versi terbaru yang didukung HikariSub ini* disertai *Perbarui HikariSub untuk mendapatkan fitur AI lebih baru.* berarti komponen lebih baru membutuhkan HikariSub versi lebih baru.
+
+**Perbarui komponen AI secara otomatis** aktif secara bawaan. HikariSub memeriksa setiap jam selama AI menyala, mengunduh pembaruan di latar belakang, lalu beralih setelah AI menganggur selama 2 menit. Mematikannya tetap menjalankan pemeriksaan per jam tetapi menunggu **Perbarui sekarang** ditekan. Jika administrator menonaktifkan pembaruan otomatis, bagian ini mencatat *Administrator Anda mematikan pembaruan otomatis di komputer ini.*, sedangkan **Periksa sekarang** dan **Perbarui sekarang** tetap berfungsi. Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai).
+
+Jika versi baru gagal berjalan, HikariSub otomatis kembali ke versi sebelumnya dan memblokir versi bermasalah tersebut (misalnya *Komponen AI 1.5.0 berhenti bekerja, jadi HikariSub kembali ke 1.4.0 dan tidak akan memasang 1.5.0 lagi.*). Jika **Selalu kirim laporan eror fatal** aktif, ditambahkan pesan *Laporan eror fatal telah dikirim.* Spanduk tetap tampil sampai **Tutup** ditekan.
+
+## Memperbarui Claude Code dan Codex [#updating-claude-code-and-codex]
+
+Di bawah **Agen eksternal**, Claude Code dan Codex menampilkan versinya di `PATH`, versi terbaru, metode pemasangan, dan lencana status: **Terkini**, **Pembaruan tersedia**, **Versi tidak didukung**, atau **Versi diketahui bermasalah**. HikariSub memeriksa versi terbaru paling banyak sekali sehari saat halaman ini dibuka.
+
+- **Perbarui sekarang** muncul setiap kali lencana bukan **Terkini**, menjalankan pembaru resmi sesuai cara pemasangan agen tersebut (seperti `claude update`, `codex update`, atau pengelola paketnya). Utas yang sedang aktif tetap berjalan pada versi lama, dan baris menampilkan *Perbarui sekarang menunggu hingga selesai*.
+- **Pembaruan tidak berhasil** tampil bila versi tidak berubah, lengkap dengan perintah terminal untuk mendiagnosisnya.
+- Untuk pengelola paket yang tidak dijalankan HikariSub secara langsung (seperti WinGet atau Chocolatey), perintah yang dapat disalin menggantikan **Perbarui sekarang**. Metode pemasangan tidak dikenal menampilkan catatan agar agen diperbarui lewat cara yang sama saat memasangnya.
+
+## Mematikan AI [#turning-ai-off]
+
+Centang **Matikan semua fitur AI**. AI langsung mati tanpa memulai ulang dan menciutkan sisa halaman, meringkas bagian yang tetap disimpan dan bagian yang disembunyikan:
+
+- **Disimpan:** penyedia, kunci di gantungan kunci, utas agen, dan komponen AI yang sudah diunduh.
+- **Disembunyikan:** tindakan AI sebaris, item menu AI, perintah AI di pencarian perintah (beserta pintasan dan tombol bilah alatnya), serta langkah AI di Mulai cepat dan Yang baru. Panel Agen hanya menampilkan **Nyalakan AI**, dan server MCP berhenti mendengarkan.
+
+Selama AI mati, tidak ada komponen AI yang diunduh, dijalankan, atau membaca gantungan kunci. Hapus centang kotak ini untuk menyalakan AI lagi: lihat [Menyalakan AI](#turning-ai-on).
+
+**Atur ulang halaman…** di halaman ini dan **Atur ulang semua…** juga mematikan AI, karena mati adalah bawaannya. Pada peluncuran berikutnya, AI otomatis menyala kembali apabila masih ada penyedia terkonfigurasi atau komponen AI terpasang.

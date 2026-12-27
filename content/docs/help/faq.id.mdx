@@ -1,0 +1,113 @@
+---
+title: "Pertanyaan umum (FAQ)"
+description: "Jawaban atas pertanyaan umum tentang rilis, sistem, privasi, format berkas, plugin, dan bahasa."
+---
+
+## Rilis dan pemasangan [#releases-and-installing]
+
+### Apakah HikariSub 0.1 sudah dirilis? [#is-hikarisub-01-released]
+
+<ReleaseStatus />
+
+### Sistem apa saja yang didukung? [#which-systems-does-it-run-on]
+
+Windows 10 64-bit (versi 1809 atau lebih baru), Windows 11, dan Linux 64-bit (`x86_64`) dengan glibc 2.34 atau lebih baru. Belum ada build ARM saat ini. Lihat [Pemasangan](/id/docs/get-started/install#what-you-need).
+
+### Mengapa Windows menampilkan peringatan saat menjalankan pemasang? [#why-does-windows-warn-me-about-the-setup]
+
+Paket belum ditandatangani dengan sertifikat kode, sehingga Windows menandai penerbitnya tidak dikenal. Tiap rilis menyertakan `SHA256SUMS` berisi checksum SHA-256 setiap paket. Mulai 0.1.0-beta.4, `SHA256SUMS` ditandatangani dengan kunci rilis HikariSub; lihat [Memeriksa unduhan](/id/docs/get-started/install#checking-a-download).
+
+### Versi mana yang sedang terpasang? [#which-version-do-i-have]
+
+Buka **Bantuan › Tentang** untuk melihat versi dan jenis paketnya, lalu klik **Salin versi** untuk menyalinnya. Dari terminal, jalankan `hikarisub --version` (lihat [Baris perintah](/id/docs/reference/command-line#switches)).
+
+### Bisakah memperbarui langsung dari 0.1.0-beta.6 ke 0.1.0-beta.8? [#can-i-update-straight-from-010-beta6-to-010-beta8]
+
+Bisa. `0.1.0-beta.7` merupakan build Rust pertama dan tidak ditujukan untuk pemakaian harian, sehingga pengguna bertahan di `0.1.0-beta.6`. Pembaruan langsung dari `0.1.0-beta.6` ke `0.1.0-beta.8` berjalan tanpa perlu memasang `0.1.0-beta.7` lebih dulu.
+
+### Mengapa ukuran paket Windows lebih besar mulai 0.1.0-beta.8? [#why-are-the-windows-packages-larger-from-010-beta8-onward]
+
+Kedua paket Windows (pemasang dan zip portabel, untuk x64 maupun ARM64) menyertakan Git (`MinGit`, tanpa Git Credential Manager) bersama Git LFS untuk panel **Kontrol sumber**, serta MKVToolNix 104.0 untuk mux MKV. Di Linux, HikariSub menggunakan Git dan MKVToolNix milik sistem.
+
+## Privasi [#privacy]
+
+### Apakah HikariSub terhubung ke internet? [#does-hikarisub-connect-to-the-internet]
+
+Ya:
+
+- **Data penggunaan anonim (aktif secara bawaan):** mengirimkan penggunaan fitur, eror, eror fatal, dan waktu buka ke PostHog Cloud EU dengan ID acak sambil membuang alamat IP. Berkas, nama berkas, dan teks subtitel tidak pernah dikirim. Hanya aktif di build rilis; [Yang dikirim](/id/docs/help/what-is-sent) merinci setiap kejadian.
+- **Laporan eror fatal dan laporan macet:** hanya dikirim jika **Kirim laporan** diklik atau opsi **Selalu kirim laporan eror fatal** aktif, meskipun data penggunaan dimatikan. Lihat [Laporan eror fatal dan laporan macet](/id/docs/help/reporting-problems#crash-and-freeze-reports).
+- **Pemeriksaan pembaruan (mati secara bawaan):** berjalan saat memilih **Bantuan › Periksa pembaruan**, atau paling banyak sekali sehari saat aplikasi dimulai jika **Berkas › Pengaturan › Pembaruan dan privasi › Periksa pembaruan otomatis** diaktifkan. Pemeriksaan menghubungi GitHub (`api.github.com`), sehingga GitHub melihat alamat IP. **Yang baru** membaca daftar yang sama tanpa memuat gambar atau tautan dari catatan rilis. Lihat [Pembaruan](/id/docs/get-started/install#updates).
+- **DependencyControl:** disertakan bersama HikariSub dan memeriksa umpan skripnya sendiri untuk pembaruan. Lihat [Memperbarui skrip](/id/docs/automation/dependencycontrol#updating-scripts).
+- **Kontrol sumber:** hanya terhubung ke GitHub, GitLab, Forgejo, atau remote Git ketika host disambungkan, masuk akun, atau menjalankan fetch, pull, maupun push.
+- **Akun HikariSub dan sinkronisasi (opsional, mati sampai masuk):** masuk dengan GitHub menghubungi `https://accounts.hikarisub.org` untuk sinkronisasi pengaturan dan plugin terenkripsi secara sukarela, hingga 100 gaya awan, dan kloning repositori GitHub. Semua fitur bekerja luring tanpa akun, dan akun tidak pernah dikaitkan dengan data penggunaan maupun laporan eror fatal. Lihat [Akun dan sinkronisasi](/id/docs/customize/accounts).
+
+Data penggunaan anonim dapat dimatikan lewat salah satu dari tiga cara berikut:
+
+- **Berkas › Pengaturan › Pembaruan dan privasi › Privasi › Kirim data penggunaan anonim**
+- **Kirim data penggunaan anonim** pada langkah Pembaruan dan privasi di [Jendela mulai cepat](/id/docs/get-started/getting-started-window#updates-and-privacy)
+- Menetapkan variabel lingkungan `DO_NOT_TRACK=1` untuk sesi tersebut
+
+[Periksa tata bahasa](/id/docs/checking/grammar#harper) berjalan lokal dan tidak mengirim apa pun.
+
+## Versi lama dan berkas [#legacy-and-files]
+
+### Bisakah pengaturan dari HikariSub 0.0.x tetap dipakai? [#can-i-keep-my-settings-from-hikarisub-00x]
+
+Bisa. Gunakan **Berkas › Pengaturan › Umum › Impor pengaturan…** untuk membawanya tanpa mengubah berkas versi lama. Lihat [Pindah dari versi lama](/id/docs/get-started/moving-from-legacy).
+
+### Apa itu berkas `.hss`, dan apakah berkas `.ass` masih didukung? [#what-are-hss-files-and-do-ass-files-still-work]
+
+`.hss` (Berkas Sumber HikariSub) adalah format subtitel teks biasa milik HikariSub yang hadir mulai `0.1.0-beta.8`. Dokumen baru disimpan sebagai `.hss` secara bawaan dan menampung penyertaan berkas, gaya, bab, resep mux, serta baris hasil generasi langsung (blok `[template]`, `[graph]`, `[effect]`, dan `[motion]` yang diperbarui selagi mengetik) dalam format ramah Git. Berkas `.ass` yang sudah ada tetap dibuka dan disimpan sebagai `.ass`, lengkap dengan bilah yang menawarkan **Konversi ke .hss…** (juga ada di **Berkas › Konversi ke .hss…**, atau pilih `.hss` di **Berkas › Simpan sebagai…**). Pemutar video tidak bisa membuka `.hss` secara langsung: gunakan **Berkas › Ekspor sebagai…**, `hikarisub compile`, atau aktifkan **Berkas › Pengaturan › Umum › Penyimpanan › Tulis juga berkas .ass saat menyimpan .hss** agar salinan `.ass` selalu ditulis di sebelahnya.
+
+### Bisakah HikariSub melakukan mux video, subtitel, dan bab ke MKV? [#can-hikarisub-mux-video-subtitles-and-chapters-to-mkv]
+
+Bisa. **Berkas › Mux ke MKV…** menggabungkan video, subtitel, bab, lampiran, dan fon terpakai ke satu MKV, didukung **Antrean mux** permanen (**Tampilan › Panel › Antrean mux**) dan panel **Bab** (**Tampilan › Panel › Bab**). Dari terminal, `hikarisub mux` mendukung `--all`, `--changed`, dan `--dry-run`. Paket Windows menyertakan MKVToolNix 104.0; Linux memakai salinan milik sistem.
+
+### Di mana lokasi pengaturan, simpan otomatis, dan skrip? [#where-are-my-settings-autosaves-and-scripts]
+
+Di dalam [folder pengguna](/id/docs/automation/user-folder). Pilih **Bantuan › Buka folder pengguna** untuk membukanya, atau lihat jalurnya di [Pemecahan masalah](/id/docs/help/troubleshooting#where-things-are).
+
+### Apakah ada berkas log? [#is-there-a-log-file]
+
+Tidak. Panel Log selalu dimulai kosong tiap kali aplikasi dijalankan, jadi klik **Salin** sebelum keluar bila butuh catatannya. HikariSub hanya menyimpan 200 baris terakhir yang sudah disamarkan (nama berkas, teks, dan folder diganti) untuk [laporan eror fatal](/id/docs/help/reporting-problems#what-a-report-holds). Lihat [Panel Log](/id/docs/help/troubleshooting#the-log-panel).
+
+### Apakah HikariSub menyimpan laporan eror fatal? [#does-hikarisub-save-crash-reports]
+
+Ya. Setelah eror fatal atau aplikasi macet, HikariSub menulis catatan ringkas (tanpa nama berkas, teks subtitel, maupun dump memori) ke `crash-record.txt` atau `hang-record.txt` di folder tembolok (`~/.cache/hikarisub` di Linux, `%LOCALAPPDATA%\HikariSub\cache` di Windows), lalu menyiapkan laporannya di folder `reports` di sana. Pada peluncuran berikutnya, muncul jendela yang menampilkan laporan lengkap agar bisa memilih **Kirim laporan**, **Buka isu GitHub**, atau **Jangan kirim**; lihat [Laporan eror fatal dan laporan macet](/id/docs/help/reporting-problems#crash-and-freeze-reports). Jendela yang sama juga menawarkan pemulihan sesi terakhir dan simpan otomatis; lihat [Setelah eror fatal](/id/docs/help/troubleshooting#after-a-crash).
+
+## Otomatisasi [#automation]
+
+### Apakah skrip Aegisub bisa berjalan? [#do-my-aegisub-scripts-work]
+
+HikariSub menjalankan skrip Automation 4 pada LuaJIT dalam Lua atau MoonScript, dengan DependencyControl dan Aegisub-Motion bawaan. Lihat [Menulis skrip](/id/docs/automation/writing-scripts).
+
+### Bisakah skrip menambahkan filter ekspor? [#can-scripts-add-export-filters]
+
+Bisa. Memanggil `register_filter` menambahkan langkah yang tersedia di **Berkas › Ekspor sebagai… › Sebelum ekspor**. Lihat [Sebelum ekspor](/id/docs/basics/export#before-export) dan [Menulis skrip](/id/docs/automation/writing-scripts#registering-macros).
+
+### Bisakah makro diletakkan di submenu? [#can-macros-go-in-submenus]
+
+Bisa. Sertakan `/` pada nama makro: `Timing/Shift by frame` menempatkan **Shift by frame** di bawah **Otomatisasi › Timing**. Lihat [Menulis skrip](/id/docs/automation/writing-scripts#registering-macros).
+
+### Bisakah dua makro berjalan bersamaan? [#can-two-macros-run-at-the-same-time]
+
+Tidak. Makro berjalan satu per satu.
+
+### Apakah plugin ditulis dalam Lua atau WebAssembly? [#are-plugins-written-in-lua-or-webassembly]
+
+Plugin berkode berjalan sebagai komponen WebAssembly dalam sandbox (`plugin.wasm` di dalam paket `.hikariplugin`), dikelola dari panel **Plugin** di bilah sisi kanan. Lua tetap menjadi bahasa untuk skrip otomatisasi dan simpul efek simpul. Mulai `0.1.0-beta.8`, AI tidak lagi dapat menulis plugin baru, tetapi tetap bisa memasang berkas plugin yang diberikan.
+
+## Bahasa [#languages]
+
+### Bahasa apa saja yang tersedia untuk antarmuka? [#which-languages-is-the-interface-in]
+
+Inggris, Korea, Polandia, Tamil, dan Thai, semuanya diterjemahkan penuh. Ganti di **Berkas › Pengaturan › Umum › Bahasa › Bahasa antarmuka**; antarmuka langsung berubah tanpa perlu memulai ulang.
+
+### Bahasa apa saja yang didukung pemeriksa ejaan? [#which-languages-can-it-check-the-spelling-of]
+
+Setiap paket Windows dan Linux menyertakan kamus Inggris (AS), Korea, Polandia, Tamil, dan Thai yang aktif bersamaan: tiap kata diperiksa menggunakan kamus yang sesuai dengan aksaranya, sehingga baris campuran bahasa tetap berfungsi. Lihat [Kamus](/id/docs/checking/spelling#dictionaries). Untuk menambah bahasa lain, salin berkas `.dic` dan `.aff`-nya ke folder `dictionaries` di dalam [folder pengguna](/id/docs/automation/user-folder).
+
+### Bisakah memeriksa tata bahasa? [#can-it-check-grammar]
+
+Bisa, khusus bahasa Inggris (AS, Inggris Raya, Kanada, atau Australia). Pemeriksaan tata bahasa menggunakan mesin Harper bawaan dan mati secara bawaan. Lihat [Tata bahasa](/id/docs/checking/grammar).

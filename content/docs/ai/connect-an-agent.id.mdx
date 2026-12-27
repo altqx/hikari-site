@@ -1,0 +1,115 @@
+---
+title: "Menghubungkan Claude Code atau Codex"
+description: "Hubungkan Claude Code, Codex, atau agen MCP lain untuk membaca dan menyunting berkas subtitel terbuka melalui HikariSub."
+---
+
+HikariSub dapat membuka akses ke berkas subtitel yang sedang terbuka bagi agen AI eksternal, seperti Claude Code atau Codex, melalui Model Context Protocol (MCP `2026-07-28`, dengan kompatibilitas mundur untuk `2025-11-25`, `2025-06-18`, `2025-03-26`, dan `2024-11-05`). Agen membaca berkas terbuka dan mengajukan suntingan yang menunggu di [panel Tinjauan](/id/docs/ai/review) sampai disimpan atau diurungkan.
+
+Agen eksternal memakai akun AI-nya sendiri; server MCP HikariSub tidak memerlukan konfigurasi penyedia AI di dalam HikariSub.
+
+## Sebelum memulai [#before-you-start]
+
+- HikariSub harus sedang berjalan dengan berkas yang ingin diperiksa agen dalam keadaan terbuka.
+- AI harus dinyalakan (mati secara bawaan pada pemasangan baru: lihat [Menyalakan AI](/id/docs/ai/settings#turning-ai-on)). Saat **Matikan semua fitur AI** dicentang di **Berkas › Pengaturan › AI**, bagian MCP disembunyikan dan server berhenti.
+- Komponen AI HikariSub harus terpasang. Menyalakan AI akan mengunduhnya; jika masih belum ada (misalnya setelah unduhan gagal), menyalakan server MCP akan menawarkan untuk mengunduhnya. Penyedia AI tidak perlu ditambahkan.
+
+## Menyalakan server MCP [#turning-on-the-mcp-server]
+
+Buka **Berkas › Pengaturan › AI** lalu centang **Izinkan agen di luar HikariSub menyunting melalui MCP** di bawah **MCP**. Opsi ini mati secara bawaan; begitu dicentang, HikariSub langsung mendengarkan koneksi lokal di komputer ini.
+
+Jika komponen AI belum terpasang, dialog akan memberi tahu *MCP memerlukan komponen AI, diunduh sekali* beserta ukurannya, dan kotak tetap tidak tercentang sampai tombol **Unduh** ditekan. Menekan **Batal** membiarkannya mati (*MCP tetap mati. Fitur ini memerlukan komponen AI.*); unduhan yang gagal menampilkan galatnya di tempat yang sama.
+
+Setelah aktif, empat kontrol muncul di bawahnya: **Dengarkan juga di http://127.0.0.1**, **Izinkan mereka membaca keahlian Anda**, **Salin penyiapan**, dan **Atur ulang token**. **Izinkan mereka membaca keahlian Anda** (mati secara bawaan) membolehkan agen terhubung mendaftar dan membaca [keahlian](/id/docs/ai/skills#agents-outside-hikarisub).
+
+Daftar **Server MCP** di bagian yang sama bekerja sebaliknya, yaitu memberi panel Agen bawaan HikariSub akses ke server MCP eksternal: lihat [Server MCP](/id/docs/ai/agent#mcp-servers).
+
+## Menghubungkan Claude Code [#connecting-claude-code]
+
+1. Di bawah **MCP**, pilih **Salin penyiapan › Perintah Claude Code** (*Disalin. Jalankan di terminal.*).
+2. Jalankan perintah yang disalin di terminal (menggunakan jalur biner atau AppImage HikariSub):
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. Jalankan Claude Code. Agen ini meluncurkan `hikarisub --mcp` untuk terhubung ke jendela HikariSub yang sedang berjalan.
+
+## Menghubungkan Codex [#connecting-codex]
+
+1. Pilih **Salin penyiapan › config.toml Codex** (*Disalin. Tempelkan ke pengaturan agen.*).
+2. Tempelkan blok berikut ke `config.toml` milik Codex:
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. Jalankan Codex.
+
+## Agen lain [#other-agents]
+
+Klien MCP stdio mana pun dapat menjalankan biner HikariSub dengan opsi `--mcp`.
+
+Untuk agen yang terhubung lewat HTTP:
+
+1. Centang **Dengarkan juga di http://127.0.0.1**. Baris ini menampilkan port lokal, seperti `http://127.0.0.1:41234`, yang dipakai ulang HikariSub di setiap peluncuran kecuali sudah dipakai program lain.
+2. Pilih **Salin penyiapan › JSON dengan alamat dan token** (*Berisi token Anda; jaga kerahasiaannya.*, dinonaktifkan sampai pendengar HTTP menyala) lalu tempelkan ke pengaturan agen.
+
+JSON tersebut memuat token pembawa (bearer token) yang memberi akses sunting ke berkas terbuka lewat HikariSub. Jaga kerahasiaannya dan jangan simpan di berkas bersama; titik akhir hanya menerima koneksi dari komputer ini dan hanya dengan token tersebut.
+
+Setiap klien Streamable HTTP menerima sesi terisolasi lewat tajuk `Mcp-Session-Id`. Mengirim `DELETE` dengan tajuk itu menutup sesi.
+
+### Profil dan kelompok alat [#tool-profiles-and-groups]
+
+Server MCP HikariSub secara bawaan memakai **pembukaan alat bertahap** (profil `progressive`) untuk menjaga daftar alat awal di bawah 4.500 token. Alat inti (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply`, dan `document_script`) ditambah `search_tools` dimuat sejak awal. Ketika agen memanggil `search_tools`, HikariSub mengaktifkan kelompok khusus yang cocok (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) lalu mengirim `notifications/tools/list_changed`.
+
+Profil atau prapengaktifan hingga 32 kelompok dapat diatur per koneksi:
+
+- Lewat `--mcp` (stdio): berikan `--mcp-profile <progressive|code-mode|full>` dan `--mcp-groups <kelompok-dipisah-koma>`, atau setel variabel lingkungan `HIKARI_MCP_PROFILE` dan `HIKARI_MCP_GROUPS`.
+- Lewat Streamable HTTP: tambahkan `?profile=progressive|code-mode|full` dan/atau `?groups=fonts,typeset` ke URL titik akhir.
+
+| Profil | Alat awal |
+| --- | --- |
+| `progressive` *(bawaan)* | Alat inti dokumen, baris, gaya, dan info, `document_script`, serta `search_tools`; kelompok khusus aktif saat dibutuhkan |
+| `code-mode` | Kumpulan alat ringkas untuk alur kerja berbasis skrip (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info`, dan `files_read`) |
+| `full` | Seluruh alat yang tersedia dimuat di awal |
+
+### Jika token bocor [#if-the-token-leaks]
+
+Tekan **Atur ulang token** di samping **Salin penyiapan**. HikariSub segera membuat token baru (*Token baru tersimpan.*), memutus semua agen aktif, dan mencabut token lama.
+
+- Agen yang menjalankan `hikarisub --mcp` (seperti Claude Code dan Codex) otomatis memakai token baru saat dimulai ulang.
+- Agen HTTP yang dikonfigurasi lewat JSON tetap terputus sampai **Salin penyiapan › JSON dengan alamat dan token** disalin ulang dan diperbarui di pengaturannya.
+
+## Yang dapat dilakukan agen [#what-the-agent-can-do]
+
+- **Membaca** semua berkas terbuka (baris, gaya, dan properti skrip), [alat AI](#the-agents-tools) HikariSub, serta repositori Git (status, diff baris, komit, dan riwayat baris, tanpa berkas yang dikecualikan dari AI).
+- **Menyunting** hanya dengan menerapkan perubahan subtitel pada berkas terbuka. HikariSub menolak semua permintaan tulis lainnya, termasuk penulisan repositori Git dan permintaan tarik. Suntingan langsung masuk dan menunggu di [panel Tinjauan](/id/docs/ai/review) di bawah giliran yang dinamai sesuai agennya, seperti *Claude Code*, dengan tiap koneksi memiliki gilirannya sendiri.
+
+HikariSub tidak menampilkan indikator terpisah untuk agen MCP terhubung; aktivitasnya tampak melalui suntingan di Tinjauan.
+
+### Alat, sumber daya, prompt, keahlian, dan tugas agen [#the-agents-tools]
+
+- **Alat dengan anotasi dan keluaran terstruktur:** agen dapat mengakses 170 operasi HA1 HikariSub (baris, gaya, fon, `document_script` terisolasi, `hss.check`/`hss.patch`, pengaturan waktu/audio/bingkai kunci/penyelarasan, QC/ejaan/tata bahasa/MeCab/perbandingan, typesetting visual/eyedropper/bbox/perspektif/pelacakan gerak/`node.trace_image`, proyek/penyesuaian ulang resolusi/ekspor/VCS ASS semantik, serta alat media/mux/burn/klip) lengkap dengan anotasi alat MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) dan respons `outputSchema` / `structuredContent`. Pada profil `progressive`, kelompok khusus dimuat melalui `search_tools`. [Alat AI](/id/docs/plugins/using-plugins#ai-tools) baca-saja dari plugin yang penanda alatnya dipercaya turut dibuka; alat tulis milik plugin tidak pernah dibuka.
+- **Sumber daya `hikari://` langsung:**
+  - Ruang kerja dan status aktif: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
+  - Dokumen terbuka: `hikari://documents`, `hikari://documents/<id>`, serta `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
+  - Klip sementara terbatas: `hikari://clips/<id>`
+  - Spesifikasi fitur bawaan (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
+- **Keahlian SEP-2640 (`skills/list`, `skills/get`, `skill://<name>/<path>`):** saat **Izinkan mereka membaca keahlian Anda** dicentang, klien MCP dapat mendaftar dan membaca sembilan keahlian bawaan HikariSub (termasuk `episode-swarm`), keahlian pribadi, dan keahlian Proyek lewat metode SEP-2640 dan URI `skill://` (dengan cadangan `read_skill`). Keahlian hanya berupa teks dan tidak memberi izin apa pun.
+- **Prompt (`prompts/list`, `prompts/get`):** empat alur kerja bawaan: `inspect-document` (*Inspect Document*), `typeset-sign` (*Typeset Onscreen Sign*), `qc-scene` (*QC Scene*), dan `translate-lines` (*Translate Lines*).
+- **Tugas asinkron dan konten kaya:** klien dapat menyertakan `task: {}` pada `tools/call` untuk MCP Tasks asinkron (`io.modelcontextprotocol/tasks`), seperti `media.extract_audio`, `media.burn_clip`, `mux.cut`, dan `mux.run`. Hasil alat mendukung item `audio` dan `resource_link` selain teks dan gambar.
+
+## Jika agen gagal terhubung [#if-the-agent-cant-connect]
+
+Agen menampilkan pesan yang dikembalikan `hikarisub --mcp`:
+
+- *HikariSub isn't running with its MCP server on. Start HikariSub, turn the MCP server on in Settings > AI, then connect again.* Pastikan HikariSub berjalan, kotak centang MCP tercentang, dan **Matikan semua fitur AI** tidak tercentang.
+- *HikariSub's AI sidecar isn't installed; install it in Settings > AI.* Buka **Berkas › Pengaturan › AI** lalu tekan **Pasang** di bawah **Komponen AI**, atau hapus lalu centang ulang **Izinkan agen di luar HikariSub menyunting melalui MCP** untuk memicu pengunduhan.
+
+## Mematikan server MCP [#turning-it-off]
+
+Hapus centang **Izinkan agen di luar HikariSub menyunting melalui MCP** untuk berhenti mendengarkan dan langsung memutus semua agen aktif. **Matikan semua fitur AI** juga menghentikan server.
+
+Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai) untuk rincian data yang dibagikan server MCP dan yang tetap lokal.

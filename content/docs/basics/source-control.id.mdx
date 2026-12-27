@@ -1,0 +1,248 @@
+---
+title: "Kontrol sumber"
+description: "Gunakan Git langsung di dalam HikariSub untuk membandingkan dan menggabungkan subtitel per baris, mengelola cabang dan stash, serta meninjau permintaan tarik atau permintaan gabung di GitHub, GitLab, dan Forgejo."
+---
+
+Panel **Kontrol sumber** dan **Permintaan tarik** menjalankan Git langsung di dalam HikariSub: membuka repositori milik proyek atau tab terbuka, membandingkan dan menggabungkan berkas subtitel per baris, menandai baris berubah di daftar subtitel, mengelola cabang dan stash, serta terhubung ke GitHub, GitLab, dan Forgejo (termasuk instans mandiri).
+
+## Membuka panel [#opening-the-panels]
+
+Buka **Kontrol sumber** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>) atau **Permintaan tarik** dari **Tampilan › Panel**. Keduanya awalnya berada di [bilah sisi alat](/id/docs/customize/layouts#side-bars) di sisi kanan, lengkap dengan lencana jumlah berkas berubah dan tinjauan yang menunggu.
+
+Bilah status juga menampilkan cabang aktif (mengkliknya menjalankan **Pindah cabang…**), hitungan tertinggal/lebih maju (`↓behind ↑ahead`, dengan menu **Pull**, **Push**, dan **Fetch**), serta permintaan tarik atau permintaan gabung untuk cabang aktif bila ada.
+
+## Melakukan komit [#committing]
+
+Alur kerja harian di repositori:
+
+1. Simpan berkas subtitel yang terbuka (jika ada yang belum disimpan saat memilih **Komit semua**, HikariSub menawarkan untuk menyimpannya dulu).
+2. Periksa berkas di bawah **Perubahan** dan, bila perlu, masukkan berkas satu per satu ke stage dengan **Stage** (atau <kbd>Space</kbd>).
+3. Ketik pesan di **Pesan komit** lalu tekan **Komit** (atau <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), kemudian tekan **Push** di tajuk panel (atau pilih **Komit dan push** dari panah di samping **Komit**).
+
+Jika penyedia AI tersedia, tombol di dalam kotak pesan (**Tulis pesan komit**) menyusun draf pesan dari berkas yang berubah sambil melewati berkas yang dikecualikan dari AI.
+
+- Jika sudah ada berkas di stage, tombol bertuliskan **Komit** dan hanya mengomit berkas yang di-stage.
+- Jika belum ada berkas di stage dan **Perubahan** tidak kosong, tombol bertuliskan **Komit semua**, menawarkan menyimpan dokumen terbuka yang belum disimpan dulu, memasukkan semuanya ke stage kecuali video dan audio, lalu mengomit.
+- Saat proses gabung (merge), pesan kosong diperbolehkan agar Git memakai pesan gabung bawaannya.
+- Saat rebase berlangsung, tombol bertuliskan **Lanjutkan rebase**.
+- Jika Git belum memiliki nama dan surel pengguna, HikariSub membuka **Siapa yang melakukan komit?** (**Nama**, **Surel**, dan **Simpan dan lanjutkan**) sebelum membuat komit.
+
+Panah di samping tombol (**Cara lain untuk komit**) menawarkan **Komit dan push** serta **Ubah komit terakhir**. Perintah yang sama, bersama **Urungkan komit terakhir…**, juga tersedia di menu **⋯** panel.
+
+## Membuka, memulai, atau mengkloning repositori [#opening-starting-or-cloning-a-repository]
+
+HikariSub mencari repositori Git di dua tempat:
+
+- **Tab terbuka:** folder tiap berkas tersimpan ditelusuri ke atas mencari folder atau berkas `.git`.
+- **Folder proyek terbuka:** saat proyek terbuka, HikariSub mencari di dalamnya (hingga enam tingkat ke bawah, termasuk repositori bersarang dan submodul) serta ke atas jika folder proyek sendiri bukan repositori.
+
+Bila lebih dari satu repositori terbuka di satu jendela, pemilih repositori di tajuk panel memudahkan perpindahan di antaranya. Tiap repositori menyimpan draf pesan komitnya sendiri, dibagikan antarjendela yang menampilkannya.
+
+Jika sebuah repositori mencakup seluruh folder beranda atau seluruh kandar, HikariSub tidak membukanya secara otomatis. Panel akan menampilkan *Berkas di sini berada di repositori …* dengan tombol **Buka repositori ini** agar bisa dibuka sendiri.
+
+Saat belum ada repositori:
+
+- Tanpa proyek terbuka, panel menawarkan **Buka folder…**.
+- Dengan proyek terbuka di folder tepercaya, panel menawarkan **Mulai repositori**. Mengkliknya menampilkan konfirmasi berisi entri `.gitignore` awal (ekstensi video dan audio, `*.lwi`, `*.ffindex`, `/.hikari/project.local.toml`, dan `/.hikari/credentials.toml`), dengan pilihan **Mulai**, **Mulai tanpa .gitignore**, dan **Batal**.
+- Gunakan **Kloning repositori…** (dari ubin **Kloning repositori…** di halaman **Beranda** saat masuk ke [akun HikariSub](/id/docs/customize/accounts), **Berkas › Kloning repositori…**, menu **⋯** panel, atau Palet perintah) untuk menyalin repositori dari server Git lalu membukanya sebagai proyek. Alamat repositori `https://`, `ssh://`, atau `git@` dapat ditempel langsung, atau pilih dari **Repositori GitHub Anda** (dengan **Saring repositori…** dan **Segarkan**) atau dari situs Git yang sudah masuk. Untuk melihat dan mengkloning repositori GitHub pribadi tanpa menyiapkan masuk host Kontrol sumber terlebih dulu, klik **Sertakan repositori pribadi…** (yang menghubungkan GitHub App baca-saja **HikariSub Repository Reader** di **Berkas › Pengaturan › Akun › Kloning GitHub**).
+
+Jika repositori berada di folder yang belum dipercaya, HikariSub membacanya secara aman dan menonaktifkan tindakan pengubahan hingga folder dipercaya; lihat [Kepercayaan folder](#folder-trust).
+
+## Melihat perubahan [#viewing-changes]
+
+Panel mengelompokkan berkas ke dalam tiga bagian yang dapat dilipat:
+
+- **Konflik gabung** (tampil ketika merge atau rebase menemui berkas berkonflik)
+- **Perubahan di stage**
+- **Perubahan** (perubahan belum di stage dan berkas baru yang belum terlacak)
+
+Berkas yang memiliki perubahan di stage sekaligus belum di stage tampil di **Perubahan di stage** dan **Perubahan**, tetapi dihitung sekali dalam total. Tiap baris membawa huruf status dan tooltip:
+
+| Huruf | Arti |
+| --- | --- |
+| `M` | **diubah** |
+| `A` | **ditambahkan** |
+| `U` | **baru** (belum terlacak) |
+| `D` | **dihapus** |
+| `R` | **diganti nama** |
+| `C` | **berkonflik** |
+
+Klik kanan atau arahkan penunjuk ke baris berkas untuk tindakannya:
+
+- **Buka perubahan** (atau **Selesaikan konflik** pada baris berkonflik) membuka tab **Perubahan** atau **Gabung** per baris untuk berkas tersebut.
+- **Buka berkas** membuka subtitel, video, audio, bingkai kunci, atau kode waktu di dalam HikariSub; jenis berkas lain dibuka di pengelola berkas sistem.
+- **Stage** / **Unstage** memindahkan berkas antara **Perubahan** dan **Perubahan di stage**. Menekan <kbd>Space</kbd> pada baris terpilih melakukan hal yang sama.
+- **Tandai selesai** tampil pada baris berkonflik. Perintah ini menyimpan suntingan terbuka pada berkas itu, memperingatkan jika penanda konflik masih tersisa atau hanya versi satu sisi yang ada (*Tandai selesai?* › **Tetap tandai selesai**), lalu memasukkannya ke stage.
+- **Buang…** membatalkan perubahan belum di stage (lihat [Buang, stash, dan urungkan](#discard-stash-and-undo)). Tidak tampil untuk submodul.
+- **Tambahkan ke .gitignore** muncul untuk berkas baru tak terlacak dan menambahkan jalur persisnya ke `.gitignore` sebagai entri literal.
+- **Salin jalur**, **Buka di pengelola berkas**, dan **Tampilkan di penjelajah** (bila berkas berada dalam proyek terbuka).
+
+Tajuk **Perubahan** juga memiliki **Stage semua** dan **Buang semua…**; **Perubahan di stage** memiliki **Unstage semua**.
+
+### Melihat perubahan per baris [#viewing-changes-by-line]
+
+Buka berkas berubah dengan **Buka perubahan** untuk membuka tab `<file> · Perubahan`. Tampilan dapat beralih antara **Di disk ↔ stage**, **Stage ↔ komit terakhir**, atau **Komit … ↔ induknya**.
+
+- Alihkan **Tampilkan perubahan sebagai** antara **Baris** dan **Teks mentah** (dengan tata letak **Sebaris** atau **Berdampingan** untuk teks mentah).
+- Pada tampilan **Baris**, berkas `.ass` dan `.hss` menampilkan kolom **Mulai**, **Selesai**, **Gaya**, **Pemeran**, **Efek**, **Lapisan**, **Margin**, dan **Teks**, dengan rentang tak berubah dilipat (misalnya *12 baris tidak berubah*). Baris hasil generasi di `.hss` mencantumkan sumbernya (*Baris hasil generasi, dibuat dari baris N*).
+- Lompat antarperubahan dengan **Perubahan sebelumnya** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd>) dan **Perubahan berikutnya** (<kbd>Alt</kbd>+<kbd>F5</kbd>).
+- Lakukan stage, unstage, atau buang pada baris atau potongan individual lewat **Stage baris ini** / **Stage perubahan ini**, **Unstage baris ini** / **Unstage perubahan ini**, dan **Buang baris ini…** / **Buang perubahan ini…**.
+
+### Tanda daftar subtitel, bandingkan baris, dan riwayat baris [#grid-marks-compare-rows-and-line-history]
+
+Saat **Tandai baris yang berubah** aktif di **Berkas › Pengaturan › Kontrol sumber › Daftar subtitel**, daftar subtitel menandai baris yang berubah sejak komit terakhir (atau komit lain yang dipilih lewat **Bandingkan baris dengan…**: **Komit terakhir (HEAD)** atau **Komit terbaru**).
+
+Saat **Tampilkan siapa yang terakhir mengubah baris** aktif, mengarahkan penunjuk ke nomor baris memperlihatkan siapa pengubah terakhirnya dan kapan. Jalankan **Riwayat baris…** pada baris aktif untuk melihat riwayatnya lintas komit terdahulu (beserta konversi jika dikonversi dari format lain), termasuk lencana **Terverifikasi** untuk komit bertanda tangan.
+
+## Cabang, tag, dan penggabungan [#branches-tags-and-merging]
+
+Di bawah daftar berkas, dua bagian dimulai dalam keadaan terlipat: **Cabang** (yang memuat **Cabang jarak jauh** dan **Tag**, juga terlipat awalnya) dan **Stash**. Cabang aktif dicetak tebal, dan cabang yang memiliki upstream menampilkan `↓behind ↑ahead` atau *jarak jauh dihapus*.
+
+Klik kanan cabang, cabang jarak jauh, atau tag untuk:
+
+- **Pindah ke** (juga dengan klik ganda atau <kbd>Enter</kbd> pada cabang atau cabang jarak jauh)
+- **Cabang baru dari sini…**
+- **Gabungkan ke cabang aktif…** (meminta konfirmasi dulu: *Gabungkan … ke …?*)
+- **Ganti nama…** dan **Hapus…** (khusus cabang lokal; menghapus cabang yang memiliki komit belum tergabung meminta konfirmasi kedua dengan **Tetap hapus**)
+
+Tajuk **Cabang** dan menu **⋯** panel juga menawarkan **Cabang baru…**. Nama cabang divalidasi terhadap aturan penamaan ref Git saat diketik, menampilkan *Git tidak mengizinkan nama ini…* atau *Sudah ada cabang bernama …*.
+
+Jika meninggalkan detached HEAD yang memuat komit yang tidak ada di cabang mana pun, HikariSub memperingatkan (*Simpan komit ini?*) agar bisa membuat cabang dulu atau memilih **Tinggalkan tanpa menyimpannya**.
+
+### Menyelesaikan konflik gabung [#resolving-merge-conflicts]
+
+Saat merge atau rebase terhenti karena konflik, spanduk di atas kotak komit melaporkan jumlah berkas berkonflik bersama tombol **Batalkan gabung…** atau **Batalkan rebase…**.
+
+Berkas berkonflik tampil di bawah **Konflik gabung**. Pilih **Selesaikan konflik** pada barisnya (atau tekan <kbd>Enter</kbd>) untuk membuka tab `<file> · Gabung`:
+
+- Saring antara **Konflik** dan **Semua perubahan**, lalu berpindah konflik dengan **Konflik sebelumnya** dan **Konflik berikutnya** (atau **Perubahan sebelumnya** dan **Perubahan berikutnya**).
+- Setiap konflik menampilkan **Dasar**, **Milik Anda**, dan **Milik mereka** (atau **Perubahan stash** saat menyelesaikan konflik stash) dengan pilihan **Ambil milik Anda**, **Ambil milik mereka**, **Ambil keduanya**, dan **Sunting…** (**Teks gabungan** › **Gunakan teks ini**).
+- Pilih **Buka sebagai teks** untuk menyunting berkas mentahnya langsung (dan membandingkan *Di disk, dengan penanda konflik ↔ sebelum gabung*).
+- Setelah semua konflik terjawab (*Semua konflik terselesaikan*), klik **Selesai** untuk menulis berkas hasil gabung dan memasukkannya ke stage. Menutup tab saat jawaban belum disimpan meminta konfirmasi dulu (*Tutup penggabungan*).
+
+Jika salah satu sisi menghapus berkas, gunakan **Tandai selesai** di panel untuk mempertahankan penghapusan. Begitu semua konflik selesai, buat komit untuk menuntaskan merge atau klik **Lanjutkan rebase** untuk menuntaskan rebase.
+
+## Permintaan tarik dan permintaan gabung [#pull-requests-and-merge-requests]
+
+Buka **Permintaan tarik** dari **Tampilan › Panel › Permintaan tarik**. Pada repositori GitLab, istilah di dalam panel dan menu **⋯** berubah menjadi *permintaan gabung* (**Buat permintaan gabung…**, **Buka permintaan gabung**; judul panel tambatannya sendiri tetap **Permintaan tarik**).
+
+- **Saring menurut judul, penulis, atau #** mencari di seluruh item terbuka.
+- Daftar dikelompokkan ke **Cabang ini**, **Menunggu tinjauan Anda**, **Milik Anda**, dan **Semua terbuka**, dengan tombol **Tampilkan lebih banyak** untuk memuat hasil tambahan.
+- Lencana menampilkan status **Terbuka**, **Draf**, **Tergabung**, **Ditutup**, jumlah persetujuan, dan status pemeriksaan (**Pemeriksaan lulus**, **Pemeriksaan gagal**, **Pemeriksaan berjalan**).
+- Buat permintaan baru lewat **Buat permintaan tarik…** / **Terbitkan cabang dan buat permintaan tarik…** (atau **Buat permintaan gabung…** / **Terbitkan cabang dan buat permintaan gabung…** di GitLab) dengan mengisi **Judul**, **Deskripsi**, **Dasar**, dan **Draf**.
+
+Klik satu entri untuk membuka tabnya dengan tiga bagian: **Percakapan**, **Berkas**, dan **Pemeriksaan**:
+
+- **Percakapan:** baca deskripsi dan komentar, balas, kirim komentar, **Checkout** cabangnya, **Gabungkan** (**Komit gabung**, **Squash dan gabung**, atau **Rebase dan gabung**), **Tandai siap ditinjau** / **Ubah ke draf**, atau **Tutup…**.
+- **Berkas:** periksa berkas berubah per baris, tambah komentar sebaris (**Komentari baris ini**), mulai atau kirim tinjauan (**Komentar**, **Setujui**, atau **Minta perubahan**), **Selesaikan** / **Buka kembali** utas, dan **Terapkan saran** ke dokumen terbuka tanpa menyimpannya. Utas tinjauan aktif menandai baris terkait di daftar subtitel.
+- **Tinjau dengan AI:** menyusun draf komentar tinjauan secara lokal (**Draf · AI**) tanpa mengirim apa pun sebelum diperiksa dan dikirim sendiri.
+- **Pemeriksaan:** lihat status dan durasi pemeriksaan, buka log (**Buka log**), atau jalankan **Jalankan ulang yang gagal**.
+
+Jika komit baru masuk saat masih ada komentar belum terkirim, HikariSub menahan tampilan tetap stabil (*Ada komit baru. Anda dapat menampilkannya setelah komentar terkirim atau dihapus.*) dan menyediakan **Tampilkan** setelah komentar beres.
+
+## Menghubungkan GitHub, GitLab, dan Forgejo [#connecting-github-gitlab-and-forgejo]
+
+Kelola akun host Git di **Berkas › Pengaturan › Akun** (bagian **Situs Git**). HikariSub mendukung **GitHub**, **GitLab**, dan **Forgejo** (termasuk **Codeberg** dan situs mandiri yang kompatibel dengan **Gitea**).
+
+- Pilih **Masuk…** di samping situs untuk masuk lewat **Gunakan kode** (kode perangkat), **Masuk melalui peramban**, atau **Gunakan token**.
+- Pilih **Hubungkan situs lain…** (atau **Hubungkan host ini…** di panel **Permintaan tarik**) untuk menambahkan instans mandiri. HikariSub mendeteksi jenis server secara otomatis; jika gagal mengenali, pilih **Jenis situs** lalu masukkan **Alamat API**-nya.
+- Sesi masuk disimpan di brankas kata sandi sistem, atau hanya di memori bila **Tetap masuk sampai HikariSub ditutup** dicentang. Kloning, pull, push, dan permintaan tarik langsung memakainya.
+- Token host hanya dikirim ke alamat API milik host tersebut dan ke Git melalui HTTPS untuk host serta port yang persis sama.
+
+Akun host Git di **Berkas › Pengaturan › Akun** terpisah dari [akun HikariSub](/id/docs/customize/accounts) opsional di **Berkas › Pengaturan › Akun**. GitHub App baca-saja **HikariSub Repository Reader** di **Berkas › Pengaturan › Akun › Kloning GitHub** (`Contents: read`, `Metadata: read`) memungkinkan menelusuri dan mengkloning repositori GitHub pribadi; komit, push, pull, dan permintaan tarik tetap memakai akun host Kontrol sumber.
+
+### Sinkronisasi dengan repositori jarak jauh [#syncing-with-remotes]
+
+Gunakan **Pull** dan **Push** (atau **Terbitkan cabang** sebelum cabang punya upstream, atau **Terbitkan ke…** sebelum repositori punya remote) dari tajuk panel, **Pull**, **Push**, dan **Fetch** dari menu ahead/behind di bilah status, serta **Fetch**, **Pull (rebase)**, **Komit dan push**, dan **Terbitkan ke…** dari menu **⋯** panel (juga tersedia di Palet perintah).
+
+Ketika push ke cabang non-bawaan ditolak karena remote memiliki komit lebih baru, dialog **Push ditolak** menawarkan **Pull, lalu push** dan **Force push (dengan lease)…**. Force push ke cabang bawaan selalu ditolak. Saat Git meminta kredensial HTTPS atau SSH, HikariSub menampilkan dialog masuk sebaris atau dialog kepercayaan kunci host (termasuk **Percayai host ini** untuk koneksi SSH pertama kali dan **Sentuh kunci keamanan Anda untuk melanjutkan** untuk kunci perangkat keras).
+
+## Ketersediaan Git dan Git LFS [#git-and-git-lfs-availability]
+
+Kontrol sumber menjalankan CLI `git` dan memerlukan **Git 2.34 atau lebih baru** (stash khusus perubahan di stage memerlukan Git 2.35 atau lebih baru).
+
+- **Windows:** baik pemasang (136 MiB / 142.5 MB) maupun zip portabel (229 MiB / 240.2 MB) menyertakan **MinGit** (`2.56.1.windows.2`) dan **Git LFS** (`3.8.1`) di folder `git/` di samping `HikariSub.exe`, sehingga tidak perlu memasang secara terpisah.
+- **Linux:** HikariSub menggunakan `git` dari `PATH`. Pasang melalui pengelola paket distribusi (beserta `git-lfs` bila ingin melacak berkas besar dengan Git LFS).
+
+Jika Git tidak ada atau lebih lama dari 2.34, panel menampilkan *Git belum terpasang* (atau *Git … terlalu lama: HikariSub memerlukan 2.34 atau lebih baru*) dengan tiga tombol:
+
+- **Cara memasang Git** membuka halaman pemasangan Git sesuai sistem operasi.
+- **Pilih git…** memungkinkan memilih berkas eksekusi `git` secara manual. HikariSub menyimpannya di **Berkas › Pengaturan › Kontrol sumber › Program Git** dan langsung memakainya.
+- **Periksa lagi** memeriksa ulang sistem.
+
+### Driver gabung dan diff Git [#git-merge-and-diff-drivers]
+
+Pilih **Gabungkan subtitel dengan HikariSub…** dari menu **⋯** panel untuk menyetel Git agar menggabungkan dan membandingkan berkas `.ass` dan `.hss` per baris bahkan dari terminal. HikariSub menuliskan definisi driver ke `.git/config` dan menambahkan baris kecocokannya ke `.gitattributes` dalam satu komit tersendiri (sekaligus menghentikan konversi akhiran baris pada berkas-berkas tersebut). Jika `.gitattributes` sudah memiliki suntingan belum dikomit, berkas dibiarkan belum dikomit agar bisa diperiksa dulu.
+
+Jika sebuah repositori sudah mendeklarasikan driver HikariSub di `.gitattributes` namun belum terpasang di klon lokal, panel menampilkan *Repositori ini menggabungkan subtitel dengan HikariSub. Siapkan untuk klon ini.* dengan tombol **Siapkan**.
+
+Di Flatpak, Git tidak dapat menjalankan HikariSub, sehingga penyiapan melaporkan *Git tidak dapat menjalankan HikariSub dari jenis paket ini*.
+
+### Berkas besar dan media [#large-files-and-media]
+
+**Stage semua** dan **Komit semua** mengecualikan berkas video dan audio (bertanda *Stage semua mengecualikan berkas ini* di samping nama berkas pada **Perubahan**). Lakukan stage pada berkas media satu per satu bila memang ingin mengomitnya. Jika tidak ada perubahan lain, tombol komit memperingatkan *Stage semua mengecualikan video dan audio. Stage satu per satu untuk mengomitnya.*
+
+Saat mengomit berkas di stage berukuran lebih dari **50 MB** (berkas Git LFS dihitung sebesar berkas pointernya), HikariSub bertanya dulu sebelum komit:
+
+- **Tambahkan ke .gitignore** (saat semua berkas yang ditandai adalah berkas baru)
+- **Lacak dengan Git LFS** (tampil bila `git-lfs` tersedia; menjalankan `git lfs install --local` bila perlu, melacak berkas di `.gitattributes`, lalu memasukkannya kembali ke stage)
+- **Tetap komit**
+- **Batal**
+
+## Kepercayaan folder [#folder-trust]
+
+Saat repositori berada di folder yang belum dipercaya, HikariSub tetap menampilkan status, cabang, tag, dan stash, tetapi membacanya dengan hook Git, filter, pager, pembantu kredensial, dan protokol jaringan dinonaktifkan. Tindakan yang mengubah repositori atau menghubungi remote menunggu sampai folder dipercaya.
+
+Spanduk di bagian atas berbunyi *Komit, pull, dan push di … menunggu kepercayaan*, dengan tombol **Percayai folder**. Jika mempercayai folder yang berisi banyak subfolder lain, HikariSub meminta konfirmasi lebih dulu (*Percayai folder berisi banyak folder lain?* › **Percayai seluruhnya**) karena Git menjalankan hook dan filter untuk semua yang ada di dalam folder tepercaya. Daftar folder tepercaya tersimpan di **Berkas › Pengaturan › Umum › Folder tepercaya**.
+
+## Buang, stash, dan urungkan [#discard-stash-and-undo]
+
+Semua tindakan destruktif meminta konfirmasi terlebih dulu dengan **Batal** sebagai tombol bawaan agar menekan <kbd>Enter</kbd> secara tidak sengaja tidak menjalankannya.
+
+- **Buang…** (dan **Buang semua…**, atau <kbd>Delete</kbd> pada baris belum di stage) mengembalikan berkas terlacak ke kondisi indeks Git dan mengirim berkas baru tak terlacak ke tempat sampah sistem. Pengiriman ke tempat sampah dijalankan dulu agar kegagalan memindahkan tetap menjaga semua berkas utuh. Berkas tak terlacak yang menempati jalur berkas terlacak juga dikirim ke tempat sampah, kecuali repositori Git bersarang yang dibiarkan utuh dan disebutkan di pesan galat. Tindakan buang tidak tersedia untuk submodul.
+- **Stash** (di menu **⋯** panel) menyediakan **Stash perubahan**, **Stash perubahan di stage**, **Terapkan terbaru**, dan **Pop terbaru**. Klik kanan satu entri di bawah **Stash** untuk **Tampilkan perubahan**, **Terapkan**, **Pop**, atau **Hapus…**. **Stash perubahan** ditolak jika ada berkas tak terlacak yang menempati posisi berkas terlacak. Saat menerapkan atau pop stash, HikariSub memulihkan status stage jika masih cocok; jika tidak, muncul pemberitahuan *Perubahan Anda kembali. Yang sebelumnya di stage kini tidak lagi di stage.*
+- **Pindah cabang, menggabungkan, atau membuat cabang dengan dokumen belum tersimpan:** HikariSub menawarkan **Simpan dan lanjutkan**, **Stash dan lanjutkan** (menyimpan, menaruh pekerjaan belum dikomit ke stash bernama *HikariSub: changes put aside*, menjalankan tindakan, lalu pop stash setelahnya), atau **Batal**. Jika penerapan stash menemui konflik, stash itu tetap berada di urutan teratas disertai pemberitahuan peringatan.
+- **Urungkan komit terakhir…** (di menu **⋯**) menjalankan soft reset sehingga perubahan komit tetap berada di stage. Perintah ini juga bisa mengurungkan komit pertama ketika sebuah cabang sedang aktif dan komit memang belum punya induk. Jika komit sudah ada di cabang jarak jauh, konfirmasi memperingatkan bahwa mengubahnya akan memerlukan force push.
+- **Batalkan gabung…** dan **Batalkan rebase…** mengembalikan berkas ke kondisi sebelum operasi dan menolak berjalan jika ada berkas tak terlacak yang menempati jalur berkas terlacak.
+
+Jika Git terhenti di tengah jalan dan meninggalkan berkas `index.lock` usang, HikariSub menawarkan **Hapus kunci** (*Repositori terkunci*) sambil memastikan tidak ada perintah Git HikariSub yang sedang berjalan.
+
+Saat keluar atau memulai ulang untuk pembaruan, HikariSub menunggu operasi tulis Git yang sedang berjalan sampai tuntas agar perubahan yang di-stash selama perpindahan cabang sempat dikembalikan.
+
+## Pengaturan [#settings]
+
+Buka **Berkas › Pengaturan › Kontrol sumber**:
+
+| Bagian | Pengaturan | Bawaan | Fungsi |
+| --- | --- | --- | --- |
+| **Git** | **Program Git** | Kosong | Jalur ke program `git`. Kosongkan untuk memakai Git yang ditemukan HikariSub di komputer ini; menampilkan versi terdeteksi dan **Pilih git…** |
+| **Pengambilan** | **Fetch otomatis** | Mati | Memeriksa komit baru tiap 5 menit dan saat kembali ke jendela HikariSub. Tidak pernah meminta masuk akun |
+| **Permintaan tarik** | **Notifikasi desktop** | Mati | Memberi tahu saat diminta meninjau dan saat pemeriksaan cabang selesai |
+| **Daftar subtitel** | **Tandai baris yang berubah** | Aktif | Menandai baris yang berubah sejak komit terakhir |
+| **Daftar subtitel** | **Tampilkan siapa yang terakhir mengubah baris** | Aktif | Arahkan penunjuk ke nomor baris untuk melihat info komitnya |
+
+Akun host Git tersimpan terpisah di **Berkas › Pengaturan › Akun**, dan repositori tepercaya di **Berkas › Pengaturan › Umum › Folder tepercaya**.
+
+## Menu panel dan papan ketik [#panel-menu-and-keyboard]
+
+Menu **⋯** pada panel **Kontrol sumber** memuat:
+
+- **Fetch**, **Pull (rebase)**, **Komit dan push**, **Terbitkan ke…** (saat tersedia), dan **Buat permintaan tarik…** (**Buat permintaan gabung…** di GitLab)
+- **Ubah komit terakhir** dan **Urungkan komit terakhir…**
+- **Cabang baru…**, **Stash** (**Stash perubahan**, **Stash perubahan di stage**, **Terapkan terbaru**, **Pop terbaru**), **Buang semua…**, dan **Gabungkan subtitel dengan HikariSub…**
+- **Segarkan**, **Kloning repositori…**, **Buka di pengelola berkas**, dan **Buka di peramban**
+- **Pengaturan…** (membuka **Berkas › Pengaturan › Kontrol sumber**)
+
+Di daftar repositori:
+
+| Pintasan | Fungsi |
+| --- | --- |
+| <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Berpindah antarbaris |
+| <kbd>←</kbd>, <kbd>→</kbd> | Melipat atau membentangkan tajuk bagian |
+| <kbd>Enter</kbd> | Membuka/melipat tajuk, membuka berkas (atau tab Gabung untuk konflik), atau pindah cabang |
+| <kbd>Space</kbd> | Stage, unstage, atau menandai berkas berkonflik selesai |
+| <kbd>Delete</kbd> | Membuang perubahan pada baris berkas belum di stage |
+| <kbd>Menu</kbd> atau <kbd>Shift</kbd>+<kbd>F10</kbd> | Membuka menu baris |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Komit dari kotak pesan |
+
+Jika sistem tidak dapat memantau perubahan folder repositori secara otomatis, panel menampilkan *Perubahan dari program lain tidak muncul otomatis di sini* beserta tombol **Segarkan**, lalu menyegarkan ulang setiap kali jendela kembali fokus.

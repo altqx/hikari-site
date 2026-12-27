@@ -1,0 +1,217 @@
+---
+title: "Tekstur prosedural dan penelusuran gambar"
+description: "Bangun pola prosedural atau telusuri gambar raster di efek simpul lalu konversi menjadi gambar vektor dan klip ASS."
+---
+
+Tekstur prosedural memungkinkan graf [efek simpul](/id/docs/karaoke/node-effects) mengisi teks, bentuk, atau klip dengan pola berbenih (derau, sel, garis, papan catur, cincin, dan gradien) atau menelusuri berkas gambar raster di samping skrip menjadi gambar vektor.
+
+Perender subtitel standar (`libass` dan `xy-VSFilter`) tidak mendukung isian bitmap, sehingga HikariSub mengubah setiap tekstur (termasuk simpul **Image**) menjadi gambar vektor ASS (`\p`) bertingkat atau tag `\clip`. Port **Texture** membawa resep pola alih-alih piksel, sehingga tekstur hanya dievaluasi di titik tempat sebuah simpul mengambil sampel atau menelusurinya.
+
+## Prasetel bawaan [#built-in-presets]
+
+Dua prasetel tersedia di bawah **Dari prasetel ›** pada [bilah mode](/id/docs/karaoke/node-effects#presets) (*Untuk baris karaoke*):
+
+- **Noise fill:** mengisi teks tiap baris dengan derau lembut dalam empat gradasi dari `#5AB4FF` ke `#FFFFFF` (satu baris per warna), tersusun dari **Noise**, **Adjust**, dan **Texture levels** (`clip` dan `colour`).
+- **Striped text:** mengisi teks tiap baris dengan garis miring dua warna (satu baris per warna), tersusun dari **Pattern** (**Stripes**) dan **Texture levels** dua tingkat.
+
+Sisipkan salah satunya lalu sesuaikan **Size**, **Colours**, atau **Levels** sambil memeriksa pratinjau warna dan ukuran gambar di panel **Simpul**.
+
+## Menggabungkan tekstur dengan gambar, isian, dan klip [#combining-textures-with-drawings-fills-and-clips]
+
+- **Isian teks dengan klip:** sambungkan **For each** › **Texture levels** › **Emit** memakai `clip` dan `colour` (lewat **Tag** atau **Several tags**) agar teks tetap dapat disunting sementara tiap tingkat memotong salinan berwarna. Di `libass` dan `xy-VSFilter`, `\blur` tidak melembutkan tepi `\clip` vektor, dan klip vektor tidak dapat dianimasikan.
+- **Isian bentuk dan latar belakang:** sambungkan keluaran `drawing` milik **Texture levels** ke **Emit** dengan `\an7\pos(0,0)` dan `colour`. Gunakan lapisan **Stacked** saat menambahkan `\blur` agar tidak timbul celah di antara tingkat yang bersebelahan.
+- **Memotong ke dalam garis tepi atau bentuk:** telusuri tekstur dengan **Trace**, lalu teruskan `drawing` ke **Combine drawings** bersama **Text to drawing** (unite, subtract, intersect, atau exclude).
+- **Bentuk geometris persis:** dalam mode **Smooth**, **Pattern** melewati penelusuran marching-squares dan langsung mengeluarkan persegi panjang atau jajaran genjang presisi untuk **Stripes** dan **Checkers**, serta poligon 64 sisi untuk **Rings** dan **Radial gradient**.
+- **Menggerakkan nilai tag:** gunakan **Sample** pada satu titik (seperti posisi suku kata) lalu sambungkan `value` ke skala, alfa, warna, atau buram.
+
+## Cara kerja tekstur [#how-textures-work]
+
+Tekstur memetakan setiap koordinat piksel skrip ke nilai antara `0` dan `1`. Simpul berkomunikasi melalui port **Texture** (memakai warnanya sendiri di kanvas, kembali ke warna gambar pada tema yang belum menyediakannya) dalam tiga peran:
+
+1. **Sumber** membuat atau memuat pola: **Noise**, **Pattern**, **Cells**, dan **Image** (di bawah **Textures** pada **Tambah simpul**).
+2. **Pengubah** menggabungkan atau memetakan ulang tekstur: **Mix** dan **Adjust** (di bawah **Textures**).
+3. **Konsumen** mengubah tekstur menjadi keluaran siap pakai: **Texture levels** (di bawah **Units**), **Trace** (di bawah **Drawings**), dan **Sample** (di bawah **Textures**).
+
+Tekstur berbenih (**Noise** dan **Cells**) bersifat deterministik lintas eksekusi dan lintas platform: benih graf, benih simpul, dan scope yang sama selalu menghasilkan pola identik memakai aritmetika dasar, tabel pencarian, dan tabel permutasi 256 entri.
+
+### Di panel Simpul [#in-the-node-panel]
+
+- **Kotak pratinjau:** memilih simpul tekstur mana pun menampilkan pratinjau skala abu-abu pada area baris sumber; **Texture levels** dan **Trace** menampilkan tingkat hasil penelusurannya. Saat graf memiliki galat, pratinjau terakhir tetap terlihat dalam tampilan redup.
+- **Informasi ukuran:** di bawah **Levels** pada **Texture levels**, ringkasan menampilkan jumlah tingkat dan ukuran gambar per baris (seperti *4 tingkat · 6,0 KB per baris*), dan disembunyikan saat ada galat.
+- **Kontrol:** **Roughness** (**Noise**) dan **Low** / **High** (**Adjust**) memakai penggeser namun tetap menerima angka ketikan di luar `0`–`1`; **Region** memakai menu tarik-turun; menyetel **Octaves** ke `1` meredupkan **Roughness** dan **Detail** karena keduanya tidak berpengaruh. **Colours** di **Texture levels** (dan **Clip gradient**) menampilkan kotak sampel warna di setiap baris.
+
+### Koordinat dan cakupan [#coordinates-and-scope]
+
+Setiap simpul sumber memiliki **Offset** (menggeser pola dalam piksel sebelum pengambilan sampel; menerima kabel **Point**) dan **Space**: **Screen** (bawaan, tetap pada koordinat skrip melintasi baris dan suku kata) atau **Unit** (relatif terhadap kiri atas tiap unit sehingga pola ikut bergerak bersama suku kata atau karakter).
+
+Sumber berbenih (**Noise** dan **Cells**) juga memuat **Seed** (ditambahkan ke benih graf) dan **Scope**: **The graph’s seed** (bawaan, bersambung lintas baris), **Each line**, **Each unit**, atau **Each piece**.
+
+## Simpul tekstur [#texture-nodes]
+
+### Sumber [#sources]
+
+#### Noise [#noise]
+
+Derau gradien atau derau nilai berbenih dari `0` hingga `1`, dijumlahkan melintasi oktaf. Menyambungkan nilai **Time** ke `time` menganimasikan pola sepanjang sumbu ketiga.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Time** | `0` | Waktu apa pun (ms) | Posisi sepanjang sumbu ketiga dalam ms |
+| **Offset** | `(0, 0)` | Point (px) | Menggeser pola sebelum pengambilan sampel |
+| **Kind** | **Gradient noise** | **Gradient noise**, **Value noise** | Derau gradien yang disempurnakan atau derau nilai |
+| **Size** | `120` px | Minimal `1` px | Ukuran fitur pola dalam piksel |
+| **Octaves** | `3` | `1` hingga `8` | Jumlah oktaf yang dijumlahkan (`1` adalah derau polos) |
+| **Roughness** | `0.5` | Minimal `0` | Pengali amplitudo per oktaf |
+| **Detail** | `2` | Minimal `1` | Pengali frekuensi per oktaf |
+| **Period** | `1000` ms | Minimal `1` ms | Milidetik per satu satuan langkah waktu |
+| **Seed** | `0` | Bilangan bulat | Ditambahkan ke benih graf |
+| **Scope** | **The graph’s seed** | **The graph’s seed**, **Each line**, **Each unit**, **Each piece** | Berbagi satu pola untuk seluruh eksekusi, per baris, per unit, atau per potongan |
+| **Space** | **Screen** | **Screen**, **Unit** | Mengambil sampel pada piksel skrip atau dari kiri atas tiap unit |
+
+Keluaran: **texture** (`Texture`).
+
+#### Pattern [#pattern]
+
+Pola geometris tanpa benih dari `0` hingga `1`: garis, papan catur, cincin, gradien linear, atau gradien radial.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Menggeser pola sebelum pengambilan sampel |
+| **Shape** | **Stripes** | **Stripes**, **Checkers**, **Rings**, **Linear gradient**, **Radial gradient** | Bentuk pola |
+| **Size** | `40` px | Minimal `1` px | Ukuran pengulangan dalam piksel |
+| **Angle** | `0`° | Derajat | Rotasi berlawanan arah jarum jam |
+| **Ratio** | `0.5` | `0` hingga `1` | Proporsi tiap pengulangan yang bernilai `1` (**Stripes**, **Checkers**, **Rings**) |
+| **From** | `(0, 0)` | Point | Titik awal (`0`) gradien linear/radial, atau pusat cincin |
+| **To** | `(100, 0)` | Point | Titik akhir (`1`) gradien linear/radial |
+| **Space** | **Screen** | **Screen**, **Unit** | Mengambil sampel pada piksel skrip atau dari kiri atas tiap unit |
+
+Keluaran: **texture** (`Texture`).
+
+#### Cells [#cells]
+
+Derau seluler berbenih dari `0` hingga `1` memakai satu titik bergetar per sel.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Menggeser pola sebelum pengambilan sampel |
+| **Size** | `80` px | Minimal `1` px | Ukuran sel dalam piksel |
+| **Jitter** | `1` | `0` hingga `1` | Pergeseran acak maksimum dari pusat sel (`0` menghasilkan kisi teratur) |
+| **Output** | **Distance to the nearest point** | **Distance to the nearest point**, **Edges between cells**, **One value per cell** | Jarak terdekat, selisih terdekat kedua dan pertama (tepi sel), atau satu nilai rata per sel |
+| **Seed** | `0` | Bilangan bulat | Ditambahkan ke benih graf |
+| **Scope** | **The graph’s seed** | **The graph’s seed**, **Each line**, **Each unit**, **Each piece** | Berbagi satu pola untuk seluruh eksekusi, per baris, per unit, atau per potongan |
+| **Space** | **Screen** | **Screen**, **Unit** | Mengambil sampel pada piksel skrip atau dari kiri atas tiap unit |
+
+Keluaran: **texture** (`Texture`).
+
+#### Image [#image]
+
+Memuat gambar raster (PNG, JPEG, WebP, GIF, atau BMP) relatif terhadap skrip lalu mengambil sampelnya dari `0` hingga `1` untuk **Texture levels**, **Trace**, **Sample**, **Mix**, dan **Adjust**, tunduk pada batas 256 KB per baris yang sama.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | Point (px) | Menggeser gambar sebelum pengambilan sampel |
+| **File** | Kosong | Jalur relatif | Jalur relatif ke berkas gambar di samping skrip (di `.hss`, HikariSub juga menyimpan SHA-256-nya) |
+| **Scale** | `100` % | Persentase | Skala relatif terhadap piksel gambar sumber |
+| **Channel** | **Luminance** | **Luminance**, **Alpha**, **Red**, **Green**, **Blue** | Kanal gambar yang diambil sampelnya |
+| **Repeat** | **Once** | **Once**, **Tile** | Tempatkan sekali atau ubin ke kedua sumbu |
+| **Space** | **Screen** | **Screen**, **Unit** | Mengambil sampel pada piksel skrip atau dari kiri atas tiap unit |
+
+Keluaran: **texture** (`Texture`).
+
+- Jalur harus relatif dan tetap berada di dalam folder Proyek (atau folder dokumen saat tidak ada Proyek terbuka). Jalur absolut, jalur yang keluar dari folder, berkas di atas **64 MB**, serta gambar di atas **8192 px** per sisi atau **16 juta piksel** (`16,777,216`) ditolak.
+- Tembolok memakai SHA-256 berkas di disk sebagai kunci, sehingga menyimpan perubahan pada gambar otomatis menyegarkan pratinjau hasil telusur.
+- Kontrol sumber memperlakukan gambar sebagai biner (berkas di atas 50 MB memicu peringatan berkas besar), dan muxing MKV tidak melampirkannya.
+- **Image** tidak dapat diekspor ke baris templat (*Tidak dapat diekspor ke baris templat: pemroses templat tidak dapat membaca berkas gambar.*).
+
+### Pengubah [#modifiers]
+
+#### Mix [#mix]
+
+Menggabungkan tekstur `a` dan `b` titik demi titik, dijepit ke `0`–`1`.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Op** | **Mix** | **Mix**, **Add**, **Multiply**, **Minimum**, **Maximum** | Operasi pencampuran |
+| **Amount** | `0.5` | `0` hingga `1` | Hanya tampil untuk **Mix**: bobot `b` (`0` = `a`, `1` = `b`) |
+
+Masukan: `a` (`Texture`), `b` (`Texture`), `amount` (`Number`). Keluaran: **texture** (`Texture`).
+
+#### Adjust [#adjust]
+
+Memetakan ulang tekstur sehingga **Low** menjadi `0` dan **High** menjadi `1`, dijepit ke `0`–`1` dengan opsi pembalikan.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Low** | `0` | Angka | Nilai masukan yang dipetakan ke `0` |
+| **High** | `1` | Angka | Nilai masukan yang dipetakan ke `1` |
+| **Invert** | Nonaktif | Aktif / Nonaktif | Membalik `0` ke `1` dan `1` ke `0` |
+
+Masukan: `texture` (`Texture`). Keluaran: **texture** (`Texture`).
+
+### Pengambilan sampel dan penelusuran [#sampling-and-tracing]
+
+#### Sample [#sample]
+
+Membaca nilai tekstur (`0` hingga `1`) pada satu titik sehingga tekstur mana pun dapat menggerakkan angka, skala, alfa, buram, atau warna tanpa menelusuri gambar vektor.
+
+| Kolom | Bawaan | Fungsi |
+| --- | --- | --- |
+| **Point** | `(0, 0)` | Posisi sampel dalam piksel skrip |
+
+Masukan: `texture` (`Texture`), `point` (`Point`). Keluaran: `value` (`Number`).
+
+#### Trace [#trace]
+
+Di bawah **Drawings** pada **Tambah simpul**. Menelusuri seluruh area tempat tekstur bernilai sama dengan atau di atas **Threshold** menjadi satu **Drawing** dalam piksel skrip, siap untuk **Combine drawings**, jalur **Array**, atau `\clip`.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Threshold** | `0.5` | `0` hingga `1` | Nilai ambang yang dianggap bagian dalam |
+| **Region** | **Line box** | **Line box**, **Unit box**, **Whole frame** | Area yang ditelusuri: kotak baris atau kotak unit (keduanya diperluas sebesar **Padding**), atau seluruh resolusi skrip |
+| **Padding** | `0` px | Angka (px) | Margin ekstra yang ditambahkan ke semua sisi kotak baris atau kotak unit |
+| **Cell** | `4` px | Minimal `1` px | Langkah kisi pengambilan sampel dalam piksel |
+| **Tolerance** | `1` px | Minimal `0` px | Deviasi maksimum penyederhanaan jalur dalam piksel |
+| **Mode** | **Smooth** | **Smooth**, **Blocky** | Garis luar hasil telusur mulus atau gabungan persegi panjang sel |
+| **Scale** | `1` | `1` hingga `16` | Skala `\p` gambar keluaran |
+
+Masukan: `units` (`Units`), `texture` (`Texture`), `threshold` (`Number`). Keluaran: `drawing` (`Drawing`).
+
+#### Texture levels [#texture-levels]
+
+Di bawah **Units** pada **Tambah simpul**. Mengeluarkan setiap unit sekali per tingkat tekstur, ditelusuri menjadi gambar yang diposisikan untuk `\an7\pos(0,0)`. Tingkat kosong tidak mengeluarkan apa pun.
+
+| Kolom | Bawaan | Rentang / Pilihan | Fungsi |
+| --- | --- | --- | --- |
+| **Levels** | `4` | `2` hingga `16` | Jumlah tingkat |
+| **Colours** | `#FFFFFF`, `#000000` | Daftar `#RRGGBB` | Titik henti gradien lintas tingkat (minimal satu) |
+| **Region** | **Line box** | **Line box**, **Unit box**, **Whole frame** | Area yang ditelusuri |
+| **Padding** | `0` px | Angka (px) | Margin ekstra yang ditambahkan ke semua sisi kotak baris atau kotak unit |
+| **Cell** | `4` px | Minimal `1` px | Langkah kisi pengambilan sampel dalam piksel |
+| **Tolerance** | `1` px | Minimal `0` px | Deviasi maksimum penyederhanaan jalur dalam piksel |
+| **Mode** | **Smooth** | **Smooth**, **Blocky** | Garis luar hasil telusur mulus atau gabungan persegi panjang sel |
+| **Layers** | **Stacked** | **Stacked**, **Banded** | **Stacked** mengisi semua bagian pada atau di atas tiap ambang (mencegah celah saat diburamkan `\blur`); **Banded** memasukkan tiap piksel ke satu tingkat saja |
+| **Scale** | `1` | `1` hingga `16` | Skala `\p` gambar keluaran |
+| **Precision** | **Auto (per tag)** | **Auto (per tag)**, `0` hingga `6` desimal | Jumlah angka desimal untuk angka tag yang dihasilkan |
+
+Masukan: `units` (`Units`), `texture` (`Texture`), `padding` (`Number`). Keluaran: `index` (`Number`), `count` (`Number`), `progress` (`Number`), `drawing` (`Drawing`), `clip` (`Tags`), `colour` (`Colour`).
+
+## Pratinjau, batas, dan ekspor [#preview-limits-and-export]
+
+Pratinjau video diperbarui secara langsung selagi disunting, sama seperti [efek simpul](/id/docs/karaoke/node-effects#preview-and-apply) lainnya. Pada [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss), graf berada di dalam blok `[graph]` dan langsung diperbarui (**diterapkan saat menyunting**); pada berkas `.ass`, **Terapkan** menulis baris `fx`. Baris hasil generasi memakai ulang tembolok eksekusi setiap kali tanda tangan emit cabang, benih graf, tata letak baris, dan audio tidak berubah (tidak ada tembolok telusur per tingkat yang terpisah).
+
+Tiga batas mencegah keluaran berukuran terlalu besar:
+
+- **Sampel:** melampaui `4 000 000` titik sampel kisi gagal dengan pesan *mengambil sampel lebih dari 4 000 000 titik: gunakan sel lebih besar atau area lebih kecil*.
+- **Potongan:** melampaui `200 000` potongan hasil telusur gagal dengan pesan *membuat lebih dari 200 000 potongan: gunakan ukuran lebih besar atau area lebih kecil*.
+- **Ukuran baris:** baris hasil generasi yang melampaui `256 KB` menandai simpul penyumbang terbesarnya (termasuk **Trace**) dengan *membuat Baris lebih besar dari 256 KB: gunakan tingkat lebih sedikit, sel atau toleransi lebih besar, mode kotak-kotak, atau area lebih kecil*.
+
+### Mengekspor sebagai baris templat [#exporting-as-template-lines]
+
+Graf tekstur prosedural diekspor lewat **Ekspor sebagai baris templat** (**Templat karaOK** dan **Templat Aegisub 3.2.2**). **Noise**, **Pattern**, **Cells**, **Mix**, **Adjust**, **Sample**, **Trace**, dan **Texture levels** menghasilkan kode Lua padanan sehingga templat hasil ekspor mereproduksi keluaran mesin simpul.
+
+Dua kasus tidak dapat diekspor:
+
+- **Texture levels** di dalam perulangan lain (misalnya di bawah **Repeat** atau **Particles**), yang melaporkan *menelusuri tekstur di dalam perulangan lain, yang tidak dapat dilakukan templat*.
+- **Image** (`textures.image`), yang melaporkan *Tidak dapat diekspor ke baris templat: pemroses templat tidak dapat membaca berkas gambar.*
+
+<PageCredits />

@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "Pasang, perbarui, dan hapus skrip otomatisasi dari feed memakai DependencyControl Toolbox bawaan."
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl adalah pengelola paket untuk skrip otomatisasi. Skrip mendeklarasikan modul yang dibutuhkan, lalu DependencyControl mengunduh modul tersebut, memeriksa pembaruan, dan memasangnya dari **feed** (berkas JSON yang diterbitkan pembuat skrip, biasanya di GitHub).
+
+HikariSub sudah membundel DependencyControl 0.9.1 dan **DependencyControl Toolbox** 0.9.0 beserta pustaka umum seperti ASSFoundation, Functional, dan modul Aegisub-Motion. Tidak ada komponen tambahan yang perlu dipasang.
+
+Pesan bawaan DependencyControl masih menyebut "Aegisub"; di HikariSub, pesan tersebut merujuk ke HikariSub.
+
+## Makro Toolbox [#the-toolbox-macros]
+
+Toolbox hadir sebagai skrip muat otomatis di bawah **Otomatisasi › DependencyControl**:
+
+| Makro | Fungsi |
+| --- | --- |
+| **DependencyControl › Install Script** | Memasang skrip atau modul dari feed |
+| **DependencyControl › Update Script** | Memeriksa dan memasang versi lebih baru dari skrip atau modul terpasang |
+| **DependencyControl › Uninstall Script** | Menghapus skrip atau modul terpasang |
+| **DependencyControl › Manage Feeds** | Mendaftar feed yang dikenal untuk dipercaya, diblokir, dihapus, atau ditambahkan |
+| **DependencyControl › Macro Configuration** | Mengatur Menu Group dan Custom Update Feed per skrip |
+| **DependencyControl › Package Source Configuration** | Memilih sumber pembaruan berikutnya untuk paket tanpa langsung menjalankannya |
+| **DependencyControl › Global Configuration** | Pengaturan DependencyControl; lihat [Pengaturan](#settings) |
+
+Semuanya berjalan seperti makro biasa: keluarannya tampil di kartu progres dan tampilan **Eksekusi** pada panel Otomatisasi. Lihat [Menjalankan skrip](/id/docs/automation/running-scripts).
+
+## Memasang skrip [#installing-a-script]
+
+1. Pilih **Otomatisasi › DependencyControl › Install Script**.
+2. DependencyControl mengambil semua feed yang dikenalnya sambil menampilkan "Scanning 21 available feeds..." (atau jumlah terkini). Proses ini memerlukan koneksi internet dan bisa memakan waktu satu menit atau lebih.
+3. Dialog mendaftar **Automation Scripts:** dan **Modules:** berupa nama dan versi, misalnya `Abacus v1.1.0`. Saluran nonbawaan muncul di dalam tanda kurung siku, sedangkan skrip yang sudah terpasang tidak ditampilkan.
+4. Pilih satu skrip, satu modul, atau keduanya, lalu tekan **OK**.
+
+   DependencyControl mengunduh berkas beserta modul yang diperlukan, lalu selesai dengan pesan "Installation of automation script 'Abacus' (v1.1.0) complete." dan "Please rescan your autoload directory for the changes to take effect."
+
+5. Pilih **Otomatisasi › Segarkan skrip muat otomatis** agar makro baru muncul di menu.
+
+Jika sebuah paket hanya tersedia dari feed yang belum dipercaya, DependencyControl menampilkan "The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust" beserta URL feednya. Pilih **Trust this time**, **Always trust this feed**, **Never (block this feed)**, atau **Cancel**.
+
+Jika paket menyebutkan feednya sendiri tetapi hanya feed lain yang menyediakannya, DependencyControl menanyakan "… can only be satisfied from a feed other than the one it names" dengan mencantumkan kedua URL. Pilih **Install from this feed** atau **Cancel**.
+
+## Memperbarui skrip [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="Dialog Update Script dengan kolom Automation Scripts dan Modules. Menu tarik-turun Modules terbuka ke bawah di bawah kolom Type to filter, mendaftar modul terpasang beserta versi dan salurannya: a-mo.Log v1.0.0, a-mo.Math v1.0.0, ConfigHandler v1.1.4 [DepCtrl], DataHandler v1.0.5 [DepCtrl], DataWrapper v1.0.2 [DepCtrl], DependencyControl v0.9.1 [stable] (tersorot), dkjson v0.8.0 [stable], dan Line v1.5.5 [DepCtrl]"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script menampilkan skrip dan modul yang dipasang atau dimuat DependencyControl.</figcaption>
+</figure>
+
+DependencyControl memeriksa pembaruan secara otomatis. Saat aplikasi mulai, Toolbox memeriksa setiap modul yang dikenalnya (berstatus **Memuat** di panel Otomatisasi selama berjalan), dan tiap skrip yang memakai DependencyControl memeriksa dirinya sendiri saat makronya dijalankan. Setiap paket diperiksa paling sering sekali setiap tiga setengah hari (**Check interval (s)** di Global Configuration).
+
+Untuk memperbarui segera, pilih **Otomatisasi › DependencyControl › Update Script**, pilih skrip atau modul, lalu tekan **OK**. Log diakhiri dengan "Update of module '…' (v…) complete." atau "The module '…' is up-to-date (v…)." Setelah itu pilih **Otomatisasi › Segarkan skrip muat otomatis**, atau muat ulang skrip di panel Otomatisasi.
+
+Karena HikariSub menyalin skrip dan modul bawaannya ke [folder pengguna](/id/docs/automation/user-folder), DependencyControl juga dapat memperbarui skrip bawaan pada jenis pemasangan mana pun. Jika rilis HikariSub baru membawa versi lebih baru dari berkas yang sudah diperbarui DependencyControl, HikariSub tetap menyimpan salinan yang sudah diperbarui tersebut dan mencatatnya di Log; lihat [Skrip dan kamus bawaan](/id/docs/automation/user-folder#bundled-scripts-and-dictionaries).
+
+Paket terpasang hanya diperbarui dari feed miliknya sendiri atau feed asal pemasangannya. Gunakan **Package Source Configuration** untuk mengganti sumber pembaruan berikutnya.
+
+Untuk menghapus skrip atau modul, jalankan **DependencyControl › Uninstall Script** lalu pilih itemnya (DependencyControl sendiri beserta modul wajibnya dikecualikan), kemudian pilih **Otomatisasi › Segarkan skrip muat otomatis**.
+
+## Letak berkasnya [#where-its-files-are]
+
+DependencyControl menyimpan semua berkasnya di dalam [folder pengguna](/id/docs/automation/user-folder) (**Bantuan › Buka folder pengguna**):
+
+| Folder | Isi |
+| --- | --- |
+| `automation/autoload` | Skrip muat otomatis terpasang (berbagi lokasi dengan skrip bawaan dan skrip pribadi) |
+| `automation/include` | Modul terpasang (berbagi lokasi dengan modul bawaan dan modul pribadi) |
+| `config` | `l0.DependencyControl.json` dan pengaturan tiap skrip |
+| `cache/l0.DependencyControl/feeds` | Tembolok feed yang disimpan selama **Feed cache lifetime (s)** dan dipakai ulang saat luring |
+| `log` | Berkas log |
+| `temp` | Unduhan yang sedang berlangsung |
+
+## Jaringan dan sertifikat [#network-and-certificates]
+
+DependencyControl hanya mengunduh lewat `http` dan `https`. Di Windows, pengunduhan mengikuti pengaturan internet, proksi, dan penyimpanan sertifikat sistem. Di Linux, prosesnya memakai `libcurl` dan sertifikat sistem, serta membaca proksi dari `https_proxy` dan `http_proxy`.
+
+Skrip yang mengunduh melalui modul bawaan `DM.DownloadManager` di Linux memakai berkas sertifikat dari variabel `SSL_CERT_FILE`, atau berkas pertama yang ditemukan dari daftar berikut:
+
+- `/etc/ssl/certs/ca-certificates.crt` (Debian, Ubuntu, Arch)
+- `/etc/pki/tls/certs/ca-bundle.crt` (Fedora, RHEL)
+- `/etc/ssl/ca-bundle.pem` (openSUSE)
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+Jika sistem menyimpan sertifikat CA di lokasi lain, jalankan HikariSub dengan `SSL_CERT_FILE` mengarah ke berkas tersebut.
+
+**Block private hosts** aktif secara bawaan dan memblokir unduhan dari komputer lokal atau jaringan lokal. Matikan di Global Configuration jika menjalankan feed lokal.
+
+## Jika terjadi kendala [#when-something-goes-wrong]
+
+Periksa kartu progres atau log **Eksekusi** untuk melihat pesan galatnya:
+
+| Pesan | Arti |
+| --- | --- |
+| "Failed to download feed: … (Could not connect to server)", lalu "no suitable package could be found" | Tidak ada koneksi internet atau perlu proksi. Di Windows: "an internet connection is currently not available" |
+| "… can only be satisfied from a feed DependencyControl doesn't trust" | Jawab dialog konfirmasi, atau percayai feednya di **Manage Feeds** |
+| "… because you blocked the feed (…)" | Buka blokirnya di **Manage Feeds › Block List** |
+| "Skipped update of … because its entry point (…) is in Aegisub's data automation directory" | Berkas hanya ada di folder program, bukan di folder pengguna. Mulai ulang HikariSub agar berkas bawaan disalin, lalu coba lagi |
+| "… another update initiated by … is already running" | Skrip lain sedang memperbarui. Coba lagi setelah selesai |
+| "… because the updater is disabled" | **Update mode** disetel ke `off` di Global Configuration |
+| "Refusing to download from a private, loopback, or link-local address …" | Lihat **Block private hosts** di atas |
+| "No download backend available." | Linux: pasang paket `libcurl` dari distribusi yang dipakai |
+| "Please rescan your autoload directory for the changes to take effect." | Bukan galat; pilih **Otomatisasi › Segarkan skrip muat otomatis** |
+
+Untuk rincian lebih lengkap, buka berkas terbaru di folder `log` yang menyimpan baris trace tersembunyi dari kartu progres.
+
+## Skrip yang memakai DependencyControl [#scripts-that-use-dependencycontrol]
+
+Skrip mendeklarasikan dirinya beserta ketergantungannya lewat catatan DependencyControl, membaca nama, versi, dan pembuat dari variabel global skrip serta mengenali dirinya melalui `script_namespace`:
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- Tiap modul yang dibutuhkan dapat berupa nama modul atau tabel berisi nama, `version` minimum, dan `feed`. Menetapkan `optional = true` membolehkan skrip tetap dimuat tanpa modul tersebut.
+- `requireModules` mengembalikan modul sesuai urutan deklarasinya, sambil memasang atau memperbarui modul yang hilang atau kedaluwarsa lebih dulu.
+- `registerMacro` mendaftarkan makro memakai nama serta deskripsi skrip dan memeriksa pembaruan sebelum setiap eksekusi.
+
+`script_namespace` harus memuat minimal dua bagian dipisahkan titik yang terdiri dari huruf, angka, `-`, dan `_`, dan `script_version` sebaiknya berupa nomor versi seperti `1.0.0`. Untuk modul, `require`, dan sisa API lainnya, lihat [Menulis skrip](/id/docs/automation/writing-scripts#modules).
+
+Skrip yang ditulis untuk DependencyControl 0.6 tetap berjalan. Satu perbedaannya: pada profil baru, skrip yang hanya membuat prasetel contoh ketika tidak menemukan berkas konfigurasinya sendiri (seperti FbfTransform dan GradientEverything milik lyger) dimulai tanpa prasetel tersebut.
+
+## Pengaturan [#settings]
+
+**DependencyControl › Global Configuration** membagi pengaturan ke empat kategori. Bidang yang dibiarkan pada nilai bawaan akan terus mengikuti nilai bawaan versi berikutnya. **Restore Defaults** mengembalikan seluruh pengaturan setelah konfirmasi sambil mempertahankan daftar feed.
+
+| Grup | Pengaturan |
+| --- | --- |
+| Updates | **Update mode**: `off`, `user-requested`, `dependency-resolution`, atau `auto-update` (bawaan). Tiap mode mencakup mode sebelumnya: `user-requested` hanya memperbarui saat diminta, `dependency-resolution` juga memasang modul yang diperlukan. Tersedia juga **Check interval (s)**, **Update wait (s)**, **Stale-lock timeout (s)**, batas konfirmasi, **Offer all sources**, dan **Block private hosts** |
+| Feeds | **Fetch untrusted feeds** (`always`, `never`, atau `prompt`), batas penelusuran, **Feed cache lifetime (s)**, **Max feed size (bytes)**, dan **Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)** (bawaan 3), **Write logs to file**, serta batas jumlah, umur, dan ukuran penyimpanan log |
+| Paths | **Config directory**, **Log directory**, dan **Cache directory**, misalnya `?user/config` (`?user` adalah folder Otomatisasi pengguna) |
+
+Arahkan kursor atau fokuskan bidang mana pun untuk membaca petunjuknya di atas tombol dialog.
+
+**Macro Configuration** mengatur dua opsi per skrip: **Menu Group** menempatkan makronya di submenu bernama tersebut di bawah **Otomatisasi**, dan **Custom Update Feed** membatasi pembaruan hanya dari feed itu.

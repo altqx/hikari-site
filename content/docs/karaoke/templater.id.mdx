@@ -1,0 +1,382 @@
+---
+title: "Pemroses templat"
+description: "Hasilkan efek karaoke dari baris templat dan kode dengan Karaoke Templater bawaan, dukungan karaOK, dan ln.kara."
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+Pemroses templat karaoke membangun efek dari baris karaoke memakai **templat**: baris komentar yang Efeknya diawali `template`, berisi tag ASS, variabel seperti `$start`, dan ekspresi Lua. Menerapkannya mengembangkan setiap baris karaoke menjadi baris-baris efek per suku kata atau per baris.
+
+HikariSub menyertakan Karaoke Templater 2.1.7 (dari Aegisub 3.2.2) secara bawaan dan hanya memanggil Lua untuk baris `code` serta `!ekspresi!`. Keluarannya persis sama bit demi bit dengan Aegisub 3.2.2 kecuali pada [templat `char`](#characters), [urutan templat baris bernama](#named-line-templates), dan penanda sumber per baris ([di bawah](#applying-to-selected-lines)), sehingga templat lama berjalan tanpa diubah. Pemroses ini juga mendukung templat [karaOK](#karaok-templates) dan menyertakan pustaka `ke4` milik Kara Effector sebagai `_G.ke4`.
+
+Gunakan [Penyunting templat](/id/docs/karaoke/template-editor) untuk pratinjau langsung atau sisipkan [prasetel](/id/docs/karaoke/presets) bawaan. Di [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss), templat berada di blok `[template]` dan memperbarui baris hasil generasi secara langsung selagi mengetik, lengkap dengan **Templat karaoke…** untuk menelusuri efek di baris sendiri, **Tampilkan baris hasil generasi** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Salin efek** / **Tempel efek**, **Acak ulang…** (enam pratinjau bergerak), **Patenkan**, serta bilah kepercayaan Lua di atas dokumen. Di berkas `.ass`, templat tetap berupa baris komentar dan berjalan saat diterapkan.
+
+## Menjalankannya [#running-it]
+
+Pemroses templat menambahkan dua makro ke **Otomatisasi**:
+
+- **Terapkan templat karaoke** berjalan pada setiap baris karaoke.
+- **Terapkan templat karaoke ke baris terpilih** hanya membangun ulang baris karaoke yang dipilih (lihat [Menerapkan ke baris terpilih](#applying-to-selected-lines)).
+
+Tombol **Terapkan** di Penyunting templat memicu kedua makro yang sama. Di [panel Otomatisasi](/id/docs/automation/automation-panel#script-rows), keduanya muncul sebagai **Karaoke Templater** (**Bawaan**). Skrip muat otomatis mana pun yang mendaftarkan nama makro yang sama (seperti salinan `kara-templater.lua`) dilewati dengan catatan *Tidak dimuat: makronya … adalah milik Karaoke Templater bawaan, yang dijalankan sebagai gantinya.* **Otomatisasi › Jalankan lagi makro terakhir** dan **Ulangi eksekusi terakhir** menjalankan ulang pemroses templat. Kedua makro belum memiliki pintasan bawaan; <kbd>Shift</kbd>+klik di menu untuk mengaturnya.
+
+Sebuah berkas memerlukan minimal satu baris `template` (baris `code` saja tidak cukup); jika tidak, eksekusi berhenti dengan pesan *Validasinya tidak mengizinkannya berjalan; tidak ada yang diubah.*
+
+Jika berkas belum memiliki resolusi skrip, HikariSub meminta pengisian di **Resolusi skrip** sebelum mengukur teks, menyarankan 384 × 288 (cadangan standar pemutar) atau resolusi video jika belum ada baris dialog. **Atur** menuliskan resolusi bersama baris hasil generasi dalam langkah urungkan yang sama; **Batal** membatalkan tanpa perubahan. Aktifkan **Atur resolusi skrip yang hilang dari video tanpa bertanya** di **Berkas › Pengaturan › Video** untuk melewati dialog ini.
+
+Setiap eksekusi membuat satu langkah urungkan, *Otomatisasi: terapkan templat karaoke*.
+
+## Perbedaan tiap jenis baris [#which-lines-are-which]
+
+| Jenis | Definisi |
+| --- | --- |
+| Baris templat | Komentar dengan Efek diawali `template` |
+| Baris kode | Komentar dengan Efek diawali `code` |
+| Baris karaoke | Baris non-komentar dengan Efek kosong, atau baris mana pun yang Efeknya mengandung `karaoke` atau `Karaoke` |
+| Baris hasil generasi | Baris non-komentar dengan Efek tepat `fx` |
+
+Templat menyasar baris karaoke yang gayanya sama, atau semua gaya jika memakai `all`. Baris karaoke tanpa tag `\k` dihitung sebagai suku kata 0.
+
+Eksekusi penuh melakukan langkah berikut:
+
+1. Menghapus seluruh baris hasil generasi (membiarkan komentar ber-Efek `fx` tetap utuh).
+2. Menjalankan templat dan menambahkan baris hasil generasi di akhir berkas dengan Efek `fx`, lapisan milik templat, serta gaya dan waktu milik baris karaoke kecuali diubah.
+3. Mengubah setiap baris karaoke yang diproses menjadi komentar dengan Efek `karaoke` (agar tetap dapat diproses ulang nanti).
+
+Baris hasil generasi dapat [dilipat](/id/docs/basics/grid#folding-generated-lines) di Daftar subtitel agar tidak memenuhi tampilan.
+
+Tiap eksekusi juga memastikan adanya gaya furigana untuk setiap gaya (misalnya *Default-furigana* dengan separuh ukuran fon, garis tepi, dan bayangan, disisipkan sebelum gaya pertama).
+
+## Kolom Efek [#the-effect]
+
+Efek templat diawali `template` diikuti kelas dan pengubah dalam urutan bebas, misalnya `template syl noblank`.
+
+| Kata | Kapan templat berjalan |
+| --- | --- |
+| `syl` | Sekali per suku kata (bawaan bila tidak ditulis) |
+| `line` | Sekali per baris karaoke; teksnya disisipkan di depan setiap suku kata menjadi satu baris keluaran (memakai teks asli jika kosong) |
+| `pre-line` | Sekali per baris karaoke di awal templat `line`, sebelum suku kata |
+| `char` | Sekali per karakter, masing-masing dengan posisinya sendiri |
+| `furi` | Sekali per bagian furigana |
+
+| Pengubah | Fungsi |
+| --- | --- |
+| `all` | Mencocokkan semua gaya, bukan hanya gaya templat |
+| `noblank` | Melewati suku kata berdurasi nol atau berisi spasi saja |
+| `keeptags` | Mempertahankan tag ASS asli suku kata |
+| `notext` | Menghilangkan teks suku kata (hanya tag atau gambar) |
+| `loop N` atau `repeat N` | Berjalan N kali dengan `j` dari 1 sampai N |
+| `multi` | Berjalan sekali per sorotan dari suku kata `#` |
+| `fx name` | Hanya mencocokkan suku kata bertag `{\-name}` |
+| `fxgroup name` | Hanya berjalan selama `fxgroup.name` tidak bernilai `false` |
+
+### Templat baris bernama [#named-line-templates]
+
+Beberapa baris `template line name` dan `template pre-line name` digabung menjadi satu templat sesuai urutan berkas (`name` tidak boleh berupa kata kunci di atas).
+
+Templat baris tanpa nama dijalankan lebih dulu sesuai urutan berkas, diikuti templat baris bernama sesuai urutan kemunculan pertama tiap nama. (Aegisub 3.2.2 menjalankan templat baris bernama dalam urutan tak menentu.)
+
+Efek baris kode diawali `code` diikuti kapan ia berjalan (`all`, `noblank`, dan `loop N` juga berlaku di baris kode):
+
+| Kata | Kapan berjalan |
+| --- | --- |
+| `once` | Sekali sebelum baris karaoke pertama (bawaan) |
+| `line` | Sekali per baris karaoke yang cocok di antara templat baris |
+| `syl` | Sekali per suku kata di antara templat suku kata |
+| `furi` | Sekali per bagian furigana |
+
+Urutan eksekusi: kode `once` lebih dulu; lalu untuk tiap baris karaoke sesuai urutan berkas, kode baris dan templat baris tanpa namanya, lalu [templat baris bernama](#named-line-templates), lalu tiap suku kata melalui seluruh templat suku kata, lalu tiap bagian furigana.
+
+### Karakter [#characters]
+
+`char` memisah menurut klaster grafem hasil render alih-alih kode poin mentah, sehingga tanda vokal dan nada Thai tetap menempel (`กิน` menjadi `กิ` dan `น`; `น้ำ` tetap satu karakter), begitu pula aksen gabung dan rangkaian emoji gabungan. Dukungan bahasa Thai oleh Jibrill.
+
+Untuk mencocokkan pemisahan per kode poin ala Aegisub, letakkan `graphemes = false` pada baris `code once`:
+
+```
+code once      graphemes = false
+```
+
+Teks tanpa tanda gabung atau emoji gabungan dipisah secara identik pada kedua mode.
+
+## Templat karaOK [#karaok-templates]
+
+HikariSub juga menjalankan karaOK, versi perluasan Karaoke Templater yang menambah kelas dan variabel ekstra. Berkas memilih karaOK saat `[Script Info]` memuat `Karaoke Templater: karaOK` (`Karaoke Templater: Aegisub 3.2.2` menguncinya ke 3.2.2). Baik [Bahasa templat](/id/docs/karaoke/template-editor#the-template-language) di Penyunting templat maupun ekspor efek simpul sebagai [templat karaOK](/id/docs/karaoke/node-effects#exporting-as-template-lines) menuliskan kepala ini.
+
+Tanpa kepala tersebut, berkas otomatis beralih ke karaOK jika ada baris templat atau kode yang memakai fitur khusus karaOK:
+
+- `lsyl`, `lword`, `lchar`, `word`, atau `furichar` pada Efek templat;
+- `code word`, `code char`, atau `code furichar`;
+- `k_retime(`;
+- `$ci`, `$slen`, `$llen`, atau `$len`;
+- `tenv.word`, `tenv.char`, `tenv.syll`, atau `tenv.basechar`.
+
+`template char` dan `style` saja tidak memicu karaOK.
+
+Dokumen baru yang dibuat lewat **Berkas › Baru** dimulai dalam mode karaOK (termasuk untuk efek simpul), menulis `Karaoke Templater: karaOK` pada langkah urungkan yang sama dengan templat pertama yang disisipkan melalui Penyunting templat. Menyimpan tanpa templat tidak menulis apa pun, dan berkas lama tanpa templat maupun kepala tersebut tetap berada di mode 3.2.2.
+
+Tambahan pada karaOK:
+
+| Kata | Kapan templat berjalan |
+| --- | --- |
+| `lsyl` | Sekali per baris karaoke, menyisipkan teks di depan tiap suku kata (seperti `line` di 3.2.2) |
+| `lword` | Sekali per baris karaoke, menyisipkan teks di depan tiap kata |
+| `lchar` | Sekali per baris karaoke, menyisipkan teks di depan tiap karakter |
+| `word` | Sekali per kata |
+| `furichar` | Sekali per karakter furigana |
+
+| Pengubah | Fungsi |
+| --- | --- |
+| `style X` | Mencocokkan baris karaoke yang nama gayanya mengandung X |
+
+Bahkan di mode Aegisub 3.2.2, tambahan karaOK berikut tetap berjalan pada kasus yang dulu gagal di 3.2.2: `style`, `lsyl`, `lword`, `lchar`, `word`, `furichar`, `code word`, `code char`, `code furichar`, `k_retime`, serta `table`, `pairs`, `ipairs`, `tonumber`, `tostring`, dan `type` milik Lua. Hanya `$ci`, `$slen`, `$llen`, dan `$len` yang tetap khusus karaOK (di mode 3.2.2 keempatnya dibiarkan sebagai teks harfiah dan mencatat *Unknown variable name*).
+
+`code word`, `code char`, dan `code furichar` berjalan per kata, karakter, atau karakter furigana. `$ci` adalah indeks karakter awal suku kata atau karakter saat ini dalam baris; `$slen` dan `$llen` memberi panjang karakter suku kata dan baris; `$len` memberi panjang suku kata (atau panjang baris di dalam templat baris). `k_retime` mengatur ulang waktu baris seperti `retime` sambil menggeser balik waktu suku kata agar suku kata tetap menyala di saat yang sama.
+
+Posisi dibulatkan ke 0,1 px alih-alih piksel bulat, perulangan berhenti menghasilkan keluaran begitu `j` melewati `maxloop`, dan `furigana_styles = false` di `code once` menghentikan pembuatan otomatis gaya `*-furigana`.
+
+### Perbedaannya dari karaOK [#where-it-differs-from-karaok]
+
+Keluaran cocok bit demi bit dengan karaOK kecuali untuk beberapa perbaikan kutu berikut:
+
+- **Kata dalam aksara apa pun:** pemindaian kata menghitung karakter alih-alih bita, mencegah salah bagi karakter pada teks non-ASCII.
+- **`template syl char` bekerja sebagai `char`:** karaOK sebelumnya menjalankannya baik per suku kata maupun per karakter. Pasangan kelas lain yang berkonflik mempertahankan kelas pertama dan melaporkan *Unable to combine … class templates with the … class this template has*.
+- **Templat baris bernama mempertahankan kelasnya:** `template lsyl X` yang diikuti `template line X` mempertahankan bagian per suku katanya alih-alih membuang teks; kelas lanjutan yang tidak cocok (seperti `lword` sesudah `lsyl`) melaporkan galat yang sama lalu diabaikan.
+- **`k_retime` tetap terbatas pada iterasinya:** iterasi dan templat berikutnya pada suku kata yang sama tidak lagi melihat waktu yang sudah tergeser.
+- **`style X` mencocokkan teks harfiah:** `.`, `-`, dan `(` dibaca apa adanya, bukan sebagai pola Lua.
+- **Tag per suku kata pada `furichar`:** dengan `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ`, templat `furichar` dengan `keeptags` mengeluarkan `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん`, dan `{\b1}じ` alih-alih hanya menyalin tag pertama baris ke karakter pertama.
+- **`furichar` berada di atas kanji:** `$top`, `$middle`, `$bottom`, dan `$y` diturunkan dari tepi atas baris (cocok dengan `furi`) alih-alih menimpa kanji.
+- **Tidak ada variabel global `textbuffer` atau `w` yang bocor.**
+- **Karakter sadar grafem:** `char`, `lchar`, `$ci`, `$slen`, `$llen`, dan `$len` menghormati klaster grafem (termasuk tanda bahasa Thai oleh Jibrill); setel `graphemes = false` di `code once` untuk penghitungan kode poin mentah.
+
+Kedua versi berbagi makro bawaan **Terapkan templat karaoke** dan **Terapkan templat karaoke ke baris terpilih** tanpa menambah makro karaOK terpisah.
+
+## Pustaka ln.kara [#the-lnkara-library]
+
+HikariSub menyertakan `ln.kara` (karya logarithm bersama petzku). Muat di dalam baris `code once`:
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+Pustaka ini bekerja di mode karaOK maupun Aegisub 3.2.2, kecuali `ln.tag.kanjipos` yang memerlukan karaOK. `require "ln.kara"` selalu memuat salinan bawaan HikariSub meski ada salinan hulu di `automation/include` dalam [folder pengguna](/id/docs/automation/user-folder). Versi hulu tidak mencantumkan lisensi; perubahan HikariSub berlisensi MIT.
+
+`ln.init(tenv)` mendaftarkan singkatan berikut sekaligus mereset status acak dan tembolok awalan pustaka:
+
+| Singkatan | Sama dengan |
+| --- | --- |
+| `st(p)`, `sd(p)` | `ln.syltime(p)`, `ln.syldur(p)` |
+| `gc(n)`, `ga(n)` | `ln.line.c(n)`, `ln.line.a(n)` |
+| `rgb`, `hsl`, `hsy` | `ln.color.byRGB`, `ln.color.byHSL`, `ln.color.lumaHSL` |
+| `rnd`, `rset`, `clamp`, `fl` | `ln.math.random`, `ln.randomize`, `ln.math.clamp`, `math.floor` |
+| `set(name, value)` | Mengatur variabel templat dan tidak mengembalikan apa pun |
+
+Contoh dalam templat `syl`: `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
+
+### Referensi ln.kara [#lnkara-reference]
+
+| Fungsi | Hasil |
+| --- | --- |
+| `ln.syltime(p)` | Awal unit ditambah `p` dari durasinya sejak awal baris dalam ms (`p` bawaan 0) |
+| `ln.syldur(p)` | `p` dari durasi unit dalam ms (`p` bawaan 1) |
+| `ln.randomize(name, min, max, override)` | Mengisi variabel templat `name` dengan bilangan bulat acak dalam `[min, max]` kecuali sudah diisi dan `override` false; tidak mengembalikan apa pun |
+| `ln.line.tag(tags, defaults)` | Kemunculan pertama tiap tag bernama di baris karaoke (nama atau daftar tanpa `\`); `defaults` menerima string (seperti `ln.line.tag("bord", "\\bord3")`) atau tabel menurut nama/indeks |
+| `ln.line.tags(tags, defaults, as_list)` | Semua kemunculan tiap tag bernama yang digabung, atau sebagai daftar jika `as_list` true |
+| `ln.line.c(n)`, `ln.line.a(n)` | `\Nc` atau `\Na` baris karaoke, kembali ke warna atau alfa N gayanya bila tidak ada |
+| `ln.line.style_c(n)`, `ln.line.style_a(n)` | Warna atau alfa N milik gaya |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | Awalan dan akhiran dalam ms dari `\fad` atau suku kata kosong pertama/terakhir, dibatasi ke nilai minimum yang diberikan |
+| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | Jumlah karakter baris karaoke tanpa tag, dengan tag, dan mentah |
+| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | Sama seperti `ln.line.*` untuk unit saat ini |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` pada jangkar unit (atau baris) digeser `dx, dy` (`an` dan `anchor` mengikuti perataan gaya; `once` hanya menulis pada panggilan pertama per baris keluaran; menerima pula tabel dengan `alignment`, `anchorpoint`, `offset_x`, `offset_y`, `line_kara_mode`) |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` dari ofset jangkar, dengan `t0`/`t1` bila keduanya diberikan (ofset yang tidak diisi bernilai 0, sehingga `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` mulai di jangkar; menerima pula tabel dengan `x0`/`x_start`, `y0`, `x1`, `y1`, `t0`/`time_start`, `t1`, `alignment`, `anchorpoint`, `lsyl_mode`) |
+| `ln.tag.kanjipos(dx, dy, once)` | Kanji tegak untuk teks vertikal (`\fn@font\frz-90\an5\pos(x,y)`); khusus karaOK |
+| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` dengan waktu ms bilangan bulat; juga menerima `(tags)`, `(accel, tags)`, dan `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | Mengurai tag `\t` atau `\move` menjadi tabel |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | Mengubah komponen `\t` dengan `"+N"`, `"-N"`, `"=N"` dan tag dengan `"+tags"`, `"-tags"`, `"=tags"` |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | Membuat gelombang (`sine`, `square`, `triangle`, `sawtooth`, atau `noise`) dengan `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant`, dan `getValue(t)` (`noise` menyemai ulang RNG Lua) |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | Menghasilkan langkah `\t` setiap `framestep` bingkai pada 23,976 fps mengikuti `wave` |
+| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | Memformat `&HBBGGRR&` dari `0`–`255` (`lumaHSL` mempertahankan luma Rec. 709); `ln.color.rgb.get`/`add` dan `ln.color.hsl.get`/`add` membaca serta menggeser warna |
+| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | Fungsi bantu matematika sesuai namanya |
+| `ln.math.sgn(n)` | `-1` untuk `n` negatif, selain itu `1` |
+| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | Membulatkan `n` (setengah ke genap) |
+| `ln.math.random()`, `random(max)`, `random(min, max)` | Bilangan acak hingga 4 desimal di `[0, 1]`, `[0, max]`, atau `[min, max]` |
+| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | Menginterpolasi angka, warna `&H…&`, atau alfa (`xerp` memangkatkan `t` dengan `accel` lebih dulu) |
+| `ln.shapes.shift(drawing, x, y)` | Menggeser gambar |
+| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | Gambar bentuk `\p1` (`segments` negatif membalik arah putaran lingkaran) |
+| `ln.shapes.star`, `heart`, `twinkle1` hingga `twinkle3`, `snowflake`, `stolengleam` | Gambar prasetel |
+| `ln.debug.prog(p)` | Mengatur bilah progres ke `p` (`0`–`1`); tidak mengembalikan apa pun |
+
+[Penyunting templat](/id/docs/karaoke/template-editor#editing-a-template) melengkapi otomatis modul dan fungsi `ln.` selagi mengetik.
+
+### Perbaikan pada salinan HikariSub [#what-hikarisubs-copy-fixes]
+
+`ln.kara` bawaan HikariSub memperbaiki delapan kutu dari versi hulu:
+
+- `gc`, `ga`, `ln.line.tags`, dan `ln.syl.tags` membaca tag asli pada baris alih-alih selalu kembali ke nilai bawaan atau warna gaya.
+- Nilai bawaan string di `ln.line.tag("bord", "\\bord3")` berfungsi alih-alih menghasilkan galat.
+- Bentuk argumen tabel pada `ln.tag.pos` dan `ln.tag.kanjipos` berfungsi tanpa galat.
+- `ln.tag.move` dengan ofset awal kosong dimulai dari jangkar alih-alih gagal.
+- `ln.syldur()` dan `sd()` tanpa argumen mengembalikan durasi penuh suku kata, bukan 0.
+- `ln.shapes.shift` dan `ln.shapes.circle` mengeluarkan koordinat bilangan bulat alih-alih angka desimal dua digit.
+- `ln.math.lerp` dan `xerp` menolak campuran argumen string/angka dengan pesan *lerp between mismatched variable types* alih-alih memaksa konversi string numerik.
+- `ln.tag.kanjipos` di mode Aegisub 3.2.2 melaporkan *ln.tag.kanjipos works only in karaOK mode* pada baris templatnya tanpa membatalkan seluruh eksekusi.
+
+## Baris karaoke [#karaoke-lines]
+
+Suku kata diurai dari tag `\k`, `\kf`, `\ko`, dan `\K`. **Suku kata 0** adalah teks apa pun sebelum tag pertama (biasanya kosong dengan durasi nol); templat `syl` mengeluarkannya kecuali diberi `noblank`.
+
+- **Suku kata `#`:** suku kata dengan teks `#` atau `＃` menambahkan sorotan ekstra ke suku kata sebelumnya (menggabungkan durasinya pada suku kata dasar, sementara templat `multi` mengulang per sorotan). Ditulis oleh [Pengatur waktu kanji](/id/docs/karaoke/kanji-timer#multi-highlight-).
+- **Furigana:** `漢字|かんじ` melampirkan bacaan かんじ untuk templat `furi` (`|` atau `｜`). Setelah garis tegak, `!` memulai kelompok furigana baru, `<` mengizinkan luapan ke kiri, dan `#|ら` melanjutkan furigana melintasi sorotan `#` (lihat [Furigana](/id/docs/karaoke/furigana)).
+- **Efek sebaris:** `{\-name}` menandai suku kata tersebut dan setiap suku kata berikutnya sampai `\-` berikutnya; templat `fx name` hanya mencocokkan suku kata tersebut.
+
+## Variabel [#variables]
+
+`$name` (huruf dan garis bawah, tidak peka huruf besar/kecil) diperluas sebelum ekspresi Lua dievaluasi, sehingga `!$start+200!` langsung jalan dan variabel string memerlukan tanda kutip (`!"$style"!`).
+
+| Variabel | Nilai |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | Mulai, selesai, durasi, dan titik tengah baris dalam ms |
+| `$sstart` `$send` `$sdur` `$smid` | Mulai, selesai, durasi, dan titik tengah suku kata dalam ms sejak awal baris |
+| `$skdur` | Durasi suku kata dalam sentidetik |
+| `$start` `$end` `$dur` `$kdur` `$mid` | Nilai suku kata di dalam suku kata, nilai baris di luar itu |
+| `$si` `$syln` `$li` | Indeks suku kata (0 sebelum tag pertama), jumlah suku kata, dan indeks baris di berkas |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | Batas horizontal baris dalam piksel |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | Batas vertikal baris |
+| `$lx` `$ly` | Koordinat `\pos` baris sesuai perataannya |
+| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | Batas layar suku kata |
+| `$sx` `$sy` | Koordinat `\pos` suku kata |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | Nilai suku kata di dalam suku kata, nilai baris di luar itu |
+| `$layer` `$style` `$actor` | Lapisan, gaya, dan pemeran baris karaoke |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | Margin baris, kembali ke margin gaya bila bernilai 0 |
+
+Dalam `template line`, variabel pendek (`$start`, `$end`, `$kdur`, dll.) merujuk pada baris hanya di dalam teks `pre-line` dan merujuk pada setiap suku kata di dalam teks `line` sendiri:
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+Variabel tidak dikenal dicatat sebagai masalah dan `$name` dibiarkan apa adanya di keluaran.
+
+## Ekspresi dan kode [#expressions-and-code]
+
+`!…!` mengevaluasi ekspresi Lua lalu menyisipkan hasilnya (`{\pos(!$x+10!,$y)}`). Ekspresi tidak boleh mengandung `!`. Mengembalikan `nil` atau `false` membiarkan `!…!` secara harfiah, itulah sebabnya fungsi bantu di bawah mengembalikan string kosong.
+
+Baris kode berjalan pada lingkungan yang sama sehingga fungsi dan variabel yang didefinisikan di sana dapat dipakai oleh templat-templat sesudahnya:
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+Variabel global yang tersedia:
+
+| Nama | Arti |
+| --- | --- |
+| `line` | Baris keluaran yang sedang dibangun (atau baris karaoke di dalam `code`) |
+| `orgline` | Baris karaoke sumber |
+| `syl` | Suku kata saat ini (atau bagian furigana di `furi`, karakter di `char`, sorotan di `multi`) |
+| `basesyl` | Suku kata induk dari bagian furigana |
+| `meta` | Properti skrip (`res_x`, `res_y`, dll.) |
+| `j`, `maxj` | Nomor iterasi perulangan saat ini dan total perulangan |
+| `fxgroup` | Penanda pengatur templat `fxgroup` (seperti `fxgroup.funky = line.actor == "funky"` di `code line`) |
+| `string`, `math`, `_G` | Pustaka dan global standar Lua |
+
+| Fungsi | Fungsi |
+| --- | --- |
+| `retime(mode, a, b)` | Mengatur waktu mulai dan selesai baris keluaran |
+| `relayer(n)` | Mengatur lapisan baris keluaran |
+| `restyle(name)` | Mengatur gaya baris keluaran |
+| `maxloop(n)` | Mengubah total perulangan di tengah eksekusi |
+| `loopctl(j, maxj)` | Mengatur penghitung dan total perulangan saat ini |
+| `remember(name, value)` | Menyimpan dan mengembalikan `value` (`remember_line`, `remember_syl`, dan `remember_basesyl` membatasinya pada baris, suku kata, atau suku kata dasar saat ini) |
+| `remember_if(name, value, condition)` | Menyimpan `value` hanya ketika `condition` bernilai benar |
+| `recall(name, default)` atau `recall.name` | Mengambil nilai tersimpan atau `default` |
+
+Ofset `a` (mulai) dan `b` (selesai) pada `retime` bersatuan milidetik (mode tidak dikenal membiarkan waktu baris tidak berubah):
+
+| Mode | Mulai | Selesai |
+| --- | --- | --- |
+| `syl` | Awal suku kata + a | Akhir suku kata + b |
+| `presyl` | Awal suku kata + a | Awal suku kata + b |
+| `postsyl` | Akhir suku kata + a | Akhir suku kata + b |
+| `line` | Awal baris + a | Akhir baris + b |
+| `preline` | Awal baris + a | Awal baris + b |
+| `postline` | Akhir baris + a | Akhir baris + b |
+| `start2syl` | Awal baris + a | Awal suku kata + b |
+| `syl2end` | Akhir suku kata + a | Akhir baris + b |
+| `sylpct` | Awal suku kata + a% suku kata | Awal suku kata + b% suku kata |
+| `set` atau `abs` | a | b |
+
+## Masalah [#problems]
+
+Galat tidak membatalkan eksekusi: pemroses templat mencatat galat, melanjutkan proses, dan membiarkan `!ekspresi!` yang gagal tetap berada di keluaran. Pesan mencantumkan nomor baris Daftar subtitel pasca-eksekusi:
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+Setelah eksekusi yang mengandung galat, baris templat dan kode yang bermasalah otomatis dipilih (yang pertama menjadi aktif), kartu eksekusi tetap terbuka di sudut bertajuk *Terapkan templat karaoke melaporkan masalah*, dan detail lengkap muncul di **Tampilan › Log**.
+
+Kesalahan umum meliputi galat waktu jalan Lua, variabel tidak dikenal, pengubah tidak valid (`template syl wobble`), hitungan `loop` bukan angka, `fx` tanpa nama, dan kelas berkonflik (`template line syl`).
+
+Pesan tampil pada **Tingkat pelacakan Lua** bawaan 3 di **Berkas › Pengaturan › Otomatisasi**; tingkat lebih rendah menyembunyikan sebagian pesan.
+
+## Menerapkan ke baris terpilih [#applying-to-selected-lines]
+
+**Terapkan templat karaoke ke baris terpilih** membangun ulang keluaran hanya untuk baris karaoke yang dipilih (memilih baris hasil generasi otomatis menyasar baris karaoke sumbernya).
+
+Perintah ini mengevaluasi semua baris karaoke hingga baris terpilih terakhir agar penghitung dan status `remember` cocok dengan eksekusi penuh, lalu hanya mengganti keluaran lama milik baris terpilih di tempatnya (baris tanpa keluaran sebelumnya ditambahkan di akhir). Galat pada baris yang tidak dipilih disembunyikan.
+
+Setiap eksekusi menandai baris hasil generasi dengan baris karaoke sumbernya di dalam `[Aegisub Extradata]` (dipertahankan oleh Aegisub 3.4+, tanpa sakelar untuk mematikan), memungkinkan pembuatan ulang parsial secara akurat setelah berkas dibuka lagi.
+
+Pada berkas tanpa tanda tersebut (disimpan oleh HikariSub lama atau penyunting lain), HikariSub mencocokkan baris `fx` yang ada terhadap hasil templat untuk baris yang tidak dipilih. Jika templat, baris, atau keacakan menghalangi pencocokan, tidak ada yang diubah dan HikariSub meminta untuk menjalankan penerapan penuh sekali agar setiap baris ditandai.
+
+## Lama eksekusi [#how-long-it-took]
+
+Setelah setiap eksekusi, bilah status menampilkan ringkasan selama 10 detik:
+
+*Templat karaoke: 30 baris dihasilkan dari 2 baris karaoke dalam 1,50 d. 1 masalah templat: lihat log.*
+
+**Tampilan › Log** mencatat ringkasan yang sama diikuti waktu pengukuran dan waktu per templat, dari yang paling lambat (eksekusi baris terpilih hanya melaporkan pekerjaannya):
+
+```
+Measuring the karaoke lines: 250 ms
+Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
+Code line 1 (code once, Default): 0.4 ms
+```
+
+## Biaya render [#render-cost]
+
+Efek yang berat dapat membuat bingkai terlewat saat diputar. **Video › Biaya render** (juga ada di menu klik kanan video, memerlukan video terbuka, tanpa pintasan bawaan) menampilkan waktu render bingkai di kiri atas. Dengan libass, tampilan ini juga menghitung baris yang digambar, bitmap, total megapiksel, serta jumlah baris yang memakai buram atau klip vektor.
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="Bagian atas video dengan dua baris teks putih: Subtitel digambar dalam 1,2 ms, dan 1 entri, 3 bitmap, 0,18 Mpx"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>Subtitel: Jibrill.</figcaption>
+</figure>
+
+Bingkai kosong menampilkan *Tidak ada subtitel di bingkai ini*. Beban penghitungan tidak dimasukkan ke waktu render yang dilaporkan.
+
+Di [berkas `.hss`](/id/docs/basics/hss), baris sumber yang baris hasil generasinya melampaui anggaran waktu bingkai menampilkan ikon jam di ujung sel Teksnya. Klik ikon tersebut untuk membuka **Lambat diputar**, membandingkan ms terhadap anggaran bingkai, mempratinjau pengaturan lebih ringan, lalu menerapkan salah satunya lewat **Gunakan** (atau membisukan lewat **Jangan peringatkan tentang baris ini**).
+
+## Yang tidak ada di HikariSub [#not-in-hikarisub]
+
+Filter ekspor *Karaoke template* hadir sebagai langkah **Terapkan templat karaoke** di [Sebelum ekspor](/id/docs/basics/export#before-export), yang menerapkan templat hanya pada salinan ekspor. Untuk mengubah dokumen yang sedang terbuka, jalankan makro atau gunakan Penyunting templat.
+
+Perbedaan dari pemroses templat Aegisub 3.2.2:
+
+- **Tidak ada global `f` atau `err`:** mengevaluasi `!ekspresi!` tidak lagi mengekspos fungsi hasil kompilasi atau galat ekspresi terakhir secara global.
+- **Tidak ada luapan log tingkat 5:** baris pelacakan per suku kata (*Applying template to one syllable with text: …*) tidak dicetak bahkan pada **Tingkat pelacakan Lua** 5 (masalah tetap dicatat).
+- **Teks tak terukur berlebar 0:** mencatat *could not measure text in the Style …* dan tetap melanjutkan alih-alih berhenti karena galat Lua.
+- **Potret gaya diambil di awal eksekusi:** mengubah `line.styleref`, `styles`, atau `aegisub.text_extents` di dalam baris `code` tidak lagi menggeser pengukuran suku kata berikutnya (templat `char` tetap mengukur karakter lewat `aegisub.text_extents`).

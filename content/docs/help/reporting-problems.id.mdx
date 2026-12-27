@@ -1,0 +1,220 @@
+---
+title: "Melaporkan masalah"
+description: "Mengirim laporan eror fatal dan laporan macet, membuat isu GitHub dari HikariSub, dan memeriksa isi setiap laporan."
+---
+
+import crashLight from './images/crash-report-light.webp';
+import crashDark from './images/crash-report-dark.webp';
+import freezeLight from './images/freeze-report-light.webp';
+import freezeDark from './images/freeze-report-dark.webp';
+import issueLight from './images/report-issue-bug-light.webp';
+import issueDark from './images/report-issue-bug-dark.webp';
+import finishLight from './images/report-issue-finish-light.webp';
+import finishDark from './images/report-issue-finish-dark.webp';
+
+Setelah eror fatal atau aplikasi macet, HikariSub menyiapkan laporan pada peluncuran berikutnya dan membiarkan Anda memilih apakah akan mengirimnya. **Bantuan › Laporkan masalah…** mengisi formulir isu GitHub secara otomatis. Di kedua jendela, isi lengkap laporan dapat diperiksa sebelum apa pun dikirim.
+
+## Tempat melapor [#where-to-report]
+
+Masalah dilacak di GitHub (memerlukan akun GitHub). Cari isu yang masih terbuka lebih dulu, barangkali masalah yang sama sudah dilaporkan.
+
+| Masalah pada | Laporkan di |
+| --- | --- |
+| Aplikasi HikariSub | **Bantuan › Laporkan masalah…**, atau [github.com/altqx/hikari/issues](https://github.com/altqx/hikari/issues) |
+| Halaman panduan ini | **Laporkan masalah** di bagian bawah halaman |
+| Situs web ini | [github.com/altqx/hikari-site/issues](https://github.com/altqx/hikari-site/issues) |
+
+## Laporan eror fatal dan laporan macet [#crash-and-freeze-reports]
+
+HikariSub menulis catatan kecil ketika terjadi eror fatal atau jendelanya [berhenti merespons](#freezes). Pada peluncuran berikutnya, catatan itu diubah menjadi laporan yang ditampilkan di atas Beranda:
+
+| Jendela | Terbuka saat |
+| --- | --- |
+| **HikariSub tertutup tak terduga** | Peluncuran berikutnya setelah eror fatal |
+| **HikariSub berhenti merespons** | Peluncuran berikutnya setelah HikariSub ditutup saat macet |
+| **Laporkan aplikasi macet** | Mengklik **Laporkan…** pada pemberitahuan setelah HikariSub pulih dari macet |
+
+Baris pertama menunjukkan waktu kejadiannya, misalnya "HikariSub mengalami eror fatal hari ini pukul 14.32." Jika pemantau eror fatal gagal berjalan pada suatu sesi, HikariSub memberi peringatan (*Pemantau eror fatal tidak dimulai…*), dan eror fatal pada sesi tersebut mungkin tidak meninggalkan laporan.
+
+<figure>
+  <ThemedImage
+    light={crashLight}
+    dark={crashDark}
+    alt="Jendela laporan eror fatal: HikariSub crashed today at 10:34 PM, A report helps find the cause; kotak Laporan berisi catatan I had just switched to the Perspective tool; bagian Isi laporan dibuka memperlihatkan catatan, eror fatal SIGSEGV dengan tiga bingkai tumpukan di hikarisub, libQt6Core.so.6, dan other, serta info sistem; baris File names become file1, file2…; dan kotak centang Selalu kirim laporan eror fatal tidak dicentang di samping tombol Kirim laporan, Buka isu GitHub, dan Jangan kirim"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Jendela setelah eror fatal, dengan catatan dan bagian isi laporan terbuka. Bagian Pekerjaan Anda hanya tampil di atas Laporan jika sesi terakhir tidak tertutup dengan benar.</figcaption>
+</figure>
+
+### Isi jendela laporan [#what-the-window-shows]
+
+- **Pekerjaan Anda** (muncul bila sesi terakhir tidak tertutup dengan benar): menampilkan kartu pemulihan yang sama dengan Beranda beserta tombol **Pulihkan sesi** dan **Simpan otomatis…**. Menutup jendela laporan membiarkan kartu itu tetap ada di Beranda. Lihat [Setelah eror fatal](/id/docs/help/troubleshooting#after-a-crash).
+- **Laporan:** kotak catatan opsional (misalnya, "Apa yang sedang Anda lakukan saat tertutup?"), hingga 4.000 karakter, disertakan apa adanya.
+- **Isi laporan** (ciut secara bawaan): dapat dibuka untuk melihat laporan utuh yang akan dikirim termasuk catatan, lengkap dengan tombol salin di kanan atas.
+
+### Informasi dalam laporan [#what-a-report-holds]
+
+- **Catatan kejadian:** jenis eror, versi, dan hingga 32 bingkai tumpukan (masing-masing berupa modul dan offset heksadesimal). Jenis eror berupa sinyal Linux (seperti `SIGSEGV`), pengecualian Windows (seperti `EXCEPTION_ACCESS_VIOLATION`), atau durasi macet dalam detik. Hanya berkas milik HikariSub dan pustaka sistem yang disebutkan namanya; modul lain dicatat sebagai `other`. Ini bukan dump memori: tidak ada isi memori, nama berkas, maupun teks subtitel.
+- **Sistem:** versi, kanal, dan paket HikariSub; sistem operasi dan versinya; arsitektur; versi kerangka UI; jumlah layar dan skala tampilan; tata letak; serta jendela terbuka (jumlah tab per jendela dan jendela mana yang aktif, misalnya *2 jendela · jendela 1: 3 tab · jendela 2 (aktif): 1 tab*).
+- **Versi AI** (saat fitur AI aktif dan komponen AI terpasang): versi komponen AI, Bun, serta pustaka Anthropic, OpenAI, dan Google Gen AI.
+- **Pengaturan:** daftar tetap berisi nilai non-pengenal: tema, ikuti sistem, bilah judul, bahasa, perender subtitel, pemutar video, keluaran audio, pemeriksa ejaan dan bahasanya, periksa tata bahasa, simpan otomatis, data penggunaan, dan **Selalu kirim laporan eror fatal**. Tidak pernah menyertakan nama folder, fon, atau berkas.
+- **Log:** 200 baris Log terakhir dari sesi yang mengalami eror fatal atau macet.
+
+Baris Log disamarkan sebelum masuk ke laporan:
+
+| Di dalam Log | Di dalam laporan |
+| --- | --- |
+| Nama berkas, terbuka maupun tidak | `file1.ass`, `file2.mkv`…, bernomor sesuai urutan kemunculan sambil mempertahankan ekstensinya |
+| Nama fon dalam tanda kutip | `‹font›` |
+| Teks dalam tanda kutip, atau teks Baris di berkas terbuka | `‹text›` |
+| Jalur folder | `‹folder›` |
+
+Agar log tetap bertahan melewati eror fatal, HikariSub menyimpan 200 baris Log terakhir yang sudah disamarkan di folder temboloknya. Berkas subtitel, teks subtitel, dan jalur folder tidak pernah masuk ke laporan.
+
+### Mengirim atau tidak mengirim [#sending-it-or-not]
+
+| Tombol | Fungsi |
+| --- | --- |
+| **Kirim laporan** | Mengirim laporan sekali beserta catatan dan menampilkan "Laporan eror fatal terkirim. Terima kasih." Lihat [Yang dikirim](/id/docs/help/what-is-sent#crash-and-freeze-reports) |
+| **Buka isu GitHub** | Membuka formulir isu Bug yang sudah terisi di peramban dengan catatan di bawah **What happened** |
+| **Jangan kirim**, <kbd>Esc</kbd>, atau **×** | Membuang laporan tanpa mengirim apa pun |
+
+**Kirim laporan** berfungsi baik saat [data penggunaan anonim](/id/docs/help/what-is-sent) aktif maupun mati. Hanya build rilis yang memiliki tombol **Kirim laporan**; build dari sumber, fork, dan build uji tetap memiliki **Buka isu GitHub**.
+
+Saat data penggunaan aktif, catatan eror fatal dasar (tanpa catatan Anda maupun baris Log) sudah masuk antrean data penggunaan saat aplikasi dimulai atau setelah macet, apa pun tombol yang diklik.
+
+Jika pengiriman atau pembukaan GitHub gagal:
+
+- **Kirim laporan** gagal: muncul pemberitahuan "Laporan eror fatal tidak dapat dikirim." dengan **Coba lagi** dan **Buka isu GitHub**. Laporan tetap menunggu untuk peluncuran berikutnya; tidak ada percobaan ulang di latar belakang.
+- Laporan terlalu panjang untuk URL: HikariSub menyalinnya ke papan klip lalu membuka formulir Bug dengan judul terisi saja. Tempelkan laporan ke kolom deskripsi.
+- Peramban tidak terbuka: muncul pemberitahuan "Peramban tidak terbuka. Isu sudah disalin ke papan klip. Tempelkan ke isu baru di GitHub." dan jendela laporan tetap terbuka.
+
+### Selalu kirim laporan eror fatal [#always-send-crash-reports]
+
+Mencentang **Selalu kirim laporan eror fatal** di samping tombol laporan (sama dengan sakelar di **Berkas › Pengaturan › Pembaruan dan privasi › Privasi › Selalu kirim laporan eror fatal**, mati secara bawaan) langsung mengirim laporan berikutnya secara otomatis tanpa membuka jendela atau menambahkan catatan.
+
+Saat aktif, laporan dikirim pada peluncuran setelah eror fatal atau penutupan paksa, serta saat pulih dari macet. Pemberitahuan berbunyi "HikariSub tertutup tak terduga. Laporan eror fatal telah dikirim." (atau "Laporan macet telah dikirim."), disertai **Tampilkan laporan** untuk memeriksanya dan **Pengaturan** untuk mengubah opsi. Jika pengiriman gagal, pemberitahuan menjelaskannya dan menyimpan laporan untuk peluncuran berikutnya.
+
+Seperti **Kirim laporan**, opsi ini bekerja terlepas dari status data penggunaan dan hanya muncul di build rilis.
+
+## Aplikasi macet [#freezes]
+
+HikariSub memeriksa tiap detik apakah jendelanya masih merespons. Setelah 10 detik tanpa respons, aplikasi mencatat di mana jendela tersangkut lalu memperbarui catatan itu tiap 5 detik sampai pulih.
+
+- **Jika HikariSub pulih**, muncul pemberitahuan peringatan "HikariSub berhenti merespons selama 12 detik" dengan pertanyaan "Sudah berfungsi kembali. Kirim laporan tempat aplikasi tersangkut?" Mengklik **Laporkan…** membuka **Laporkan aplikasi macet**, yang cara kerjanya sama dengan jendela laporan eror fatal. Pemberitahuan tetap tampil sampai **×** diklik.
+- **Jika HikariSub ditutup saat macet**, peluncuran berikutnya membuka **HikariSub berhenti merespons** bersama laporannya.
+
+Jeda sebelum jendela utama muncul pertama kali (misalnya tembolok fon dingin saat pertama dijalankan) dihitung sebagai start lambat, bukan macet. HikariSub mencatat durasinya diam-diam tanpa memunculkan pemberitahuan atau laporan, dan hanya menghitungnya sebagai start lambat bila [data penggunaan](/id/docs/help/what-is-sent) aktif. Waktu tunggu saat mulai baru dianggap macet setelah 120 detik.
+
+Laporan macet juga mencatat kondisi sistem pada bagian **Macet** di **Isi laporan**, berupa label diikuti angka pengukurannya (contohnya, *starved: its thread ran 0.1 s, load 2.50 per CPU, memory stalls 3.1 s*):
+
+- **busy:** utas HikariSub berjalan setidaknya separuh durasi macet.
+- **starved:** HikariSub hampir tidak mendapat waktu jalan karena komputer kekurangan CPU atau memori.
+- **blocked:** HikariSub sedang menunggu proses lain.
+
+Pengukuran mencakup waktu CPU yang dipakai utas HikariSub, ditambah beban per CPU dan waktu tunggu memori di Linux (jika dilaporkan) atau penggunaan memori di Windows. Dalam satu sesi, kejadian macet pertama mengirim laporan, disusul paling banyak satu laporan setiap 30 menit; lihat [Yang dikirim](/id/docs/help/what-is-sent#one-freeze-report-at-a-time).
+
+<figure>
+  <ThemedImage
+    light={freezeLight}
+    dark={freezeDark}
+    alt="Jendela Laporkan aplikasi macet: HikariSub stopped responding for 12 seconds today at 10:34 PM, It works again; kotak Laporan kosong; bagian Isi laporan dibuka menampilkan catatan macet The window did not respond for 12 s beserta bingkai utas utama, lalu sistem dan pengaturan; serta tombol Kirim laporan, Buka isu GitHub, dan Jangan kirim"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Laporkan aplikasi macet, dibuka dari pemberitahuan setelah HikariSub pulih.</figcaption>
+</figure>
+
+## Laporkan masalah [#report-an-issue]
+
+**Bantuan › Laporkan masalah…** (atau **Laporkan masalah** di **Bantuan › Tentang**) membuka formulir yang mengisi isu GitHub secara otomatis. HikariSub tidak mengirim apa pun sendiri; peramban membuka GitHub agar Anda dapat meninjau dan mengirimkannya dengan akun GitHub.
+
+<figure>
+  <ThemedImage
+    light={issueLight}
+    dark={issueDark}
+    alt="Jendela Laporkan masalah pada jenis Bug: pilihan Jenis Bug, Permintaan fitur, dan Pertanyaan; Judul The handles jump when zoomed; kolom What happened, Steps to reproduce, dan What you expected kosong; di bawah Terlampir ada Sistem dan pengaturan (Selalu disertakan), Kutipan log dicentang (200 baris terakhir, nama berkas diganti), dan Tangkapan layar jendela dicentang beserta gambar kecil; serta tombol Salin, Buka di GitHub, dan Batal"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Laporkan masalah, terisi untuk laporan bug.</figcaption>
+</figure>
+
+Pilih **Jenis**, isi **Judul**, dan lengkapi kolomnya:
+
+| Jenis | Kolom |
+| --- | --- |
+| **Bug** | **Yang terjadi**, **Langkah mereproduksi**, **Yang diharapkan** |
+| **Permintaan fitur** | **Yang diinginkan**, **Manfaatnya** |
+| **Pertanyaan** | **Pertanyaan Anda** |
+
+Tombol **Buka di GitHub** aktif begitu judul dan kolom pertama terisi.
+
+### Yang dilampirkan [#what-is-attached]
+
+| Di bawah Terlampir | Yang disertakan |
+| --- | --- |
+| **Sistem dan pengaturan** | Selalu disertakan. Buka untuk memeriksa: versi, paket, sistem operasi, dan ringkasan pengaturan yang sama seperti [laporan eror fatal](#what-a-report-holds) |
+| **Kutipan log** | Dicentang bawaan untuk bug. 200 baris Log terakhir saat jendela dibuka, disamarkan seperti laporan eror fatal. Hapus centang jika tidak ingin menyertakan |
+| **Tangkapan layar jendela** | Dicentang bawaan untuk bug. Menangkap tampilan jendela HikariSub saat formulir dibuka (tampil sebagai pratinjau kecil). Menyertakan subtitel yang terlihat, jadi hapus centang bila bersifat pribadi |
+| **Berkas subtitel** | Mati secara bawaan (khusus bug). Melampirkan berkas subtitel tersimpan pada tab aktif dalam bentuk `.zip`; berkas di atas 64 MB dilewati |
+
+### Buka di GitHub [#open-on-github]
+
+Mengklik **Buka di GitHub** membuka formulir terisi di peramban lalu mengalihkan jendela ke **Selesaikan di GitHub** untuk lampiran yang tidak muat di URL:
+
+<figure>
+  <ThemedImage
+    light={finishLight}
+    dark={finishDark}
+    alt="Selesaikan di GitHub: formulir Bug terbuka terisi di peramban. Periksa di sana lalu tekan Create. Memerlukan akun GitHub. Di bawahnya, Tambahkan tangkapan layar, seret ke deskripsi atau salin dan tempel di sana, dengan tombol Salin gambar dan Tampilkan berkas; serta tombol Buka formulir lagi dan Selesai"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Selesaikan di GitHub, dengan tangkapan layar siap dilampirkan.</figcaption>
+</figure>
+
+- **Tinjau dan kirim** di peramban. Jika laporan melampaui batas panjang URL, isinya disalin ke papan klip dan GitHub membuka formulir kosong; tempel ke kolom pertama, atau klik **Salin lagi**.
+- **Tambahkan tangkapan layar:** seret ke kolom deskripsi, atau klik **Salin gambar** lalu tempel. **Tampilkan berkas** membuka foldernya.
+- **Tambahkan berkas subtitel:** klik **Tampilkan berkas** untuk membuka berkas `.zip`, lalu seret ke kolom deskripsi.
+
+**Buka formulir lagi** membuka kembali tab peramban. Tangkapan layar dan berkas `.zip` sementara tetap berada di `reports/issue` dalam folder tembolok sampai **Selesai** diklik atau jendela ditutup.
+
+Klik **Salin** di sebelah tombol utama jika ingin menyalin laporan Markdown lengkap (termasuk info sistem, pengaturan, dan kutipan Log) ke papan klip saja.
+
+Jika peramban tidak terbuka, muncul pemberitahuan "Peramban tidak terbuka. Isu sudah disalin ke papan klip. Tempelkan ke isu baru di GitHub."
+
+Formulir yang sama juga dapat dibuka lewat **New issue** di GitHub.
+
+## Dari halaman panduan [#from-a-guide-page]
+
+Di akhir setiap halaman panduan terdapat tautan **Laporkan masalah**, yang membuka isu berjudul `Guide: <page title>` dengan URL halaman terisi. Jelaskan bagian yang keliru atau kurang lalu kirim, atau klik **Sunting halaman ini di GitHub** di sebelahnya untuk mengusulkan perbaikan sendiri.
+
+## Yang perlu disertakan [#what-to-include]
+
+Laporkan satu masalah per isu. **Laporkan masalah** otomatis mengisi versi, sistem, pengaturan, dan (untuk bug) kutipan Log. Jika membuat isu di GitHub secara manual, sertakan:
+
+- **Versi dan paket:** buka **Bantuan › Tentang** (misalnya `0.1.0 (deb)`) lalu klik **Salin versi**, atau jalankan `hikarisub --version` (yang memakai nama paket internal seperti `nsis-user` untuk pemasang Windows; lihat [Baris perintah](/id/docs/reference/command-line#switches)).
+- **Sistem operasi:** Windows 10 atau 11, atau distribusi Linux beserta versinya.
+- **Langkah mereproduksi:** langkah persis sejak menjalankan HikariSub, hasil yang diharapkan, dan yang sebenarnya terjadi.
+- **Berkas subtitel:** lampirkan berkas atau potongan minimal yang memicu bug (di **Laporkan masalah**, centang **Berkas subtitel**). Jika video berpengaruh, sebutkan kodek dan kontainernya daripada mengunggah videonya.
+- **Entri Log:** **Laporkan masalah** melampirkan 200 baris terakhir. Untuk menyalin manual, buka **Tampilan › Log** lalu klik **Salin** (atau pilih satu entri dan tekan <kbd>Ctrl</kbd>+<kbd>C</kbd>).
+
+<Callout type="warn">
+Panel Log selalu dimulai kosong setiap kali aplikasi dijalankan. Laporkan masalah atau salin Log sebelum menutup atau memulai ulang HikariSub.
+</Callout>
+
+### Masalah pada skrip [#a-script-problem]
+
+Sertakan skripnya (atau nama dan sumbernya) beserta log eksekusinya: di tampilan **Eksekusi** pada panel Otomatisasi, klik **Salin** atau **Simpan…** pada eksekusi tersebut. Log eksekusi skrip tidak masuk ke kutipan Log.
+
+### Eror fatal atau aplikasi macet [#a-crash-or-a-freeze]
+
+Gunakan jendela laporan pada peluncuran berikutnya: **Buka isu GitHub** mengisi isu secara otomatis, atau **Kirim laporan** mengirimnya bersama catatan Anda. Karena catatan kejadian menghapus nama berkas dan teks, penjelasan tentang hal yang sedang dilakukan tepat sebelum eror fatal atau macet adalah informasi yang paling membantu. Di Linux, sistem operasi mungkin juga menyimpan core dump; HikariSub tidak mengelolanya.
+
+<PageCredits />
