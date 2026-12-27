@@ -9,6 +9,7 @@ import {
   parseManifest,
   parseVersion,
   pickReleases,
+  prereleaseLabel,
   toChannel,
 } from './downloads';
 
@@ -171,6 +172,109 @@ describe('toChannel', () => {
       size: 42_000_000,
       sha256: digest,
     });
+  });
+
+  test('includes Windows arm64 and Linux arm64 packages and both Flatpaks', () => {
+    const digest = 'c'.repeat(64);
+    const armManifest = {
+      ...qtManifest,
+      version: '0.1.0-rc.1',
+      packages: {
+        nsis: { name: 'HikariSub-0.1.0-rc.1-windows-x64-setup.exe', size: 140_000_000, sha256: digest },
+        'portable-windows': {
+          name: 'HikariSub-0.1.0-rc.1-windows-x64.zip',
+          size: 230_000_000,
+          sha256: digest,
+        },
+        'nsis-windows-arm64': {
+          name: 'HikariSub-0.1.0-rc.1-windows-arm64-setup.exe',
+          size: 138_000_000,
+          sha256: digest,
+        },
+        'portable-windows-arm64': {
+          name: 'HikariSub-0.1.0-rc.1-windows-arm64.zip',
+          size: 225_000_000,
+          sha256: digest,
+        },
+        appimage: { name: 'HikariSub-0.1.0-rc.1-linux-x86_64.AppImage', size: 170_000_000, sha256: digest },
+        deb: { name: 'hikarisub-0.1.0-rc.1-linux-amd64.deb', size: 160_000_000, sha256: digest },
+        rpm: { name: 'hikarisub-0.1.0-rc.1-linux-x86_64.rpm', size: 175_000_000, sha256: digest },
+        'portable-linux': {
+          name: 'hikarisub-0.1.0-rc.1-linux-x86_64.tar.gz',
+          size: 185_000_000,
+          sha256: digest,
+        },
+        'appimage-linux-arm64': {
+          name: 'HikariSub-0.1.0-rc.1-linux-aarch64.AppImage',
+          size: 168_000_000,
+          sha256: digest,
+        },
+        'deb-linux-arm64': {
+          name: 'hikarisub-0.1.0-rc.1-linux-arm64.deb',
+          size: 158_000_000,
+          sha256: digest,
+        },
+        'rpm-linux-arm64': {
+          name: 'hikarisub-0.1.0-rc.1-linux-aarch64.rpm',
+          size: 173_000_000,
+          sha256: digest,
+        },
+        'portable-linux-arm64': {
+          name: 'hikarisub-0.1.0-rc.1-linux-aarch64.tar.gz',
+          size: 183_000_000,
+          sha256: digest,
+        },
+      },
+    };
+    const rcAssets = [
+      ...Object.values(armManifest.packages).map((pkg) => ({
+        name: pkg.name,
+        browser_download_url: `https://github.com/altqx/hikari/releases/download/v0.1.0-rc.1/${pkg.name}`,
+      })),
+      {
+        name: 'HikariSub-0.1.0-rc.1-linux-x86_64.flatpak',
+        browser_download_url:
+          'https://github.com/altqx/hikari/releases/download/v0.1.0-rc.1/HikariSub-0.1.0-rc.1-linux-x86_64.flatpak',
+        size: 127_000_000,
+        digest: `sha256:${digest}`,
+      },
+      {
+        name: 'HikariSub-0.1.0-rc.1-linux-aarch64.flatpak',
+        browser_download_url:
+          'https://github.com/altqx/hikari/releases/download/v0.1.0-rc.1/HikariSub-0.1.0-rc.1-linux-aarch64.flatpak',
+        size: 125_000_000,
+        digest: `sha256:${digest}`,
+      },
+      {
+        name: 'SHA256SUMS',
+        browser_download_url: 'https://github.com/altqx/hikari/releases/download/v0.1.0-rc.1/SHA256SUMS',
+      },
+    ];
+    const rcChoice = {
+      release: release('v0.1.0-rc.1', { assets: rcAssets }),
+      version: '0.1.0-rc.1',
+      prerelease: true,
+    };
+    const channel = toChannel(rcChoice, parseManifest(armManifest));
+    expect(channel.packages.map((pkg) => pkg.kind)).toEqual([
+      'nsis',
+      'portable-windows',
+      'nsis-windows-arm64',
+      'portable-windows-arm64',
+      'appimage',
+      'flatpak',
+      'deb',
+      'rpm',
+      'portable-linux',
+      'appimage-linux-arm64',
+      'flatpak-linux-arm64',
+      'deb-linux-arm64',
+      'rpm-linux-arm64',
+      'portable-linux-arm64',
+    ]);
+    expect(prereleaseLabel('0.1.0-rc.1')).toBe('Release candidate');
+    expect(prereleaseLabel('0.1.0-rc.1', true)).toBe('RC');
+    expect(prereleaseLabel('0.1.0-beta.9')).toBe('Beta');
   });
 
   test('refuses a manifest for another version or codebase', () => {

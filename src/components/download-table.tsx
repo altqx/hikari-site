@@ -1,16 +1,19 @@
 import {
+  archNames,
   aurPackages,
   aurPublished,
   aurUrl,
   type Channel,
   formatSize,
   packageKinds,
+  prereleaseLabel,
   releasesUrl,
 } from '@/lib/downloads';
 import { downloads } from '@/lib/downloads-data';
 
 function ChannelTable({ channel, title }: { channel: Channel; title: string }) {
   const aur = channel.prerelease ? aurPackages.beta : aurPackages.stable;
+  const hasArm64 = channel.packages.some((pkg) => packageKinds[pkg.kind].arch === 'arm64');
 
   return (
     <div data-testid={`downloads-${channel.prerelease ? 'beta' : 'stable'}`}>
@@ -36,9 +39,11 @@ function ChannelTable({ channel, title }: { channel: Channel; title: string }) {
         <tbody>
           {channel.packages.map((pkg) => {
             const kind = packageKinds[pkg.kind];
+            const osLabel = kind.os === 'windows' ? 'Windows' : 'Linux';
+            const systemLabel = hasArm64 ? `${osLabel} (${archNames[kind.arch]})` : osLabel;
             return (
               <tr key={pkg.kind}>
-                <td>{kind.os === 'windows' ? 'Windows' : 'Linux'}</td>
+                <td>{systemLabel}</td>
                 <td>
                   <a href={pkg.url}>
                     {kind.label === kind.format ? kind.label : `${kind.label} (${kind.format})`}
@@ -81,7 +86,7 @@ export function DownloadTable() {
   return (
     <>
       {stable && <ChannelTable channel={stable} title="Stable" />}
-      {beta && <ChannelTable channel={beta} title="Beta" />}
+      {beta && <ChannelTable channel={beta} title={prereleaseLabel(beta.version)} />}
     </>
   );
 }
@@ -98,18 +103,18 @@ export function ReleaseStatus() {
     );
   }
   if (!stable && beta) {
+    const label = prereleaseLabel(beta.version).toLowerCase();
     return (
       <p data-testid="release-status">
-        As a beta: {beta.version}, published {beta.published.slice(0, 10)}. The first stable release will be
-        0.1.0. Get it from <a href="/en/docs/get-started/install">Install</a>, or read the{' '}
-        <a href={beta.notesUrl}>release notes</a>.
+        Yes, as a {label} ({beta.version}, published {beta.published.slice(0, 10)}). See{' '}
+        <a href="/en/docs/get-started/install">Install</a> or the <a href={beta.notesUrl}>release notes</a>.
       </p>
     );
   }
   return (
     <p data-testid="release-status">
-      Yes: {stable?.version}, published {stable?.published.slice(0, 10)}.
-      {beta && ` A newer beta, ${beta.version}, is out too.`} Get it from{' '}
+      Yes ({stable?.version}, published {stable?.published.slice(0, 10)}).
+      {beta && ` ${prereleaseLabel(beta.version)} ${beta.version} is also available.`} See{' '}
       <a href="/en/docs/get-started/install">Install</a>.
     </p>
   );
