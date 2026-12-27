@@ -1,6 +1,6 @@
 ---
 title: Node effects
-description: Build karaoke effects as a graph of nodes on a canvas, preview them on the video line by line, and apply them to the file.
+description: Build karaoke and typesetting effects as node graphs, preview them live on the video, and apply or export them.
 ---
 import addNodeLight from './images/ne-add-node-light.webp';
 import addNodeDark from './images/ne-add-node-dark.webp';
@@ -13,23 +13,17 @@ import compareDark from './images/ne-compare-dark.webp';
 import severalTagsLight from './images/ne-several-tags-light.webp';
 import severalTagsDark from './images/ne-several-tags-dark.webp';
 
-A node effect is a graph of nodes, wired together on a canvas, that turns karaoke lines into new lines. It does the job of [templates](/en/docs/karaoke/templater) without writing template syntax. Each node does one thing: picks the syllables, works out a time, writes a tag or outputs the lines.
+A node effect is a graph of typed nodes wired together on a canvas that turns karaoke or ordinary lines into generated lines, doing the job of [templates](/en/docs/karaoke/templater) without template syntax. Each node handles one step: picking units, computing times or values, writing tags, or emitting lines.
 
-In an `.ass` file, a graph is saved as a comment line whose Effect is `graph` and the graph's name; the lines it writes have the Effect `fx` and the same name, and are replaced when you press **Apply**. In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), a graph is saved as a `[graph]` block of its own: the karaoke lines stay as they are, and the new lines update live as you edit, with no **Apply** button. In both formats, generated lines fold with [Fold generated lines](/en/docs/customize/layouts#karaoke-mode-and-folding), a file can hold several graphs, and one graph never touches another graph's lines or the templater's.
+In an `.ass` file, a graph saves as a comment line with Effect `graph <name>`, and **Apply** replaces its generated lines (Effect `fx <name>`). In a [HikariSub Source file (`.hss`)](/en/docs/basics/hss), a graph saves as a `[graph]` block whose generated lines update live as you edit, leaving source lines untouched with no **Apply** button. In both formats, generated lines fold under [Fold generated lines](/en/docs/customize/layouts#karaoke-mode-and-folding), files can hold multiple graphs, and graphs never overwrite another graph's or the templater's output.
 
 ## The mode
 
-Node effects are edited in a mode of their own. There are three ways in:
+Node effects mode opens via **View › Node effects**, the node-effects button beside the layout switcher in the title bar, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> ([Shift+click](/en/docs/customize/hotkeys#shiftclick) **View › Node effects** or use Shortcuts to rebind it). It requires an open file and disables while the [layout is locked](/en/docs/customize/layouts#locking-the-layout).
 
-- **View › Node effects**;
-- the node-effects button in the title bar, next to the layout switcher;
-- <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>. To change the key, [Shift+click](/en/docs/customize/hotkeys#shiftclick) **View › Node effects**, or find **Node effects** on the Shortcuts page.
+Click **Leave node effects** at the end of the mode bar (or repeat the menu item, button or shortcut) to restore your tab's prior layout without prompts.
 
-The mode needs an open file, and it is greyed out while the [layout is locked](/en/docs/customize/layouts#locking-the-layout).
-
-**Leave node effects**, at the end of the mode bar, brings back the tab's layout as you left it. It never asks anything. The same menu item, button and key also leave the mode.
-
-The mode has its own layout. Video and **Source lines** are on the left, **Graph** is in the middle, and **Node** is on the right at full height. The Grid, the Line editor and the audio close while the mode is on, and the side bars hide until you leave it. You can move these panels like any others, and the mode keeps your arrangement for the next time. **View › Layout › Reset this layout** puts the mode's own layout back.
+The mode has its own layout: Video and **Source lines** on the left, **Graph** in the middle, and **Node** full-height on the right. The Grid, Line editor, Audio box and side bars hide until you leave. Any panel rearrangements persist for next time; **View › Layout › Reset this layout** restores the default.
 
 <figure>
   <ThemedImage
@@ -45,32 +39,27 @@ The mode has its own layout. Video and **Source lines** are on the left, **Graph
 
 ## The mode bar
 
-The mode bar picks the graph you work on, from the graphs in the file. Its **⋯** menu, **More options**, has:
+The mode bar selects which graph in the document you are editing. Its **⋯** menu (**More options**) provides:
 
 - **New graph**;
-- **From a preset ›**, which adds one of the [presets](#presets), under *For karaoke lines* and *For selected lines*;
-- **From the library**, which adds a graph from [your library](#the-library);
-- **Rename…**, which asks in a box at the top of the window and says under it why a name can't be used;
+- **From a preset ›** ([presets](#presets), grouped under *For karaoke lines* and *For selected lines*);
+- **From the library** ([your library](#the-library));
+- **Rename…** (prompts at the top of the window and explains invalid names inline);
 - **Duplicate**;
-- **Save to the library**, which in a Project asks whether it goes to **This project** or **Yours**;
-- **Export as template lines**, which turns the graph into [template lines](#exporting-as-template-lines);
-- **Delete graph**, which removes the graph and the lines it wrote (in a `.hss` file, the lines it makes). A notice names the graph and how many lines went with it, with **Undo**, which brings them back.
+- **Save to the library** (inside a Project, asks **This project** or **Yours**);
+- **Export as template lines** (converts to [template lines](#exporting-as-template-lines));
+- **Delete graph** (removes the graph and its generated lines, showing a notice with **Undo**).
 
-A graph name can't be empty, start or end with a space, end with a dot, or hold `karaoke`. Two graphs in a file can't have the same name.
+Graph names must be unique within the file and cannot be empty, start or end with a space, end with a dot, or contain `karaoke`.
 
-Also on the bar:
+Other controls on the mode bar:
 
-- **Style** picks the style of the karaoke lines the graph runs on, or **All styles**. A [typesetting graph](#typesetting-graphs) has no Style.
-- **Seed** sets the graph's seed, which every Random node draws from. **New seed** picks another.
-- The problems pill, such as **2 problems**, opens the list of the graph's problems. Each row names the node and the port. Picking one selects its node and brings it into view. A problem is an error or a warning, and the pill and a card's edge take the colour of the worst one:
-  - **An error** in an `.ass` file keeps **Apply** off, and the list is headed *2 problems · Apply waits until they’re fixed*. The arrow next to Apply still opens its menu.
-  - **A warning**, such as *No audio to read, so the levels are 0.*, leaves the preview running and Apply on.
-- **Sources**, such as **Sources: 24 chosen lines**, says how many lines the graph runs on, and opens [Source lines](#source-lines).
-- In an `.ass` file, **Apply** writes the graph's lines for the lines ticked in **Source lines**. The arrow next to it has:
-  - **Apply to every karaoke line**, ticked or not. A typesetting graph doesn't have it;
-  - **Apply to the selected lines**, which regenerates only the lines selected in **Source lines**. The others keep their output;
-  - **Apply to the line at the playhead**, which applies to the source line on the video at that moment.
-- In a `.hss` file, there is no **Apply** button: the mode bar shows *applied as you edit*, and the generated lines follow every edit automatically.
+- **Style** filters the karaoke lines the graph targets (or **All styles**). [Typesetting graphs](#typesetting-graphs) omit this selector.
+- **Seed** sets the graph seed shared by Random nodes (**New seed** rolls a new one).
+- The problems pill (such as **2 problems**) lists graph errors and warnings by node and port; clicking one selects and scrolls to that node. Both the pill and node edges colour by severity: **errors** disable **Apply** in `.ass` files (*2 problems · Apply waits until they’re fixed*, though the dropdown beside Apply still opens), while **warnings** (such as *No audio to read, so the levels are 0.*) keep preview and Apply working.
+- **Sources** (such as **Sources: 24 chosen lines**) shows targeted line count and focuses [Source lines](#source-lines).
+- In `.ass` files, **Apply** writes output for all ticked lines in **Source lines**. Its dropdown offers **Apply to every karaoke line** (omitted on typesetting graphs), **Apply to the selected lines** (regenerates only rows selected in **Source lines**), and **Apply to the line at the playhead**.
+- In `.hss` files, **Apply** is replaced by *applied as you edit*, and generated lines stay live.
 
 <figure>
   <ThemedImage
@@ -86,56 +75,53 @@ Also on the bar:
 
 ## Panels
 
-- **Graph** is the canvas. Its header has **Add node**, how many nodes there are, the zoom between **Zoom out** and **Zoom in**, and **Fit the graph in view**. Click the zoom, such as *100 %*, to go back to 100 %. The header's **⋯** menu has **Minimap**, which shows the whole graph in the canvas's lower-right corner. Drag in it to move around.
-- **Node** is a form for the selected nodes. See [The Node panel](#the-node-panel).
-- **Source lines** lists the lines the graph can run on, with a tick on the ones it does. See [Source lines](#source-lines).
+- **Graph** holds the canvas. Its header shows **Add node**, node count, zoom controls (**Zoom out**, clickable percentage to reset to 100 %, **Zoom in**), **Fit the graph in view**, and **⋯ › Minimap** (bottom-right overview you can drag to pan).
+- **Node** edits the selected nodes (see [The Node panel](#the-node-panel)).
+- **Source lines** picks which lines the graph runs on (see [Source lines](#source-lines)).
 
 ### The Node panel
 
-The Node panel shows the selected node's title, its **Name**, which is the node's id and which you can rename, and what it does. Under them come:
+Shows the selected node's title, editable **Name** (node ID), description, and:
 
-- **Fields**, a control for each field. Drag a number to change it, with <kbd>Shift</kbd> for fine steps, click **‹** or **›** beside it, or type a value. A number shows its unit, such as `ms`, and its range, such as *At least 1*. A value outside the range is refused, and the reason, such as *Between 10 and 400*, shows under the field. A changed field has **Reset to the default** beside it.
-- **Pick on the video**, on a point field: the pointer turns into a cross, and a click on the video puts the point there. A right-click or <kbd>Esc</kbd> leaves it as it was, in full screen too.
-- **Wired**: a wired input names where its wire comes from in place of its control, with **Go to** that node and **Disconnect**.
-- **On line 46**: the node's values on the current source line, from the last run, and how long it took for a line.
-- **Outputs**, and **Problems** when the node has any.
+- **Fields:** drag numbers to scrub (<kbd>Shift</kbd> for fine steps), click **‹** / **›**, or type values. Units (`ms`) and bounds (*At least 1*) appear inline; out-of-range values are rejected with the reason (*Between 10 and 400*). Changed fields show **Reset to the default**.
+- **Pick on the video** (on point fields): turns the pointer into a crosshair so clicking the video sets the coordinates; right-click or <kbd>Esc</kbd> cancels (works in full screen too).
+- **Wired:** replaces an input's control with the source node name, **Go to**, and **Disconnect**.
+- **On line 46:** shows live evaluated values on the previewed source line and execution time.
+- **Outputs**, plus **Problems** when present.
 
-Select several nodes of one type, such as three Fade nodes, to change them together. The panel says *3 Fade nodes*, and a field whose value differs between them reads *Mixed* until you set it. With several nodes selected, **Group** and **Delete** are under **Selection**, and values from the last run show for one node at a time.
+Selecting multiple nodes of the same type (such as *3 Fade nodes*) edits them together, marking differing fields *Mixed* until set. Multi-selection places **Group** and **Delete** under **Selection** and displays run values for one node at a time.
 
-Changes in the Node panel go into the same **Edit graph** undo step as changes on the canvas.
+Node panel edits share the same **Edit graph** undo step as canvas edits.
 
 ### Source lines
 
-**Source lines** lists the lines the graph can run on: the karaoke lines of its style, or every line for a [typesetting graph](#typesetting-graphs). Each row has a tick, the line's number, its start time, its style and its text. In an `.ass` file, **Apply** runs on the ticked lines; in a `.hss` file, the live `[graph]` block runs on them as you edit. The graph keeps the ticks in the file. In a `.hss` file, a chosen line that already has a gradient, layers, frames or motion is skipped, and the header notes it (such as *1 chosen line has an effect or motion, so the graph skips it*).
+Lists candidate lines: karaoke lines matching the graph's style, or all lines for a [typesetting graph](#typesetting-graphs). Each row has a checkbox, line number, start time, style and text. Checked lines persist with the graph in the file. In `.hss` files, ticked lines that already carry a gradient, layers, frames or motion are skipped and noted in the header (*1 chosen line has an effect or motion, so the graph skips it*).
 
-- **What's ticked at first.** A karaoke graph starts with every line ticked, so untick the ones it should skip. A typesetting graph starts with the lines selected in the Grid. A typesetting graph made before these ticks starts with the lines it was applied to.
-- **Picking rows.** Click a row to preview the graph on it. <kbd>Up</kbd> and <kbd>Down</kbd> move, and <kbd>Ctrl</kbd> and <kbd>Shift</kbd> select more rows. <kbd>Space</kbd> ticks the selected rows, or unticks them when they are all ticked.
-- **Filters.** **Style**, when the lines have more than one, the **Text, actor or time** field, and **All** or **Chosen** narrow the list.
-- **Buttons.** **Choose all** ticks every line, or every line of the style the list shows, such as **Choose all Romaji**. **Clear** unticks them all. **Use the Grid’s selection** ticks the lines selected in the Grid too.
+- **Defaults:** karaoke graphs start with all lines ticked; typesetting graphs start with the Grid's selection (legacy typesetting graphs start with their previously applied lines).
+- **Selection:** click a row to preview it, navigate with <kbd>Up</kbd> / <kbd>Down</kbd>, extend selection with <kbd>Ctrl</kbd> / <kbd>Shift</kbd>, and press <kbd>Space</kbd> to toggle ticks on selected rows.
+- **Filters:** filter by **Style** (when multiple exist), **Text, actor or time**, and **All** / **Chosen**.
+- **Bulk actions:** **Choose all** (or **Choose all Romaji** for the filtered style), **Clear**, and **Use the Grid’s selection**.
 
-The header says how many lines there are, such as *24 karaoke lines, Default*, or for a typesetting graph *3 chosen lines*. The graph finds its lines again by their times, style and text, so a line keeps its tick when you edit its text. When some can no longer be found, the header warns, such as *1 chosen line wasn’t found*.
+The header summarises totals (*24 karaoke lines, Default* or *3 chosen lines*). Graphs re-match lines by time, style and text so text edits keep their ticks; missing lines trigger a header warning (*1 chosen line wasn’t found*).
 
 ## Wiring
 
-A node has its inputs on the left and its outputs on the right. Drag from an output to an input to wire them.
+Inputs sit on the left of a node and outputs on the right; drag output to input to connect them.
 
-- **Ports are typed.** Each type has its own shape and colour: Units are diamonds, Tags are squares and the other types are circles. Number, Time and Alpha share a colour, because they connect to one another. **Texture** carries a procedural pattern recipe rather than pixels and has a colour of its own (themes without one fall back to the drawing colour; see [Procedural textures](/en/docs/karaoke/procedural-textures)). A wire takes its type's colour, and the selected node's wires are in the accent colour. In a high-contrast theme, only the shapes differ.
-- **Wrong wires are refused.** While you drag, the inputs the output can't feed are dimmed. Dropping on one is refused, with the reason, such as *A Text can’t connect to a Number input.* A wire that would make a loop is refused too.
-- **An input takes one wire.** Dropping on an input that is already wired replaces its wire. Drag a wire off an input to move it, or drop it on empty space to remove it.
-- **Unwired inputs use their field.** Their port is hollow, with the value written in.
-- **Dropping a wire on empty space** opens **Add node**, showing only the nodes that can take that output.
-- **Pointing at a wire** thickens it, and a long enough wire shows a **+** at its middle. The **+** opens **Add node** with only the nodes that fit the wire, and puts the one you choose into it. A click selects the wire, <kbd>Delete</kbd> removes it, and <kbd>Esc</kbd> lets it go.
-- **Dropping a node onto a wire** it fits marks the wire, and letting go puts the node in it. If the node has nothing that fits, it says *That node doesn’t fit into this wire.*
+- **Typed ports:** Units are diamonds, Tags are squares, and other types are circles. Number, Time and Alpha share a colour because they interconnect. **Texture** carries a procedural pattern recipe rather than pixels and uses its own colour (falling back to the drawing colour when unstyled; see [Procedural textures](/en/docs/karaoke/procedural-textures)). Wires take their port colour, shifting to the accent colour on the selected node. High-contrast themes differentiate by shape alone.
+- **Type and cycle checks:** incompatible inputs dim while dragging, and dropping on one explains why (*A Text can’t connect to a Number input.*). Wires that would create a cycle are rejected.
+- **Single wire per input:** dropping onto a wired input replaces its wire; drag off an input to reconnect or drop on empty space to disconnect. Unwired inputs appear hollow with their inline value.
+- **Quick-add on drop:** dropping a wire on empty space opens **Add node** filtered to nodes accepting that output.
+- **Inserting into a wire:** hovering thickens a wire and reveals **+** at its midpoint on long wires to insert a compatible node inline. Dropping a node onto a compatible wire inserts it too (incompatible drops report *That node doesn’t fit into this wire.*). Click a wire to select it, <kbd>Delete</kbd> to remove it, <kbd>Esc</kbd> to deselect.
 
-**Add node** also opens from the Graph header, with a double-click on empty canvas or with <kbd>Shift</kbd>+<kbd>A</kbd>. Typing a letter on the canvas opens it with that letter in the search. It has:
+Open **Add node** from the Graph header, by double-clicking empty canvas, with <kbd>Shift</kbd>+<kbd>A</kbd>, or by typing any letter on the canvas. It includes:
 
-- **Search nodes, snippets and plugins**, which searches the nodes' names and what they do. Names come first. A node found only by what it does says *in its description*.
-- Chips that narrow the list: **All**, **Units**, **Maths**, **Colour**, **Tags**, **Text** and **Snippets**, and **Plugins** when a plugin adds nodes. <kbd>Tab</kbd> goes to the next chip.
-- **Recently added**, the nodes you added last, then the nodes by category, with Lua last.
-- A preview of the highlighted node: what it does, and its inputs and outputs.
-- **Snippets**, the graphs in [the library](#the-library) and the graphs plugins bring, under headings such as **Snippets · Yours**, **Snippets · This project** or the plugin's name. A snippet goes in as one group of its nodes, and the preview says where it's saved and how many nodes it adds.
+- **Search nodes, snippets and plugins** across names and descriptions (description-only hits note *in its description*).
+- Category chips: **All**, **Units**, **Maths**, **Colour**, **Tags**, **Text**, **Snippets**, and **Plugins** when installed (<kbd>Tab</kbd> cycles chips).
+- **Recently added** first, then categories (Lua last), with a preview pane showing description and ports.
+- **Snippets** from [the library](#the-library) and plugins (**Snippets · Yours**, **Snippets · This project**, or plugin name), inserted as a node group with location and node count shown in the preview.
 
-<kbd>Enter</kbd> adds the highlighted node, and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds it and keeps **Add node** open for the next one.
+<kbd>Enter</kbd> inserts the highlighted node; <kbd>Shift</kbd>+<kbd>Enter</kbd> inserts and keeps **Add node** open.
 
 <figure>
   <ThemedImage
@@ -151,86 +137,81 @@ A node has its inputs on the left and its outputs on the right. Drag from an out
 
 ### Selecting and moving around
 
-- **Select:** click a node. Drag on empty canvas to draw a box, which selects every node it touches. Hold <kbd>Shift</kbd> to add to the selection, or <kbd>Ctrl</kbd> to add or take away.
-- **Move:** drag a node. Dragging a selected node moves all the selected nodes.
-- **Pan:** drag with the middle mouse button, or hold <kbd>Space</kbd> and drag. The mouse wheel zooms at the pointer.
-- **Copy and paste:** **Copy**, **Cut** and **Paste** take the selected nodes and the wires between them. **Paste** puts them at the pointer, and renames any whose name the graph already has: `fade` becomes `fade_2`. **Duplicate** copies the selected nodes in one go.
-- **Delete:** <kbd>Delete</kbd> removes the selected nodes. A notice says so, such as *Deleted 2 nodes*, with **Undo**.
+- **Select:** click a node, box-drag on empty canvas, <kbd>Shift</kbd> to add, <kbd>Ctrl</kbd> to toggle.
+- **Move:** drag any selected node to move the whole selection.
+- **Pan and zoom:** middle-drag or <kbd>Space</kbd>+drag to pan; scroll wheel zooms toward the pointer.
+- **Copy, paste and duplicate:** **Copy**, **Cut** and **Paste** preserve internal wires, frames and reroute points, pasting at the pointer and renaming collisions (`fade` becomes `fade_2`). **Duplicate** copies in one step.
+- **Delete:** <kbd>Delete</kbd> removes selected nodes with an undoable notice (*Deleted 2 nodes*).
 
 ### Frames, bypass and values on the card [#on-the-canvas]
 
-- **Put nodes in a frame:** select them and press <kbd>Ctrl</kbd>+<kbd>J</kbd>, or choose **Put in a frame** in their right-click menu. The frame is titled *Frame*. With no node selected, <kbd>Ctrl</kbd>+<kbd>J</kbd> adds an empty 240×160 frame at the pointer. **Add a frame** in the canvas menu adds one where you clicked.
-- **Move and resize:** a frame holds the nodes that sit inside it. Drag its title to move it with them, and drag its edges or its lower-right corner to resize it.
-- **Rename and delete:** double-click the title to rename the frame, such as to *Chorus*. <kbd>Enter</kbd> keeps the name, and <kbd>Esc</kbd> leaves it as it was. Right-click the title for **Rename…** and **Delete the frame**. Deleting a frame, from its menu or with <kbd>Delete</kbd> when it is selected, keeps its nodes.
-- **Reroute points:** double-click a wire, or choose **Add a reroute point** in its menu, to add a point the wire bends through. Drag the point to move it, or click it and press <kbd>Delete</kbd> to remove it.
-- **Bypass:** select nodes and press <kbd>B</kbd>, or tick **Bypass** in their right-click menu. A bypassed node doesn't run: each of its outputs passes on what's wired into its first input of the same type, or nothing when it has none. Its card fades to half strength, with a dashed edge and a *Bypassed* chip in its title row.
-- **Collapse:** press <kbd>H</kbd>, or tick **Collapse**, and the card shows only its title row, with one port on each side that carries all its wires.
-- **Values on the card:** right-click an input and tick **Show on the node** to edit its value right on the card. The card shows the same control as the Node panel, without the label or **Reset to the default**, and grows wider to fit it. While the input is wired, the card shows the wire and no control. A value outside the range marks the card's edge, and the reason, such as *Between 10 and 400*, shows when you point at the control or reach it with the keyboard. <kbd>Esc</kbd>, or a value that fits, clears it.
-- **Copy and paste** take the nodes' frames along, and the reroute points of the wires between them.
-
-When every selected node is already bypassed or collapsed, <kbd>B</kbd> or <kbd>H</kbd> takes it off. Otherwise it puts it on all of them.
+- **Frames:** select nodes and press <kbd>Ctrl</kbd>+<kbd>J</kbd> (or **Put in a frame**) to wrap them in a frame titled *Frame*. With nothing selected, <kbd>Ctrl</kbd>+<kbd>J</kbd> places an empty 240×160 frame at the pointer (or use **Add a frame** from the canvas menu). Drag the title to move the frame and enclosed nodes, drag edges or bottom-right corner to resize, double-click the title to rename (<kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels), and delete via right-click or <kbd>Delete</kbd> (deleting a frame keeps its nodes).
+- **Reroute points:** double-click a wire or pick **Add a reroute point** to add a bend point; drag to move or select and press <kbd>Delete</kbd> to remove.
+- **Bypass (<kbd>B</kbd>):** skips execution, passing each output through from the first input of matching type (or empty if none). Bypassed cards dim to half opacity with a dashed border and *Bypassed* badge.
+- **Collapse (<kbd>H</kbd>):** shrinks the card to its title row with one summary port per side. If all selected nodes are already bypassed or collapsed, <kbd>B</kbd> or <kbd>H</kbd> toggles them back; otherwise it enables it on all of them.
+- **Values on the card:** right-click an input and tick **Show on the node** to edit its value right on the card (without label or Reset). Wired inputs hide the control. Out-of-range values highlight the card edge and show the reason (*Between 10 and 400*) on hover or focus; <kbd>Esc</kbd> or a valid value clears it.
 
 ### Right-click menus
 
-Right-click a node, the canvas, a wire, a port or a frame's title, or press <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected frame, the selected wire, the selected nodes or the canvas:
+Right-click a node, canvas, wire, port or frame title, or press <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> for the current selection:
 
 | Menu | Rows |
 | --- | --- |
-| A node, or *3 nodes* for several | **Rename…** (<kbd>F2</kbd>, one node), **Duplicate**, **Copy**, **Cut**, **Disconnect all**, **Bypass** (<kbd>B</kbd>) and **Collapse** (<kbd>H</kbd>), which are ticked when every selected node is, **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Put in a frame** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **About** and the node's name (<kbd>F1</kbd>, a built-in node) and **Delete** |
-| The canvas | **Add node…**, where you clicked, **Paste**, **Select all**, **Add a frame**, **Fit the graph** and **Zoom to 100 %** |
-| A wire, headed with its two ends, such as *sweep › colour → pop › colour* | **Insert a node here…**, **Add a reroute point**, **Go to** each end, and **Disconnect** |
-| A frame's title | **Rename…** and **Delete the frame**, which keeps its nodes |
-| A port, headed with its node, name and type, such as *pop › scale · Number* | **Connect to…** or **Connect from…**, a searchable list of only the ports a wire could join, then **Disconnect** when it's wired, **Reset to** its default when you changed it, and **Show on the node** on an input with a value |
+| A node, or *3 nodes* for several | **Rename…** (<kbd>F2</kbd>, single node), **Duplicate**, **Copy**, **Cut**, **Disconnect all**, **Bypass** (<kbd>B</kbd>), **Collapse** (<kbd>H</kbd>), **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Put in a frame** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **About** + node name (<kbd>F1</kbd>, built-in only), **Delete** |
+| The canvas | **Add node…** (at click), **Paste**, **Select all**, **Add a frame**, **Fit the graph**, **Zoom to 100 %** |
+| A wire (headed with endpoints, e.g. *sweep › colour → pop › colour*) | **Insert a node here…**, **Add a reroute point**, **Go to** either end, **Disconnect** |
+| A frame's title | **Rename…**, **Delete the frame** (keeps nodes) |
+| A port (headed with node, name and type, e.g. *pop › scale · Number*) | **Connect to…** / **Connect from…** (searchable compatible ports), **Disconnect** (when wired), **Reset to** default (when modified), **Show on the node** (on value inputs) |
 
-**Rename…** edits the name on the card. A name that's taken or can't be used marks the field, with the reason under it, and <kbd>Enter</kbd> does nothing until you fix it. The wires follow the new name.
+**Rename…** edits the name inline on the card, rejecting taken or invalid names until fixed; connected wires follow the rename.
 
 ### About this node
 
-With one built-in node selected, <kbd>F1</kbd>, or **About** in its menu, opens the node's part of the [Node reference](#node-reference) below. With no node or several selected, <kbd>F1</kbd> opens this page. Nodes from plugins have no **About**.
+With one built-in node selected, press <kbd>F1</kbd> or choose **About** in its menu to jump to its entry in the [Node reference](#node-reference). With zero or multiple nodes selected, <kbd>F1</kbd> opens this page. Plugin nodes have no **About** entry.
 
-To group nodes, select them and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. A group is one node on the canvas, and you rename it like any other node. **Unit info**, which gives the current unit's values, shows only its wired outputs and folds the rest: **3 more outputs** unfolds them.
+Select nodes and press <kbd>Ctrl</kbd>+<kbd>G</kbd> to collapse them into a renamable **Group** node. **Unit info** shows only wired outputs by default and folds the rest behind **3 more outputs**.
 
 ## Keyboard
 
-The Graph's keys are in **File › Settings › Shortcuts** under **Node graph**, where you can change them. They work while the Graph has focus.
+Graph shortcuts live under **Node graph** in **File › Settings › Shortcuts** and work while **Graph** has focus.
 
 | Key | What it does |
 | --- | --- |
-| Arrows | Move the selection to the nearest node in that direction |
-| <kbd>Ctrl</kbd>+arrows | Move the selected node |
-| <kbd>Delete</kbd> | Delete the selected node, or remove the selected wire, frame or reroute point. A frame's nodes stay |
-| <kbd>F2</kbd> | Rename the selected node |
-| <kbd>F1</kbd> | Open the selected built-in node's part of the [Node reference](#node-reference) |
-| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Open the menu for the selected frame, the selected wire, the selected nodes or the canvas |
+| Arrows | Move selection to nearest node in that direction |
+| <kbd>Ctrl</kbd>+arrows | Move selected node |
+| <kbd>Delete</kbd> | Delete selected node, wire, frame (keeping its nodes) or reroute point |
+| <kbd>F2</kbd> | Rename selected node |
+| <kbd>F1</kbd> | Open selected built-in node's [Node reference](#node-reference) entry |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Open context menu for selected frame, wire, nodes or canvas |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Copy, cut and paste the selected nodes. Paste puts them at the pointer |
-| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate the selected nodes |
-| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Group the selected nodes |
-| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Put the selected nodes in a frame, or add an empty frame at the pointer |
-| <kbd>B</kbd> | Bypass the selected nodes, or take it off |
-| <kbd>H</kbd> | Collapse the selected nodes, or open them again |
-| <kbd>Enter</kbd> | Go into the selected group. The Graph header shows where you are |
-| <kbd>Backspace</kbd> | Come back out of the group |
-| <kbd>Home</kbd> | Fit the graph in view |
-| <kbd>F</kbd> | Frame the selected nodes |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Copy, cut and paste selected nodes at pointer |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate selected nodes |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Group selected nodes |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Put selected nodes in a frame, or add an empty frame at pointer |
+| <kbd>B</kbd> | Toggle bypass on selected nodes |
+| <kbd>H</kbd> | Toggle collapse on selected nodes |
+| <kbd>Enter</kbd> | Step into selected group (Graph header shows current path) |
+| <kbd>Backspace</kbd> | Step out of group |
+| <kbd>Home</kbd> | Fit graph in view |
+| <kbd>F</kbd> | Frame selected nodes |
 | <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zoom to 100 % |
 | <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Zoom in and out |
-| <kbd>Space</kbd> and drag | Pan |
-| <kbd>\\</kbd> | Compare the preview with the source line. It's a Video key too |
+| <kbd>Space</kbd> + drag | Pan |
+| <kbd>\\</kbd> | Compare preview with source line (also works in Video) |
 | <kbd>Shift</kbd>+<kbd>A</kbd> | Open **Add node** |
-| A letter or other character | Open **Add node**, searching for what you type |
+| Any character | Open **Add node** with that character in search |
 
-Each node has an accessible name for screen readers, such as *Choose, palette: 1 of 1 inputs wired*. The Node panel lists every wire of the selected node.
+Each node exposes an accessible screen-reader name (such as *Choose, palette: 1 of 1 inputs wired*), and the Node panel lists every wire on the selected node.
 
 ## Preview and Apply
 
-While the mode is on, the graph runs on the current source line after every edit. The video shows that line's output in place of its generated lines, with the badge *Preview · line 4 · not applied* in an `.ass` file, or *Preview · line 4 · applied as you edit* in a `.hss` file. **Source lines** turns the preview on the video on and off, and can loop the line. When you change the ticks, the preview moves to a ticked line: the Grid's line if it is ticked, or else the first. When the graph has an error, the preview keeps the last run that worked, dimmed, and the badge says *last run that worked*.
+While Node effects mode is active, every edit re-evaluates the current source line on the video in place of its generated lines, showing *Preview · line 4 · not applied* in `.ass` or *Preview · line 4 · applied as you edit* in `.hss`. **Source lines** toggles the video preview and line looping. Changing ticks moves preview to a ticked line (the Grid's active line if ticked, otherwise the first). On errors, the last successful preview stays dimmed with *last run that worked*.
 
-When the preview has nothing to show, the badge says why: *Preview · no source line here* when no source line is chosen or none is at the video's time, *Preview · fix the problems to see it* when the graph has an error and no run has worked yet, and *Preview off until you trust this file* when it waits for [Lua trust](#lua-trust).
+Empty preview states explain why on the badge: *Preview · no source line here* (no chosen line at playhead), *Preview · fix the problems to see it* (error with no prior working run), and *Preview off until you trust this file* (waiting on [Lua trust](#lua-trust)).
 
-In a file without a script resolution, the badge says so, such as *Preview · no script resolution · Apply sets 384×288*. **Apply** writes that size into the file with the lines, in the same undo step, so the lines already there stay where they are. To write it now, click **Set to 384×288** beside the **Preview** heading in **Source lines**. That is an undo step of its own. See [A file without a resolution](/en/docs/basics/files-and-formats#a-file-without-a-resolution).
+Without a script resolution, the badge notes *Preview · no script resolution · Apply sets 384×288*. **Apply** writes that resolution in the same undo step, or click **Set to 384×288** beside **Preview** in **Source lines** for its own undo step (see [A file without a resolution](/en/docs/basics/files-and-formats#a-file-without-a-resolution)).
 
-**Compare with the source:** press <kbd>\\</kbd>, or click the badge, to see the source line as it was in place of the preview. The badge then says *Source · line 4*. A short press switches between the two, and holding the key shows the source until you let go. Scrubbing the video replaces a preview that is still running.
+**Compare with the source:** press <kbd>\\</kbd> or click the badge to toggle *Source · line 4* (tap to toggle, hold to peek). Scrubbing cancels an in-flight preview.
 
 <figure>
   <ThemedImage
@@ -243,198 +224,158 @@ In a file without a script resolution, the badge says so, such as *Preview · no
   />
 </figure>
 
-In an `.ass` file, nothing is written to the file until you press **Apply**. Apply replaces the lines the graph wrote before, and marks each karaoke line it used as a comment with the Effect `karaoke`, as the templater does.
+In `.ass` files, nothing modifies the document until you press **Apply**, which runs in the background (showing *Applying node effect · 120 of 480 karaoke lines* with **Stop**), replaces the graph's prior output, and comments out processed karaoke lines with Effect `karaoke`. Finished runs report totals (*Applied: 960 lines from 480 karaoke lines in 38 ms*). If the document changes mid-apply, nothing overwrites your edits (*The file changed while applying; nothing changed.* with **Apply again**).
 
-Apply runs in the background. The Graph shows its progress, such as *Applying node effect · 120 of 480 karaoke lines*, with **Stop**, which applies nothing. When it's done, the mode bar says what it wrote, such as *Applied: 960 lines from 480 karaoke lines in 38 ms*. If the file changes while Apply runs, nothing is written and your edits stay: the mode bar says *The file changed while applying; nothing changed.* and offers **Apply again**.
+In [`.hss` files](/en/docs/basics/hss), `[graph]` (along with `[template]`, `[effect]` and `[motion]`) blocks update live with no Apply step. Use **Subtitles › Generated lines** (**Show generated lines** with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Copy effect**, **Paste effect**, **Bake all**, **Reroll all**, **Update rules…** and **Run templates**). In the Grid, a badge at the end of a source line's Text cell (such as *52 · graph glow*) expands generated lines and includes an eye toggle to hide them in preview; slow source lines show a clock icon opening **Slow to play** with faster presets (**Use it**). Right-click a source line for **Edit node graph…**, **Reroll**, **Reroll…** (six animated seed previews), **Bake**, **Hide in the preview**, **Copy effect** and **Paste effect**. Right-click an individual generated line for **Change only this line…** (<kbd>F2</kbd>) or **Leave this line out** (preserved across regeneration).
 
-In a [`.hss` file](/en/docs/basics/hss), there is no **Apply** step: `[graph]` (along with `[template]`, `[effect]` and `[motion]`) blocks keep their generated lines live as you type. **Subtitles › Generated lines** has **Show generated lines** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Copy effect**, **Paste effect**, **Bake all**, **Reroll all**, **Update rules…** and **Run templates**. In the Grid, a label at the end of a source line's Text cell (such as *52 · graph glow*) unfolds its generated lines, with an eye to hide them in the preview; a slow-to-play source line shows a clock whose **Slow to play** menu offers quicker settings to preview and apply (**Use it**). Right-click a source line for **Edit node graph…**, **Reroll**, **Reroll…** (six moving previews to pick a new seed from), **Bake** (turns generated lines into ordinary ones), **Hide in the preview**, **Copy effect** and **Paste effect**. Right-click an individual generated line for **Change only this line…** (<kbd>F2</kbd>) or **Leave this line out**; those changes stay when its lines are made again.
-
-Each change on the canvas is part of one **Edit graph** step in the undo history. Changes made in quick succession, or one drag, are one step. **New graph**, **Rename…**, **Duplicate**, **Delete graph** and **Apply** are one step each.
+Rapid canvas edits and drags coalesce into one **Edit graph** undo step. **New graph**, **Rename…**, **Duplicate**, **Delete graph** and **Apply** are one undo step each.
 
 ## Characters
 
-A `char` unit is a character as it is drawn, as in the templater's [Characters](/en/docs/karaoke/templater#characters). Thai vowel and tone marks stay on their letters, so `กินน้ำ` gives `กิ`, `น` and `น้ำ`. A letter with a combining accent, and an emoji made of several joined emoji, are one character too. Thai support is by Jibrill.
+`char` units match rendered grapheme clusters (as in the templater's [Characters](/en/docs/karaoke/templater#characters)): Thai vowels and tone marks stay on their base letters (`กินน้ำ` splits into `กิ`, `น`, `น้ำ`), and combining accents and joined emoji stay together. Thai support is by Jibrill.
 
 ## Strips, copies and particles
 
-Three nodes under **Units** in **Add node** give each unit, such as a line or a syllable, once for each strip, copy or particle, with its number and how many there are:
+Three nodes under **Units** emit multiple copies per unit along with each copy's index and total count:
 
-- **Clip gradient** cuts the unit's box into strips, side by side or stacked, with padding around the box if you want it. Each strip gives its own `\clip` rectangle and a colour from a gradient of `#RRGGBB` stops. The edges are whole pixels, and neighbouring strips share theirs, so the strips leave no gaps.
-- **Array** places copies around the unit: on a grid centred on it, on a circle around it, or evenly along a drawing wired into its path. Each copy gives its offset, its position and an angle in degrees, as `\frz` takes it. An Array on a path with no drawing wired in is a problem. With **Relative** on, **Rotation** and **Scale** turn and size the copies' offsets around the unit.
-- **Particles** spreads copies at random over a rectangle or an ellipse centred on the unit. They draw from the graph's seed and the node's own seed, so the same graph seed, node seed and line give the same particles on every run, on Linux and Windows alike. **Scope** says how widely one layout is shared, as for [Random](#node-math-random).
+- **Clip gradient** slices a unit's bounding box into horizontal or vertical whole-pixel `\clip` strips (with optional padding) sharing edges with no gaps, plus an interpolated colour from `#RRGGBB` stops.
+- **Array** arranges copies on a centred grid, around a circle, or evenly along a wired drawing path, outputting offset, position and `\frz` angle (an Array on a path with no wired drawing reports a problem). With **Relative** on, **Rotation** and **Scale** transform copy offsets around the unit.
+- **Particles** scatters copies randomly inside a centred rectangle or ellipse using the graph seed and node seed for cross-platform determinism (Linux and Windows produce identical layouts). **Scope** matches [Random](#node-math-random).
 
 ## One line from many pieces [#build]
 
-The **Build** node, under **Output** in **Add node**, gathers the pieces a graph makes, such as each syllable, letter or particle, into one line, so a heavy effect writes far fewer lines. Wire the pieces into Build, with each piece's tags and its text or drawing, and Build's **units** into an **Emit**, which writes each built line. Unwired, a piece's text is the unit's text.
+**Build** (under **Output**) merges multiple pieces (syllables, letters, particles) into a single emitted line to cut line counts on heavy effects. Wire pieces with tags and text/drawings into Build, then wire Build's **units** into **Emit** (unwired piece text defaults to the unit's text).
 
-- **Per** says what one built line holds: every piece of a source line, or one unit's pieces.
-- **Times.** A built line spans its pieces, from the earliest start to the latest end. **piece_start** and **piece_end** give where each piece starts and ends within that span, for its own `\t` tags.
-- **Scope and seed.** Build's **Scope** says what **Each piece** means for the Random and Particles nodes under it: each piece, each unit, each line, or the whole run. Build's **Seed** is added to the graph's seed for every node under it.
-- **Moving the pieces.** Inside a Build, a [Move](#node-tags-move) set to **Pieces** moves each piece along a **Path** of points, `x1, y1, x2, y2…`, or along a **Path expression** in Lua, such as `u.x + t * 80, u.y`. **Timing** shares each piece's time between the steps by their length or evenly. **Timed**, **T1** and **T2** still set when each piece moves, and **Relative**, **Rotation** and **Scale** apply to the path too. A Move with a Path expression runs Lua, so it waits for [Lua trust](#lua-trust).
+- **Per** chooses whether one built line holds all pieces of a source line or one unit's pieces.
+- **Times:** a built line spans from its earliest piece start to its latest piece end, exposing **piece_start** and **piece_end** inside that span for `\t` tags.
+- **Scope and seed:** Build's **Scope** defines what **Each piece** means for downstream Random and Particles nodes (each piece, each unit, each line, or whole run), and its **Seed** adds to the graph seed.
+- **Moving the pieces:** inside a Build, [Move](#node-tags-move) in **Pieces** mode animates each piece along a **Path** (`x1, y1, x2, y2…`) or a Lua **Path expression** (`u.x + t * 80, u.y`), distributing time by segment length or evenly (**Timing**) within **Timed**, **T1** and **T2**, with **Relative**, **Rotation** and **Scale**. Lua path expressions require [Lua trust](#lua-trust).
 
 ## Audio peaks
 
-**Audio peaks**, under **Audio** in **Add node**, gives the level of the file's audio over each syllable, or over any span you give it in milliseconds, so an effect can follow the music. Its **level** output goes from 0 to 1 with the loudest sample. **low** and **high** give the lowest and highest samples, from -1 to 1.
+**Audio peaks** (under **Audio**) measures audio amplitude across each syllable or any millisecond span: **level** (`0` to `1`, loudest sample), plus **low** and **high** (`-1` to `1`).
 
-**Smoothing** averages the level over a window, in milliseconds. While a video is open, the Node panel shows it in frames too, such as *≈ 3 frames*. **Anchor** reads the whole **Span**, or the moment at its **Start**, **Middle** or **End**.
+**Smoothing** averages over a millisecond window (showing frame equivalents such as *≈ 3 frames* when video is open). **Anchor** samples the entire **Span** or the instant at **Start**, **Middle** or **End**.
 
-With no audio open, or while the audio is still opening, Audio peaks gives 0, with a warning at the node, such as *No audio to read, so the levels are 0.* A warning leaves the preview running and **Apply** on. Opening another audio file runs the graph again.
+Without loaded audio, Audio peaks outputs 0 with a warning (*No audio to read, so the levels are 0.*), leaving preview and **Apply** enabled. Loading new audio re-runs the graph automatically.
 
 ## Procedural textures and image tracing [#procedural-textures]
 
-Nodes under **Textures** in **Add node**—together with **Texture levels** under **Units** and **Trace** under **Drawings**—let you build seeded noise, cell patterns, stripes, checkers, rings and gradients, or load a raster image file (**Image**) beside the script, combine them, and trace them into ASS drawings or `\clip` tags. Selecting a texture node in the **Node** panel shows a greyscale swatch over the source line's region, and **Texture levels** reports how large each generated line's drawing is. See [Procedural textures and image tracing](/en/docs/karaoke/procedural-textures) for every node, field, control, limit and export rule.
+Nodes under **Textures**, together with **Texture levels** (under **Units**) and **Trace** (under **Drawings**), generate seeded noise, cells, stripes, checkers, rings and gradients or sample a raster **Image** file beside the script, then trace them into ASS drawings or `\clip` tags. Selecting a texture node previews a greyscale swatch over the source line's area in the **Node** panel, and **Texture levels** reports generated drawing size per line. See [Procedural textures and image tracing](/en/docs/karaoke/procedural-textures) for full field tables, limits and export rules.
 
 ## Highlights and inline-fx
 
-Two nodes under **Units** in **Add node** work like the templater's `multi` and `fx` modifiers:
+Two **Units** nodes mirror the templater's `multi` and `fx` modifiers:
 
-- **Highlights** gives each syllable once for each of its highlights, as `multi` does. A syllable whose text starts with `#`, as in `{\k20}空{\k20}#`, is another highlight of the syllable before it. For each highlight, the other nodes see that highlight's start, end and duration. A character has its syllable's highlights, and a furigana or line unit has one, its own. At first it leaves out highlights with no duration, as `multi noblank` does.
-- **Inline-fx** keeps only the units marked with the inline-fx name you give it, as `fx` does. A `{\-name}` in a line marks the syllables from there to the next one. Characters have their syllable's inline-fx, and a line unit has none. With the name empty, it keeps the units with no inline-fx.
+- **Highlights** emits each syllable once per `#` highlight (`{\k20}空{\k20}#`), exposing each highlight's start, end and duration (characters inherit their syllable's highlights; furigana and lines have one; zero-duration highlights are skipped by default like `multi noblank`).
+- **Inline-fx** filters to units matching the given `{\-name}` tag (characters inherit their syllable's inline-fx; lines have none; empty name keeps untagged units).
 
 ## Text and drawings
 
-Two nodes under **Drawings** in **Add node** make vector drawings, which an **Emit** writes as its line's drawing:
+Two **Drawings** nodes generate vector shapes for **Emit**:
 
-- **Text to drawing** draws each unit's text, without its tags, in the font of its line's style: the font, size, bold, italic, underline, strike-out, scale and spacing. Wire a text into it to draw that instead. The drawing is at `\p1` and starts at the text's top left, as Yutils' `text_to_shape` gives it, so `\an7` and a `\pos` at the unit's left and top put it over the unit. Its **width** and **height** are the text's. It uses the fonts the video finds. When it can't read the style's font, it gives an empty drawing, and the graph shows a problem at the node, such as *can't read the Style's font "Missing", so it gives an empty drawing*.
-- **Combine drawings** takes two drawings, **a** and **b**. It unites them (what either covers), subtracts **b** from **a**, intersects them (what both cover) or excludes them (what only one covers). Each drawing is filled as libass fills it and keeps its own `\p` scale. The result is at `\p1`.
+- **Text to drawing** converts unit text (or wired text) into a `\p1` drawing using the line's style font (size, bold, italic, underline, strike-out, scale and spacing), anchored at top left like Yutils' `text_to_shape` (pair with `\an7` and `\pos` at unit left/top), outputting **width** and **height**. Uses video font resolution; missing style fonts emit an empty drawing and flag a problem (*can't read the Style's font "Missing", so it gives an empty drawing*).
+- **Combine drawings** performs boolean operations (**unite**, **subtract** `b` from `a`, **intersect**, **exclude**) on drawings `a` and `b` using libass fill rules, preserving each input's `\p` scale and outputting at `\p1`.
 
 ## Presets
 
-**From a preset ›** adds one of the ten [presets](/en/docs/karaoke/presets) as a graph, under the same name as in the Template editor. They come first, under *For karaoke lines*:
+**From a preset ›** inserts any of the ten stock [presets](/en/docs/karaoke/presets) as Lua-free graphs under *For karaoke lines* (**Classic fill**, **Staggered fade**, **Colour sweep**, **Scale pop**, **Bounce**, **Glow**, **Sparkles**, **Echo**, **Falling letters**, **Colour per line**). Each outputs byte-identical lines to its template; Colour sweep, Glow and Echo use two **Emit** nodes for their two layers.
 
-- Classic fill;
-- Staggered fade;
-- Colour sweep;
-- Scale pop;
-- Bounce;
-- Glow;
-- Sparkles;
-- Echo;
-- Falling letters;
-- Colour per line.
+Ten example graphs follow for newer nodes ([strips, copies and particles](#strips-copies-and-particles), [Audio peaks](#audio-peaks), [Highlights and Inline-fx](#highlights-and-inline-fx), [Text to drawing and Combine drawings](#text-and-drawings), and [Procedural textures](#procedural-textures)):
 
-Each graph writes the same lines as its template, byte for byte, and none of them uses Lua. Colour sweep, Glow and Echo have two **Emit** nodes, one for each layer of the template.
+- **Gradient strips:** eight `\clip` strips from pink to blue per line.
+- **Ring of copies:** eight rotated syllable copies arranged in a circle while sung.
+- **Particle burst:** twelve syllable copies flying outward to random spots and fading.
+- **Audio pulse:** scales syllables by audio loudness while sung (needs audio open).
+- **Highlight flashes:** flashes an outline on each `#` highlight (like `multi`).
+- **Paint and cloud:** `{\-paint}` fills red to white, `{\-cloud}` rises and blurs, others stay put.
+- **Text outlines:** hollow font-outline drawing whose border thickens while sung.
+- **Striped letters:** slices syllable letters into thin horizontal stripes fading in as sung.
+- **Noise fill:** four soft noise shades from `#5AB4FF` to `#FFFFFF` per line.
+- **Striped text:** slanted two-colour stripes across each line.
 
-After the presets come ten examples, one for each of the newer nodes: the [strips, copies and particles](#strips-copies-and-particles) nodes, [Audio peaks](#audio-peaks), [Highlights and Inline-fx](#highlights-and-inline-fx), [Text to drawing and Combine drawings](#text-and-drawings), and [Procedural textures](#procedural-textures):
+Highlight flashes and Paint and cloud [export as template lines](#exporting-as-template-lines), and Noise fill and Striped text export through the procedural texture runtime. The other six rely on nodes without template equivalents.
 
-- **Gradient strips**: each line cut into eight strips, coloured from pink to blue.
-- **Ring of copies**: eight copies of each syllable on a circle around it, each turned to its place, while it is sung.
-- **Particle burst**: twelve copies of each syllable fly out to random places around it and fade.
-- **Audio pulse**: each syllable grows with how loud the audio is while it is sung. It needs audio open.
-- **Highlight flashes**: an outline flashes on each syllable once for every highlight, as the templater's `multi` does.
-- **Paint and cloud**: syllables marked `{\-paint}` fill from red to white, those marked `{\-cloud}` rise and blur, and the rest stay in place.
-- **Text outlines**: each syllable is drawn as a hollow drawing in its style's font, and its outline thickens while it is sung.
-- **Striped letters**: each syllable's letters are cut into thin horizontal stripes, which fade in as it is sung.
-- **Noise fill**: each line's text filled with soft noise in four shades from blue to white, one line for each shade (4 gradient levels from `#5AB4FF` to `#FFFFFF`).
-- **Striped text**: each line's text filled with slanted stripes in two colours, one line for each.
-
-Highlight flashes and Paint and cloud also [export as template lines](#exporting-as-template-lines). Noise fill and Striped text export through the procedural texture runtime. The other six use nodes no template can express.
-
-Last, under *For selected lines*, come the ten [typesetting graphs](#typesetting-graphs).
+Under *For selected lines* sit the ten [typesetting graphs](#typesetting-graphs).
 
 ## Typesetting graphs
 
-Node effects run on ordinary lines too, of any style, with or without karaoke tags. Select the lines in the Grid and choose **Subtitles › Typesetting graph…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>), which is also under **Typesetting ›** in the Grid's right-click menu. The mode opens with those lines ticked in **Source lines**. With no lines selected, HikariSub says *Select the lines a typesetting graph should run on.*
+Node effects also target ordinary lines of any style, with or without karaoke tags. Select lines in the Grid and open **Subtitles › Typesetting graph…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, also under **Typesetting ›** in the Grid right-click menu) to enter the mode with those lines ticked (with no selection, HikariSub prompts *Select the lines a typesetting graph should run on.*).
 
-**From a preset** has ten ready-made graphs for them, under *For selected lines*:
+Ten ready-made graphs live under **From a preset ›** (*For selected lines*): **Shake**, **Typewriter**, **Fade by letter**, **Wobble**, **Bounce**, **Focus lines**, **Grain** (requires the Grain font), **Chromatic aberration**, **Random move**, and **Karaoke to alpha**. Their parameters (such as Shake's `amplitude`) are exposed as value nodes you can select and tweak in the **Node** panel.
 
-- Shake;
-- Typewriter;
-- Fade by letter;
-- Wobble;
-- Bounce;
-- Focus lines;
-- Grain, which needs the Grain font;
-- Chromatic aberration;
-- Random move;
-- Karaoke to alpha.
+In `.ass` files, **Apply** inserts generated lines right after each ticked source line, comments out the original keeping its Effect, and replaces prior output on re-apply. In `.hss` files, the graph stays a live `[graph]` block and skips lines that already carry an effect or motion block.
 
-Each graph's knobs, such as Shake's `amplitude`, are value nodes: select one and change it in the **Node** panel.
-
-In an `.ass` file, **Apply** writes the graph's lines for the lines ticked in **Source lines**: the new lines go right after each original, and the original becomes a comment that keeps its Effect. Applying again replaces the lines it wrote before. In a `.hss` file, the graph is a live `[graph]` block that makes its lines as you type and leaves the source lines editable; lines that already have an effect or motion block are skipped.
-
-- **Placing.** A line is placed at its first `\pos`, or at the start of its first `\move`, and aligned by its first `\an`, or else by its style.
-- **No karaoke tags.** A line without them is one syllable that spans the whole line, timed from the line's own start, so what the graph writes keeps the line's timing.
-- **Not sources.** Graph lines, template and code lines, and the lines a graph or template wrote never count.
+- **Placement:** uses the line's first `\pos` or `\move` start, and its first `\an` (or style alignment).
+- **Lines without karaoke tags:** treated as a single full-line syllable timed from line start.
+- **Excluded lines:** graph lines, template/code lines, and generated lines are never sources.
 
 ## The library
 
-**Save to the library** keeps a copy of the graph in the `node-effects` folder of your [user folder](/en/docs/automation/user-folder#whats-in-it), one file per graph. **From the library** adds one of them to the file you are working on, so you can reuse a graph in other files. In **Add node**, the same graphs are **Snippets**, which add their nodes to the graph you have open.
+**Save to the library** writes `<name>.json` into `node-effects` inside your [user folder](/en/docs/automation/user-folder#whats-in-it) (or prompts **This project** `.hikari` vs **Yours** inside a [Project](/en/docs/basics/files-and-formats#projects)), showing *Saved to your library* or *Saved to this project’s library* and prompting before overwriting. **From the library** adds saved graphs to the active document; **Add node** exposes them as **Snippets** that insert into the open graph.
 
-In a [Project](/en/docs/basics/files-and-formats#projects), the library has two parts. **Save to the library ›** asks where the copy goes: **This project** keeps it in the Project's `.hikari` folder, for everyone who opens the Project, and **Yours** in your user folder. **From the library** lists them under those two headings.
+**Manage library…** at the bottom of **From the library** lists saved graphs (under **This project** and **Yours** in a Project, excluding plugin graphs) with **Rename…** (<kbd>F2</kbd> or double-click; duplicate names warn *Another graph in this library has that name.*), **Delete** (<kbd>Delete</kbd>; asks first and leaves copies inside files intact), and **Move to project** / **Move to yours** (warns on name collisions).
 
-**Manage library…**, the last row of **From the library**, lists your saved graphs, under **This project** and **Yours** in a Project. A plugin's graphs aren't listed there, since they belong to the plugin.
-
-- **Rename…**, <kbd>F2</kbd> or a double-click renames a graph. A name that's taken says *Another graph in this library has that name.*
-- **Delete**, or <kbd>Delete</kbd>, asks first. Files that use the graph keep their own copy.
-- **Move to project** and **Move to yours** move a graph to the other part. When that part already has a graph of the same name, it says so and asks you to rename one of them first.
-
-Saving to the library shows a notice, *Saved to your library* or *Saved to this project’s library*. Saving over a graph of the same name asks first.
-
-A [plugin](/en/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) can bring graphs too. They come after your own in **From the library**, in a submenu named after the plugin, and are added the same way: the graph goes into the file as a new graph line, in one undo step, and from then on it is yours to edit. The submenu goes when you turn the plugin off or uninstall it.
+[Plugins](/en/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) can contribute graphs in their own submenu under **From the library**. Inserting one adds a normal editable graph line in one undo step; disabling or uninstalling the plugin removes only the submenu entry.
 
 ## Exporting as template lines
 
-**Export as template lines** adds template lines after the graph line that make the same lines in the [karaoke templater](/en/docs/karaoke/templater), so the effect also runs in Aegisub. Its submenu has two formats:
+**Export as template lines** appends equivalent [karaoke templater](/en/docs/karaoke/templater) lines after the graph line (keeping the graph line, in one *Export as template lines* undo step) so effects also run in Aegisub:
 
-- **karaOK templates** writes [karaOK](/en/docs/karaoke/templater#karaok-templates) templates and sets the file to karaOK. They run in HikariSub; in Aegisub they need the karaOK templater.
-- **Aegisub 3.2.2 templates** writes templates that Aegisub's own templater runs.
+- **karaOK templates:** writes [karaOK](/en/docs/karaoke/templater#karaok-templates) syntax and sets the file to karaOK (needs the karaOK templater in Aegisub).
+- **Aegisub 3.2.2 templates:** writes stock Aegisub 3.2.2 syntax.
 
-The **Classic fill** preset, for example, becomes a `line` and an `lsyl` template as karaOK, or a `pre-line` and a `line` template for Aegisub 3.2.2. Each row exports at once. The graph line stays, and the export, the karaOK line included, is one undo step, *Export as template lines*. All ten [presets](#presets) export.
+For example, **Classic fill** exports as `line` + `lsyl` for karaOK or `pre-line` + `line` for Aegisub 3.2.2. All ten [presets](#presets) export.
 
-Highlights exports as `multi`, and Inline-fx as `fx` and its name. An Inline-fx with an empty name exports as an `fxgroup`, which a code line sets for the units with no inline-fx.
+Export supports Highlights (`multi`), Inline-fx (`fx`, or `fxgroup` when empty), Random, Particles, every Calculate op, Tag, Several tags, rectangle clips, [procedural texture](/en/docs/karaoke/procedural-textures#exporting-as-template-lines) nodes (except **Texture levels** inside another loop, and **Image**), and [Build](#build) (including scope, seed, `piece_start`/`piece_end`, Highlights, inline-fx, Retime, furigana, and **Move** in **Pieces** mode with point paths or trusted Lua path expressions). After exporting a Build graph, the mode bar notes that text metrics come from HikariSub's fonts and may sit slightly differently in Aegisub.
 
-Random and Particles export too, as do every Calculate operation, every kind of Tag, Several tags, rectangle clips and [procedural texture](/en/docs/karaoke/procedural-textures#exporting-as-template-lines) nodes (except **Texture levels** inside another loop, and the **Image** node, since the templater can't read image files). The template lines make the same lines the node engine makes, in HikariSub's templater and in Aegisub 3.2.2, with its own templater or karaOK's.
-
-Graphs with a [Build](#build) export too, per line or per unit, with the Build's scope and seed, each piece's start and end, Highlights, inline-fx, Retime and furigana. So does Move's **Pieces** mode inside a Build: a path of points, with **Relative**, **Rotation** and **Scale**, or a Lua path expression in a file you trust, timed by length or evenly within **Timed**, **T1** and **T2**. After you export a graph with a Build, the mode bar notes that text is measured with HikariSub's fonts, so in Aegisub the pieces may sit slightly differently.
-
-A graph that uses something a template can't express isn't exported. That includes Lua nodes, [nodes from plugins](#nodes-from-plugins), a condition on an Emit, the Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings and Source tags nodes, a For each with **Keep tags** on, outside a Build, a Particles or Repeat node whose count isn't a fixed whole number (inside a Build, the count can come from a wire), a Move in **Pieces** mode outside a Build, a Lua path expression in a file you haven't trusted, and Highlights on whole lines. Keeping the source line's tags has no template form, because the templater doesn't read them back. A popup says *These nodes have no form in a karaoke template, so the graph can't be exported:* and lists each node that blocks it with the reason, such as **glyphs:** draws text with HikariSub's fonts, which the templater can't. Choosing one selects it.
+Graphs using non-template features cannot export: Lua nodes, [plugin nodes](#nodes-from-plugins), conditional Emit, Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings, Source tags, For each with **Keep tags** outside Build, Particles/Repeat with dynamic counts outside Build, Move in **Pieces** mode outside Build, untrusted Lua path expressions, and Highlights on whole lines. A popup (*These nodes have no form in a karaoke template, so the graph can't be exported:*) lists every blocking node with its reason (such as **glyphs:** draws text with HikariSub's fonts, which the templater can't) and lets you click any entry to select it.
 
 ### karaOK files
 
-Node effects follow the file's [template language](/en/docs/karaoke/template-editor#the-template-language). In a karaOK file, places are rounded to 0.1 px, and a syllable with no length isn't blank, so it still gets its lines, as in karaOK. In an Aegisub 3.2.2 file, places are whole pixels and such a syllable is blank.
+Node effects follow the file's [template language](/en/docs/karaoke/template-editor#the-template-language): karaOK files round positions to 0.1 px and keep zero-duration syllables non-blank, whereas Aegisub 3.2.2 files use integer pixels and treat zero-duration syllables as blank.
 
 ## Built by the agent
 
-The [Agent panel](/en/docs/ai/agent#building-node-effects)'s agent can build node effects too. It builds or changes a graph step by step, previews the lines it would write, then saves the graph or applies it, each as one undo step. Saving and applying ask as any of its changes do.
+The [Agent panel](/en/docs/ai/agent#building-node-effects) can build or modify node graphs step by step, preview output, and save or apply them in single undo steps (prompting for confirmation like any agent edit).
 
 ## Lua nodes
 
-The **Lua** node runs a short piece of Lua code once per line, for all its units. Its inputs are globals, and the code sets its outputs as globals. They can be Number, Text, Colour, Alpha, Time, Point, Yes or no, or Tags.
+The **Lua** node runs custom Lua once per line across all its units, reading inputs and writing outputs as globals (Number, Text, Colour, Alpha, Time, Point, Yes or no, or Tags).
 
-- **Limited.** The code has the basic functions and `string`, `table`, `math` and `bit`, and nothing else. It has no `io`, `os` or `require`, so it can't read files or reach the network.
-- **Sandboxed.** It runs in a helper of its own, inside an operating-system sandbox with no network access. Where the system can't provide the sandbox, Lua nodes still run, with the same limits.
-- **Deterministic.** The same graph and lines always give the same output. There is no `math.random`: use the **Random** node, which draws from the graph's seed. Nothing a row of code sets carries over to the next unit or line.
-- **Ten seconds.** If a line's Lua takes longer than 10 seconds, it is stopped, and Apply writes nothing.
+- **Restricted environment:** exposes only base functions plus `string`, `table`, `math` and `bit` (no `io`, `os` or `require`, blocking file and network access).
+- **Sandboxed helper:** runs in a separate OS-sandboxed helper with no network access (falling back to the same Lua restrictions where OS sandboxing is unavailable).
+- **Deterministic:** omits `math.random` (use **Random** instead), and state never carries across units or lines.
+- **10-second timeout:** lines exceeding 10 seconds abort and Apply writes nothing.
 
-Lua nodes need the file's trust, as [Lua trust](#lua-trust) says. A graph with a Lua node runs only here: through the [agent](#built-by-the-agent), its preview and Apply write nothing.
+Lua nodes require [Lua trust](#lua-trust), and graphs containing them never execute through the [agent](#built-by-the-agent).
 
 ## Lua trust [#lua-trust]
 
-Lua code in a file runs with your rights, so it could read, change or delete your files. So a graph with a Lua node, or a Move with a Path expression, waits until you trust the file. A bar under the Graph's header says *This file runs Lua code with your rights.*, and the canvas dims.
+Because Lua code in a file runs with your permissions, graphs with a **Lua** node or a **Move** Path expression dim the canvas and pause behind a bar reading *This file runs Lua code with your rights.*
 
-- **Preview** trusts the file, so its Lua runs when you preview and apply.
-- **Details** says what trusting allows and which nodes run Lua code, such as *In this graph, Lua code runs in the node “sweep”.*, and links to this part of the guide.
+- **Preview** trusts the file for preview and apply.
+- **Details** lists what trust grants and which nodes contain Lua (*In this graph, Lua code runs in the node “sweep”.*), linking here.
 
-Until you choose, the preview on the video says *Preview off until you trust this file*, and **Source lines** says *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
+Until trusted, video shows *Preview off until you trust this file* and **Source lines** shows *Nothing runs until you trust the file’s Lua: choose Preview in the notice above.*
 
-The [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) shows the same bar for a file's templates. It is one choice per open file: trusting it here or in the Template editor covers both. The choice lasts while the file is open. In a `.hss` file, a warning bar at the top of the document also holds Lua back until you allow it, with **Run templates**, **Run graphs** or **Run templates and graphs** (for that text), and **Trust folder…** (which trusts Lua in templates and graphs, project scripts, and Git hooks and filters in that folder; you can change it later in **Settings › General › Trusted folders**). A graph without Lua never asks, and neither do [nodes from plugins](#nodes-from-plugins).
+Trust is shared with the [Template editor](/en/docs/karaoke/template-editor#trusting-a-file) for the duration the file stays open. In `.hss` files, a top warning bar gates Lua behind **Run templates**, **Run graphs** or **Run templates and graphs**, plus **Trust folder…** (trusts Lua templates/graphs, project scripts, and Git hooks/filters in that folder; managed in **Settings › General › Trusted folders**). Graphs without Lua and [plugin nodes](#nodes-from-plugins) never prompt.
 
 ## Nodes from plugins
 
-A [plugin](/en/docs/plugins/using-plugins) can add nodes of its own. They are listed in **Add node** under the plugin's name, and work like Lua nodes:
+[Plugins](/en/docs/plugins/using-plugins) can contribute nodes listed under the plugin's name in **Add node**:
 
-- **The plugin is the trust.** Installing the plugin and turning it on is all its nodes need. They don't ask for the file's trust, which is still needed for the file's own Lua nodes.
-- **The same sandbox.** They run in the same helper as Lua nodes, with the same limits and the same ten seconds.
-- **Only the plugin's code.** A node's code always comes from the installed plugin's files. The graph keeps only which node it is and its fields, so code that a file carries for a plugin node is ignored.
+- **Trusted via the plugin:** installing and enabling the plugin authorises its nodes without requiring per-file Lua trust.
+- **Same sandbox:** runs in the same helper with the same API restrictions and 10-second timeout.
+- **Code stays in the plugin:** graphs store only node IDs and field values, ignoring any embedded code in the subtitle file.
 
-When the plugin isn't installed, is turned off or revoked, or its files are no longer signed with the key it had when you installed it, the node stays in the graph. It shows a problem naming the plugin, such as *comes from the plugin "Zigzag", which is turned off or not trusted*, and Apply writes nothing.
+If the plugin is missing, disabled, revoked, or no longer matches its pinned signing key, the node remains visible with a problem (*comes from the plugin "Zigzag", which is turned off or not trusted*) and Apply stays blocked.
 
-A graph with a plugin node can't be [exported as template lines](#exporting-as-template-lines): the node *runs in HikariSub's Lua helper, not in the templater*.
+Graphs with plugin nodes cannot [export as template lines](#exporting-as-template-lines) (*runs in HikariSub's Lua helper, not in the templater*).
 
 ## Node reference
 
-Every built-in node, by its group in **Add node**. [About this node](#about-this-node) opens a node's part here. Nodes from plugins aren't listed.
+All built-in nodes by **Add node** category (opened via [About this node](#about-this-node); plugin nodes are not listed).
 
 ### Units
 
@@ -508,27 +449,27 @@ One of a list of values, by its place, counting from 1. A place past the end wra
 
 #### Calculate [#node-math-calculate]
 
-Works out a number from its inputs, and **Op** picks how. The card and the Node panel show only the inputs the chosen operation uses, under names that say what they are, such as **From low**, and a line under **Op** says what it does. An input with a wire stays on the card whatever the operation, so changing it never drops a wire.
+Computes a number from its inputs according to **Op**. Both the card and Node panel show only the inputs used by the chosen operation under descriptive labels (such as **From low**) and explain the operation beneath **Op**. Wired inputs stay visible even if you change **Op**, so switching operations never drops a wire.
 
 | Op | Inputs | What it gives |
 | --- | --- | --- |
-| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Arithmetic as Lua does it |
-| `modulo` | A, B | What is left of A after taking away whole multiples of B: `a - floor(a/b)*b` |
-| `floor`, `ceil`, `round` | A | A rounded down, up, or to the nearest whole number. `round` is `floor(a + 0.5)`, so halves go up |
-| `absolute`, `negate`, `sign`, `fraction` | A | A without its sign; A with its sign flipped; 1, -1 or 0 by A's sign; the part of A after the decimal point |
-| `square_root`, `log`, `exp` | A | The square root, the natural log, or e to the power of A. A below 0 for `square_root`, or 0 or less for `log`, gives 0 and a problem |
-| `sine`, `cosine`, `tangent` | A | Of A degrees |
-| `atan2` | Y, X | The angle of the point (X, Y) in degrees, counter-clockwise from the right |
-| `angle` | From, To | The direction from one point to the other in degrees, as `\frz` turns: up and to the right is 45 |
-| `distance` | From, To | How far it is from one point to the other |
-| `clamp` | Value, Low, High | Value kept between Low and High |
-| `lerp` | A, B, T | The point T of the way from A to B: 0 gives A, 1 gives B |
-| `map_range` | Value, From low, From high, To low, To high | Value moved from one range to the same place in the other |
-| `snap` | Value, Step | Value rounded to the nearest multiple of Step |
-| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Phase, Low, High | A wave that starts at Low and repeats as Phase goes from 0 to 1. Sine and triangle reach High at 0.5, smoothly or in a straight line; square is Low for the first half and High for the second; saw rises to High and drops back at 1 |
-| `ease` | T and **Ease** | T kept between 0 and 1, then eased by the curve: `linear`, `in`, `out` or `in_out`, which are quadratic |
+| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Standard Lua arithmetic |
+| `modulo` | A, B | Remainder: `a - floor(a/b)*b` |
+| `floor`, `ceil`, `round` | A | Rounds down, up, or nearest (`floor(a + 0.5)`, halves up) |
+| `absolute`, `negate`, `sign`, `fraction` | A | Absolute value; negated; `1`/`-1`/`0` sign; fractional part |
+| `square_root`, `log`, `exp` | A | Square root, natural log, or `e^A` (negative `square_root` or non-positive `log` gives 0 and a problem) |
+| `sine`, `cosine`, `tangent` | A | Trig of `A` degrees |
+| `atan2` | Y, X | Angle of `(X, Y)` in degrees counter-clockwise from right |
+| `angle` | From, To | Direction from `From` to `To` in `\frz` degrees (up-right is 45) |
+| `distance` | From, To | Euclidean distance between points |
+| `clamp` | Value, Low, High | Clamps `Value` to `[Low, High]` |
+| `lerp` | A, B, T | Linear interpolation from `A` (`T=0`) to `B` (`T=1`) |
+| `map_range` | Value, From low, From high, To low, To high | Remaps `Value` from one range into another |
+| `snap` | Value, Step | Rounds `Value` to the nearest multiple of `Step` |
+| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Phase, Low, High | Periodic waves repeating as `Phase` goes `0`–`1`: sine and triangle peak at `0.5`; square stays Low for the first half and High for the second; saw ramps to High and resets at `1` |
+| `ease` | T and **Ease** | Clamps `T` to `0`–`1` and eases with `linear`, `in`, `out` or `in_out` (quadratic) |
 
-The results of `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log` and `exp` are rounded to millionths.
+Results of `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log` and `exp` round to millionths.
 
 #### Compare [#node-math-compare]
 
