@@ -1,0 +1,826 @@
+---
+title: "முதல் செருகுநிரலை எழுதுதல்"
+description: "Rust-இல் HikariSub WebAssembly செருகுநிரலை உருவாக்கவும், அதே இடத்தில் சோதித்துப் பிழைதிருத்தவும், அதன் manifest மற்றும் அனுமதிகளை அமைக்கவும், வெளியிடவும்."
+---
+
+முழு ஒப்பந்த விவரங்களுக்கு [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`) இல் உள்ள WebAssembly Component Model இடைமுகம், [Hikari API குறிப்புதவி](/ta/docs/plugins/api-reference), மற்றும் [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples) இல் உள்ள முழுமையாக இயங்கும் செருகுநிரல்களைப் பார்க்கவும்.
+
+## தொடங்குவதற்கு முன் [#before-you-start]
+
+குறியீட்டுச் செருகுநிரல்கள் என்பவை `hikari:plugin@1.0.0` WIT உலகிற்கு எதிராக Wasmtime 48 LTS இல் இயங்கும் WebAssembly கூறுகள் (`wasm32-wasip2`). LuaJIT இனி செருகுநிரல் வழங்கி இயக்கநேரம் அல்ல (பழைய Lua செருகுநிரல்கள் இயங்காது); தனி நிரல்-செருகுநிரல் தொகுப்புகளும் ஓய்வு பெற்றுவிட்டன. [தானியங்கு ச்கிரிப்டுகள்](/ta/docs/automation/running-scripts) மற்றும் `contributes.nodes` [கணு விளைவு கணுக்களுக்கான](/ta/docs/karaoke/node-effects#nodes-from-plugins) மொழியாக Lua தொடர்கிறது; செருகுநிரல்கள் `contributes.programs` வழியாக வெளிப்புற நிரல்கள், மொழி சேவையகங்கள் மற்றும் MCP சேவையகங்களை இணைக்கலாம்.
+
+இதற்கு HikariSub, `wasm32-wasip2` இலக்கு கொண்ட Rust கருவித்தொகுப்பு (`rustup target add wasm32-wasip2`), மற்றும் zip கருவி தேவை. உள்ளடக்கம் அல்லது மொழி சேவையகம் மட்டும் வழங்கும் தொகுப்புகளுக்கு WebAssembly குறியீடு தேவையில்லை.
+
+குறியீட்டுச் செருகுநிரல் கோப்புறைக்கு இரண்டு கோப்புகள் தேவை: `hikari-plugin.json` (manifest) மற்றும் `"wasm"` இல் பெயரிடப்பட்ட தொகுக்கப்பட்ட `.wasm` கூறு (`plugin.wasm` போன்றவை). அதை நிறுவ கோப்புறையின் உள்ளடக்கங்களை `.hikariplugin` காப்பகமாக zip செய்யவும்.
+
+## படி 1: ஒரு கட்டளை [#step-1-a-command]
+
+இந்த manifest உடன் `first-plugin` கோப்புறையை உருவாக்கவும்:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** சிறிய எழுத்து தலைகீழ்-DNS வடிவில் இருந்து செருகுநிரலின் சேமிப்புக் கோப்புறைகளுக்குப் பெயரிடும்; பின்னர் அதை மாற்ற வேண்டாம்.
+- **`api`** குறைந்தபட்ச Hikari API பதிப்பை (`1`) அமைக்கும். பழைய HikariSub உருவாக்கங்கள் இரு பதிப்பு எண்களையும் காட்டி தொகுப்பை மறுக்கும்.
+- **`hikari`** (விருப்பம்) `"api": 1` வைத்தபடியே குறைந்தபட்ச நிலையான HikariSub வெளியீட்டை (`">=0.1.0"` போன்றவை; ஒருபோதும் pre-release குறிச்சொல் அல்ல) அமைக்கும்.
+- **`wasm`** தொகுப்புக்குள் உள்ள தொகுக்கப்பட்ட `wasm32-wasip2` கூறைக் குறிக்கும்.
+- **`$schema`** [வெளியிடப்பட்ட திட்டத்திற்கு](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) எதிராகத் திருத்திச் சரிபார்ப்பை இயக்கும் (உள்ளூர் நகலைக் குறிக்கவும் அல்லது தவிர்க்கவும்).
+- **`contributes.commands`** செருகுநிரல் சேர்க்கும் கட்டளைகளை அறிவிக்கும்.
+
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) இலிருந்து [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) பயன்படுத்தி அதன் அருகில் ஒரு Rust நூலக crate உருவாக்கவும்:
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+`src/lib.rs` இல் `HikariPlugin` செயல்படுத்தவும்:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** தொடக்கத்தில் இயங்கி, எந்த நிகழ்வுகளுக்கும் சந்தா செலுத்தி, செருகுநிரல் கையாளும் கட்டளை ID-களைத் திருப்பித் தரும்.
+- **`call`** உறைந்த Hikari API v1 பரப்பில் எந்தச் செயலையும் அழைக்கும் (இங்கே [`documents.get`](/ta/docs/plugins/api-reference#documentsget)); `code`, `message` மற்றும் விருப்ப `data_json` கொண்ட `Result<Value, ApiError>` திருப்பித் தரும்.
+- **`notify_info`** (`notify_warning`, `notify_error` உடன்) `toast` மதிப்பு `true` எனில் அறிவிப்பைக் காட்டி, செருகுநிரல் பெயரின் கீழ் பதிவுப் பலகத்திலும் பதிவு செய்யும்.
+- **`export_plugin!`** `hikari:plugin@1.0.0` க்கான WebAssembly Component Model ஏற்றுமதிகளை உருவாக்கும்.
+
+கூறைத் தொகுத்து `first-plugin/plugin.wasm` இல் நகலெடுக்கவும்:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. பெற்றோர் கோப்புறையை அல்லாமல் கோப்புறையின் உள்ளடக்கங்களை zip செய்யவும். Linux-இல்:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   Windows-இல் `first-plugin` உள்ளே:
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. HikariSub-இல் **தானியங்கு › செருகுநிரல்கள்** திறந்து **⋯ › கோப்பிலிருந்து நிறுவு…** தேர்ந்தெடுத்துக் காப்பகத்தைத் தேர்வுசெய்யவும்.
+3. ஒரு வசனக் கோப்பைத் திறந்து **தானியங்கு › First plugin › Count lines** இயக்கவும்.
+
+திருத்தங்களுக்குப் பிறகு `plugin.wasm` மீண்டும் தொகுத்து, `version` உயர்த்தி **கோப்பிலிருந்து புதுப்பி…** பயன்படுத்தவும்; அல்லது தொகுப்பதைத் தவிர்த்து [அதே இடத்தில் பணியாற்றவும்](#work-on-it-in-place). தொடக்கப் பிழைகள் செருகுநிரல் விவரங்களில் தோன்றும்.
+
+## படி 2: ஒரு பலகம் [#step-2-a-panel]
+
+பலகங்கள் arena-அட்டவணை அறிவிப்பு விட்ஜெட் மரத்திலிருந்து (`ui::WidgetTree`, HikariSub-இன் 9 கருப்பொருள் பாத்திரங்களைப் பயன்படுத்தி 2,000 கணுக்கள், ஆழம் 24, 20,000 பட்டியல்/மர வரிசைகள் மற்றும் 10,000 வரைதள வரைதல் செயல்கள் வரம்பு) GPUI-இல் இயல்பாகக் காட்டப்படும். `hikari-plugin.json` இல் விருப்ப `icon` (உள்ளமைந்த பாத்திரம் அல்லது `own:<id>`, இல்லையெனில் செருகுநிரலின் `icon` பின்னர் `"plugins"`) உடன் பலகத்தை அறிவிக்கவும்:
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+`init` இல் `document.changed` மற்றும் `panel.changed` நிகழ்வுகளுக்குச் சந்தா செலுத்தி `ui::panel_render` கொண்டு விட்ஜெட் மரத்தை அனுப்பவும்:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` என்பது `HikariPlugin::on_event` க்கு வழங்கப்படும் Hikari API நிகழ்வுகளுக்குப் பதிவு செய்யும்; [`document.changed`](/ta/docs/plugins/api-reference#documentchanged) ஒவ்வொரு திருத்தம், செயல்தவிர் மற்றும் மீண்டும்செய் பிறகும் தூண்டப்படும். பலகம் திறக்கும்போதோ ஆவணம் மாறும்போதோ `ui::panel_render` புதுப்பிக்கப்பட்ட விட்ஜெட் மரத்தை அனுப்பும்.
+
+செல்லுபடியாகும் நிகழ்வுப் பெயர்கள்: `document.changed`, [`document.saved`](/ta/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed`, [`macro.ran`](/ta/docs/plugins/api-reference#macroran); தெரியாத பெயர்கள் மறுக்கப்படும்.
+
+`document.saved` (API பதிப்பு 1 முதல்) சேமி, எனச் சேமி, அனைத்தையும் சேமி அல்லது மொழிபெயர்ப்பைச் சேமி எழுதி முடித்த பிறகே பாதை மற்றும் எழுதப்பட்ட திருத்தத்துடன் தூண்டப்படும்; ரத்துசெய்யப்பட்ட அல்லது தோல்வியடைந்த சேமிப்புகள் எதையும் வெளியிடாது. `command.ran` முடிவை அல்லாமல் தூண்டலை மட்டுமே தெரிவிப்பதால் (சேமி உரையாடல் ரத்துசெய்யப்பட்டாலும் தூண்டப்படும்), சேமிப்புகளுக்கு எதிர்வினையாற்ற `document.saved` பயன்படுத்தவும்.
+
+**பார்வை › பலகங்கள்** இலிருந்து திறக்கும் வரை செருகுநிரல் பலகங்கள் மூடியே இருக்கும்; முதலில் manifest-இன் `area` (`left` அல்லது `right` பக்கப்பட்டி, அல்லது `bottom` பொருத்து) பகுதியில் தோன்றிப் பின்னர் உள்ளமைந்த பலகங்களைப் போலவே செயல்படும். எல்லா விட்ஜெட் வகைகளுக்கும் [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) மற்றும் [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) இல் உள்ள `interface ui` பார்க்கவும்.
+
+## படி 3: ஒரு திருத்தம் [#step-3-an-edit]
+
+தேர்ந்தெடுத்த வரிகளில் `\N` வரி முறிவுகளை மாற்றும் கட்டளையையும் பலகப் பொத்தானையும் சேர்க்கவும். `hikari-plugin.json` இல் கட்டளையை அறிவிக்கவும்:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+தேர்வையும் வரிகளையும் படித்து, புதுப்பிப்புச் செயல்களைத் திரட்டி, `document.apply` கொண்டு அணுநிலையாகக் கமிட் செய்யவும்:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` `ops` இல் உள்ள எல்லா செயல்களையும் செருகுநிரல் பெயர் மற்றும் `undoName` (“First plugin: Join line breaks”) பெயரில் ஒரே செயல்தவிர் படியாகக் கமிட் செய்யும்; பல திருத்தங்கள், குறுநிரல் இயக்கங்கள் அல்லது கட்டளைகளை ஒரே படியாக இணைக்க [செயல்தவிர் குழுக்கள்](#undo-groups) பயன்படுத்தவும். வரிகள் வரிசை எண் அல்லாமல் நிலையான `id` கொண்டு குறிக்கப்படுகின்றன. `document.apply` இயங்கும் முன் பயனர் கோப்பைத் திருத்தினால் எதுவும் பொருந்தாமல் அழைப்பு `stale_revision` திருப்பித் தரும்; பல-அழைப்பு படித்து-பயன்படுத்தும் ஓட்டங்களை `edit_lock::lock()` / `edit_lock::unlock()` உள்ளே சுற்றவும்.
+
+`run_command` இல் `"unbreak"` கையாண்டு `init` இல் பதிவு செய்யவும்:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+பலக நெடுவரிசையில் `id: Some("unbreak".to_owned())` கொண்ட `ButtonWidget` சேர்த்து `on_event` இல் சொடுக்கு நிகழ்வுகளைக் கையாளவும். நிகழ்வுகள் அடையாளம் காண ஒவ்வொரு ஊடாடும் விட்ஜெட்டுக்கும் மரத்தில் தனித்துவமான `id` தேவை.
+
+### கரோக்கி மற்றும் சேர்க்கப்பட்ட வரிகளை வேறுபடுத்துதல் [#telling-karaoke-and-included-lines-apart]
+
+உரையை ஆய்வு செய்யும் அல்லது திருத்தும் செருகுநிரல்கள் கரோக்கி, உருவாக்கப்பட்ட மற்றும் சேர்க்கப்பட்ட வரிகளைத் தவிர்க்க `lines.list`, `lines.get`, `lines.find` ஆகியவற்றிலிருந்து `kind` மற்றும் `includedFrom` கோரலாம்:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | பொருள் |
+| --- | --- |
+| `line` | சாதாரண உரையாடல் வரி |
+| `comment` | கருத்து வரி |
+| `karaoke` | கரோக்கி வரி: `.hss` கரோக்கித் தொகுதி, அல்லது `\k` குறிச்சொற்களால் நேரமிடப்பட்ட வரி |
+| `karaoke_part` | `.hss` கரோக்கித் தொகுதியின் காஞ்சி அல்லது மொழிபெயர்ப்பு |
+| `generated` | கரோக்கி வார்ப்புரு, கணு வரைபடம் அல்லது விளைவால் உருவாக்கப்பட்டது |
+| `template` | கருத்தில் வைக்கப்பட்ட கரோக்கி வார்ப்புரு, அதன் குறியீடு அல்லது கணு வரைபடம் |
+| `group` | வரிக் குழுவின் பெயர் |
+
+`includedFrom` என்பது திறந்த கோப்பிற்கு சார்புடைய மூல `.hss` பாதை, அல்லது திறந்த கோப்பிற்குச் சொந்தமான வரிகளுக்கு `null`; சேர்க்கப்பட்ட வரி தன் மூலக் கோப்பில் என்ன வகையாக உள்ளது என்பதை `kind` காட்டும். இரு புலங்களும் படிக்க மட்டும்; ஒவ்வொரு அழைப்பிலும் கணக்கிடப்படும் (`.ass` கோப்புகளிலும் குறிக்கப்படாத `.hss` வரிகளிலும் `kind` ASS இறக்குமதி விதிகளைப் பின்பற்றும்). சேர்க்கப்பட்ட வரிகளையும் `.hss` கரோக்கித் தொகுதிகளையும் API வழியாகத் திருத்த முடியாது.
+
+## படி 4: AI கருவிகள் [#step-4-ai-tools]
+
+`contributes.aiTools` வழியாக [AI முகவருக்குக்](/ta/docs/ai/agent) கட்டளைகளை வழங்கவும்:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** `contributes.commands` இலிருந்து ஓர் ID-ஐக் குறிக்கும். AI அந்தக் கருவியை `p_` + செருகுநிரல் ID மற்றும் கட்டளையிலிருந்து பெறப்பட்ட 8 ஹெக்ஸ் இலக்கங்கள் + கட்டளைப் பெயராக (`p_…_count` போன்றவை) காணும்; `description` முன் செருகுநிரலின் பெயர் சேரும்.
+- **`parameters`** என்பது `additionalProperties: false` கொண்ட JSON Schema பொருள்; சரிபார்க்கப்பட்ட அளவுருக்கள் `args` ஆக `run_command` க்குச் செல்லும்.
+- **`result`** (விருப்பம்) AI-க்கு வழங்கும் முன் `run_command` திருப்பித் தரும் JSON-ஐச் சரிபார்க்கும்.
+- **`mark`** என்பது படிக்க மட்டும் கருவிகளுக்கு `read` அல்லது நிலையை மாற்றும் கருவிகளுக்கு `write`.
+
+`run_command` திருப்பித் தரும் மதிப்பே கருவி முடிவாகும். AI அழைப்புகளின்போது UI அறிவிப்புகளை அடக்க `context["via"] == "ai"` சரிபார்க்கவும்:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+செருகுநிரல் விவரங்களில் **First plugin இலிருந்து வரும் கருவிக் குறிகளை நம்பு** (இயல்பாக முடக்கம்) என்பதைப் பயனர் இயக்கும் வரை, ஒவ்வொரு கருவியும் எழுதும் ஒப்புதல் விதிகளைப் பின்பற்றும். நம்பிய பிறகு `read` கருவிகள் கேட்காமல் இயங்கும்; அப்போது திருத்தங்கள், பிணைய அழைப்புகள், கோப்பு எழுத்துகள் மற்றும் அமைப்பு மாற்றங்களை `read_tool` கொண்டு மறுத்து HikariSub படிக்க மட்டும் தனிமைப்படுத்தலைச் செயல்படுத்தும். ஒவ்வொரு கருவியும் செருகுநிரலின் ஏற்கெனவே உள்ள அனுமதிகளுக்குள் மட்டுமே கண்டிப்பாக இயங்கும். பார்க்க: [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## அதே இடத்தில் பணியாற்றுதல் [#work-on-it-in-place]
+
+ஒவ்வொரு திருத்தத்திலும் மீண்டும் zip செய்வதைத் தவிர்க்க செருகுநிரல் கோப்புறையை டெவ் செருகுநிரலாக ஏற்றவும்:
+
+1. **தானியங்கு › செருகுநிரல்கள்** திறந்து **⋯ › டெவ் செருகுநிரலை நிறுவு…** தேர்ந்தெடுத்து `first-plugin` கோப்புறையைத் தேர்வுசெய்யவும்.
+2. *“First plugin” 0.1.0 ஐ அதன் கோப்புறையிலிருந்து ஏற்றவா?* என்பதை உறுதிப்படுத்தவும். செருகுநிரல் **Dev** வில்லையுடன் வட்டிலிருந்து கையொப்பமின்றி இயங்கும்.
+3. `plugin.wasm` மீண்டும் தொகுக்கவும் அல்லது manifest/உள்ளடக்கக் கோப்புகளை அதே இடத்தில் திருத்தவும். மாற்றங்களுக்கு 300 ms க்குப் பிறகு HikariSub மீண்டும் சரிபார்த்துச் செருகுநிரலை மறுதொடக்கம் செய்யும்.
+
+டெவ் செருகுநிரல் அதே ID கொண்ட நிறுவப்பட்ட நகலிலிருந்து தனித்து, மறுஏற்றங்களுக்கு இடையே தன் சொந்த தரவு, அமைப்புகள் மற்றும் நினைவில் வைத்த கோப்புறைகளைத் தக்கவைக்கும். ஏற்றப்பட்டிருக்கும்போது அது நிறுவப்பட்ட நகலை மேலெழுதும் (*நீங்கள் ஏற்றம் நீக்கும் வரை நிறுவப்பட்ட 0.1.0 ஐ டெவ் செருகுநிரல் மேலெழுதுகிறது.*); **ஏற்றம் நீக்கு…** மூலக் கோப்புறையைத் தொடாமல் டெவ் செருகுநிரலை அகற்றி (விருப்பமாக அதன் தரவையும் நீக்கி) நிறுவப்பட்ட நகலை மீட்டெடுக்கும்.
+
+திருத்தம் சரிபார்ப்பை உடைத்தால், HikariSub கடைசி சரியான பதிப்பை இயக்கத்திலேயே வைத்து செருகுநிரல் விவரங்களிலும் பதிவுப் பலகத்திலும் பிழையைப் பதிவு செய்யும். manifest திருத்தம் புதிய அனுமதிகளைச் சேர்த்தால், விவரங்களில் **மதிப்பாய்வு…** சொடுக்கும் வரை மறுஏற்றம் இடைநிறுத்தப்படும். மறுஏற்றம் `.wasm` கூறு, manifest, நிறைவு/சுட்டி நிலைத்திருப்பு வழங்குநர்கள், வண்ணக் கருப்பொருள்கள் மற்றும் சின்னங்களை எடுக்கும் (manifest-இலிருந்து நீக்கப்பட்ட கருப்பொருள் அல்லது சின்னத்தை அகற்றும்). `.git` போன்ற புள்ளி-கோப்புகளும் புள்ளி-கோப்புறைகளும் புறக்கணிக்கப்படும்; symlinks மறுக்கப்படும்.
+
+டெவ் செருகுநிரல்கள் ஒருபோதும் தானாகப் புதுப்பிக்கப்படாது; சந்தையாலும் புறக்கணிக்கப்படும். பார்க்க: [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+## சோதித்தல் [#test-it]
+
+`hikari-plugin-host --test-plugin` மற்றும் `hikarisub --test-plugin` வரி-பிரிக்கப்பட்ட `tests.jsonl` ச்கிரிப்ட் கொண்டு வசனக் கோப்புக்கு எதிராகத் திரையில்லா சோதனைகளை இயக்கும். இந்த எடுத்துக்காட்டு வரி 1-இல் `\N` கொண்ட இரு-வரி கோப்பில் படி 3-இன் `unbreak` கட்டளையைச் சோதிக்கிறது:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+`hikari-plugin-host` கொண்டு தொகுக்கப்பட்ட கூறைச் சோதிக்க:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+அல்லது முழுச் செயலி இருமக் கோப்பு வழியாக:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+சோதனை இயக்கி உங்கள் கோப்புறையைத் தற்காலிக பயனர் கோப்புறைக்குள் (வெளியேறும்போது நீக்கப்படுவதால் உங்கள் அமைப்புகள், செருகுநிரல்கள் மற்றும் keychain தொடப்படாது) டெவ் செருகுநிரலாக ஏற்றி, கேட்காமலேயே எல்லா manifest அனுமதிகளையும் வழங்கி, இயக்குவதற்கு முன் அவற்றைப் பட்டியலிடும்.
+
+`run` ஒரு கட்டளையை அழைக்கும் (விருப்பமாக `expect` கொண்டு திருப்பித் தரும் விசைகளைப் பொருத்தும், எ.கா. `{"run": "greet", "expect": {"hello": "Ana"}}`); `call` செருகுநிரலாக [Hikari API](/ta/docs/plugins/api-reference) செயலை அழைக்கும்; `expectDocument` சேமிக்கப்பட்ட ASS வெளியீட்டை மாதிரிக் கோப்புடன் ஒப்பிடும். கூடுதல் படி வகைகள் நிகழ்வுகள், நிறைவுகள், சுட்டி நிலைத்திருப்புகள், ஏற்றுமதிகள் மற்றும் பயனர் கேள்விகளைச் சோதிக்கும்: கேள்விக்கு முன் `answer` கொண்டு பதிலை வரிசைப்படுத்தவும் (எ.கா. `{"answer": {"text": "Bo"}}` அல்லது `{"answer": {"pick": ["blue"]}}`); பதிலளிக்கப்படாத கேள்வி படியைத் தோல்வியடையச் செய்யும்.
+
+தோல்வியடைந்த படிகள் தங்கள் `tests.jsonl` வரி எண், உண்மையான முடிவு மற்றும் எதிர்பார்க்கப்பட்ட முடிவை அச்சிடும். வெளியேறும் குறியீடுகள் `0` (அனைத்தும் வெற்றி), `1` (படி தோல்வி) மற்றும் `2` (சோதனைக் கட்டமைப்பு அல்லது ஏற்றத் தோல்வி); இயந்திரம் படிக்கும் வெளியீட்டிற்கு `--json` அனுப்பவும். ஒவ்வொரு படிக்கும் 10 வினாடி நேர வரம்பு (`--timeout <ms>` கொண்டு மாற்றலாம்); நேர வரம்பு கடந்தால் அடுத்த படிகளுக்குச் செருகுநிரல் மறுதொடக்கம் செய்யப்படும். எல்லா படி வகைகளுக்கும் [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools) பார்க்கவும்.
+
+### உங்கள் CI இல் [#in-your-ci]
+
+சோதனைகளுக்குத் திரை தேவையில்லை; HikariSub நிறுவப்பட்ட Linux அல்லது Windows CI இயக்கிகளில் இயங்கும். Linux-இல் AppImage அல்லது நிறுவப்பட்ட தொகுப்பிலிருந்து மேலே உள்ள கட்டளையை இயக்கவும்.
+
+Windows-இல் `/S /CURRENTUSER` கொண்டு [HikariSub-ஐ அமைதியாக நிறுவவும்](/ta/docs/get-started/install#setup-recommended). `HikariSub.exe` சாளர நிரல் என்பதால், PowerShell முடியும் வரை காத்திருக்கவும் `$LASTEXITCODE` பாதுகாக்கவும் அதன் வெளியீட்டைக் குழாய் வழி அனுப்பவும்:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## Manifest [#the-manifest]
+
+[Manifest குறிப்புதவி](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) ஒவ்வொரு புலத்தையும் ஆவணப்படுத்துகிறது. படி 1-இல் பயன்படுத்திய புலங்களுக்கு அப்பால்:
+
+- **`hikari`** (விருப்பம்). API பதிப்பு 1-க்குள் சேர்க்கப்பட்ட அம்சத்தைச் சார்ந்திருக்கும்போது `">=MAJOR.MINOR.PATCH"` (pre-release குறிச்சொற்கள் இல்லை) வடிவில் குறைந்தபட்ச நிலையான HikariSub வெளியீடு.
+- **`wasm`** (விருப்பம்). தொகுப்புக்குள் உள்ள `wasm32-wasip2` கூறின் பாதை. [தரவு மட்டும் தொகுப்புகள்](#data-only-packages) அல்லது தூய மொழி சேவையகம் / MCP சேவையகத் தொகுப்புகளுக்குத் தவிர்க்கவும்.
+- **`description`, `homepage`.** **செருகுநிரல்கள்** பலகத்தில் காட்டப்படும்.
+- **`contributes.panels`.** `id`, `title`, விருப்ப `area` (`left`, `right` அல்லது `bottom`), விருப்ப `icon` (உள்ளமைந்த பாத்திரம் அல்லது `own:<id>`, பக்கப்பட்டித் தாவல்கள், பொருத்துத் தாவல்கள் மற்றும் மிதக்கும் தலைப்புகளில் காட்டப்படும்) மற்றும் முழு நம்பிக்கை செருகுநிரல்களுக்குத் தனிப்பயன் வலைக் காட்சிப் பலகத்திற்கான விருப்ப `entry` `.html` கோப்பைப் பெறும்.
+- **`contributes.settings`.** **கோப்பு › அமைப்புகள் › செருகுநிரல்கள்** என்பதில் அமைப்புகளை வெளிப்படுத்தி `settings::get` வழியாகப் படிக்கப்படும். அமைப்புகளை மூடுவது குவியத்தில் உள்ள உரை, எண், ரகசியம் மற்றும் பட்டியல் புலங்களில் உள்ள திருத்தங்களைப் பாதுகாக்கும். `settings.list` பட்டியலிடாத செயலி அமைப்பு ID-இல் (ஓய்வு பெற்ற பழைய இறக்குமதி விசைகள் போன்றவை) `api.call` வழியாக `settings.get` அல்லது `settings.set` அழைத்தால் `not_found` வரும்.
+  - ஆதரிக்கப்படும் வகைகள்: `boolean`, `integer`, `number`, `string` (விருப்ப `"multiline": true` உடன்), `choice`, `list` (256 வரையிலான `maxItems` மற்றும் `default` கொண்ட சரங்கள்) மற்றும் `secret`.
+  - ஒவ்வொரு `choice` விருப்பமும் `{value, title}`; சிறிய எழுத்து `value` சேமிக்கப்பட்டு `settings::get` திருப்பித் தரும், `title` காட்சிக்கு மொழிபெயர்க்கப்படும்.
+  - `secret` இயல்புநிலை கொண்டிராது, OS keychain இல் இருக்கும் (`plugins.json` அல்லது திட்டப்பணியில் ஒருபோதும் இல்லை), தொடக்கத்தில் ஏற்றப்படும் வரை `None` தரும் (தொடர்ந்து `plugin_settings.changed`), `settings::set` வழியாக எழுதலாம், பிற Hikari API அழைப்பாளர்களிடமிருந்து மறைக்கப்படும், நிறுவல் நீக்கத்தில் நீக்கப்படும்.
+  - `"projectable": false` அமைக்கப்படாதவரை நம்பகமான திட்டப்பணிகள் தங்கள் **திட்டப்பணி** தாவலில் ரகசியமற்ற அமைப்புகளை மேலெழுதலாம்.
+- **`contributes.commands`.** `description`, `icon`, `when` (அனைத்தும் பொருந்த வேண்டிய நிபந்தனைகள், எ.கா. `["selection", "!video"]`) ஆகியவற்றையும் ஏற்கும். `run_command` `(id, args, context)` பெறும்; அங்கு `context["via"]` மதிப்பு `menu`, `key`, `palette`, `status`, `api` அல்லது `ai` ஆகும்; பார்க்க: [மெனுக்கள், நிலை உருப்படிகள் மற்றும் குறுக்குவிசைகள்](#menus-status-items-and-shortcuts).
+- **`contributes.nodes`.** [கணு விளைவுகளுக்கான](/ta/docs/karaoke/node-effects#nodes-from-plugins) Lua கணுக்கள். ஒவ்வொன்றும் `file`, `inputs`, `outputs` அறிவித்து, உங்கள் செருகுநிரல் பெயரின் கீழ் **கணுவைச் சேர்** பட்டியலில் சேர்ந்து, Hikari API அணுகல் இன்றி Lua கணு தனிமைப்படுத்தலில் இயங்கும். பார்க்க: [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) மற்றும் [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`.** HikariSub படிக்கும் நிலையான உள்ளடக்கம்; பார்க்க: [உள்ளடக்கத் தொகுப்புகள்](#content-packs).
+- **`contributes.providers`.** வரி திருத்தி நிறைவுகளும் சுட்டி நிலைத்திருப்புகளும்; பார்க்க: [நிறைவுகள், சுட்டி நிலைத்திருப்புகள் மற்றும் சிக்கல்கள்](#completions-hovers-and-problems).
+- **`contributes.formats`.** வசன இறக்குமதி/ஏற்றுமதி வடிவங்கள்; பார்க்க: [வடிவங்கள்](#formats).
+- **`contributes.programs`, `languageServers`, `mcpServers`.** வெளிப்புற நிரல்களும் சேவையகங்களும்; பார்க்க: [நிரல்கள்](#programs).
+- **`permissions`.** பயனர் காணும் காரணங்களுடன் அணுகல் கோரிக்கைகள்; கீழே பார்க்கவும்.
+- **`summary`, `icon`, `screenshots`.** சந்தை மேல்தரவு (வேர் `README.md` பட்டியல் பக்கமாகும்).
+- **மொழிபெயர்ப்புகள்.** `i18n::t` மற்றும் manifest இடைநிரப்பிகள் வழியாக ஏற்றப்படும் `i18n/<locale>.json` கோப்புகள்; பார்க்க: [மொழிபெயர்ப்புகள்](#translations).
+
+## அனுமதிகளும் அடுக்குகளும் [#permissions-and-tiers]
+
+செருகுநிரல் தன் manifest அறிவிப்பதை மட்டுமே பெறும்; நிறுவலிலும் புதுப்பிப்பு கூடுதலாகக் கோரும்போதும் பயனர்கள் அனுமதிகளை உறுதிப்படுத்துவார்கள்.
+
+- **செயலில் உள்ள ஆவணம்:** ஒவ்வொரு செருகுநிரலும் செயலில் உள்ள வசனக் கோப்பைப் படிக்கவும் திருத்தவும் முடியும். திறந்திருக்கும் மற்ற தாவல்களை அணுக `documents.all` கோரவும்.
+- **கோப்புகள்:** செருகுநிரல்களுக்குத் தனிப்பட்ட தரவு மற்றும் தற்காலிகச் சேமிப்புக் கோப்புறைகளும், நம்பகமான [திட்டப்பணி](/ta/docs/basics/files-and-formats#projects) கோப்புறைக்கு `project` (நம்பும் வரை `not_found` உடன் தோல்வியடையும்) கிடைக்கும். கோப்பு I/O க்கு `files::call`, `name` மற்றும் `trusted` சரிபார்க்க `project.info` பயன்படுத்தி, புதுப்பிப்புகளுக்கு `project.changed` கவனிக்கவும். செருகுநிரல்கள் மூலப் பாதைகள் அல்லாமல் ஒளிபுகா கைப்பிடிகள் வழியாக `permissions.files` இல் அறிவிக்கப்பட்ட பயனர் தேர்ந்தெடுத்த அல்லது இட்ட கோப்புகள் மற்றும் கோப்புறைகளையும் அணுகலாம். பார்க்க: [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
+- **பிணையம்:** `permissions.network` இல் பட்டியலிட்ட வழங்கிகளுக்கு மட்டுமே `net::call` வழியாக HTTPS கோரிக்கைகளை HikariSub பதிலாளாக அனுப்பும். பார்க்க: [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
+- **Git:** `"vcs.read": "<reason>"` திறந்த களஞ்சியங்களைப் படிக்கும் (நிலை, வேறுபாடுகள், கிளைகள், குறிச்சொற்கள், கமிட்கள், வரி வரலாறு, stashes, remotes), `"vcs.write": "<reason>"` நம்பகமான கோப்புறைகளில் களஞ்சியங்களை மாற்றும், `"hosts": "<reason>"` டோக்கனை வெளிப்படுத்தாமல் பயனரின் Host கணக்கு வழியாக pull requests படித்து எழுதும். பார்க்க: [Git](#git).
+- **கட்டுப்படுத்தப்பட்டது (இயல்புநிலை அடுக்கு):** ஆதரவு இருக்கும் இடங்களில் OS-தனிமைப்படுத்தப்பட்ட `hikari-plugin-host` செயல்முறைக்குள் தனிமைப்படுத்தப்பட்ட WebAssembly கூறாக (`wasm32-wasip2`, Wasmtime 48 LTS, 2 GB நினைவக வரம்பு, 10,000 அட்டவணை-உறுப்பு வரம்பு, 100 ms குறைந்தபட்ச நேரங்காட்டி இடைவெளி) இயங்கும். நினைவகப் பற்றாக்குறைப் பிழைகளும் panics-உம் ஒரு-வரிப் பிழையுடன் அழைப்பை நிறுத்தி, அடுத்த கட்டளையில் செருகுநிரலை மீண்டும் தொடங்கும்.
+- **பின்புலம்:** `"background": "<reason>"` HikariSub உடன் செருகுநிரலைத் தொடங்கி, `HikariPlugin::on_timer` க்கு வழங்கப்படும் `timers::after`, `timers::every`, `timers::cancel` (குறைந்தது 100 ms ஆகக் கட்டுப்படுத்தப்படும்) ஆகியவற்றைத் திறக்கும் (நிறுவல் சிட்டை: *HikariSub திறந்திருக்கும்போது பின்புலத்தில் இயங்கும்:*). இது இல்லாமல் நேரங்காட்டி அழைப்புகள் `not_granted` தரும்.
+- **நிரல்கள்:** `contributes.programs` காலியாக இல்லாதபோதெல்லாம் `"programs": "<reason>"` தேவை; பார்க்க: [நிரல்கள்](#programs).
+- **Discord நிலை:** `"presence": "<reason>"` குறுகிய Discord நிலைச் சரத்தை அமைப்பதைத் திறக்கும்; பார்க்க: [Discord நிலை உரை](#discord-status-text).
+- **முழு நம்பிக்கை:** `"tier": "unrestricted"` கிடைக்கும் இடங்களில் OS தனிமைப்படுத்தலுக்குள் WebAssembly ஆகவே இருந்துகொண்டு தனிப்பயன் வலைக் காட்சிப் பலகங்கள் (`contributes.panels` இல் `entry` `.html`) மற்றும் பரந்த அனுமதிகளை இயக்கும். கட்டுப்படுத்தப்பட்ட அடுக்கும் விட்ஜெட் பலகங்களும் வேலையைச் செய்ய முடியாதபோது மட்டுமே இதைக் கோரவும்.
+
+அனுமதியில்லாத அழைப்புகள் `not_granted` தரும்; எல்லா பிழைக் குறியீடுகளுக்கும் [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors) பார்க்கவும்.
+
+## நீண்ட பணிகள் [#long-jobs]
+
+10 வினாடிகளுக்கு மேல் இயங்கும் கட்டளைகள் அல்லது பலகச் செயல்கள் (வீடியோ சட்டகங்களை வருடுவது போன்றவை) `jobs::begin` அழைக்க வேண்டும்:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+`jobs::begin` மற்றும் திரும்புதலுக்கு இடையில், நிலைப் பட்டிக்கு மேலே உள்ள அட்டை செருகுநிரல் பெயர், தலைப்பு, முன்னேற்றப் பட்டி (முடிவற்ற பட்டிக்கு எதிர்மறைப் பின்னம் அனுப்பவும்) மற்றும் **ரத்துசெய்** ஆகியவற்றைக் காட்டும். `jobs::cancelled(job_id)` அடிக்கடி சரிபார்க்கவும்; **ரத்துசெய்** அழுத்தி 5 வினாடிகளுக்குப் பிறகும் கையாளி வெளியேறாவிட்டால் அட்டை **நிறுத்து** வழங்கும், அது செருகுநிரலை முடித்துப் பயன்படுத்தப்படாத வேலையைக் கைவிடும். கட்டளை, பின்புல நேரங்காட்டி அழைப்பு, அல்லது செருகுநிரலின் பலகம்/உரையாடலில் உள்ள சொடுக்கு மட்டுமே அழைப்புக்கு ஒரு முறை பணியைத் தொடங்க முடியும்.
+
+அந்தச் செருகுநிரலுக்கான பிற நிகழ்வுகளும் கட்டளைகளும் செயலில் உள்ள பணிக்குப் பின் வரிசையில் நிற்கும்; பல செருகுநிரல்களின் பணிகள் புதியது முதலில் என அடுக்கப்படும்.
+
+செருகுநிரல் அழைப்புகள் 10 வினாடிகளுக்குப் பிறகு தானாக நிறுத்தப்படாது. 10 வினாடிகளைத் தாண்டி இயங்கும் எந்தப் பணி-அல்லாத ஏற்றம், கட்டளை, நிகழ்வு அல்லது நேரங்காட்டியும் **நிறுத்து** பொத்தானுடன் *First plugin இன்னும் வேலை செய்கிறது* போன்ற அட்டையைக் காட்டும்.
+
+## கட்ட வரிசைக் குறிகள் [#grid-row-marks]
+
+வரிசை எண்ணின் அருகில் வண்ணப் பட்டையால் கட்ட வரிசைகளைத் தனிப்படுத்தலாம் (எடுத்துக்காட்டாக Git மேற்கோளுக்குப் பிறகு மாறிய வரிகள்):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` கருப்பொருள் பாத்திரத்தை (`accent`, `warning`, `danger`, `success` அல்லது `muted`) ஏற்கும்; `tooltip` (1 முதல் 200 எழுத்துகள்) சுட்டியை வைத்தால் செருகுநிரல் பெயருக்குப் பிறகு தோன்றி, திரைப் படிப்பான்களுக்குச் செருகுநிரலால் “குறிக்கப்பட்டது” தொடர்ந்து உதவிக்குறிப்பாகப் படிக்கப்படும். ஒரு வரியை மீண்டும் குறிப்பது அந்தச் செருகுநிரலின் குறியை மாற்றும்; பல செருகுநிரல்கள் ஒரு வரியைக் குறித்தால் பட்டை பிரியும். ஒவ்வொரு செருகுநிரலும் ஒரு கோப்புக்கு 20,000 வரிகள் வரை குறிக்கலாம். குறிகளை அகற்ற `marks.clear`, படிக்க `marks.list` பயன்படுத்தவும்.
+
+குறிகள் தற்காலிகமானவை (ஒருபோதும் சேமிக்கப்படாது, செயல்தவிரில் சேராது); செருகுநிரல் நிற்கும்போது, முடக்கப்படும்போது அல்லது கோப்பு மூடும்போது அழியும். **செருகுநிரல்கள்** பலகம் கோப்பு வாரியாக செயலில் உள்ள குறிகளைப் பட்டியலிட்டு (**ep01.ass இல் 3 வரிகளைக் குறிக்கிறது** போன்றவை) **குறிகளை அழி** வழங்கும்.
+
+## குறுநிரல்கள், கீஃப்ரேம்கள் மற்றும் சட்டகங்கள் [#macros-keyframes-and-frames]
+
+கூடுதல் அனுமதிகள் எதுவும் இன்றி `call` வழியாக ஒவ்வொரு செருகுநிரலுக்கும் இந்தச் செயல்கள் கிடைக்கும்:
+
+- **`automation.macros` மற்றும் `automation.run_macro`:** ஏற்றப்பட்ட தானியங்கு குறுநிரல்களைப் பட்டியலிட்டு, செயலில் உள்ள தாவலின் தேர்வில் ஒன்றை ஒரே செயல்தவிர் படியாக இயக்கும் (முதலில் `selection.set` கொண்டு தேர்வை அமைக்கவும்). பொருந்தும் உரையாடல்களைக் காட்டாமல் முன்கூட்டியே பதிலளிக்க [`macro.ran`](/ta/docs/plugins/api-reference#macroran) உடன் பொருந்தும் `{key, values, button, controls}` பொருட்களாக `answers` அனுப்பவும் (`show = "prefilled"` தவிர; பொத்தான் மட்டும் கொண்ட கேள்விகளும் மாறிய உரையாடல்களும் எப்போதும் தோன்றும்). `key` இல்லாத பதில்கள் (இறக்குமதி செய்யப்பட்ட முன்னமைவுகள் போன்றவை) வரிசையில் `controls` வகைகளையும் பெயர்களையும் பொருத்தும்; இரண்டும் இருக்கும்போது பழைய விசைகள் உரையாடலைத் திறக்கும்படி `key` முன்னுரிமை பெறும். பல `macro.ran` நிகழ்வுகள் இணைந்தாலும், இலக்குக் கோப்பைச் செருகுநிரல் பார்க்க முடிந்தால் திருப்பித் தரும் மதிப்பில் இயக்கத்தின் `dialogs` இருக்கும். AI அழைப்பாளர்கள் நிறுவப்பட்ட குறுநிரல்களை இயக்க முடியாது.
+- **`macro.ran` இல் உள்ள `controls`:** ஒவ்வொரு உரையாடலின் மதிப்புத் தாங்கும் கட்டுப்பாடுகளை வரிசையில் (`name`, `kind`, தேர்வுப்பெட்டி `label`, `hint`, கீழ்விரிவு `items` மற்றும் எண் `min`, `max`, `step`) பட்டியலிட்டு, உங்கள் சொந்த உரையாடலில் கேள்வியை மீண்டும் உருவாக்கப் போதுமான மேல்தரவை வழங்கும்.
+- **`video.set_keyframes`:** **வீடியோ › கீஃப்ரேம்களைத் திற…** போல வீடியோ கீஃப்ரேம்களை மாற்றும், அல்லது எழுதக்கூடிய `file` கைப்பிடி கொடுத்தால் Aegisub கீஃப்ரேம்கள் கோப்பை எழுதித் திறக்கும்.
+- **`video.frames`:** ஒரு அழைப்புக்கு 256 சட்டகங்கள் வரை (ஒவ்வொரு `stride`-ஆவது சட்டகம், 16 முதல் 512 வரையிலான `maxEdge` க்கு அளவிடப்பட்டது, இயல்புநிலை 64) base64 1-பைட் luma அல்லது BGRA ஆகத் திருப்பித் தரும். வசன வரிகள் இல்லாமல் (இயல்புநிலை) சட்டகங்கள் பின்புலத்தில் இணையாகக் குறிவிலக்கப்படும்; `subtitles: true` உடன் வசன வரிகள் பதித்தபடி வரிசையாகக் காட்டப்படும்.
+
+### செயல்தவிர் குழுக்கள் [#undo-groups]
+
+பல-படி எழுத்துகளை `document.group_begin` (எ.கா. `{"name": "Clean up"}`) மற்றும் `document.group_end` உள்ளே சுற்றினால், இடையில் திருத்தும் இலக்கில் கமிட் ஆகும் ஒவ்வொரு திருத்தமும் (`document.apply`, `automation.run_macro`, `commands.run` அல்லது பிற எழுத்துகள்) உங்கள் செருகுநிரல் மற்றும் `name` பெயரில் (“First plugin: Clean up” போன்றவை) ஒரே செயல்தவிர் படியாகச் சுருங்கும்.
+
+கையாளி திரும்பும்போது, செருகுநிரல் நிற்கும்போது, அல்லது வேறொருவர் (பயனர் தட்டச்சு செய்வதோ செயல்தவிர்ப்பதோ) திருத்தம் செய்யும்போது குழு தானாகவே மூடி முந்தைய செருகுநிரல் திருத்தங்களைப் பிந்தையவற்றிலிருந்து பிரிக்கும். ஒவ்வொரு செருகுநிரலும் ஒரு நேரத்தில் ஒரு திறந்த குழுவை மட்டுமே வைத்திருக்கலாம் (உள்ளமைந்த `group_begin` `invalid_params` தரும்); அதே கோப்பைக் குழுவாக்க முயலும் இரண்டாவது செருகுநிரலுக்கு `busy` வரும். API பதிப்பு 1 முதல் செருகுநிரல்களுக்குக் கிடைக்கும்; AI முகவர்களும் பிற அழைப்பாளர்களும் செயல்தவிர் குழுக்களைத் திறக்க முடியாது.
+
+## Git [#git]
+
+செருகுநிரல்கள் கணினி இருமக் கோப்புகளை அழைக்க முடியாததால், காரணங்களுடன் அறிவிக்கப்பட்ட மூன்று அனுமதிகளின் கீழ் HikariSub அவற்றின் சார்பாக `git` இயக்கும்:
+
+| அனுமதி | பயனருக்குக் காட்டப்படும் சிட்டை | திறப்பவை |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *திறந்திருக்கும் git களஞ்சியங்களைப் படி: கோப்பு மாற்றங்கள், கிளைகள், குறிச்சொற்கள் மற்றும் வரலாறு:* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` மற்றும் `vcs.changed` நிகழ்வு. |
+| `"vcs.write": "<reason>"` | *திறந்திருக்கும் git களஞ்சியங்களை மாற்று: stage, commit, கிளை மாற்றம், stash, pull மற்றும் push. எதுவும் இழக்கப்படுவதற்கு அல்லது அனுப்பப்படுவதற்கு முன் HikariSub உங்களிடம் கேட்கும்:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Git தளத்தில் உங்கள் கணக்கின் மூலம் pull requests படி; ஒவ்வொரு முறையும் நீங்கள் ஒப்புக்கொண்ட பின் கருத்து இடு, மதிப்பாய்வு செய், உருவாக்கு மற்றும் இணை. உங்கள் டோக்கனை ஒருபோதும் பெறாது:* | தளத்தில் பயனர் கணக்குடன் `hosts.` கீழ் உள்ள அனைத்தும் மற்றும் `hosts.pull_requests_changed` நிகழ்வு. செருகுநிரல் டோக்கனை ஒருபோதும் காணாது. |
+
+ஒவ்வொரு செயலின் அளவுருக்களுக்கும் [Hikari API குறிப்புதவி](/ta/docs/plugins/api-reference) பக்கத்தைப் பார்க்கவும்.
+
+- வேலையை அனுப்பும் அல்லது கைவிடும் செயல்கள் (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, `amend` கமிட்கள், `force` கிளை நீக்கங்கள், முரண்பாட்டை stage செய்தல், staged பதிப்பை மேலெழுதும் stage/unstage, மற்றும் எல்லா `hosts.` எழுத்துகளும்) **ஒரு முறை அனுமதி** மற்றும் **அனுமதிக்காதே** உடன் கேட்கும். மறுத்தால் `refused` (`denied`) வரும். ஒரு செருகுநிரலுக்கு ஒரு கேள்வி மட்டுமே திறந்திருக்கலாம்; ஒரே நேரக் கேள்விகள் `busy` தரும், மறுப்புக்குப் பின் 5 வினாடிகளுக்குள் வரும் மறுமுயற்சிகளும் அவ்வாறே (தொடர் மறுப்புகளில் 5 நிமிடங்கள் வரை தாமதிக்கும்). செருகுநிரலை நிறுத்துவது திறந்த கேள்வியை மூடும்.
+- கேள்வி திறந்திருந்தபோது கிளை, கமிட், remote URL, முரண்பாட்டுக் கோப்பு அல்லது pull request மாறினால் அழைப்பு `refused` (`changed_meanwhile`) உடன் ரத்தாகும்.
+- எழுத்துகள் நம்பகமான கோப்புறைகளுக்குள் மட்டுமே இயங்கும் (இல்லையெனில் `untrusted` உடன் `refused`), remote கமிட்களை ஒருபோதும் வலுக்கட்டாயமாக மேலெழுதாது, பயனர் களஞ்சியத்தை மாற்றும்போது `busy` (`locked`) தரும். `vcs.merge_resolve` இரு கிளைப் பதிப்புகளிலிருந்தும் தொடங்கி கையால் திருத்திய கோப்பை முதலில் குப்பைக்கு அனுப்பும். AI-இடமிருந்து மறைக்கப்பட்ட கோப்புகள் செருகுநிரல்களிடமிருந்தும் மறைக்கப்பட்டிருக்கும்.
+- `vcs.changed` மற்றும் `hosts.pull_requests_changed` `{repository}` சுமந்து செல்லும் (வேலையாக இருக்கும்போது புதிய நிகழ்வில் இணையும்). Git அழைப்பில் `repository` தவிர்ப்பது திறந்திருக்கும் ஒரே களஞ்சியத்தைக் குறிக்கும்.
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** செயலில் உள்ள கோப்பின் களஞ்சியத்திற்கு (அல்லது `document`) `{root, path, head, branches, tags, commits}` திருப்பித் தரும்; `head` என்பது `{ref, commit}` (detached எனில் `ref` null, முதல் கமிட்டுக்கு முன் `head` null), புதியது முதலில் 500 கிளைகள் மற்றும் 500 குறிச்சொற்கள் வரை, HEAD இலிருந்து `limit` கமிட்கள் வரை (இயல்புநிலை 50, அதிகபட்சம் 200) `{commit, summary, author, time}` ஆக. சேமிக்கப்படாத கோப்புகள் `path: null` உடன் திட்டப்பணி களஞ்சியத்தைப் பயன்படுத்தும்.
+- **`vcs.show`** `ref`-இல் உள்ள UTF-8 வசனக் கோப்பை `{ref, commit, path, text}` இல் திருப்பித் தரும். `ref` கிளை, குறிச்சொல், கமிட் அல்லது `HEAD~2` போன்ற திருத்தத்தை ஏற்கும்; தொடக்க `-`, `:` மற்றும் இடைவெளிகளை அனுமதிக்காது.
+
+`vcs.refs` மற்றும் `vcs.show` ஆகியவற்றுக்கு HikariSub கணினி அமைப்பு, pagers, hooks, fsmonitor, கையொப்பச் சரிபார்ப்புகள், filters, textconv, வெளிப்புற diffs அல்லது பிணையப் போக்குவரத்து இன்றி (`safe.directory` க்குப் பயனரின் சொந்த அமைப்பை வைத்து) `PATH` இலிருந்து `git` (Windows-இல் Git for Windows) அழைக்கும்; 10-வினாடி நேர வரம்பும் 16 MiB கோப்பு வரம்பும் உண்டு.
+
+பிழைகள் `reason` கொண்டிருக்கும்:
+
+- `unavailable`: `no_git` (`PATH`-இல் `git` இல்லை), `timed_out`, அல்லது `failed`.
+- `not_found`: `no_repository`, `no_ref`, `no_file` (மறுபெயரிட்ட பின் போன்ற நிலைகளில் அந்த ref-இல் இல்லை), அல்லது `no_path` (சேமிக்கப்படாத கோப்பு).
+- `refused`: `unsafe_repository` (`safe.directory` இல் சேர்க்கவும்), `too_large`, `not_text`, `denied`, `changed_meanwhile`, அல்லது `untrusted`.
+- `busy`: `locked` (பயனர் அல்லது வெளிப்புற கருவியால் களஞ்சியம் மாற்றப்படுகிறது).
+
+## மெனுக்கள், நிலை உருப்படிகள் மற்றும் குறுக்குவிசைகள் [#menus-status-items-and-shortcuts]
+
+செருகுநிரல்கள் மெனுக்களில் கட்டளைகளை வைக்கலாம், நிலைப் பட்டி உருப்படிகளைச் சேர்க்கலாம், இயல்புநிலை குறுக்குவிசைகளைப் பரிந்துரைக்கலாம்:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** `location` மதிப்பு `grid.context` (கட்ட வலது சொடுக்கு மெனு), `lineEditor.context` (வரி திருத்தி வலது சொடுக்கு மெனு) அல்லது `menuBar` (**தானியங்கு** மெனுவில் **செருகுநிரல்கள்** பிறகு). பதிவுகள் குழுக்களுக்கும் செருகுநிரல்களுக்கும் இடையே பிரிப்பான்களுடன் manifest வரிசையைத் தக்கவைக்கும்; ஒவ்வொரு கட்டளையும் செருகுநிரலின் **தானியங்கு** துணைமெனுவிலும் இருக்கும்.
+- **`when` நிபந்தனைகள்:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke`, `translation` (எதிர்மறைக்கு `!` முன்னொட்டு). பூர்த்தி ஆகாத நிபந்தனைகள் காரணத்துடன் (*தேர்வு தேவை* போன்றவை) கட்டளையை மங்கலாக்கி அதன் குறுக்குவிசையை அடக்கும்.
+- **`statusItems`:** நிலைப் பட்டியின் முடிவில் செருகுநிரலுக்கு 4 வரை `text`, `icon` அல்லது இரண்டும் மற்றும் விருப்ப `command` சொடுக்கு கையாளியுடன். `status.set` (`{id, text, icon, tooltip, tone, visible}`; `tone` மதிப்பு `normal`, `warning` அல்லது `danger`) வழியாகப் புதுப்பிக்கவும். நிலைப் பட்டி வலது சொடுக்கு மெனுவிலிருந்து `title` வழியாகப் பயனர்கள் காட்சியை மாற்றலாம்; செருகுநிரல் நிற்கும்போது உருப்படிகள் அழியும்.
+- **`keybindings`:** `Ctrl`, `Alt`, `Shift`, `Meta` மாற்றி வரிசையில் ஒரு பதிவுக்கு ஒரு குறுக்குவிசை; `Ctrl` அல்லது `Alt` (அல்லது `F1`–`F24`) தேவை. பயனர் அந்தக் கட்டளையை மாற்றினாலோ அழித்தாலோ (அழித்த இயல்புநிலைகள் அழிந்தபடியே இருக்கும்) அல்லது வேறொரு உரிமையாளர் ஏற்கெனவே அந்த விசையை வைத்திருந்தாலோ (விவரங்களில் *Ctrl+Alt+K ஐ எடுத்துக்கொண்டது* … எனக் காட்டும்) தவிர இயங்கும்போது இயல்புநிலைகள் பொருந்தும்.
+
+அறிவிக்கப்படாத கட்டளைகளைக் குறிக்கும், ஒரே விசையை இருமுறை பிணைக்கும், அல்லது ஒரே மெனு இடத்தில் ஒரு கட்டளையை இருமுறை வைக்கும் manifest-கள் நிறுவலில் மறுக்கப்படும். பார்க்க: [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
+
+## விரைவுத் தேர்வுகளும் உள்ளீட்டுப் பெட்டிகளும் [#quick-picks-and-input-boxes]
+
+`ui::quick_pick` மற்றும் `ui::input_box` கொண்டு HikariSub-இன் கட்டளைத் தட்டு பாணிப் பட்டியல் மற்றும் உரை மேல்மீட்புகளைத் திறக்கலாம்:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** தேர்வு வரை காத்திருந்து தேர்ந்தெடுத்த ID-களை (அல்லது cancelled / back) JSON ஆகத் திருப்பித் தரும். `many: true` தேர்வுப்பெட்டிகளையும், `step: {current, total}` மற்றும் `back: true` வழியாகப் பல-படி ஓட்டங்களையும் ஆதரிக்கும்.
+- **`ui::input_box(spec_json)`** உள்ளிட்ட உரையை JSON ஆகத் திருப்பித் தரும்; `password: true` மறைத்தலையும் நேரடி `validation: {pattern, message, min_length, max_length}` சரிபார்ப்பையும் ஆதரிக்கும்.
+
+பயனர் தொடங்கிய செயலைக் கையாளும்போது மட்டுமே மேல்மீட்புகள் அனுமதிக்கப்படும் (மெனு, விசை, தட்டு அல்லது நிலை உருப்படி கட்டளை; பலகம்/உரையாடல் சொடுக்கு அல்லது பொத்தான்; அல்லது அவற்றால் தொடங்கிய பணி). நேரங்காட்டிகள், நிகழ்வுகள் அல்லது `plugins.run` இலிருந்து வரும் அழைப்புகள் `refused` (`not_user_initiated`) தரும்; AI/MCP அழைப்பாளர்களுக்கு `not_granted` வரும். ஒரு நேரத்தில் ஒரு மேல்மீட்பு மட்டுமே எப்போதும் செருகுநிரல் பெயர் தலைப்புடன் தோன்றும். பார்க்க: [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes).
+
+## நிறைவுகள், சுட்டி நிலைத்திருப்புகள் மற்றும் சிக்கல்கள் [#completions-hovers-and-problems]
+
+[வரி திருத்தியின்](/ta/docs/basics/line-editor) உரை மற்றும் மொழிபெயர்ப்புப் புலங்களில் செருகுநிரல்கள் நிறைவுகள், சுட்டி நிலைத்திருப்புகள் மற்றும் சிக்கல்களை வழங்கலாம்.
+
+`hikari-plugin.json` இல் நிறைவு மற்றும் சுட்டி நிலைத்திருப்பு வழங்குநர்களை அறிவிக்கவும்:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` என்பது <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**நிறைவைத் தூண்டு**) உடன் மேல்மீட்பைத் திறக்கும் எழுத்துகளைக் குறிக்கும்; `fields` மதிப்பு `text`, `translation` அல்லது இரண்டையும் ஏற்கும் (இயல்புநிலை `["text"]`). `HikariPlugin` இல் `provide_completion` மற்றும் `provide_hover` செயல்படுத்தவும்:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+நிறைவு உருப்படிகள் உள்ளமைந்த குறிச்சொற்களுக்குப் பிறகு `label`, `detail` மற்றும் செருகுநிரல் பெயருடன் தோன்றும் (200 செல்லுபடியாகும் உருப்படிகள் வரை, `{"items": [...]}` அல்லது வெற்று அணி ஏற்கும்; `to` இல்லாத `from` போன்ற தவறான பதிவுகள் கைவிடப்படும்). ஓர் உருப்படியைத் தேர்ந்தெடுப்பது UTF-16 இடப்பெயர்ச்சிகள் `from`..`to` ஐ `insert` (அல்லது `label`) கொண்டு மாற்றும். `snippet: true` அமைப்பது [manifest துணுக்குகள்](#content-packs) போலவே தாவல் நிறுத்தங்களை இயக்கும்.
+
+உரையின் மீது 500 ms சுட்டி நிலைத்திருந்த பிறகு சுட்டி நிலைத்திருப்பு கோரிக்கைகள் தூண்டப்படும்; (நிறுவிய வரிசையில்) முதலில் பதிலளிக்கும் செருகுநிரல் *text · plugin* எனக் காட்டும். நிறைவு மற்றும் சுட்டி நிலைத்திருப்பு கையாளிகள் இரண்டிற்கும் 1-வினாடி நேர வரம்பு உண்டு; தாமதமான பதில்கள் புறக்கணிக்கப்படும், புதிய கோரிக்கைகள் நிலுவையில் உள்ளவற்றை மாற்றிவிடும்.
+
+சிக்கல்கள் பலகம், வரி திருத்தி அலைக்கோடுகள் மற்றும் கட்டக் குறிகளில் சிக்கல்களைத் தெரிவிக்க `problems.set` அழைக்கவும்:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+ஒவ்வொரு சிக்கலும் `line`, விருப்ப `field` (இயல்புநிலை `text`), விருப்ப UTF-16 `from`–`to` வீச்சு (தவிர்த்தால் முழு வரி), `severity` (`error`, `warning`, `info` அல்லது `hint`), `message`, விருப்ப `code` மற்றும் 8 வரை விரைவுத் திருத்தங்கள் `fixes` (`title` மற்றும் புல `edits`) ஆகியவற்றைக் குறிப்பிடும். `problems.set` அந்தக் கோப்பிற்கு `set` கீழ் உள்ள செருகுநிரலின் சிக்கல்களை (ஒரு கோப்புக்கு 20,000 வரை) மாற்றி, பொருந்தாத `revision` மதிப்புகளை `stale_revision` கொண்டு மறுக்கும். அகற்ற `problems.clear`, எல்லா மூலங்களையும் ஆய்வு செய்ய `problems.list`, திருத்தத்தை ஒரே செயல்தவிர் படியாகப் பயன்படுத்த `problems.fix`, மாற்றங்களைக் கவனிக்க `problems.changed` பயன்படுத்தவும்.
+
+சிக்கல்கள் ஒருபோதும் சேமிக்கப்படாது, செயல்தவிர் வரலாற்றில் சேராது; வரியின் புலத்தைத் திருத்துவது மீண்டும் தெரிவிக்கும் வரை (பொதுவாக `document.changed` இல்) அதன் சிக்கல்களை அழிக்கும்; செருகுநிரலை நிறுத்துவது அதன் எல்லா சிக்கல்களையும் அழிக்கும். `problems.set` மற்றும் `problems.clear` செருகுநிரல்களுக்கு மட்டுமே. பார்க்க: [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) மற்றும் [`problems.set`](/ta/docs/plugins/api-reference#problemsset).
+
+## உள்ளடக்கத் தொகுப்புகள் [#content-packs]
+
+குறியீடு இன்றிப் படிக்க மட்டும் நிலையான வளங்களைச் செருகுநிரல்கள் வழங்கலாம்; அவை உள்ளமைந்த உருப்படிகளுடன் செருகுநிரல் பெயரோடு காட்டப்பட்டு, செருகுநிரல் முடக்கப்பட்டாலோ நிறுவல் நீக்கப்பட்டாலோ அகற்றப்படும்:
+
+| விசை | ஒவ்வொரு பதிவும் | தோன்றும் இடம் |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`, `Style:` வரிகள் கொண்ட `.sty` பட்டியல் | பாணி மேலாளர் பட்டியல்களில் *செருகுநிரல்களிலிருந்து* கீழ் `<title> (<plugin>)`. **என் பட்டியல்களுக்கு நகலெடு** திருத்தக்கூடிய நகலை உருவாக்கும். |
+| `karaokePresets` | `{id, path}`, Title மற்றும் Description கொண்ட முன்னமைவு `.ass` | வார்ப்புரு திருத்தி **புதியது › முன்னமைவிலிருந்து**, உள்ளமைந்த முன்னமைவுகளுக்குப் பிறகு. |
+| `graphs` | `{id, title, path}`, கணு விளைவு வரைபட `.json` | கணு விளைவுகள் **நூலகத்திலிருந்து**, செருகுநிரல் பெயரிலான துணைமெனுவில். |
+| `snippets` | manifest-இல் உள்வரியாக `{id, title, prefix, insert, description}` (`\fad` போன்ற `prefix`, தாவல் நிறுத்தங்களுடன் ஒற்றை-வரி ASS `insert`, விருப்ப `description`) | வரி திருத்தி `{…}` உள்ளே உள்ள குறிச்சொல் பட்டியலில் உள்ளமைந்த குறிச்சொற்களுக்குப் பிறகு `title`, `description`, செருகுநிரல் பெயருடன். |
+| `dictionaries` | `{language, title, aff, dic}`, `en_US` போன்ற Hunspell இணை | பயனர் மற்றும் இணைக்கப்பட்ட அகராதிகளுக்குப் பிறகு `<title> (<plugin>)` என எழுத்துப்பிழை சரிபார்ப்பி மொழிகளில் (ஏற்கெனவே உள்ள மொழிகளை ஒருபோதும் மேலெழுதாது). |
+| `layouts` | `{id, title, path}`, பலக அமைப்பு `.json` | **பார்வை › தளவமைப்பு**, தளவமைப்பு மாற்றி மற்றும் **தளவமைப்புகளை நிர்வகி** இல் `<title> (<plugin>)` (அதே பெயரில் பயனர் தளவமைப்பு இருந்தால் அதுவே வெல்லும்). |
+
+விடுபட்ட கோப்புகள், செல்லாத வளக் கோப்புகள் அல்லது தவறான தாவல் நிறுத்தங்கள் கொண்ட துணுக்குகள் பிழையான கோப்பைக் குறிப்பிட்டு நிறுவலில் தொகுப்பை மறுக்கும். பார்க்க: [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+தட்டச்சு செய்த குறிச்சொல்லுடன் `prefix` பொருந்தும்போதெல்லாம் துணுக்குகள் தோன்றும் (எனவே `\fa` என்பது `\fad` வழங்கும்):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+தாவல் நிறுத்தங்களுக்கு `$1`–`$9`, இயல்புநிலைகளுக்கு `${1:200}` (`${1:${2:0},${3:500}}` போன்ற உள்ளமைவு வேலை செய்யும்; திரும்பும் எண்கள் உரையைப் பிரதிபலிக்கும்) மற்றும் இறுதி நிலைகாட்டி இடத்திற்கு `$0` பயன்படுத்தவும். துணுக்கைச் செருகுவது இயல்புநிலைகளை நிரப்பி முதல் நிறுத்தத்தைத் தேர்ந்தெடுக்கும்; <kbd>Tab</kbd> மற்றும் <kbd>Shift</kbd>+<kbd>Tab</kbd> நிறுத்தங்களில் நகர்ந்து `$0` (அல்லது முடிவில்) நிற்கும். <kbd>Esc</kbd> அழுத்துவது, வெளியே சொடுக்குவது அல்லது துணுக்கை நீக்குவது தாவல்-நிறுத்தப் பயன்முறையிலிருந்து வெளியேறி வழக்கமான <kbd>Tab</kbd>, <kbd>Esc</kbd> நடத்தையை மீட்டெடுக்கும்.
+
+## வடிவங்கள் [#formats]
+
+`contributes.formats` இல் `{id, title, extensions, import, export}` ஆக வசன இறக்குமதி/ஏற்றுமதி வடிவங்களை அறிவித்து (`import`, `export` அல்லது இரண்டையும் இயக்கி), `HikariPlugin` இல் `export_format` மற்றும் `import_format` செயல்படுத்தவும்:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **ஏற்றுமதி:** **கோப்பு › இவ்வாறு ஏற்றுமதி செய்…** மற்றும் **கோப்பு › எனச் சேமி…** இல் `<title> (<plugin>)` எனத் தோன்றும். HikariSub எழுத `export_format` மூல கோப்பு பைட்டுகளைத் திருப்பித் தரும் (**இவ்வாறு ஏற்றுமதி செய்…** இல் தேர்ந்தெடுத்த வரிகளைப் பெறும்).
+- **இறக்குமதி:** **கோப்பு › வசன வரிகளைத் திற…** மற்றும் இழுத்து விடுதல் வழியாகத் திறக்கும். நீட்டிப்புக்குப் பொருந்தும் உள்ளமைந்த வடிவங்கள் முதலில் முயற்சிக்கும்; தொடர்ந்து நிறுவிய வரிசையில் செருகுநிரல் வடிவங்கள். `document.apply`-இன் `insert_line` வடிவத்துடன் பொருந்தும் வரிகள், `set_style` வடிவத்துடன் பொருந்தும் பாணிகள் மற்றும் சர விசை-மதிப்புகளாக Script Info திருப்பித் தரவும்; திட்ட முரண்பாடுகள் திறப்பதைத் தோல்வியடையச் செய்து செருகுநிரலையும் JSON பாதையையும் (`/lines/3/start` போன்றவை) தெரிவிக்கும்.
+- **சேமித்தலும் வரம்புகளும்:** செருகுநிரல் வழியாகத் திறந்த கோப்புகள் `export` ஆதரிக்கப்பட்டால் அதன் வழியாகவே சேமிக்கும். தரவுச் சுமை இரு வழிகளிலும் 48 MiB ஆக வரையறுக்கப்பட்டுள்ளது; வடிவக் கையாளிகளுக்கு நேர வரம்பு இல்லை, அவை பணியைத் தொடங்கலாம்.
+
+`formats.list` மற்றும் `documents.list`-இன் `format` இல் செருகுநிரல் வடிவங்கள் `plugin:<plugin id>/<format id>` பயன்படுத்தும். பார்க்க: [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats).
+
+## நிரல்கள் [#programs]
+
+மொழி சேவையகங்கள், MCP சேவையகங்கள் அல்லது WebAssembly-இலிருந்து `programs.run` வழியாக அழைக்கப்படும் CLI கருவிகளுக்கான வெளிப்புற உதவி நிரல்களை `contributes.programs` இல் (`permissions.programs` காரணத்துடன்) இணைக்கலாம் அல்லது பதிவிறக்கலாம். ஒவ்வொரு பதிவும் இலக்குத் தளங்களை (`linux-x64`, `windows-x64` முதலியன) இணைக்கப்பட்ட `path` அல்லது `download` (`url`, `sha256`, `size`, மேலும் zip/tar.gz க்கு விருப்ப `archive` மற்றும் `entry`) உடன் இணைக்கும்.
+
+முதல் செருகுநிரல் தொடக்கத்தில் HTTPS வழியாகப் பதிவிறக்கம் நடந்து `size` (1 GiB வரை) மற்றும் `sha256` உடன் சரிபார்க்கப்பட்டு symlinks இன்றிப் பிரித்தெடுக்கப்படும். “செருகுநிரல்கள் இணையத்துடன் இணைய அனுமதி” முடக்கத்தில் இருக்கும்போது எதுவும் பதிவிறக்கப்படாது; **செருகுநிரல்கள்** பலகம் **இப்போது பதிவிறக்கு** வழங்கும். நிறுவல் உறுதிப்படுத்தல்கள் ஒவ்வொரு பதிவிறக்கத்தின் வழங்கியையும் அளவையும் வெளிப்படுத்தும்; செயலில் உள்ள மற்றும் திரும்பப்பெறுதல் பதிப்புகளில் எதற்கும் தேவையில்லாத பதிவிறக்கக் கோப்புறைகள் (அல்லது இயங்கும் செயல்முறைகள் முடிந்த பிறகு) நீக்கப்படும்.
+
+பொருந்தும் பதிவு இல்லாத தளங்கள் **செருகுநிரல்கள்** பலகத்தில் *இந்தக் கணினிக்குக் கிடைக்கவில்லை* எனக் காட்டும். சந்தைப் பட்டியல்கள் ஒரே கையொப்பமிடப்பட்ட manifest பகிரும் தளம் வாரியான தொகுப்புகளையும் வெளியிடலாம்; பொருந்தும் தொகுப்பு இல்லாத இடத்தில் *இந்தக் கணினிக்குக் கிடைக்கவில்லை* எனக் காட்டும்.
+
+ஒவ்வொரு நிரலும் HikariSub-இன் OS தனிமைப்படுத்தலுக்குள் (முழு நம்பிக்கை செருகுநிரல்களுக்கும் கூட) இயங்கும்; அதன் சொந்த கோப்புறை, செருகுநிரலின் தரவு மற்றும் தற்காலிகச் சேமிப்புக் கோப்புறைகள், மற்றும் கொடுக்கப்படும் கோப்புகளுக்கு மட்டுமே வரையறுக்கப்படும். பிணைய அணுகலுக்கு `"network": true` தேவை. Windows-இல் AppContainer-இல் இயங்க முடியாத இயக்கநேரங்களுக்கு `"confinement": "lowIntegrity"` கோரப்படாதவரை நிரல்கள் AppContainer-இல் இயங்கும். தனிமைப்படுத்தலைப் பயன்படுத்த முடியாவிட்டால் நிரல் தொடங்க மறுக்கும். பார்க்க: [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
+
+### மொழி சேவையகங்கள் [#language-servers]
+
+மொழி சேவையக நிரல் stdin/stdout வழியாக LSP 3.17 பேசும். அதை `contributes.programs` இல் அறிவித்து `contributes.languageServers` இலிருந்து குறிப்பிடவும் (தூய மொழி சேவையகத் தொகுப்புகளுக்கு `"wasm"` கூறு தேவையில்லை). எடுத்துக்காட்டாக [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) உரை மற்றும் மொழிபெயர்ப்பு மீது `typos-lsp` இயக்குகிறது:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+`id`, `title`, `program` மட்டுமே கட்டாயம்; இயல்புநிலைகள் `fields: ["text"]`, `tags: "blank"`, `scope: "document"`, `languageId: "plaintext"`. `initializationOptions` அப்படியே அனுப்பப்படும். அறிவிக்கப்படாத நிரல்களைக் குறிக்கும் அல்லது நகல் சேவையக ID-களைக் கொண்ட manifest-கள் மறுக்கப்படும்.
+
+நிரலின் தனிமைப்படுத்தலுக்குள் HikariSub LSP வாடிக்கையாளராகச் செயல்படும்:
+
+- `"scope": "document"` உடன் `fields` இல் உள்ள ஒவ்வொரு புலமும் திறந்திருக்கும் ஒவ்வொரு வசனக் கோப்புக்கும் ஒரு உரை ஆவணமாகத் திறக்கும் (வரி எண்களைப் பாதுகாக்கக் கருத்து வரிகள் வெற்றாக்கப்பட்டு வரி *n* வசன வரி *n* உடன் பொருந்தும்). `"scope": "line"` உடன் செயலில் உள்ள வரி திருத்தி வரி மட்டுமே திறந்து, தட்டச்சு நின்ற 250 ms க்குப் பிறகு முழுப் புதுப்பிப்புகளை அனுப்பும்.
+- `"tags": "blank"` எழுத்து இடப்பெயர்ச்சிகள் சீராக இருக்கவும் விரைவுத் திருத்தங்கள் குறிச்சொற்களை ஒருபோதும் மாற்றாமல் இருக்கவும் மேலெழுதும் தொகுதிகள், `\N`, `\n`, `\h` ஆகியவற்றை அதே நீள இடைவெளிகளால் மாற்றும்; `"keep"` குறிச்சொல் அறியும் சேவையகங்களுக்கு மூல உரையை அனுப்பும்.
+- கண்டறிவுகள் `title` கீழ் [சிக்கல்கள்](/ta/docs/checking/qc-notes#problems) பலகத்திலும் வரி திருத்தி அலைக்கோடுகளாகவும் தோன்றும். ஒரு கண்டறிவுக்கு 8 விரைவுத் திருத்தங்கள் வரை **விரைவுத் திருத்தம்** (<kbd>Alt</kbd>+<kbd>Enter</kbd>) இல் விருப்பமானவை முதலில் எனத் தோன்றும்; பல-வரித் திருத்தங்களும் (`"tags": "blank"` கீழ்) குறிச்சொற்களைத் தொடும் திருத்தங்களும் வடிகட்டப்படும்.
+- நிறைவுகள் உள்ளமைந்த மற்றும் செருகுநிரல் நிறைவுகளுக்குப் பிறகு வரி திருத்தி மேல்மீட்பில் சேரும் (தூண்டுதல் எழுத்துகள் அல்லது <kbd>Ctrl</kbd>+<kbd>Space</kbd>, 1-வினாடி நேர வரம்பு); எந்தச் செருகுநிரலும் பதிலளிக்காதபோது சுட்டி நிலைத்திருப்புகள் தோன்றும்.
+- `workspace/configuration` செருகுநிரலின் அமைப்புகளைத் திருப்பித் தரும்; LSP log/showMessage அறிவிப்புகளும் stderr-உம் செருகுநிரல் பெயரின் கீழ் பதிவுப் பலகத்திற்குச் செல்லும்.
+- சேவையகங்கள் தங்கள் முதல் ஆவணம் திறக்கும்போது தொடங்கி, செருகுநிரல் நிற்கும்போது அல்லது முடக்கப்படும்போது நின்று, புதுப்பிப்புகள்/அமைப்புகள்/பதிவிறக்கங்களில் மறுதொடக்கம் ஆகி, செயலிழப்பில் 5 நிமிடங்களில் 3 முறை வரை தானாக மறுதொடக்கம் ஆன பின் *Typos நின்றது.* மற்றும் **மீண்டும் தொடங்கு** உடன் நிற்கும்.
+
+பார்க்க: [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems).
+
+### MCP சேவையகங்கள் [#mcp-servers]
+
+அறிவிக்கப்பட்ட நிரலைக் குறிக்கும் `{id, title, description, program}` ஆக `contributes.mcpServers` இல் MCP சேவையகங்களை அறிவிக்கவும். அவை **கோப்பு › அமைப்புகள் › AI › MCP › MCP சேவையகங்கள்** என்பதில் `<title> (<plugin>)` எனத் தோன்றி, பயனர் இயக்கும் வரை முடக்கத்தில் இருந்து, நிரல் தனிமைப்படுத்தலில் இயங்கி, `${setting:<id>}` வழியாகத் தங்கள் சூழலில் செருகுநிரல் அமைப்புகளை விரிவாக்கி, ஒப்புதல் பெறும் வரை கருவிகளை நம்பப்படாதவையாகக் கருதும். புதுப்பிப்பில் சேவையகத்தைச் சேர்ப்பது அனுமதி மதிப்பாய்வைத் தூண்டும். பார்க்க: [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Discord நிலை உரை [#discord-status-text]
+
+`permissions.presence` உடன் 64 எழுத்துகள் வரையிலான ஒற்றை-வரி எளிய உரையை அமைக்க `call("presence.set_text", json!({ "text": "..." }))` அழைக்கவும் (வெற்றுச் சரம் அல்லது `null` அதை அழிக்கும்). பயனர் தன் இருப்பு வார்ப்புருவில் `{plugin}` வைத்த இடத்தில் மட்டுமே, **செருகுநிரலிலிருந்து உரை** கீழ் உங்கள் செருகுநிரல் தேர்ந்தெடுக்கப்பட்டிருக்கும்போது மட்டுமே இது தோன்றும். வெளியேறும்போதோ முடக்கும்போதோ உரை மீட்டமைக்கப்படும்; வேகமான அழைப்புகளில் பிழை எழுப்பாமல் HikariSub இருப்புப் புதுப்பிப்புகளை 4 வினாடிகளுக்கு ஒரு முறையாகக் கட்டுப்படுத்தும். பார்க்க: [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text).
+
+## தரவு மட்டும் தொகுப்புகள் [#data-only-packages]
+
+`wasm` மற்றும் `programs` இரண்டும் இல்லாத தொகுப்பு எந்த வழங்கி குறியீட்டையும் இயக்காது; `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes`, `icons` ஆகியவற்றை மட்டுமே கொண்டிருக்கலாம். இது `"tier": "unrestricted"`, `permissions` அல்லது `settings` அமைக்க முடியாது; இதன் நிறுவல் உறுதிப்படுத்தல் அது சேர்ப்பவற்றையும் கையொப்பமிட்டவரையும் மட்டுமே பட்டியலிடும். குறியீட்டுச் செருகுநிரல்களும் குறியீட்டுடன் கருப்பொருள்களையும் சின்னங்களையும் இணைக்கலாம்.
+
+- **`contributes.themes`:** கருப்பொருள் திட்டத்தைப் பின்பற்றி HikariSub-இன் மாறுபாடு சரிபார்ப்புகளில் தேர்ச்சி பெறும் வண்ணக் கருப்பொருள்கள் (`{id, title, type, path}`); **கோப்பு › அமைப்புகள் › தோற்றம்** மற்றும் **தொடங்குதல் › செருகுநிரல்களிலிருந்து** கீழ் `plugin:<plugin id>/<theme id>` எனப் பட்டியலிடப்படும்.
+- **`contributes.iconThemes`:** `{id, title, path}`; அங்கு `path` என்பது [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) இல் உள்ள ஒவ்வொரு பாத்திரத்துக்கும் `<role>.svg` கொண்டிருக்க வேண்டும் (விடுபட்ட பாத்திரங்கள் தொகுப்பை மறுக்கும்). ஒன்றை இயக்குவது **கோப்பு › அமைப்புகள் › தோற்றம்** மற்றும் **தொடங்குதல்** ஆகியவற்றில் **சின்னங்கள்** பிரிவைச் சேர்த்து, **HikariSub** மற்றும் `<title> — <plugin>` (*Round — Looks* போன்றவை) பட்டியலிட்டு `appearance.iconTheme` இல் சேமிக்கும். எதிர்கால HikariSub பதிப்புகளில் சேர்க்கப்படும் புதிய பாத்திரங்கள் உள்ளமைந்த சின்னங்களைப் பயன்படுத்தும்.
+- **`contributes.icons`:** தனிப்பயன் செருகுநிரல் சின்னங்கள் (`{id, path}`); செருகுநிரல்களுக்கு இடையே மோதாமல் கட்டளைகள், பலகங்கள் அல்லது நிலை உருப்படிகளில் `own:<id>` எனக் குறிப்பிடப்படும்.
+
+செருகுநிரலை முடக்குதல், நிறுவல் நீக்குதல் அல்லது திரும்பப் பெறுதல் வண்ணக் கருப்பொருள்களைப் பொருந்தும் உள்ளமைந்த வகைக்கு மாற்றி `appearance.iconTheme` ஐ `hikarisub` ஆக மீட்டமைத்து அறிவிப்பை வெளியிடும். புதுப்பிப்புகளின்போது கருப்பொருள்கள் செயலில் இருக்கும்.
+
+தற்போதைய கருப்பொருளிலிருந்து கருப்பொருள் செருகுநிரலை உருவாக்க **செருகுநிரல்கள் › ⋯ › கருப்பொருள் செருகுநிரலாக ஒரு நகலைச் சேமி…** திறந்து ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும். அது `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, `<title> copy` தலைப்புக் கருப்பொருள், `wasm` இல்லை) மற்றும் `themes/<theme>.json` உடன் `<theme>-copy` (அல்லது `-copy-2` முதலியன) உருவாக்கி, [அதே இடத்தில் பணியாற்ற](#work-on-it-in-place) அதை டெவ் செருகுநிரலாக ஏற்றும். ஏற்றுமதி செய்யப்பட்ட கருப்பொருள் பயனரின் முதன்மை வண்ணத் தேர்வைத் தொடர்ந்து பின்பற்ற accent-சார்ந்த விசைகளைத் தவிர்த்துத் தீர்க்கப்பட்ட வண்ணங்களைத் தக்கவைக்கும்.
+
+ஒவ்வொரு சின்ன SVG-யும் `viewBox="0 0 16 16"` பயன்படுத்த வேண்டும், `currentColor` கொண்டு மட்டுமே வரைய வேண்டும், `<style>` கூறுகள் கொண்டிருக்கக் கூடாது, symlinks தவிர்க்க வேண்டும், கோப்புக்கு 64 KiB மற்றும் கருப்பொருளுக்கு 4 MiB க்குள் இருக்க வேண்டும். நிறுவல் மற்றும் ஏற்ற நேரத்தில் HikariSub மற்றும் சந்தை இந்த விதிகளைச் செயல்படுத்தும். பார்க்க: [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+
+## மொழிபெயர்ப்புகள் [#translations]
+
+Manifest சரங்கள் `i18n/<locale>.json` கோப்புகளிலிருந்து ஏற்றப்படலாம். `%key%` வடிவில் உள்ள எந்தச் சரமும் (`"title": "%count.title%"` போன்றவை) `i18n/<locale>.json`, பின்னர் `i18n/<language>.json`, பின்னர் `i18n/en.json` வழியாகத் தீர்க்கப்படும் (`i18n::t` போன்று); மற்ற சரங்கள் அப்படியே காட்டப்படும்.
+
+மொழிபெயர்க்கக்கூடிய புலங்களில் `name`, `description`, `summary`, திரைப்பிடிப்புத் தலைப்புகள், அனுமதிக் காரணங்கள் மற்றும் கட்டளைகள், நிலை உருப்படிகள், பலகங்கள், அமைப்புகள், பிற பங்களிப்புகளின் தலைப்புகள்/விளக்கங்கள் அடங்கும்; பார்க்க: [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text). `i18n/en.json` இல் குறிப்பிட்ட விசை இல்லாத அல்லது பொருள்-அல்லாத `i18n/*.json` கோப்புகளைக் கொண்ட தொகுப்புகள் மறுக்கப்படும். [AI கருவி](#step-4-ai-tools) விளக்கங்களும் அவற்றின் செருகுநிரல்-பெயர் முன்னொட்டுகளும் எப்போதும் `i18n/en.json` இலிருந்தே படிக்கும்.
+
+HikariSub மொழியை மாற்றுவது **செருகுநிரல்கள்** பலகம், தட்டு, மெனுக்கள், நிலைப் பட்டி, பலகங்கள் மற்றும் அமைப்புகளை உடனடியாகப் புதுப்பிக்கும்; இயங்கும் செருகுநிரல்கள் மறுதொடக்கம் வரை தங்கள் `InitContext.locale` மதிப்பை வைத்திருக்கும். சந்தை ஆங்கிலத்திற்கு `i18n/en.json` கோப்பையும், உள்ளூர்மயமாக்கப்பட்ட பட்டியல் பெயர்கள், சுருக்கங்கள், விளக்கங்கள், தலைப்புகள் மற்றும் அனுமதிக் காரணங்களுக்குப் பிற `i18n/` கோப்புகளையும் பயன்படுத்தி விடுபட்டவற்றுக்கு ஆங்கிலத்திற்குத் திரும்பும்; மொழிபெயர்ப்புகள் ID-கள், பதிப்புகள், பதிவிறக்கங்கள் அல்லது அனுமதிகளை ஒருபோதும் மாற்றாது.
+
+## WIT இடைமுகமும் Rust SDK-யும் [#wit-interface-and-rust-sdk]
+
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) பணியிடம் [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) இலக்காகக் கொண்ட `hikari-plugin-api` crate மற்றும் முழு WebAssembly செருகுநிரல் எடுத்துக்காட்டுகளை (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, `macro-chains`) வழங்குகிறது:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+WebAssembly Component Model (`wasm32-wasip2`) கருவிகளைக் கொண்ட எந்த மொழியும் `hikari-plugin.wit` இலிருந்து பிணைப்புகளை உருவாக்கி `hikari:plugin@1.0.0` உலகை இலக்காக்கலாம்.
+
+## கையொப்பமிடுதல் [#sign-it]
+
+கையொப்பமிடல் தொகுப்பின் ஆசிரியரை நிரூபித்து, புதுப்பிப்புகள் அதே ஆசிரியரிடமிருந்தே வருகின்றன என்பதை HikariSub சரிபார்க்க உதவுகிறது:
+
+1. [minisign](https://jedisct1.github.io/minisign/) விசை இணையை ஒரு முறை உருவாக்கி ரகசிய விசையைப் பாதுகாப்பாக வைத்திருக்கவும் (விசைகளை மாற்றச் சந்தையைத் தொடர்பு கொள்ள வேண்டும்):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. `you.pub` இல் உள்ள base64 வரியை `hikari-plugin.json` இல் `publicKey` ஆகச் சேர்க்கவும்.
+3. ஒவ்வொரு வெளியீட்டுக் காப்பகத்திலும் கையொப்பமிட்டு அதன் அருகே `<archive>.minisig` பகிரவும்:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+முதல் கையொப்பமிடப்பட்ட நிறுவலை `publicKey` உடன் சரிபார்த்து அந்த விசையை HikariSub பொருத்தி வைக்கும்; வேறொரு விசையால் கையொப்பமிடப்பட்ட புதுப்பிப்புகள் மீண்டும் நம்பப் பயனரிடம் கேட்கும்.
+
+## வெளியிடுதல் [#publish-it]
+
+சந்தை [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) இலிருந்து தன் அட்டவணையை உருவாக்குகிறது (முழு விவரங்களுக்கு அதன் README பார்க்கவும்):
+
+1. உங்கள் செருகுநிரல் `id` முன் உங்கள் GitHub அடையாளத்தைச் சேர்க்கவும் (`alice.line-tools` போன்றவை).
+2. தொகுப்பில் `summary`, SPDX `license` மற்றும் வேர் `README.md` சேர்க்கவும்.
+3. உங்கள் பொது விசையுடன் `plugins/<id>.json` சேர்க்கும் pull request திறக்கவும்; முதல் பதிவு கைமுறையாக மதிப்பாய்வு செய்யப்படும்.
+4. `<id>-<version>.hikariplugin` மற்றும் அதன் `.minisig` கொண்ட GitHub வெளியீட்டைப் பதிப்பிக்கவும். பதிவகம் 30 நிமிடங்களுக்குள் அதைச் சரிபார்த்து வெளியிட்டு, வெளியீட்டுக் குறிப்புகளை மாற்றப் பட்டியலாகப் பயன்படுத்தி சந்தைப் பயனர்களுக்குத் தானியங்கு புதுப்பிப்புகளை வழங்கும்.
+5. கூடுதல் அனுமதிகளைக் கோரும் புதுப்பிப்புகள் மதிப்பாய்வுக்குக் காத்திருக்கும்; நிறுவிய பயனர்கள் புதுப்பிப்பதற்கு முன் புதிய அனுமதிகளை உறுதிப்படுத்துவார்கள்.
+
+## அடுத்து [#next]
+
+- [செருகுநிரல்களைப் பயன்படுத்துதல்](/ta/docs/plugins/using-plugins) பயனர் பக்கத்திலிருந்து செருகுநிரல்களை நிறுவுதல், புதுப்பித்தல் மற்றும் இயக்குதல் ஆகியவற்றை உள்ளடக்கியது.
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) உரையாடல்கள், நிகழ்வுகள், கோப்புகள், பிணையம், பலகங்கள் மற்றும் செருகுநிரல் மேலாளரை ஆவணப்படுத்துகிறது.
+- [Hikari API குறிப்புதவி](/ta/docs/plugins/api-reference) HikariSub-இலிருந்து உருவாக்கப்பட்ட ஒவ்வொரு v1 செயல், நிகழ்வு மற்றும் வகையையும் திட்டங்களுடன் பட்டியலிடுகிறது.
+- [Plugin SDK மற்றும் எடுத்துக்காட்டுகள்](https://github.com/altqx/hikari/tree/main/plugin-sdk) `hikari-plugin-api` மற்றும் முழு WebAssembly செருகுநிரல் வடிவங்களை (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator`, `macro-chains`) கொண்டுள்ளது.
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) Lua கணு விளைவு கணுவை வழங்கும் செருகுநிரலைக் காட்டுகிறது.
