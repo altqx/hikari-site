@@ -1,0 +1,183 @@
+---
+title: "模板编辑器"
+description: "在单行实时预览中编写和调试卡拉OK 模板，并将其应用到整首歌。"
+---
+
+import editorLight from './images/template-editor-light.webp';
+import editorDark from './images/template-editor-dark.webp';
+import videoLight from './images/template-video-light.webp';
+import videoDark from './images/template-video-dark.webp';
+import problemLight from './images/template-problem-light.webp';
+import problemDark from './images/template-problem-dark.webp';
+import trustLight from './images/template-trust-light.webp';
+import trustDark from './images/template-trust-dark.webp';
+import variablesLight from './images/template-variables-light.webp';
+import variablesDark from './images/template-variables-dark.webp';
+
+在 `.ass` 文件中，卡拉OK 模板是特效字段以 `template` 或 `code` 开头的注释行，按下**应用模板**前不会生成任何效果行。在 [HikariSub 源文件（`.hss`）](/zh-Hans/docs/basics/hss)中，模板存放在 `[template]` 块里，随输入实时更新生成行，因此没有**应用模板**按钮。模板编辑器会列出文档中的全部模板，逐条编辑，并在键入时即时在当前卡拉OK 行上预览结果。
+
+模板采用兼容 Aegisub 3.2.2 的标准卡拉OK 模板处理器语法（同时可选 karaOK 语法）。
+
+## 打开面板 [#opening-the-panel]
+
+选择**视图 › 面板 › 模板编辑器 › 显示**（默认无快捷键）。面板默认停靠在行编辑器旁，可像其他面板一样拖动或浮动。[卡拉OK 布局](/zh-Hans/docs/customize/layouts)会将其放在视频旁、行编辑器之前。
+
+内置[卡拉OK 模板处理器](/zh-Hans/docs/karaoke/templater)在启动时加载完毕后，面板即可使用。预览仅在面板可见时运行，切到后台标签页隐藏时不占 CPU。
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="模板编辑器：左侧列出四条模板，右侧编辑当前模板的特效、样式、图层与正文，下方显示预览生成的六条字幕行以及“应用模板”按钮"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>当前编辑第 3 条模板行，在第 5 条卡拉OK 行上预览。</figcaption>
+</figure>
+
+面板左侧是模板列表，右侧是当前模板编辑区：
+
+- **列表**按文件顺序显示每条模板行与代码行，列出其特效（如 `template syl`）、样式与可选的说话人。自上次应用后有改动的行会带小圆点，出错的行会标红。鼠标悬停某行可查看行号及预览生成的行数，点击某行（或在字幕列表中选中某条模板行）即可切过去编辑。底部显示模板行、代码行和卡拉OK 行的数量以及**新建**按钮。
+- **第 N 行**用于编辑当前模板的**特效**、**样式**、**图层**和正文。
+- **在第 N 行上预览**列出为当前预览卡拉OK 行生成的字幕行（图层、开始、结束与正文），并用左侧色条标出当前正在编辑的模板所生成的行。
+
+面板标题栏提供**在视频上预览**（眼睛图标）和**循环播放此行**（循环播放当前卡拉OK 行直到暂停、停止或跳转）。在 `.ass` 文件中，右侧还排列着**应用模板**与 **⋯** 菜单（含**应用到已选行**与**模板语言**）。
+
+文档尚无模板时会显示*此文件中没有模板*（在 `.ass` 中附注*应用后，模板会将卡拉OK 行转换为效果行。*；在 `.hss` 中附注*模板会将卡拉OK 行转换为效果行，并随每次改动自动更新。*），并提供**新建模板**和**从预设插入…**按钮。
+
+## 模板语言 [#the-template-language]
+
+面板 **⋯** 菜单里的**模板语言**可在 **karaOK** 与 **Aegisub 3.2.2** 规则间切换（与[模板处理器](/zh-Hans/docs/karaoke/templater#karaok-templates)一致），并将 `Karaoke Templater: karaOK` 或 `Karaoke Templater: Aegisub 3.2.2` 写入 `[Script Info]`，记作一步*设置模板模式*撤销操作。悬停提示会注明当前语言是文件内显式指定还是根据模板自动推断。
+
+## 添加模板 [#adding-a-template]
+
+点击**新建**可插入一条模板行或代码行：
+
+| 菜单项 | 写入的特效字段 |
+| --- | --- |
+| 逐音节模板 | `template syl` |
+| 逐行模板 | `template line` |
+| 行前模板 | `template pre-line` |
+| 逐字符模板 | `template char` |
+| 逐注音音节模板 | `template furi` |
+| 仅运行一次的代码 | `code once` |
+| 逐行代码 | `code line` |
+| 逐音节代码 | `code syl` |
+| 逐注音音节代码 | `code furi` |
+
+在 `.ass` 文件中，新行会以空注释行插在第一条卡拉OK 行上方，沿用其样式并自动设为当前行。在 `.hss` 文件中，新模板会追加在已有模板之后并使用第一条卡拉OK 行的样式（右键任意一行可选择**删除模板**）。注音模板用于渲染 `漢|かん` 读音（见[假名注音](/zh-Hans/docs/karaoke/furigana#furigana-templates)）。
+
+在 karaOK 文件中，新建菜单与**运行单位**选择器会使用 karaOK 关键字：**逐行模板**写入 `template lsyl`，**行前模板**写入 `template line`。在尚无模板的新文件中插入第一条模板时，还会在同一步撤销中写入 `Karaoke Templater: karaOK`。
+
+在 `.hss` 文件中，**新建**菜单还会列出**卡拉OK 模板…**，打开以当前卡拉OK 行实时渲染的视觉画廊，按**本文件**、**个人模板**、**HikariSub 内置**与**插件提供**分类。菜单底部的**从预设插入**可插入 20 种内置效果或插件预设作为可编辑模板（见[预设](/zh-Hans/docs/karaoke/presets)）。
+
+## 编辑模板 [#editing-a-template]
+
+可以直接在**特效**框内输入，或点击旁边的箭头（**选择模板的运行对象**）可视化勾选：
+
+- **运行单位**选择模板类别，例如**音节**（`syl`）或**行（在音节之前）**（`pre-line`）。代码行则提供**仅一次**、**行**、**音节**与**注音音节**。
+- **修饰符：**
+
+| 修饰符 | 写入 | 代码行可用 |
+| --- | --- | --- |
+| 跳过空白音节 | `noblank` | 是 |
+| 保留原行特效标签 | `keeptags` | 否 |
+| 匹配所有样式（不仅限*该行样式*） | `all` | 是 |
+| 重复执行 | `loop 2` | 是 |
+| 仅匹配带指定特效标记的音节 | `fx name` | 否 |
+| 不输出文本，仅保留标签 | `notext` | 否 |
+
+选择器只是帮你拼接特效字段文本，所有关键字都可以按任意合法顺序手写。`multi`（按汉字打轴器的 `#` 高亮逐次执行）与 `fxgroup` 不在选择器里，直接手写即可。
+
+**样式**和**图层**用于设置模板对应的样式与输出图层（支持负图层）。
+
+正文框支持与行编辑器一致的语法高亮。输入 `$` 会弹出变量补全，并直接显示当前预览行首音节的实时值；在表达式内输入 `!` 会补全模板函数（`retime`、`relayer` 等）。只要有代码行加载了 [ln.kara](/zh-Hans/docs/karaoke/templater#the-lnkara-library)，输入 `ln.` 就会列出模块与函数及示例参数（调用过 `ln.init(tenv)` 后还会补全 `st`、`sd` 等简写）。按 <kbd>↑</kbd> <kbd>↓</kbd> 选择，按 <kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入，按 <kbd>Esc</kbd> 关闭。
+
+<figure>
+  <ThemedImage
+    light={variablesLight}
+    dark={variablesDark}
+    alt="模板正文下方展开音节变量补全列表，每项列出在第 5 行第 1 个音节上的实时取值和简短说明"
+    width={672}
+    height={376}
+    className="rounded-lg border"
+  />
+  <figcaption>变量列表，附带第 5 行首音节上的实时数值。</figcaption>
+</figure>
+
+改动会自动写回模板行：停止输入 0.8 秒后提交正文修改，更改样式或图层则立即提交。每次提交记为一步撤销（*编辑模板*、*新建模板*或*从预设新建模板*）。在 `.ass` 中，生成行仍需点击应用才更新；在 `.hss` 中则自动实时刷新。
+
+## 实时预览 [#the-preview]
+
+每次编辑后（以及样式、脚本属性、视频或音频选区变化时），预览会在单条卡拉OK 行上运行而不修改文件：
+
+- 若当前行是卡拉OK 行，则预览当前行（直接使用行编辑器中的实时内容）；
+- 若选中了某条生成行，则预览其对应的源卡拉OK 行；
+- 否则沿用上次预览的卡拉OK 行，或取文件的第一条卡拉OK 行。
+
+在 `.ass` 文件中，预览行会在视频上临时替代该行的已生成效果，并在角落显示徽标（可用眼睛按钮开关）。在 `.hss` 文件中，生成行本就在视频上实时生效，因此徽标仅在出错并保留上一次成功结果时才出现。
+
+<figure>
+  <ThemedImage
+    light={videoLight}
+    dark={videoDark}
+    alt="视频角落带有“预览 · 第 5 行 · 未应用”徽标，画面顶部渲染着正在预览的卡拉OK 字幕行"
+    width={661}
+    height={468}
+    className="rounded-lg border"
+  />
+</figure>
+
+由于预览只单独运行一条卡拉OK 行，`code` 行中跨行累积的状态（如计数器或 `remember` 缓存）每次预览都会重置。点击完整应用时则会照常贯穿整首歌运行。
+
+### 信任文件 [#trusting-a-file]
+
+模板会以当前用户权限执行 Lua 代码，因此打开含模板的文件时，预览会先暂停在提示条后：*此文件会以你的权限运行 Lua 代码。*点击**预览**信任并运行，或点击**详情**查看有多少条模板会执行 Lua 并跳转到[Lua 信任](/zh-Hans/docs/karaoke/node-effects#lua-trust)。在信任之前，预览区会提示*信任此文件中的 Lua 前不会执行：请在上方提示栏中选择“预览”。*
+
+<figure>
+  <ThemedImage
+    light={trustLight}
+    dark={trustDark}
+    alt="刚打开文件时的模板编辑器：顶部提示条说明此文件会以用户权限运行 Lua 代码，附带“预览”与“详情”按钮，下方预览区等待信任"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+</figure>
+
+文件打开期间，信任状态在模板编辑器与[节点特效](/zh-Hans/docs/karaoke/node-effects#lua-trust)之间共享。从磁盘重新加载文件，或在本面板之外修改模板（例如在字幕列表粘贴或在行编辑器改写）都会重新提示确认；在本面板内自行编辑不会重复提示。在 `.hss` 文件中，文档顶部的警告条会用**运行模板**（或**运行模板与节点图**）以及**信任文件夹…**来控制 Lua 模板和节点图的运行。
+
+## 问题提示 [#problems]
+
+出错的模板会在列表中标红（悬停提示*问题*），在出错表达式下画红线，并在下方列出具体行号与表达式（例如 *Template Line: 3, in !math.rnd(1,5)!: Runtime error in template expression: attempt to call field 'rnd' (a nil value)*；长报错可鼠标悬停查看完整内容）。
+
+<figure>
+  <ThemedImage
+    light={problemLight}
+    dark={problemDark}
+    alt="出错的模板：列表中名称变红，表达式下方出现红色波浪线，报错指出模板第 3 行，“应用模板”按钮处于禁用状态"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>Lua 里没有 `math.rnd`，正确函数名是 `math.random`。</figcaption>
+</figure>
+
+此时预览区会保留上一次成功运行的输出，调暗并标明*保留自上一次成功运行*（视频徽标同步提示）。错误修复前**应用模板**保持禁用，悬停按钮可查看禁用原因。
+
+## 应用模板 [#applying]
+
+在 `.ass` 文件中，**应用模板**会对全部卡拉OK 行执行**应用卡拉OK 模板**，替换先前的生成行，并将处理过的源卡拉OK 行标为 `karaoke` 特效并注释掉。**⋯** 菜单中的**应用到已选行**仅重新生成字幕列表中选中的卡拉OK 行。
+
+在 [`.hss` 文件](/zh-Hans/docs/basics/hss)中，生成行随编辑实时更新，因此没有**应用模板**按钮。可通过**字幕 › 生成行**（含 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> 的**显示生成行**、**复制特效**、**粘贴特效**、**全部烘焙**、**全部重新随机**、**更新规则…**与**运行模板**）或字幕列表右键菜单（**重新随机**、带六组动态预览的**重新随机…**、**烘焙**、**在预览中隐藏**、<kbd>F2</kbd> 的**仅修改此行…**，以及慢速源行上的**播放较慢**）来管理。
+
+`.ass` 文件运行期间，标题栏下方会出现进度条显示*正在应用模板*与**停止**按钮，完成后汇总生成的行数与源行数。每次运行记作一步撤销记录（*自动化：应用卡拉OK 模板*）。
+
+如果模板在部分行上报错，其余行仍会照常写入，状态行会报告首个错误（例如 *应用模板时出现问题：code once，第 3 行：…*），并附带**显示该行**与**详情**按钮（打开[自动化面板](/zh-Hans/docs/automation/automation-panel)）。若运行提前中止，状态行提示*未应用模板：*及原因，不改动文件。
+
+应用后再编辑任意模板，已生成行会被标记为过期，直到下一次完整应用。
+
+## 窄面板模式 [#a-narrow-panel]
+
+面板宽度小于 520 px 时，左侧列表自动收窄，下方预览折叠为可点击的单行栏。面板最窄可缩至 360 px。

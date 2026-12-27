@@ -1,0 +1,193 @@
+---
+title: "用户文件夹"
+description: "找到 HikariSub 用户文件夹，了解其中各文件与子目录的用途，并备份或迁移全部配置。"
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+设置、快捷键、自动化脚本与模块、词典、样式库与字体库、已保存布局以及自动保存副本，全都集中存放在同一个**用户文件夹**中。备份这个文件夹即可完整保留个人配置；更新或卸载 HikariSub 绝不会删除它。
+
+在自动化脚本中，`?user` 与 Aegisub 一样指向此目录。
+
+## 存放位置 [#where-it-is]
+
+| 安装方式 | 用户文件夹路径 |
+| --- | --- |
+| Windows 安装版 | `%APPDATA%\HikariSub` |
+| Linux：AppImage、deb、rpm | `~/.config/hikarisub`；若设置了 `$XDG_CONFIG_HOME` 则为 `$XDG_CONFIG_HOME/hikarisub` |
+| Linux：Flatpak | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| 便携版 zip 或 tar.gz | 解压目录内的 `user` 文件夹 |
+
+可通过**帮助 › 打开用户文件夹**、**文件 › 设置 › 常规 › 文件夹 › 用户文件夹**旁的**打开**按钮，或[快速入门窗口](/zh-Hans/docs/get-started/getting-started-window#your-files)中**你的文件**一步里的**打开文件夹**直接访问。
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="主页上方展开的帮助菜单：依次为快速入门、按 F1 打开的用户指南、新增功能、报告问题…、高亮选中的打开用户文件夹、检查更新、关于与致谢"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>帮助 › 打开用户文件夹。</figcaption>
+</figure>
+
+由于视频索引和音频缓存随时可以重建，它们存放在用户文件夹之外：Windows 位于 `%LOCALAPPDATA%\HikariSub\cache`，Linux（包括便携版）位于 `~/.cache/hikarisub`。该缓存目录同时存放[崩溃与卡死报告](/zh-Hans/docs/help/reporting-problems#crash-and-freeze-reports)及待发送的[使用数据](/zh-Hans/docs/help/what-is-sent)。
+
+如需改用其他目录，启动 HikariSub 时将环境变量 `HIKARISUB_USER_DIR` 设为目标路径即可。
+
+## 目录结构 [#whats-in-it]
+
+```text
+settings.toml           用户设置
+hotkeys.toml            自定义快捷键
+state.json              界面记忆状态：窗口位置、最近文件等
+layout.json             当前面板布局
+last-session.json       上次会话
+shapes.toml             在“编辑图形”中保存的图形
+tags.toml               在“编辑标签”中保存的标签
+AGENTS.md               供 AI 智能体遵循的自定义指令（若已创建）
+ai/                     HikariSub AI 数据：会话记录、MCP 令牌等
+  skills/               供智能体使用的技能，每个子目录包含一个 SKILL.md
+  scripts/              由智能体编写并经运行保存的 Lua 脚本
+automation/
+  autoload/             启动时自动加载的脚本（含内置脚本与自定义脚本）
+  include/              供脚本 require 的模块
+dictionaries/           拼写检查词典（.dic 与 .aff）及 UserDic.udic
+Harper/                 harper-ls 维护的语法检查词典与数据
+Import/                 导入旧版设置时生成的快照，供“回滚…”使用
+ReplaceBackup/          执行“在文件中替换”前自动创建的备份
+catalogs/               样式库（.sty）与字体库 fonts.toml
+presets/                layouts.json，存放已保存的布局
+node-effects/           节点特效库：通过“保存到库”生成的各个节点图文件
+recovery/               自动保存副本，早期保存快照位于 saves/
+automation-backup-<date>/  自动化文件夹重置时移出的旧 automation 与 config 目录
+config/  cache/         脚本配置文件与缓存（含 DependencyControl 设置与源缓存）
+log/  temp/  autosave/  脚本写入的日志、临时与自动保存目录
+.bundled-files          记录每个已复制内置文件对应的版本
+.old-folders            隐藏标记：旧目录已迁移，避免重复迁移
+.automation-reset       隐藏标记：自动化文件夹已重置，避免重复执行
+```
+
+部分文件与子目录只在使用过对应功能后才会出现。从较早版本升级的安装中，可能还会留有 `.old` 后缀的旧文件，如 `hikari.ini.old` 或 `ShapesSettings.txt.old`。
+
+[回滚…](/zh-Hans/docs/get-started/moving-from-legacy)会读取 `Import` 目录；[在文件中替换](/zh-Hans/docs/basics/find-and-replace#searching-a-folder)会将备份存入 `ReplaceBackup`（不再需要时可随时清理旧备份）。请勿删除 `.old-folders`，以免再次触发[旧目录迁移](#moving-in-from-earlier-versions)。`node-effects` 存放[节点特效库](/zh-Hans/docs/karaoke/node-effects#the-library)，**保存到库**会写入 `<name>.json`，**从库加载…**则从此处读取节点图。
+
+自定义自动加载脚本请放入 `automation/autoload`，额外的 Hunspell 词典（`.dic` 与 `.aff`）请放入 `dictionaries`。详见[编写脚本](/zh-Hans/docs/automation/writing-scripts#where-scripts-live)与[拼写检查](/zh-Hans/docs/checking/spelling#dictionaries)。
+
+## 配置文件 [#settings-files]
+
+配置拆分在三个文件中，每个文件仅记录与默认值不同的项：
+
+| 文件 | 内容 |
+| --- | --- |
+| `settings.toml` | 用户偏好：各设置页选项、标签按钮、工具栏及脚本对话框预设 |
+| `hotkeys.toml` | 按作用域分组的自定义快捷键：`[global]`、`[grid]`、`[editor]`、`[video]`、`[audio]` 以及脚本使用的 `[automation]` |
+| `state.json` | 记住的界面状态：窗口与对话框位置、文件选择器目录、最近文件、搜索历史、常用颜色、脚本对话框上次输入、已跳过更新以及使用数据 ID |
+
+三个文件顶部均带有 `version = 1`（`state.json` 中为 `"version": 1`）。在 `settings.toml` 中，带点号的键名会展开为节，例如 `audio.cacheFilesLimit` 对应 `[audio]` 下的 `cacheFilesLimit`。在 `hotkeys.toml` 中，每行将命令与快捷键配对，并附注释标明命令名：
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+将快捷键设为 `""` 可清除默认按键。每个命令在单个窗口中只绑定一个快捷键；若写成列表，系统仅采用第一项，并在日志中提示其余项被忽略。日常修改建议直接在**文件 › 设置 › 快捷键**中完成，详见[快捷键](/zh-Hans/docs/customize/hotkeys)。
+
+### 手动编辑配置文件 [#editing-them-by-hand]
+
+HikariSub 会实时监视 `settings.toml`，保存修改后无需重启即可立即生效，并同步刷新设置窗口。在**文件 › 设置**中点击**打开配置文件**即可打开 `settings.toml`（在**快捷键**页则会打开 `hotkeys.toml`）。HikariSub 下次写回文件时会清除自定义注释，但会保留无法识别的键。
+
+如果手动编辑引入了语法错误，HikariSub 会继续沿用上一份有效配置，在设置窗口中提示“settings.toml 第 N 行有错误。”，并在文件恢复合法前暂缓保存界面上的修改。
+
+只有 `settings.toml` 会被实时监视。如需手动修改 `hotkeys.toml` 或 `state.json`，请先关闭 HikariSub，否则运行中的程序会用内存状态覆盖改动。
+
+如果任一配置文件在启动时无法解析（包括缺少 `version` 字段或版本号高于 `1`），HikariSub 绝不会直接覆写它，而是将其重命名为 `settings.toml.broken`（或 `.broken-2` 等），回退到默认值并弹出提示：“无法读取 settings.toml，相关设置已恢复默认值。原文件已保留为 settings.toml.broken：请关闭 HikariSub，修复后改回原名即可重新启用。”并附带出错的行列号。关闭程序修复文件并改回原文件名即可恢复。
+
+### 从 hikari.ini 迁移 [#from-hikariini]
+
+早期版本将设置和快捷键统一存放在 `hikari.ini` 中。新版本首次在不存在 `settings.toml` 的情况下启动时，会一次性将 `hikari.ini` 转换为上述三个文件，将旧文件改名为 `hikari.ini.old`，并在日志中记录：“设置已从 hikari.ini 迁移至 settings.toml、hotkeys.toml 和 state.json。旧文件已保留为 hikari.ini.old。”确认设置无误后即可删除 `hikari.ini.old`。
+
+**文件 › 设置 › 常规 › 旧版 › 导入设置…**仍支持导入 HikariSub 0.0.x 设置，并可读取 Aegisub 快捷键，详见[从 Aegisub 导入快捷键](/zh-Hans/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)。
+
+### 列表文件 [#list-files]
+
+已保存的列表同样采用带 `version = 1` 的 TOML 格式：
+
+| 文件 | 内容 | 旧文件名 |
+| --- | --- | --- |
+| `shapes.toml` | [编辑图形](/zh-Hans/docs/typesetting/shapes-and-tags-editors)中保存的图形，每项为一个 `[[shape]]` | `ShapesSettings.txt` |
+| `tags.toml` | [编辑标签](/zh-Hans/docs/typesetting/shapes-and-tags-editors)中保存的标签，每项为一个 `[[tag]]` | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [字体库](/zh-Hans/docs/typesetting/fonts#where-catalogues-are-kept)，每项为一个 `[[catalog]]`，另含 `fonts.autosave-0.toml` 至 `fonts.autosave-2.toml` 安全副本 | `FontCatalogs.txt` 及 `FontCatalogsAutosave0.txt` 至 `2.txt` |
+
+当对应的 TOML 列表文件不存在时，HikariSub 会在启动时一次性转换旧的 `.txt` 文件，为旧文件加上 `.old` 后缀（如 `ShapesSettings.txt.old`）并写入日志（例如“ShapesSettings.txt 已迁移至 shapes.toml。旧文件已保留为 ShapesSettings.txt.old。”）。若旧文件解析失败，系统会保留原文件、先加载默认列表，并在下次启动时重试。
+
+手动编辑列表文件前请先关闭 HikariSub。无法读取的列表文件采用与配置文件相同的 `.broken` 恢复流程（“无法读取 shapes.toml，列表已恢复默认值。”）。如果列表文件在程序运行期间损坏，下次保存时系统会将损坏文件移为 `.broken`，再写出内存中的列表，并弹出通知：“无法读取 shapes.toml，已保留为 shapes.toml.broken 并保存了新文件。”
+
+## 内置脚本与词典 [#bundled-scripts-and-dictionaries]
+
+HikariSub 会把内置的脚本、模块与拼写词典复制到用户文件夹中，以便用户自行修改，或由 [DependencyControl](/zh-Hans/docs/automation/dependencycontrol) 自动更新。每次启动时，HikariSub 都会将内置文件与用户文件夹中的副本逐一比对：
+
+- 缺失的文件会自动补齐。如需停用某个内置脚本，请勿直接删文件，而应在[自动化面板](/zh-Hans/docs/automation/automation-panel#script-rows)中取消勾选。
+- 未改动过的文件会在 HikariSub 发布更新版本时自动替换。
+- 用户手动编辑过或经 DependencyControl 更新的文件会被保留，日志中会记录一次：“已保留你修改过的 ……，未用新内置版本覆盖。”
+- 新版不再附带的文件，若未经修改会被自动清理，若已修改则保持原样。
+
+若想将改过的内置文件恢复出厂状态，只需将其移出用户文件夹再重启 HikariSub。
+
+查找资源时，HikariSub 会先查用户文件夹，再查程序安装目录，因此用户文件夹中的同名文件始终优先。[假名注音词典](/zh-Hans/docs/karaoke/furigana#the-reading-dictionary)不参与复制，始终留在程序目录内。
+
+## 从旧目录迁入 [#moving-in-from-earlier-versions]
+
+早期版本曾将用户文件分散在两个目录中：
+
+| | Windows | Linux |
+| --- | --- | --- |
+| 设置 | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| 数据（自动保存与脚本） | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+当 HikariSub 首次在不含配置文件（`settings.toml`、`hikari.ini` 或 `hikari.ini.old`）的新用户文件夹中启动时，会一次性迁移上述旧目录，并提示“设置与文件已迁移至 ……”，在**详情**中列出源目录：
+
+- `hikari.ini` 按[前文规则](#from-hikariini)完成转换；`Dictionary` 迁入 `dictionaries`，`Catalog` 与字体库迁入 `catalogs`，已保存布局迁入 `presets`，`Recovery` 迁入 `recovery`，自动化目录内容上移至顶层，且 `automation/Autoload` 与 `Include` 分别合并至 `autoload` 与 `include`。
+- 视频索引与音频缓存迁至缓存目录。
+- 若与新用户文件夹中已有文件重名，旧文件留在原处并在**详情**的**未移动**下列出。
+- 旧版 DependencyControl 文件留在原处（“旧版 DependencyControl 未迁移：HikariSub 已内置更新版本。”）。
+- 迁空的旧目录会被删除；剩余未迁文件已不再使用，核对后可安全删除。在 Windows 上，旧数据目录恰好位于新用户文件夹内部，因此残留的 `HikariSub` 子目录里可能存放着被跳过的文件。
+
+便携版及通过 `HIKARISUB_USER_DIR` 启动的实例会跳过此迁移。HikariSub 0.0.x 的旧目录绝不会被移动或修改，请通过**文件 › 设置 › 常规 › 旧版 › 导入设置…**导入（见[从旧版迁移](/zh-Hans/docs/get-started/moving-from-legacy)）。
+
+## 自动化文件夹重置 [#the-automation-folder-reset]
+
+由于卡拉OK 模板处理器及多款脚本现已转为原生内置，旧版脚本副本可能与之冲突，HikariSub 0.1.0-beta.4 引入了一次性的 `automation` 与 `config` 文件夹重置机制。
+
+首次启动 0.1.0-beta.4 或更高版本时，HikariSub 会把现有的 `automation` 和 `config` 目录移至用户文件夹内的 `automation-backup-<date>`（若重名则追加 `-2`、`-3` 等），新建干净的 `automation` 目录并填入内置脚本，用户文件夹其余部分保持不变，绝不删除任何文件。如果原有目录中只有内置脚本，则会静默刷新，既不创建备份也不弹窗。
+
+如果有自定义文件被移入备份，*自动化文件夹已重置*对话框会在**已移动**下列出这些文件，在**备份位置**显示路径，并提供**打开备份文件夹**与**确定**按钮：
+
+- 如果曾用 DependencyControl 安装过脚本，点击**重新安装**（按钮上标明脚本数量）即可按当前版本重新安装这些脚本及其依赖库，过程中逐个显示进度，失败时提供**重试**。
+- 已被原生功能替代的脚本会列在**现已内置**下方，并标出对应的内置命令，不再重复安装。
+- 手动拷入的脚本保留在备份目录中，按需拷回即可。
+
+隐藏标记 `.automation-reset` 可确保该重置只执行一次，哪怕重新安装或重置设置也不会重复触发。若移动目录失败，一切维持原状，对话框会提示*自动化文件夹未重置*并说明原因，下次启动时重试。
+
+## 备份与迁移到其他电脑 [#backing-up-and-moving-to-another-computer]
+
+1. 关闭 HikariSub。
+2. 完整复制整个用户文件夹（包含隐藏文件）。
+3. 在目标电脑上关闭 HikariSub，用备份替换其用户文件夹。
+
+请务必连同 `.bundled-files` 一起备份；缺少该文件会导致旧版内置脚本被误判为本地修改，从而无法自动更新。
+
+便携版迁移时，只需将原 `user` 文件夹复制到新版解压目录中即可。
+
+## 常见问题排查 [#when-something-goes-wrong]
+
+| 问题 | 处理方式 |
+| --- | --- |
+| 更新后设置全变回默认值 | 便携版不会从旧目录迁移，且已有配置文件的用户文件夹也会跳过迁移。请先关闭 HikariSub，再手动将旧文件复制过去 |
+| 通知提示“无法读取 settings.toml”（或其他配置 / 列表文件） | 文件存在语法错误，参见[手动编辑配置文件](#editing-them-by-hand) |
+| 通知提示部分文件留在了原处 | 目标用户文件夹中已有同名文件。在**详情**中查看**未移动**列表并按需手动复制 |
+| 编辑过的内置脚本没有收到 HikariSub 的修复 | 被修改过的副本会被保留；将其移出用户文件夹并重启即可恢复为最新内置版本 |
+| 删掉的内置脚本反复重新出现 | 启动时会自动补回缺失的内置文件。请在[自动化面板](/zh-Hans/docs/automation/automation-panel#script-rows)中取消勾选来停用 |
+| 日志提示“无法将内置的 …… 复制到用户文件夹。” | 检查磁盘剩余空间与目录写入权限；HikariSub 会在下次启动时重试 |

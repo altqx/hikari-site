@@ -1,0 +1,623 @@
+---
+title: "节点特效"
+description: "通过节点图搭建卡拉OK 与特效排版效果，在视频上实时预览，并应用或导出为模板。"
+---
+import addNodeLight from './images/ne-add-node-light.webp';
+import addNodeDark from './images/ne-add-node-dark.webp';
+import modeLight from './images/ne-mode-light.webp';
+import modeDark from './images/ne-mode-dark.webp';
+import warningsLight from './images/ne-warnings-light.webp';
+import warningsDark from './images/ne-warnings-dark.webp';
+import compareLight from './images/ne-compare-light.webp';
+import compareDark from './images/ne-compare-dark.webp';
+import severalTagsLight from './images/ne-several-tags-light.webp';
+import severalTagsDark from './images/ne-several-tags-dark.webp';
+
+节点特效是在画布上连接带类型端口的节点图，把卡拉OK 行或普通字幕行转换成生成行，无需手写[模板](/zh-Hans/docs/karaoke/templater)语法就能完成同样的工作。每个节点专注一步：选取单元、计算时间或数值、拼装特效标签，或输出字幕行。
+
+在 `.ass` 文件中，节点图保存为特效字段为 `graph <name>` 的注释行，点击**应用**会替换它的生成行（特效字段为 `fx <name>`）。在 [HikariSub 源文件（`.hss`）](/zh-Hans/docs/basics/hss)中，节点图存为 `[graph]` 块，生成行随编辑实时更新，源行保持原样且没有**应用**按钮。在两种格式中，生成行都支持[折叠生成行](/zh-Hans/docs/customize/layouts#karaoke-mode-and-folding)，同一个文件可包含多个节点图，且彼此不会覆盖其他节点图或模板处理器的输出。
+
+## 节点特效模式 [#the-mode]
+
+可通过**视图 › 节点特效**、标题栏布局切换器旁的节点特效按钮，或快捷键 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>（在**视图 › 节点特效**上按住 [Shift+点击](/zh-Hans/docs/customize/hotkeys#shiftclick) 或到快捷键设置中修改）进入节点特效模式。该模式要求先打开文档，且在[锁定布局](/zh-Hans/docs/customize/layouts#locking-the-layout)时禁用。
+
+点击模式栏末端的**退出节点特效**（或再次点击菜单项、按钮或按快捷键）即可无提示恢复标签页原先的布局。
+
+该模式拥有专属布局：左侧为视频与**源行**，中间为**节点图**画布，右侧为全高的**节点**面板。字幕列表、行编辑器、音频面板和侧边栏暂时隐藏，退出后恢复。重新调整的面板排布会记住供下次使用；**视图 › 布局 › 重置此布局**可恢复默认。
+
+<figure>
+  <ThemedImage
+    light={modeLight}
+    dark={modeDark}
+    alt="载入《Sprite Fright》画面的节点特效模式：顶部模式栏显示节点图 Sign glow、Seed 0、源行：已选 1 行、无问题及应用按钮；左侧上方视频预览第 2 行屏幕字 Brambleden Woods，下方为源行列表；中间节点图连接了 For each、Source tags、Audio peaks、Several tags、Build 和 Emit 共 6 个节点与 6 条连线；右侧为 Several tags 的节点面板"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>节点特效模式的默认布局。</figcaption>
+</figure>
+
+## 模式栏 [#the-mode-bar]
+
+模式栏用于切换文档中正在编辑的节点图。其 **⋯** 菜单（**更多选项**）包含：
+
+- **新建节点图**；
+- **从预设新建 ›**（[预设](#presets)，分为*用于卡拉OK 行*与*用于已选行*）；
+- **从库中新建**（[节点图库](#the-library)）；
+- **重命名…**（在窗口顶部弹出输入框，实时指出非法名称）；
+- **创建副本**；
+- **保存到库**（位于项目中时会询问保存到**当前项目**还是**个人**）；
+- **导出为模板行**（转换为[模板行](#exporting-as-template-lines)）；
+- **删除节点图**（移除节点图及其生成行，并弹出带**撤销**按钮的通知）。
+
+同一文件内的节点图名称必须唯一，且不能为空、不能以空格开头或结尾、不能以点号结尾，也不能包含 `karaoke`。
+
+模式栏其余控件：
+
+- **样式**用于筛选节点图作用的卡拉OK 行样式（或选**全部样式**）。[特效排版节点图](#typesetting-graphs)不显示此项。
+- **Seed**（种子）设置所有 Random 节点共享的图种子（点击**新种子**随机生成）。
+- 问题药丸按钮（如**2 个问题**）按节点和端口列出图中的错误与警告，点击条目可直接选中并定位到对应节点。药丸按钮与节点边框按严重程度着色：**错误**会在 `.ass` 文件中禁用**应用**（提示*2 个问题 · 修复后才能应用*，不过应用旁的下拉菜单仍可打开）；**警告**（如*没有可读取的音频，电平记为 0。*）不影响预览和应用。
+- **源行**（如**源行：已选 24 行**）显示目标行数并聚焦到[源行](#source-lines)面板。
+- 在 `.ass` 文件中，**应用**会为**源行**中勾选的所有字幕行生成输出。其下拉菜单提供**应用到全部卡拉OK 行**（排版节点图不显示）、**应用到已选行**（仅重新生成在**源行**中选中的行）以及**应用到播放头所在行**。
+- 在 `.hss` 文件中，**应用**按钮替换为*随编辑应用*，生成行始终保持实时同步。
+
+<figure>
+  <ThemedImage
+    light={warningsLight}
+    dark={warningsDark}
+    alt="模式栏中显示琥珀色的“1 个问题”警告标识，旁边的“应用”按钮依然可用"
+    width={1600}
+    height={37}
+    className="rounded-lg border"
+  />
+  <figcaption>仅存在警告时，应用按钮仍保持可用。</figcaption>
+</figure>
+
+## 面板说明 [#panels]
+
+- **节点图**承载画布。顶部栏包含**添加节点**、节点计数、缩放控件（**缩小**、可点击重置为 100% 的百分比、**放大**）、**适应视图**以及 **⋯ › 小地图**（位于右下角，拖动可平移画布）。
+- **节点**面板用于编辑当前选中的节点（见[节点面板](#the-node-panel)）。
+- **源行**面板用于挑选节点图作用于哪些字幕行（见[源行](#source-lines)）。
+
+### 节点面板 [#the-node-panel]
+
+显示选中节点的标题、可编辑的**名称**（节点 ID）、说明文字以及：
+
+- **参数字段：**在数字上左右拖动可滑动调值（按住 <kbd>Shift</kbd> 精细步进），也可点击 **‹** / **›** 或直接输入。单位（`ms`）与取值下限（*至少为 1*）就地显示，超界值会被拒绝并说明范围（*须在 10 到 400 之间*）。改动过的字段会显示**重置为默认值**。
+- **在视频上取点**（点坐标字段）：将鼠标变为十字准星，点击视频即可填入坐标；右键或按 <kbd>Esc</kbd> 取消（全屏下同样可用）。
+- **已连线：**用源节点名、**跳转**和**断开连接**替代该输入的控件。
+- **在第 46 行上：**显示当前预览源行上的实时求值结果与执行耗时。
+- **输出**端口列表，出错时还会显示**问题**。
+
+同时选中多个同类型节点（例如*3 个 Fade 节点*）时可批量编辑，数值不一致的字段会标为*混合值*直到重新设定。多选时会在**已选节点**下提供**编组**与**删除**，并逐一展示单个节点的运行结果。
+
+在节点面板中的改动与画布操作共用**编辑节点图**撤销步骤。
+
+### 源行 [#source-lines]
+
+列出候选字幕行：卡拉OK 节点图列出匹配目标样式的卡拉OK 行，[特效排版节点图](#typesetting-graphs)列出所有可用字幕行。每行包含复选框、行号、开始时间、样式与正文。勾选状态随节点图保存在文件中。在 `.hss` 文件中，已带有渐变、图层、逐帧或运动块的勾选行会被自动跳过，并在顶部栏说明（*有 1 条已选行已带特效或运动，节点图已跳过*）。
+
+- **默认勾选：**卡拉OK 节点图默认全选；特效排版节点图默认勾选字幕列表当前选中的行（旧版排版节点图则默认勾选上次应用过的行）。
+- **选择与勾选：**单击某行即可预览，用 <kbd>Up</kbd> / <kbd>Down</kbd> 移动，配合 <kbd>Ctrl</kbd> / <kbd>Shift</kbd> 多选，按 <kbd>Space</kbd> 切换已选行的勾选状态。
+- **筛选：**可按**样式**（存在多种样式时）、**正文、说话人或时间**，以及**全部**/**已选**筛选。
+- **批量操作：**提供**全选**（筛选样式后为**全选 Romaji**）、**清除**与**采用字幕列表选区**。
+
+顶部栏汇总总数（如*24 条卡拉OK 行，Default* 或 *已选 3 行*）。节点图会按时间、样式和正文重新匹配字幕行，修改文字不会丢掉勾选；找不到的行会在顶部提示警告（*有 1 条已选行未找到*）。
+
+## 连接节点 [#wiring]
+
+节点左侧是输入端口，右侧是输出端口；从输出拖到输入即可连线。
+
+- **带类型端口：**Units 为菱形，Tags 为方形，其余类型为圆形。Number、Time 和 Alpha 因可互通而共用一种颜色。**Texture** 传递程序化图案配方而非像素，拥有独立颜色（主题未指定时回退为绘图端口色；见[程序化纹理](/zh-Hans/docs/karaoke/procedural-textures)）。连线沿用端口颜色，选中节点时切为主题强调色。高对比度主题仅靠形状区分。
+- **类型与环路校验：**拖动连线时，类型不兼容的输入端口会变暗，松手后会提示原因（*Text 无法连接到 Number 输入。*）。会导致环路的连线也会被拒绝。
+- **单输入单连线：**把新线拖到已有连线的输入上会直接替换原连线；从输入端口向外拖可改连或拖到空白处断开。未连线的输入呈空心圆并显示行内数值。
+- **拖到空白处快速添加：**把输出线拖到画布空白处松开，会自动打开已按该输出类型筛选的**添加节点**菜单。
+- **在线上插入节点：**悬停连线会加粗线段，较长连线中点会出现 **+**，点击可就地插入兼容节点。把节点直接拖到兼容连线上松开同样会插入其中（不兼容时提示*该节点无法插入此连线。*）。单击连线可选中，按 <kbd>Delete</kbd> 删除，按 <kbd>Esc</kbd> 取消选中。
+
+可通过节点图顶部栏的**添加节点**、双击空白画布、按 <kbd>Shift</kbd>+<kbd>A</kbd>，或在画布上直接键入任意字母来打开**添加节点**弹窗：
+
+- **搜索节点、片段和插件**会同时匹配名称和说明（仅命中说明时会标注*命中说明*）。
+- 分类筛选标签包括**全部**、**Units**、**Maths**、**Colour**、**Tags**、**Text**、**片段**，以及已安装插件时出现的**插件**（按 <kbd>Tab</kbd> 切换分类）。
+- 列表先显示**最近添加**，再按分类排列（Lua 排在最后），右侧预览窗格展示说明与端口列表。
+- 来自[节点图库](#the-library)与插件的**片段**（**片段 · 个人**、**片段 · 当前项目**或插件名）会作为节点组插入，并在预览中标出位置与节点数。
+
+按 <kbd>Enter</kbd> 插入高亮节点；按 <kbd>Shift</kbd>+<kbd>Enter</kbd> 插入并保持弹窗打开以便连续添加。
+
+<figure>
+  <ThemedImage
+    light={addNodeLight}
+    dark={addNodeDark}
+    alt="画布上展开的“添加节点”弹窗：顶部为“搜索节点、片段和插件”框与分类筛选（全部、Units、Maths、Colour、Tags、Text、片段），左侧列出“最近添加”下的 Tag（高亮）、Transform、Number 与下方的 Units 节点，右侧展示 Tag 的说明与输入端口"
+    width={534}
+    height={633}
+    className="rounded-lg border"
+  />
+  <figcaption>按分类浏览“添加节点”。</figcaption>
+</figure>
+
+### 选择与移动 [#selecting-and-moving-around]
+
+- **选择：**单击节点，或在空白画布框选；<kbd>Shift</kbd> 加选，<kbd>Ctrl</kbd> 反选。
+- **移动：**拖动任一选中节点可整体移动全部选区。
+- **平移与缩放：**中键拖动或按住 <kbd>Space</kbd>+拖动平移；滚动鼠标滚轮以指针为中心缩放。
+- **复制、粘贴与创建副本：****复制**、**剪切**和**粘贴**会完整保留内部连线、框体与折点，粘贴到指针位置并自动重命名冲突节点（如 `fade` 变为 `fade_2`）。**创建副本**一步完成复制粘贴。
+- **删除：**按 <kbd>Delete</kbd> 删除所选节点，并弹出可撤销通知（*已删除 2 个节点*）。
+
+### 框体、旁路与卡片内调值 [#on-the-canvas]
+
+- **框体（Frame）：**选中节点后按 <kbd>Ctrl</kbd>+<kbd>J</kbd>（或**放入框体**）可将其包进名为 *Frame* 的框体。未选中任何节点时按 <kbd>Ctrl</kbd>+<kbd>J</kbd> 会在指针处放置一个 240×160 的空框体（也可从画布右键菜单选择**添加框体**）。拖动标题栏可连同框内节点一起移动，拖动边缘或右下角可调整大小，双击标题栏可重命名（<kbd>Enter</kbd> 确认，<kbd>Esc</kbd> 取消），右键或按 <kbd>Delete</kbd> 删除框体（不会删除里面的节点）。
+- **折点（Reroute point）：**双击连线或选择**添加折点**可整理走线，拖动可移位，选中按 <kbd>Delete</kbd> 删除。
+- **旁路（<kbd>B</kbd>）：**跳过该节点计算，直接把每个输出透传给第一个同类型输入（若无匹配输入则输出空）。被旁路的卡片会半透明显示、带虚线框和*已旁路*徽标。
+- **折叠（<kbd>H</kbd>）：**把节点卡片缩成一行标题，两侧各保留一个汇总端口。若所选节点全已旁路或折叠，按 <kbd>B</kbd> 或 <kbd>H</kbd> 会还原；否则统一开启。
+- **卡片内调值：**右键点击输入端口并勾选**在节点上显示**，即可直接在画布卡片上修改数值（不含标签文字与重置按钮）。端口连线后会自动隐藏该控件。数值超界时卡片边缘会高亮，悬停或聚焦显示原因（*须在 10 到 400 之间*），按 <kbd>Esc</kbd> 或改为有效值即可恢复。
+
+### 右键菜单 [#right-click-menus]
+
+在节点、画布、连线、端口或框体标题上右键，或按 <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> 打开当前选区的上下文菜单：
+
+| 菜单对象 | 菜单项 |
+| --- | --- |
+| 单个节点（或多选时显示*3 个节点*） | **重命名…**（<kbd>F2</kbd>，单选）、**创建副本**、**复制**、**剪切**、**断开全部连线**、**旁路**（<kbd>B</kbd>）、**折叠**（<kbd>H</kbd>）、**编组**（<kbd>Ctrl</kbd>+<kbd>G</kbd>）、**放入框体**（<kbd>Ctrl</kbd>+<kbd>J</kbd>）、**关于** + 节点名（<kbd>F1</kbd>，仅内置节点）、**删除** |
+| 画布空白处 | **添加节点…**（在点击处）、**粘贴**、**全选**、**添加框体**、**适应视图**、**缩放到 100%** |
+| 连线（标题标明两端，如 *sweep › colour → pop › colour*） | **在此插入节点…**、**添加折点**、**跳转到**任一端节点、**断开连接** |
+| 框体标题 | **重命名…**、**删除框体**（保留内部节点） |
+| 端口（标题标明节点、端口名与类型，如 *pop › scale · Number*） | **连接到…** / **从…连接**（可搜索兼容端口）、**断开连接**（已连线时）、**重置为**默认值（已修改时）、**在节点上显示**（值类型输入） |
+
+**重命名…**会在卡片上就地编辑名称，重名或非法名称会被拒绝直到修正；所有关联连线自动跟随新名称。
+
+### 关于此节点 [#about-this-node]
+
+选中单个内置节点后，按 <kbd>F1</kbd> 或在右键菜单中选**关于**，即可直接跳到[节点参考](#node-reference)中的对应条目。未选中或选中多个节点时按 <kbd>F1</kbd> 会打开本页。插件节点没有**关于**入口。
+
+选中多个节点后按 <kbd>Ctrl</kbd>+<kbd>G</kbd> 可将其折叠为一个可重命名的 **Group** 节点。**Unit info** 默认只展示已连线的输出，其余收在**另有 3 个输出**下。
+
+## 键盘快捷键 [#keyboard]
+
+节点图快捷键位于**文件 › 设置 › 快捷键**的**节点图**分组中，在**节点图**面板拥有焦点时生效。
+
+| 按键 | 作用 |
+| --- | --- |
+| 方向键 | 将选区移到对应方向最近的节点 |
+| <kbd>Ctrl</kbd>+方向键 | 移动选中的节点 |
+| <kbd>Delete</kbd> | 删除选中的节点、连线、框体（保留节点）或折点 |
+| <kbd>F2</kbd> | 重命名选中的节点 |
+| <kbd>F1</kbd> | 打开选中内置节点的[节点参考](#node-reference)条目 |
+| <kbd>Menu</kbd>、<kbd>Shift</kbd>+<kbd>F10</kbd> | 打开选中框体、连线、节点或画布的右键菜单 |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | 全选 |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>、<kbd>Ctrl</kbd>+<kbd>X</kbd>、<kbd>Ctrl</kbd>+<kbd>V</kbd> | 复制、剪切，并在指针处粘贴选中节点 |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | 创建选中节点的副本 |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | 将选中节点编组 |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | 将选中节点放入框体，或在指针处添加空框体 |
+| <kbd>B</kbd> | 切换选中节点的旁路状态 |
+| <kbd>H</kbd> | 切换选中节点的折叠状态 |
+| <kbd>Enter</kbd> | 进入选中的组节点（节点图顶部栏显示当前层级路径） |
+| <kbd>Backspace</kbd> | 退出当前组节点 |
+| <kbd>Home</kbd> | 将整张节点图适应视图 |
+| <kbd>F</kbd> | 将选中节点居中撑满视图 |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | 缩放至 100% |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>、<kbd>Ctrl</kbd>+<kbd>-</kbd> | 放大与缩小 |
+| <kbd>Space</kbd> + 拖动 | 平移画布 |
+| <kbd>\\</kbd> | 在预览与源行之间切换对比（在视频区域同样生效） |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | 打开**添加节点** |
+| 任意字母键 | 打开**添加节点**并将该字母填入搜索框 |
+
+每个节点都提供完整的读屏无障碍标签（例如 *Choose, palette: 1 of 1 inputs wired*），节点面板也会列出所选节点的全部连线。
+
+## 预览与应用 [#preview-and-apply]
+
+处于节点特效模式时，每次修改都会即时重算当前源行并在视频上替代其生成行显示，角落徽标在 `.ass` 中显示*预览 · 第 4 行 · 未应用*，在 `.hss` 中显示*预览 · 第 4 行 · 随编辑应用*。可在**源行**面板顶部开关视频预览与单行循环。改动勾选状态时，预览会自动切到一条已勾选的行（若字幕列表当前行在勾选内则优先用它，否则取首条）。出错时会以暗化样式保留上一次成功运行的画面并标注*上一次成功运行*。
+
+无内容可预览时，徽标会注明原因：*预览 · 此处无源行*（播放头位置没有已选源行）、*预览 · 修复问题后即可查看*（出错且无可用历史预览），以及*信任此文件前预览已关闭*（等待 [Lua 信任](#lua-trust)）。
+
+若文档尚未设置脚本分辨率，徽标会提示*预览 · 无脚本分辨率 · 应用将设为 384×288*。点击**应用**会在同一步撤销中写入该分辨率，也可点击**源行**面板中**预览**旁的**设为 384×288**单独提交一步撤销（见[没有分辨率的文件](/zh-Hans/docs/basics/files-and-formats#a-file-without-a-resolution)）。
+
+**与源行对比：**按 <kbd>\\</kbd> 或点击角落徽标可切到*源行 · 第 4 行*（轻按切换，长按临时查看）。拖动时间进度条会中止尚未算完的预览任务。
+
+<figure>
+  <ThemedImage
+    light={compareLight}
+    dark={compareDark}
+    alt="视频角落显示“源行 · 第 2 行”徽标，画面为《Sprite Fright》中未叠加节点图特效的原始 Brambleden Woods 屏幕字"
+    width={478}
+    height={368}
+    className="rounded-lg border"
+  />
+</figure>
+
+在 `.ass` 文件中，按下**应用**之前不会改动文档。点击**应用**后在后台计算（显示*正在应用节点特效 · 第 120 / 480 条卡拉OK 行*与**停止**按钮），替换该节点图先前的生成行，并将处理过的卡拉OK 源行注释并标为 `karaoke` 特效。完成后汇报统计（*已应用：在 38 ms 内由 480 条卡拉OK 行生成 960 行*）。若后台运行期间文档发生过改动，结果不会覆盖你的编辑（提示*应用期间文件已更改，未做改动。*并提供**重新应用**）。
+
+在 [`.hss` 文件](/zh-Hans/docs/basics/hss)中，`[graph]`（以及 `[template]`、`[effect]` 和 `[motion]`）块随编辑实时生效，无需手动应用。可通过**字幕 › 生成行**管理（含 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> 的**显示生成行**、**复制特效**、**粘贴特效**、**全部烘焙**、**全部重新随机**、**更新规则…**与**运行模板**）。字幕列表中，源行正文单元格末尾会带有一枚徽标（例如 *52 · graph glow*），点击可展开生成行并用眼睛开关在预览中隐藏它们；耗时过高的源行会带时钟图标，点击打开**播放较慢**弹窗提供更轻量的预设（**使用此方案**）。右键点击源行可执行**编辑节点图…**、**重新随机**、**重新随机…**（六组动态种子预览）、**烘焙**、**在预览中隐藏**、**复制特效**与**粘贴特效**。右键点击单条生成行则可执行**仅修改此行…**（<kbd>F2</kbd>）或**排除此行**（重算时仍保持生效）。
+
+连续快速的画布编辑与拖动会自动合并为一步**编辑节点图**撤销。**新建节点图**、**重命名…**、**创建副本**、**删除节点图**与**应用**各自计为一步撤销。
+
+## 字符单元 [#characters]
+
+`char` 单元按实际渲染的字素簇拆分（与模板处理器的[字符拆分](/zh-Hans/docs/karaoke/templater#characters)一致）：泰文元音和声调符号紧跟基字母（`กินน้ำ` 拆成 `กิ`、`น`、`น้ำ`），组合重音与连接型 emoji 也不会拆散。泰文支持由 Jibrill 提供。
+
+## 条带、副本与粒子 [#strips-copies-and-particles]
+
+**Units** 分类下有三个节点可把每个单元展开为多份副本，并输出各自的序号与总数：
+
+- **Clip gradient** 将单元包围盒按水平或垂直方向切成整数像素的 `\clip` 条带（支持外扩 padding），条带边缘严丝合缝无间隙，同时按 `#RRGGBB` 色标输出插值颜色。
+- **Array** 将副本排布在居中网格、圆周上，或沿连入的矢量绘图路径均匀分布，输出偏移量、坐标与 `\frz` 角度（选择沿路径排列但未连入绘图时会报错）。开启 **Relative** 后，**Rotation** 与 **Scale** 会围绕单元变换副本偏移。
+- **Particles** 在居中矩形或椭圆内随机散布副本，结合图种子与节点种子保证跨平台确定性（Linux 与 Windows 生成完全一致的分布）。**Scope** 规则与 [Random](#node-math-random) 相同。
+
+## 多片段合成为一行 [#build]
+
+**Build**（位于 **Output** 分类）将多个片段（音节、字母、粒子等）拼进同一条输出字幕行，大幅减少重特效的行数。把带标签和正文/绘图的片段连入 Build，再将 Build 的 **units** 输出连到 **Emit**（未连入片段正文时默认使用单元自身正文）。
+
+- **Per** 决定每条合成行囊括整条源行的全部片段，还是仅囊括单个单元的片段。
+- **时间范围：**合成行从最早片段的起点跨到最晚片段的终点，并在该跨度内暴露 **piece_start** 与 **piece_end** 供 `\t` 标签使用。
+- **作用域与种子：**Build 的 **Scope** 定义了下游 Random 与 Particles 节点中 **Each piece** 的含义（每片段、每单元、每行或整次运行），其 **Seed** 叠加到图种子上。
+- **移动各个片段：**在 Build 内部，处于 **Pieces** 模式的 [Move](#node-tags-move) 可以让每个片段沿 **Path**（`x1, y1, x2, y2…`）或 Lua **Path expression**（如 `u.x + t * 80, u.y`）运动，在 **Timed**、**T1** 与 **T2** 区间内按路径段长或均分分配时间（**Timing**），支持 **Relative**、**Rotation** 和 **Scale**。使用 Lua 路径表达式需要先通过 [Lua 信任](#lua-trust)。
+
+## 音频峰值 [#audio-peaks]
+
+**Audio peaks**（位于 **Audio** 分类）测量每个音节或任意毫秒区间内的音频振幅：输出 **level**（`0` 到 `1`，最大样本振幅）以及 **low** 和 **high**（`-1` 到 `1`）。
+
+**Smoothing** 在指定毫秒窗口内做平滑平均（打开视频时会一并换算为帧数，例如 *≈ 3 帧*）。**Anchor** 可采样整个 **Span**，或只采样 **Start**、**Middle**、**End** 瞬时点。
+
+未加载音频时，Audio peaks 输出 0 并给出警告（*没有可读取的音频，电平记为 0。*），预览与**应用**仍可正常使用。载入新音频后节点图会自动重算。
+
+## 程序化纹理与图像描摹 [#procedural-textures]
+
+**Textures** 分类下的节点配合 **Texture levels**（位于 **Units**）与 **Trace**（位于 **Drawings**），可生成确定性噪点、细胞、条纹、棋盘格、圆环和渐变，或采样脚本旁的光栅 **Image** 文件，再描摹为 ASS 绘图或 `\clip` 标签。选中纹理节点时，**节点**面板会在源行区域预览灰度色块，**Texture levels** 还会报告每行绘图体积。完整字段表、上限与导出规则见[程序化纹理与图像描摹](/zh-Hans/docs/karaoke/procedural-textures)。
+
+## 多重高亮与行内特效 [#highlights-and-inline-fx]
+
+**Units** 下的两个节点对应模板处理器的 `multi` 与 `fx` 修饰符：
+
+- **Highlights** 按 `#` 高亮段逐次输出每个音节（如 `{\k20}空{\k20}#`），暴露每段高亮的起止时间与时长（字符继承所属音节的高亮，假名注音与整行各自只有一段高亮；默认像 `multi noblank` 一样跳过零时长高亮）。
+- **Inline-fx** 只保留带有指定 `{\-name}` 标记的单元（字符继承所属音节的行内特效，整行没有行内特效；名称留空时保留未标记的单元）。
+
+## 文字转绘图与图形布尔运算 [#text-and-drawings]
+
+**Drawings** 分类下的两个节点可为 **Emit** 生成矢量绘图：
+
+- **Text to drawing** 用源行样式的字体（含字号、粗体、斜体、下划线、删除线、缩放与字距）将单元文本或连入文本转为 `\p1` 矢量绘图，锚点在左上角，行为类似 Yutils 的 `text_to_shape`（配合 `\an7` 与单元左上角 `\pos`），同时输出 **width** 和 **height**。它使用视频渲染器的字体解析；若样式字体缺失，则输出空绘图并报错（*无法读取样式字体“Missing”，因此输出空绘图*）。
+- **Combine drawings** 按 libass 填充规则对绘图 `a` 与 `b` 执行布尔运算（**unite** 联合、**subtract** 从 `a` 减去 `b`、**intersect** 交集、**exclude** 排除），保留各自输入原本的 `\p` 缩放并统一以 `\p1` 输出。
+
+## 预设 [#presets]
+
+**从预设新建 ›** 的*用于卡拉OK 行*下提供了全部十个无 Lua 版本的内置[预设](/zh-Hans/docs/karaoke/presets)（**Classic fill**、**Staggered fade**、**Colour sweep**、**Scale pop**、**Bounce**、**Glow**、**Sparkles**、**Echo**、**Falling letters**、**Colour per line**）。它们生成的字幕行与对应模板逐字节一致；其中 Colour sweep、Glow 和 Echo 用两个 **Emit** 节点分别输出两层。
+
+紧随其后的是十个展示新节点的示例图（覆盖[条带、副本与粒子](#strips-copies-and-particles)、[音频峰值](#audio-peaks)、[多重高亮与行内特效](#highlights-and-inline-fx)、[文字转绘图与图形布尔运算](#text-and-drawings)和[程序化纹理](#procedural-textures)）：
+
+- **Gradient strips：**每行切出 8 条从粉到蓝的 `\clip` 条带。
+- **Ring of copies：**演唱期间围绕圆周排列 8 个旋转音节副本。
+- **Particle burst：**12 个音节副本随机向外飞散并淡出。
+- **Audio pulse：**演唱时按音频响度缩放音节（需要打开音频）。
+- **Highlight flashes：**在每个 `#` 高亮段闪烁描边（类似 `multi`）。
+- **Paint and cloud：**`{\-paint}` 由红渐变为白，`{\-cloud}` 上浮并模糊，其余音节保持静止。
+- **Text outlines：**空心字体轮廓绘图，演唱时描边变粗。
+- **Striped letters：**把音节字母切成细水平条带并随演唱淡入。
+- **Noise fill：**每行四阶从 `#5AB4FF` 到 `#FFFFFF` 的柔和噪点填充。
+- **Striped text：**横跨每行的双色斜条纹。
+
+其中 Highlight flashes 与 Paint and cloud 可直接[导出为模板行](#exporting-as-template-lines)，Noise fill 与 Striped text 通过程序化纹理运行时导出，其余六个依赖模板处理器不具备的节点。
+
+*用于已选行*下则是十个[特效排版节点图](#typesetting-graphs)。
+
+## 特效排版节点图 [#typesetting-graphs]
+
+节点特效同样适用于任意样式的普通字幕行，无论是否带有卡拉OK 标签。在字幕列表中选中几行，打开**字幕 › 特效排版节点图…**（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>，也可在字幕列表右键菜单的**特效排版 ›** 中找到），即可直接进入节点特效模式并勾选这些行（未选中任何行时会提示*请先选中要应用特效排版节点图的字幕行。*）。
+
+**从预设新建 ›** 的*用于已选行*下内置了十个现成节点图：**Shake**、**Typewriter**、**Fade by letter**、**Wobble**、**Bounce**、**Focus lines**、**Grain**（需要 Grain 字体）、**Chromatic aberration**、**Random move** 与 **Karaoke to alpha**。它们的关键参数（例如 Shake 的 `amplitude`）都做成独立值节点，选中即可在**节点**面板中微调。
+
+在 `.ass` 文件中，**应用**会把生成行紧插在每条已勾选源行之后，将原行注释并保留原特效字段，再次应用时自动替换上次输出。在 `.hss` 文件中，节点图保持为实时 `[graph]` 块，并自动跳过已带特效块或运动块的行。
+
+- **定位方式：**沿用源行首个 `\pos` 或 `\move` 起点，以及首个 `\an`（或样式对齐方式）。
+- **无卡拉OK 标签的行：**视作从行起点开始的整行单音节。
+- **自动排除的行：**节点图行、模板/代码行和生成行绝不会成为源行。
+
+## 节点图库 [#the-library]
+
+**保存到库**会将 `<name>.json` 写入[用户文件夹](/zh-Hans/docs/automation/user-folder#whats-in-it)下的 `node-effects` 目录（在[项目](/zh-Hans/docs/basics/files-and-formats#projects)中会询问存到**当前项目**的 `.hikari` 还是**个人**），提示*已保存到个人库*或*已保存到当前项目库*，重名覆盖前会确认。**从库中新建**可把已保存的节点图加入当前文档；**添加节点**还会把它们列作**片段**，可直接插入正在编辑的节点图。
+
+**从库中新建**底部的**管理库…**会列出所有已保存的节点图（项目中按**当前项目**与**个人**分组，不含插件图），支持**重命名…**（<kbd>F2</kbd> 或双击；重名警告*此库中已有同名节点图。*）、**删除**（<kbd>Delete</kbd>；先确认，不影响文件内已复制的节点图），以及**移至项目**/**移至个人**（重名时警告）。
+
+[插件](/zh-Hans/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)也可以在**从库中新建**下提供专属子菜单。插入后会作为普通可编辑节点图行记为一步撤销；停用或卸载插件只移除子菜单项。
+
+## 导出为模板行 [#exporting-as-template-lines]
+
+**导出为模板行**会在节点图行之后追加等价的[卡拉OK 模板处理器](/zh-Hans/docs/karaoke/templater)模板行（保留原节点图行，整次操作记为一步*导出为模板行*撤销），让效果也能在 Aegisub 中运行：
+
+- **karaOK 模板：**输出 [karaOK](/zh-Hans/docs/karaoke/templater#karaok-templates) 语法并将文档设为 karaOK（Aegisub 侧需安装 karaOK 模板处理器）。
+- **Aegisub 3.2.2 模板：**输出标准 Aegisub 3.2.2 语法。
+
+例如 **Classic fill** 在 karaOK 下导出为 `line` + `lsyl`，在 Aegisub 3.2.2 下导出为 `pre-line` + `line`。全部十个基础[预设](#presets)均可导出。
+
+导出功能支持 Highlights（`multi`）、Inline-fx（`fx`，名称为空时用 `fxgroup`）、Random、Particles、所有 Calculate 运算、Tag、Several tags、矩形裁剪、[程序化纹理](/zh-Hans/docs/karaoke/procedural-textures#exporting-as-template-lines)节点（循环内的 **Texture levels** 和 **Image** 除外），以及 [Build](#build)（含作用域、种子、`piece_start`/`piece_end`、Highlights、inline-fx、Retime、假名注音，以及 **Pieces** 模式下带点路径或受信任 Lua 路径表达式的 **Move**）。导出含 Build 的节点图后，模式栏会提示文字测量取自 HikariSub 的字体，在 Aegisub 中位置可能略有偏差。
+
+用到无对应模板特性的节点图无法导出：Lua 节点、[插件节点](#nodes-from-plugins)、带条件开关的 Emit、Clip gradient、Array、Audio peaks、Text to drawing、Combine drawings、Source tags、Build 之外开启 **Keep tags** 的 For each、Build 之外带动态数量的 Particles/Repeat、Build 之外的 Pieces 模式 Move、未信任的 Lua 路径表达式，以及作用于整行的 Highlights。此时会弹出窗口（*这些节点在卡拉OK 模板中没有对应写法，因此无法导出此节点图：*）逐一列出阻碍导出的节点与原因（如 **glyphs：**使用 HikariSub 字体绘制文字，模板处理器不支持），点击条目即可定位到该节点。
+
+### karaOK 文件 [#karaok-files]
+
+节点特效遵循文档的[模板语言](/zh-Hans/docs/karaoke/template-editor#the-template-language)：karaOK 文件的坐标保留到 0.1 px 且零时长音节不视为空白；Aegisub 3.2.2 文件则取整像素并将零时长音节视为空白。
+
+## 借助智能体构建 [#built-by-the-agent]
+
+[智能体面板](/zh-Hans/docs/ai/agent#building-node-effects)可以逐步搭建或修改节点图、预览效果，并在确认后以单步撤销保存或应用（与所有智能体改动一样需经你确认）。
+
+## Lua 节点 [#lua-nodes]
+
+**Lua** 节点在每条字幕行上针对其所有单元执行一次自定义 Lua 代码，通过全局变量读取输入并写入输出（支持 Number、Text、Colour、Alpha、Time、Point、Yes or no 与 Tags）。
+
+- **受限环境：**仅开放基础函数以及 `string`、`table`、`math` 和 `bit`（屏蔽 `io`、`os` 与 `require`，禁止访问文件与网络）。
+- **沙盒辅助进程：**运行在独立的系统沙盒辅助进程中且完全断网（系统不支持沙盒时退回同等的 Lua 环境限制）。
+- **确定性：**移除了 `math.random`（请改用 **Random** 节点），且状态绝不在单元或行之间残留。
+- **10 秒超时：**单行执行超过 10 秒即中止，应用不会写入任何内容。
+
+Lua 节点需要通过 [Lua 信任](#lua-trust)，且包含 Lua 节点的图绝不会由[智能体](#built-by-the-agent)直接执行。
+
+## Lua 信任 [#lua-trust]
+
+文件中的 Lua 代码会以你的用户权限运行，因此包含 **Lua** 节点或 **Move** 路径表达式的节点图会调暗画布，并暂停在提示条后：*此文件会以你的权限运行 Lua 代码。*
+
+- **预览**信任该文件以开启预览与应用。
+- **详情**说明信任所授予的权限，列出包含 Lua 的具体节点（*在此节点图中，节点“sweep”会运行 Lua 代码。*），并附带本节链接。
+
+信任之前，视频显示*信任此文件前预览已关闭*，**源行**显示*信任此文件中的 Lua 前不会执行：请在上方提示栏中选择“预览”。*
+
+只要文件保持打开，信任状态在节点特效与[模板编辑器](/zh-Hans/docs/karaoke/template-editor#trusting-a-file)之间共享。在 `.hss` 文件中，文档顶部的警告条会用**运行模板**、**运行节点图**或**运行模板与节点图**，以及**信任文件夹…**（同时信任该文件夹下的 Lua 模板/节点图、项目脚本及 Git 钩子/过滤器，可在**设置 › 常规 › 受信任的文件夹**中管理）来管控执行。不含 Lua 的节点图以及[插件节点](#nodes-from-plugins)不会触发此提示。
+
+## 插件提供的节点 [#nodes-from-plugins]
+
+[插件](/zh-Hans/docs/plugins/using-plugins)可在**添加节点**中以插件名分类提供额外节点：
+
+- **由插件本身授权：**安装并启用插件即自动信任其节点，无需按文件确认 Lua 信任。
+- **同一沙盒：**运行在同一辅助进程中，遵守相同的 API 限制和 10 秒超时。
+- **代码留在插件内：**节点图只记录节点 ID 与参数值，忽略字幕文件中任何内嵌代码。
+
+如果插件缺失、被停用、被吊销，或不再匹配其固定公钥，画布上仍会保留该节点并标出问题（*来自插件“Zigzag”，该插件已关闭或未受信任*），同时阻止应用。
+
+包含插件节点的图无法[导出为模板行](#exporting-as-template-lines)（提示*在 HikariSub 的 Lua 辅助进程中运行，无法在模板处理器中执行*）。
+
+## 节点参考 [#node-reference]
+
+以下按**添加节点**中的分类列出全部内置节点（可通过[关于此节点](#about-this-node)直达；不包含插件节点）。
+
+### Units [#units]
+
+#### For each [#node-units-for_each]
+
+遍历节点图作用的每条卡拉OK 行的各个单元：整行、音节、字符或假名注音。`skip_blank` 默认开启，跳过零时长或纯空格单元。`keep_tags` 保留源行首个标签块以及各单元的内联标签；若节点图设置了同一标签，以节点图为准。
+
+#### Repeat [#node-units-repeat]
+
+将每个单元重复输出 `count` 次，序号 `j` 从 1 递增到 `count`。
+
+#### Frames [#node-units-frames]
+
+按时间步长从 `start` 到 `end`（相对文件开头的毫秒数）为每个单元逐帧输出一次；未连入起止时间时使用单元自身跨度。`step` 为单步毫秒间隔。
+
+#### Clip gradient [#node-units-clip_gradient]
+
+将每个单元的包围盒横向（从左到右）或纵向（从上到下）切分为若干条带并逐条输出。每条副本获得整数像素、边缘无缝相接的 `\clip` 矩形以及渐变上的对应颜色。`padding` 会向四边外扩包围盒。
+
+#### Array [#node-units-array]
+
+为每个单元按排列规则输出多个副本：以单元为中心的网格、围绕单元的圆周，或沿从单元位置出发的路径均匀分布。`angle` 为 `\frz` 所用的角度值。开启 `relative` 后，`rotation`（逆时针角度）会旋转副本偏移并叠加到 `angle` 上，`scale`（百分比）缩放偏移距离。
+
+#### Particles [#node-units-particles]
+
+为每个单元生成若干粒子，随机分布在以单元为中心的矩形或椭圆内。`scope` 决定整次运行、每行、每单元共享同一布局，还是默认每个片段独立布局（规则同 [Random](#node-math-random)）。相同的图种子、节点种子与字幕行在任何电脑上都会生成完全一致的粒子。
+
+#### Highlights [#node-units-highlights]
+
+类似模板处理器的 `multi`，对每个音节或字符按其 `#` 高亮段逐次输出，并附带各高亮段的起止时间与时长。假名注音和整行单元各自只有本身这一段高亮。
+
+#### Inline-fx [#node-units-inline_fx]
+
+类似模板处理器的 `fx` 修饰符，仅保留有效行内特效 `{\-name}`（延续至下一个 `\-` 为止）等于 `fx` 的单元。字符继承所属音节的行内特效，整行单元没有行内特效。
+
+#### Texture levels [#node-units-texture_levels]
+
+按纹理的每一阶将单元描摹成适配 `\an7\pos(0,0)` 的矢量绘图，支持堆叠或分带模式。详见 [Texture levels](/zh-Hans/docs/karaoke/procedural-textures#texture-levels)。
+
+#### Unit info [#node-units-info]
+
+提供当前单元及其所属行对应的模板 `$` 变量值，舍入方式与模板处理器一致。音节时间均相对于行起点计算。`line_alignment` 为该行首个 `\an`，或回退到样式对齐方式。
+
+#### Source tags [#node-units-source_tags]
+
+读取源行特效标签中当前单元的各项数值（行内未设定时回退到样式）：四种颜色与透明度、位置、原点、字号、缩放、旋转和对齐。`has_position` 指示源行是否显式设置了位置。
+
+### Values [#values]
+
+#### Number [#node-values-number]
+
+输出一个数值。
+
+#### Text [#node-values-text]
+
+输出一段文本。
+
+#### Colour [#node-values-colour]
+
+输出一个颜色。
+
+#### Point [#node-values-point]
+
+由坐标构成一个二维点。
+
+#### Choose [#node-values-choose]
+
+按位置（从 1 开始计数）从值列表中选取一项；超出列表末尾时自动循环回绕。
+
+### Math [#math]
+
+#### Calculate [#node-math-calculate]
+
+根据所选 **Op** 对输入执行数学运算。节点卡片和节点面板都只显示当前运算实际用到的输入并配上直观标签（如 **From low**），并在 **Op** 下方说明运算含义。已连线的输入在切换 **Op** 后仍保持可见，不会意外丢线。
+
+| Op | 输入 | 结果 |
+| --- | --- | --- |
+| `add`、`subtract`、`multiply`、`divide`、`power`、`minimum`、`maximum` | A、B | 标准 Lua 算术运算 |
+| `modulo` | A、B | 取模：`a - floor(a/b)*b` |
+| `floor`、`ceil`、`round` | A | 向下取整、向上取整，或四舍五入（`floor(a + 0.5)`，半值向上） |
+| `absolute`、`negate`、`sign`、`fraction` | A | 绝对值、取反、符号（`1`/`-1`/`0`）、小数部分 |
+| `square_root`、`log`、`exp` | A | 平方根、自然对数或 `e^A`（负数开方或非正数取对数返回 0 并报错） |
+| `sine`、`cosine`、`tangent` | A | 角度 `A` 的三角函数 |
+| `atan2` | Y、X | 向量 `(X, Y)` 从正右方逆时针计的角度 |
+| `angle` | From、To | 从 `From` 指向 `To` 的 `\frz` 角度（右上 45°） |
+| `distance` | From、To | 两点间的欧氏距离 |
+| `clamp` | Value、Low、High | 将 `Value` 钳位在 `[Low, High]` |
+| `lerp` | A、B、T | 从 `A`（`T=0`）到 `B`（`T=1`）的线性插值 |
+| `map_range` | Value、From low、From high、To low、To high | 将 `Value` 从原区间线性映射到目标区间 |
+| `snap` | Value、Step | 将 `Value` 舍入到最近的 `Step` 倍数 |
+| `wave_sine`、`wave_triangle`、`wave_square`、`wave_saw` | Phase、Low、High | 随 `Phase` 在 `0`–`1` 周期重复的波形：正弦波与三角波在 `0.5` 达峰值；方波前半段为 Low、后半段为 High；锯齿波线性升至 High 并在 `1` 重置 |
+| `ease` | T 与 **Ease** | 将 `T` 钳位至 `0`–`1` 后按 `linear`、`in`、`out` 或 `in_out`（二次曲线）缓动 |
+
+`sine`、`cosine`、`tangent`、`atan2`、`angle`、`log` 和 `exp` 的结果保留到小数点后六位。
+
+#### Compare [#node-math-compare]
+
+判断 `a` 与 `b` 是否满足选定的比较关系。
+
+#### Progress [#node-math-progress]
+
+计算 `index` 在 `count` 中的进度（首个为 0、末尾为 1），并支持缓动曲线。
+
+#### Random [#node-math-random]
+
+生成 `[min, max]` 范围内的确定性随机数；当 `step` 大于 0 时，按从 `min` 起算的 `step` 整数倍取值。**Scope** 控制随机数的共享粒度：**The graph’s seed**（整次运行共用）、**Each line**（每行）、**Each unit**（每单元，跨重复和逐帧一致），或默认的 **Each piece**（单位节点产出的每份副本如粒子、副本或条带各自独立）。在 [Build](#build) 下时，以 Build 的作用域为准。**Seed** 旁有**新种子**按钮，节点种子会叠加到下方显示的图种子上。相同的图种子、节点与作用域在任意电脑上总能复现相同数值。
+
+### Time [#time]
+
+#### Retime [#node-time-retime]
+
+按模板处理器 `retime(mode, start_offset, end_offset)` 的规则计算字幕行的开始与结束时间。
+
+#### Stagger [#node-time-stagger]
+
+将 `step` 乘以单元序位：从头算为 `index - 1`，从尾算为 `count - index`，或取距中点的距离。
+
+### Tags [#tags]
+
+#### Tag [#node-tags-tag]
+
+在 `before` 之后追加单个特效标签。选中标签后下方会切换为对应编辑器：`pos` 与 `org` 为点坐标，`clip` 与 `iclip` 为四边坐标或绘图，颜色标签与 `c` 为选色器，透明度标签为透明度控件，`fn` 为字体列表，`r` 为样式选择，完整 `fade` 为七项参数，其余（含 `kt`、`fe`、`pbo`、`a`、`fr` 等）为数值框。`raw` 原样写入文本。若裁剪绘图恰好是一个整数角点的正立矩形，会自动简写为矩形裁剪 `\clip(x1,y1,x2,y2)`。
+
+#### Several tags [#node-tags-tags]
+
+在 `before` 之后按顺序追加多个特效标签。每行包含一个标签名和取值。点击**添加标签**新增一行，勾选**显示为输入**可将某行变成以该标签命名的输入端口。
+
+<figure>
+  <ThemedImage
+    light={severalTagsLight}
+    dark={severalTagsDark}
+    alt="Several tags 节点的节点面板：pos 与 c 由 Source tags 连入，blur 设为 2、bord 设为 4，shad 由 Audio peaks 的 level 连入，下方有“添加标签”按钮；最下方显示第 2 行生成的标签以及连向 Build 的输出"
+    width={340}
+    height={530}
+    className="rounded-lg border"
+  />
+</figure>
+
+#### Move [#node-tags-move]
+
+在 `before` 之后追加 `\move`，开启定时时附带起止时间。开启 `relative` 后，`from` 与 `to` 表示相对单元位置的偏移量，受 `rotation` 旋转和 `scale` 缩放影响。在 Build 内部时，**Pieces** 模式改为沿路径移动每个片段：见[多片段合成为一行](#build)。
+
+#### Fade [#node-tags-fade]
+
+在 `before` 之后追加 `\fad`。
+
+#### Transform [#node-tags-transform]
+
+在 `before` 之后追加包裹 `tags` 的 `\t`；开启定时时写入 `t1` 与 `t2`，`accel` 不等于 1 时写入加速度。
+
+### Colours [#colours]
+
+#### Gradient [#node-colours-gradient]
+
+根据 `0` 到 `1` 的进度，在均匀分布的色标之间插值输出颜色。
+
+### Audio [#audio]
+
+#### Audio peaks [#node-audio-peaks]
+
+按 Hikari API 的 `audio.peaks` 规则读取单元跨度内（或文件开头起算的 `start` 至 `end` 毫秒内）的音频电平。`level` 为最大样本振幅（0 至 1），`low` 与 `high` 为最低与最高采样值（-1 至 1）。`smoothing` 按毫秒窗口平滑，`anchor` 决定采样整个区间还是起点、中点、终点瞬时值。无音频时输出 0 并给出警告。见[音频峰值](#audio-peaks)。
+
+### Drawings [#drawings]
+
+#### Shape [#node-drawings-shape]
+
+输出一个矢量绘图。
+
+#### Text to drawing [#node-drawings-text]
+
+将连入文本（未连入时取单元自身文本）用行样式字体转为 `\p1` 矢量绘图，原点在文本左上角。同时输出文本的 `width` 和 `height`。
+
+#### Combine drawings [#node-drawings-combine]
+
+按 libass 填充规则组合绘图 `a` 与 `b`：联合（unite）、减去（subtract，从 `a` 中减去 `b`）、交集（intersect）或排除（exclude，只保留二者之一覆盖的区域）。保留各输入原有的 `\p` 缩放，结果统一以 `\p1` 输出。
+
+#### Trace [#node-drawings-trace]
+
+在指定区域内描摹纹理大于等于阈值的部分，输出单个矢量绘图。详见 [Trace](/zh-Hans/docs/karaoke/procedural-textures#trace)。
+
+### Textures [#textures]
+
+完整字段说明与上限见[程序化纹理与图像描摹](/zh-Hans/docs/karaoke/procedural-textures)。
+
+#### Noise [#node-textures-noise]
+
+按倍频叠加的确定性改进梯度噪点或值噪点（0 至 1），可沿第三维接 `time` 实现动画。
+
+#### Pattern [#node-textures-pattern]
+
+无种子的精确几何图案（0 至 1）：**Stripes**、**Checkers**、**Rings**、**Linear gradient** 或 **Radial gradient**。
+
+#### Cells [#node-textures-cells]
+
+确定性细胞噪点（0 至 1）：到最近点距离、细胞边界或每细胞单值。
+
+#### Mix [#node-textures-mix]
+
+逐点混合两张纹理并钳位到 0 至 1：**Mix**、**Add**、**Multiply**、**Minimum** 或 **Maximum**。
+
+#### Adjust [#node-textures-adjust]
+
+将纹理的 **Low** 映射到 0、**High** 映射到 1，钳位结果并支持反转。
+
+#### Sample [#node-textures-sample]
+
+在单个脚本像素坐标读取纹理数值（0 至 1）。
+
+### Text [#text]
+
+#### Join [#node-text-join]
+
+将当前行的各个单元拼接起来：每个单元的标签拼成标签块，后接连入文本（未连入时用单元自身文本）。
+
+### Output [#output]
+
+#### Build [#node-output-build]
+
+把多个片段汇合为单条字幕行供 Emit 输出，时间从最早片段的起点跨到最晚片段的终点。`per` 选择按整条源行还是按单个单元汇总，`scope` 与 `seed` 设定其下随机节点的取值。详见[多片段合成为一行](#build)。
+
+#### Emit [#node-output-emit]
+
+为每个单元输出一条字幕行：沿用源行并套用传入的时间、图层、标签以及正文或绘图，特效字段写为 `fx` 加节点图名。未连线的时间沿用源行。每个时间按卡拉OK 模板处理器规则向下取整到厘秒一次。输出顺序与模板处理器一致：先行单元，再按音节，最后按 `order`。
+
+### Groups [#groups]
+
+#### Group [#node-groups-group]
+
+封装在单个节点内部的子节点图。其输入端口对应内部的 Group input 端口，输出端口对应内部的 Group output 端口。
+
+#### Group input [#node-groups-input]
+
+在组节点内部，将外部传入的组输入暴露为输出端口。
+
+#### Group output [#node-groups-output]
+
+在组节点内部，将计算结果接入以作为外部可见的组输出端口。
+
+### Lua [#lua]
+
+#### Lua [#node-lua-code]
+
+在自动化辅助进程中为每条字幕行执行一次自定义 Lua 代码，覆盖其所有单元，仅在信任该文件的 Lua 后运行。输入以全局变量传入，输出同样写入全局变量。不提供随机数功能。见 [Lua 节点](#lua-nodes)。
+
+<PageCredits />

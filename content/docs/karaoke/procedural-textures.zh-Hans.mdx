@@ -1,0 +1,217 @@
+---
+title: "程序化纹理与图像描摹"
+description: "在节点特效中生成程序化图案或描摹光栅图像，并将其转换为 ASS 矢量绘图与裁剪标签。"
+---
+
+程序化纹理让[节点特效](/zh-Hans/docs/karaoke/node-effects)节点图能够用确定性随机图案（噪点、细胞、条纹、棋盘格、同心圆环与渐变）填充文字、图形或裁剪区域，或将脚本旁的光栅图像文件描摹成矢量绘图。
+
+主流字幕渲染器（`libass` 与 `xy-VSFilter`）不支持位图填充，因此 HikariSub 会将每种纹理（含 **Image** 节点）离散分层为 ASS 矢量绘图（`\p`）或 `\clip` 标签。**Texture** 端口传递的是图案配方而非像素数组，只有当下游节点采样或描摹它时才会真正求值。
+
+## 内置预设 [#built-in-presets]
+
+在[模式栏](/zh-Hans/docs/karaoke/node-effects#presets)的**从预设新建 ›**（*用于卡拉OK 行*）下内置了两个示例预设：
+
+- **噪点填充（Noise fill）：**用从 `#5AB4FF` 到 `#FFFFFF` 的四阶柔和噪点填充每行文字（每阶一行），由 **Noise**、**Adjust** 与 **Texture levels**（`clip` 和 `colour`）连接而成。
+- **条纹文字（Striped text）：**用双色斜条纹填充每行文字（每色一行），由 **Pattern**（**Stripes**）和两阶 **Texture levels** 连接而成。
+
+插入任一预设后，可边调整 **Size**、**Colours** 或 **Levels**，边在**节点**面板查看纹理色块预览和绘图体积读数。
+
+## 将纹理与绘图、填充和裁剪结合 [#combining-textures-with-drawings-fills-and-clips]
+
+- **用裁剪填充文字：**连接 **For each** › **Texture levels** › **Emit**，通过 **Tag** 或 **Several tags** 传入 `clip` 与 `colour`，这样文字本身保持可编辑，各阶分别裁剪出对应颜色的副本。在 `libass` 与 `xy-VSFilter` 中，`\blur` 不会柔化矢量 `\clip` 边缘，矢量裁剪也无法加动画。
+- **填充图形与背景：**把 **Texture levels** 的 `drawing` 输出连到 **Emit**，配合 `\an7\pos(0,0)` 与 `colour`。需要加 `\blur` 时请使用 **Stacked**（堆叠）分层，避免相邻阶之间出现缝隙。
+- **裁切轮廓或图形：**先用 **Trace** 描摹纹理，再将 `drawing` 与 **Text to drawing** 一起接入 **Combine drawings**（执行联合、减去、交集或排除）。
+- **精确几何图形：**在 **Smooth** 模式下，**Pattern** 会跳过 Marching Squares 描摹，直接为 **Stripes** 和 **Checkers** 输出精确的矩形或平行四边形，为 **Rings** 和 **Radial gradient** 输出 64 边形。
+- **驱动标签数值：**用 **Sample** 在单点（例如音节位置）采样，把 `value` 连到缩放、透明度、颜色或模糊上。
+
+## 纹理的工作原理 [#how-textures-work]
+
+纹理把每个脚本像素坐标映射为一个 `0` 到 `1` 的数值。各节点通过 **Texture** 端口传递纹理（画布上有专属端口颜色；未单独配色的主题回退为绘图端口颜色），分为三类角色：
+
+1. **纹理源**负责创建或载入图案：**Noise**、**Pattern**、**Cells** 与 **Image**（位于**添加节点**的 **Textures** 分类下）。
+2. **修改器**负责混合或重映射纹理：**Mix** 与 **Adjust**（位于 **Textures** 分类下）。
+3. **消费节点**将纹理转为可用输出：**Texture levels**（位于 **Units** 分类下）、**Trace**（位于 **Drawings** 分类下）和 **Sample**（位于 **Textures** 分类下）。
+
+带种子的纹理（**Noise** 与 **Cells**）在多次运行和不同平台上都完全确定：借助基础算术、查找表和 256 项置换表，相同的节点图种子、节点种子与作用域总能生成一模一样的图案。
+
+### 在节点面板中查看 [#in-the-node-panel]
+
+- **预览色块：**选中任意纹理节点后，面板会在源行区域内显示灰度预览；选中 **Texture levels** 或 **Trace** 时则显示描摹后的分层结果。节点图出错时，上一次预览保持可见并调暗。
+- **体积读数：**在 **Texture levels** 的 **Levels** 下方会汇总阶数与每行绘图大小（例如 *4 levels · 6.0 KB per line*），存在错误时隐藏。
+- **控件细节：** **Noise** 的 **Roughness** 以及 **Adjust** 的 **Low** / **High** 使用滑块，同时仍允许手动输入超出 `0`–`1` 的数值；**Region** 使用下拉列表；当 **Octaves** 设为 `1` 时，**Roughness** 与 **Detail** 会变灰因为此时不起作用。**Texture levels**（及 **Clip gradient**）中的 **Colours** 每行都附带色块。
+
+### 坐标空间与作用域 [#coordinates-and-scope]
+
+每个纹理源节点都有 **Offset**（采样前按像素平移图案，可接入 **Point** 连线）和 **Space**：**Screen**（默认，固定在脚本坐标系，跨行跨音节连续）或 **Unit**（相对每个单元左上角，图案随每个音节或字符一起移动）。
+
+带种子的源节点（**Noise** 和 **Cells**）还包含 **Seed**（叠加到节点图种子上）和 **Scope**：**The graph’s seed**（默认，整次运行连续）、**Each line**、**Each unit** 或 **Each piece**。
+
+## 纹理节点参考 [#texture-nodes]
+
+### 纹理源 [#sources]
+
+#### Noise [#noise]
+
+按倍频叠加的确定性梯度噪点或值噪点，范围 `0` 到 `1`。将 **Time** 值连入 `time` 可沿第三维制作动画。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Time** | `0` | 任意时间（ms） | 沿第三维（时间轴）的毫秒位置 |
+| **Offset** | `(0, 0)` | 点（px） | 采样前平移图案 |
+| **Kind** | **Gradient noise** | **Gradient noise**、**Value noise** | 改进梯度噪点或值噪点 |
+| **Size** | `120` px | 至少 `1` px | 像素特征尺寸 |
+| **Octaves** | `3` | `1` 至 `8` | 叠加的倍频层数（`1` 为单层基础噪点） |
+| **Roughness** | `0.5` | 至少 `0` | 每层倍频的振幅倍乘系数 |
+| **Detail** | `2` | 至少 `1` | 每层倍频的频率倍乘系数 |
+| **Period** | `1000` ms | 至少 `1` ms | 沿时间轴每前进一个单位步长对应的毫秒数 |
+| **Seed** | `0` | 整数 | 与节点图种子相加 |
+| **Scope** | **The graph’s seed** | **The graph’s seed**、**Each line**、**Each unit**、**Each piece** | 决定整次运行、每行、每单元还是每片段共享同一图案 |
+| **Space** | **Screen** | **Screen**、**Unit** | 按脚本像素采样，或相对各单元左上角采样 |
+
+输出：**texture**（`Texture`）。
+
+#### Pattern [#pattern]
+
+无种子的几何图案，输出范围 `0` 到 `1`：条纹、棋盘格、圆环、线性渐变或径向渐变。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | 点（px） | 采样前平移图案 |
+| **Shape** | **Stripes** | **Stripes**、**Checkers**、**Rings**、**Linear gradient**、**Radial gradient** | 图案形状 |
+| **Size** | `40` px | 至少 `1` px | 像素重复周期 |
+| **Angle** | `0`° | 角度 | 逆时针旋转角度 |
+| **Ratio** | `0.5` | `0` 至 `1` | 每个周期内取值为 `1` 的占比（适用于 **Stripes**、**Checkers**、**Rings**） |
+| **From** | `(0, 0)` | 点 | 线性/径向渐变的起点（`0`），或圆环中心 |
+| **To** | `(100, 0)` | 点 | 线性/径向渐变的终点（`1`） |
+| **Space** | **Screen** | **Screen**、**Unit** | 按脚本像素采样，或相对各单元左上角采样 |
+
+输出：**texture**（`Texture`）。
+
+#### Cells [#cells]
+
+基于网格随机特征点的细胞噪点，输出范围 `0` 到 `1`。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | 点（px） | 采样前平移图案 |
+| **Size** | `80` px | 至少 `1` px | 单元格像素大小 |
+| **Jitter** | `1` | `0` 至 `1` | 相对单元格中心的最大随机偏移（`0` 为规整网格） |
+| **Output** | **Distance to the nearest point** | **Distance to the nearest point**、**Edges between cells**、**One value per cell** | 到最近点距离、次近减最近（细胞边界）或每个细胞单一纯色值 |
+| **Seed** | `0` | 整数 | 与节点图种子相加 |
+| **Scope** | **The graph’s seed** | **The graph’s seed**、**Each line**、**Each unit**、**Each piece** | 决定整次运行、每行、每单元还是每片段共享同一图案 |
+| **Space** | **Screen** | **Screen**、**Unit** | 按脚本像素采样，或相对各单元左上角采样 |
+
+输出：**texture**（`Texture`）。
+
+#### Image [#image]
+
+加载脚本相对路径下的光栅图像（PNG、JPEG、WebP、GIF 或 BMP），按 `0` 到 `1` 采样供 **Texture levels**、**Trace**、**Sample**、**Mix** 与 **Adjust** 使用，同样受单行 256 KB 上限约束。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Offset** | `(0, 0)` | 点（px） | 采样前平移图像 |
+| **File** | 空 | 相对路径 | 位于脚本旁的图像相对路径（在 `.hss` 中还会保存其 SHA-256） |
+| **Scale** | `100` % | 百分比 | 相对原图像素的缩放比例 |
+| **Channel** | **Luminance** | **Luminance**、**Alpha**、**Red**、**Green**、**Blue** | 采样的图像通道 |
+| **Repeat** | **Once** | **Once**、**Tile** | 仅放置一次，或沿双轴平铺 |
+| **Space** | **Screen** | **Screen**、**Unit** | 按脚本像素采样，或相对各单元左上角采样 |
+
+输出：**texture**（`Texture`）。
+
+- 路径必须为相对路径且停留在项目文件夹内（未打开项目时则为文档所在文件夹）。绝对路径、跳出目录的路径、超过 **64 MB** 的文件，以及单边超过 **8192 px** 或总像素超过 **1600 万**（`16,777,216`）的图片都会被拒绝。
+- 缓存以磁盘文件的 SHA-256 为键，外部修改并保存图片后，描摹预览会自动刷新。
+- 源代码管理会将图片视作二进制文件（超过 50 MB 触发大文件提示），MKV 封装不会附带这些图片。
+- **Image** 节点无法导出为模板行（提示*无法导出为模板行：模板处理器无法读取图像文件。*）。
+
+### 修改器 [#modifiers]
+
+#### Mix [#mix]
+
+逐点混合纹理 `a` 与 `b`，结果钳位在 `0`–`1`。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Op** | **Mix** | **Mix**、**Add**、**Multiply**、**Minimum**、**Maximum** | 混合运算方式 |
+| **Amount** | `0.5` | `0` 至 `1` | 仅在 **Mix** 时显示：`b` 的权重（`0` = `a`，`1` = `b`） |
+
+输入：`a`（`Texture`）、`b`（`Texture`）、`amount`（`Number`）。输出：**texture**（`Texture`）。
+
+#### Adjust [#adjust]
+
+将纹理重映射，使 **Low** 映射到 `0`、**High** 映射到 `1`，钳位到 `0`–`1`，并可选反转。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Low** | `0` | 数值 | 映射到 `0` 的输入值 |
+| **High** | `1` | 数值 | 映射到 `1` 的输入值 |
+| **Invert** | 关闭 | 开 / 关 | 将 `0` 翻转为 `1`、`1` 翻转为 `0` |
+
+输入：`texture`（`Texture`）。输出：**texture**（`Texture`）。
+
+### 采样与描摹 [#sampling-and-tracing]
+
+#### Sample [#sample]
+
+在单个坐标点读取纹理数值（`0` 到 `1`），无需描摹矢量绘图即可用任意纹理驱动数字、缩放、透明度、模糊或颜色。
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| **Point** | `(0, 0)` | 采样位置（脚本像素） |
+
+输入：`texture`（`Texture`）、`point`（`Point`）。输出：`value`（`Number`）。
+
+#### Trace [#trace]
+
+位于**添加节点**的 **Drawings** 分类下。将纹理值大于等于 **Threshold** 的所有区域描摹为脚本像素坐标系下的单个 **Drawing**，可直接送入 **Combine drawings**、**Array** 路径或 `\clip`。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Threshold** | `0.5` | `0` 至 `1` | 判定为内部的阈值 |
+| **Region** | **Line box** | **Line box**、**Unit box**、**Whole frame** | 描摹范围：行包围盒或单元包围盒（均向外扩展 **Padding**），或整个脚本分辨率画面 |
+| **Padding** | `0` px | 数值（px） | 在行或单元包围盒四边额外增加的边距 |
+| **Cell** | `4` px | 至少 `1` px | 采样网格步长（像素） |
+| **Tolerance** | `1` px | 至少 `0` px | 路径简化允许的最大像素偏差 |
+| **Mode** | **Smooth** | **Smooth**、**Blocky** | 平滑轮廓描摹，或合并像素方块矩形 |
+| **Scale** | `1` | `1` 至 `16` | 输出绘图的 `\p` 缩放倍数 |
+
+输入：`units`（`Units`）、`texture`（`Texture`）、`threshold`（`Number`）。输出：`drawing`（`Drawing`）。
+
+#### Texture levels [#texture-levels]
+
+位于**添加节点**的 **Units** 分类下。按纹理的每一阶分别输出一个单元副本，描摹成适配 `\an7\pos(0,0)` 的矢量绘图。空阶不输出任何行。
+
+| 字段 | 默认值 | 范围 / 选项 | 说明 |
+| --- | --- | --- | --- |
+| **Levels** | `4` | `2` 至 `16` | 分阶数量 |
+| **Colours** | `#FFFFFF`, `#000000` | `#RRGGBB` 列表 | 跨越各阶的渐变色标（至少一项） |
+| **Region** | **Line box** | **Line box**、**Unit box**、**Whole frame** | 描摹范围 |
+| **Padding** | `0` px | 数值（px） | 在行或单元包围盒四边额外增加的边距 |
+| **Cell** | `4` px | 至少 `1` px | 采样网格步长（像素） |
+| **Tolerance** | `1` px | 至少 `0` px | 路径简化允许的最大像素偏差 |
+| **Mode** | **Smooth** | **Smooth**、**Blocky** | 平滑轮廓描摹，或合并像素方块矩形 |
+| **Layers** | **Stacked** | **Stacked**、**Banded** | **Stacked** 填充大于等于当前阈值的全部区域（防止加 `\blur` 时露缝）；**Banded** 让每个像素仅落入一阶 |
+| **Scale** | `1` | `1` 至 `16` | 输出绘图的 `\p` 缩放倍数 |
+| **Precision** | **Auto (per tag)** | **Auto (per tag)**、`0` 至 `6` 位小数 | 生成标签数值的小数位数 |
+
+输入：`units`（`Units`）、`texture`（`Texture`）、`padding`（`Number`）。输出：`index`（`Number`）、`count`（`Number`）、`progress`（`Number`）、`drawing`（`Drawing`）、`clip`（`Tags`）、`colour`（`Colour`）。
+
+## 预览、上限与导出 [#preview-limits-and-export]
+
+与所有[节点特效](/zh-Hans/docs/karaoke/node-effects#preview-and-apply)一样，视频预览会随编辑实时更新。在 [HikariSub 源文件（`.hss`）](/zh-Hans/docs/basics/hss)中，节点图存为 `[graph]` 块并自动同步（**随编辑应用**）；在 `.ass` 文件中，点击**应用**写入 `fx` 行。只要分支的输出签名、节点图种子、行布局与音频未变，生成行就会直接复用运行缓存（不另设单阶描摹缓存）。
+
+三项硬上限用于防止生成过大的输出：
+
+- **采样点数：**超过 `4 000 000` 个网格采样点会报错 *samples more than 4 000 000 points: use a larger cell or a smaller region*。
+- **片段数：**超过 `200 000` 个描摹片段会报错 *makes more than 200 000 pieces: use a larger size or a smaller region*。
+- **单行大小：**任意生成行超过 `256 KB` 时，会标记贡献最大的节点（包括 **Trace**）并报错 *makes a Line larger than 256 KB: use fewer levels, a larger cell or tolerance, blocky mode or a smaller region*。
+
+### 导出为模板行 [#exporting-as-template-lines]
+
+程序化纹理节点图可通过**导出为模板行**导出为 **karaOK 模板**或 **Aegisub 3.2.2 模板**。**Noise**、**Pattern**、**Cells**、**Mix**、**Adjust**、**Sample**、**Trace** 和 **Texture levels** 会生成对应的 Lua 代码，复现节点引擎的输出。
+
+以下两种情况无法导出：
+
+- 位于另一层循环（如 **Repeat** 或 **Particles** 下）内部的 **Texture levels**，会报错 *traces a texture inside another loop, which a template can't*。
+- **Image**（`textures.image`），会报错 *Cannot export to template lines: the templater can’t read image files.*。
+
+<PageCredits />

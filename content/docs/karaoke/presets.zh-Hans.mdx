@@ -1,0 +1,118 @@
+---
+title: "预设"
+description: "一键插入 20 种内置卡拉OK 预设，生成可编辑的模板行并实时预览与应用。"
+---
+
+import menuLight from './images/template-presets-light.webp';
+import menuDark from './images/template-presets-dark.webp';
+import lettersLight from './images/template-preset-letters-light.webp';
+import lettersDark from './images/template-preset-letters-dark.webp';
+
+HikariSub 内置了 20 种现成的卡拉OK 预设。每个预设都会通过[模板编辑器](/zh-Hans/docs/karaoke/template-editor)插入一组模板行与代码行，之后即可像自写模板一样预览、修改和应用。
+
+前十种采用标准卡拉OK 模板处理器语法，不依赖任何额外库，在 Aegisub 3.2.2 中会生成完全一致的字幕行。后十种采用 [karaOK](/zh-Hans/docs/karaoke/templater#karaok-templates) 语法（其中三种加载了 [ln.kara](/zh-Hans/docs/karaoke/templater#the-lnkara-library)），在 Aegisub 中需要安装 karaOK 模板处理器。全部 20 种预设均为 HikariSub 专门编写。
+
+## 插入预设 [#inserting-a-preset]
+
+在模板编辑器中打开**新建 › 从预设插入**。将鼠标悬停在任意预设上可在提示框与状态栏查看效果简介，点击即可插入。
+
+karaOK 预设旁带有 (i) 标记。在设为 Aegisub 3.2.2 规则的文件中，这些条目会呈禁用状态，并提示*使用 karaOK 模板语法。请将模板语言切换为 karaOK 以使用此预设。*（见[模板语言](/zh-Hans/docs/karaoke/template-editor#the-template-language)）。如果文件里还没有模板且尚未写入 `Karaoke Templater` 文件头，插入 karaOK 预设会在同一步撤销记录中自动写入 `Karaoke Templater: karaOK`。
+
+在 karaOK 文件中插入前十种预设时，关键字会自动改写为 karaOK 写法：`pre-line` 变为 `line`，`line` 变为 `lsyl`，`syl` + `char` 变为 `char`（因此“飘落字母”的 `template syl noblank char` 会插成 `template char noblank`）。代码行保持不变。
+
+前十种预设在[节点特效](/zh-Hans/docs/karaoke/node-effects#presets)的**从预设新建**中也以节点图形式提供。
+
+在 [HikariSub 源文件（`.hss`）](/zh-Hans/docs/basics/hss)中，在卡拉OK 行上右键选择**卡拉OK 模板…**（或从模板编辑器的**新建**菜单打开），会展示可视化预览画廊。每张卡片都会直接拿当前卡拉OK 行渲染预览，按**本文件**、**个人模板**、**HikariSub 内置**与**插件提供**分组。选中卡片并点击**应用**，即可将其 `[template]` 块附加到对应样式并实时生成（其他行的节点图不受影响；若同卡拉OK 上已有节点图将被替换，画廊会提前警告）。你也可以通过**保存到个人模板…**存进用户文件夹，或**删除…**已保存的模板。含 Lua 的模板会先停在**运行并显示…**后，经允许再执行。
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="模板编辑器展开“新建”菜单并在右侧打开“从预设插入”子菜单，列出从经典填充到泰文淡入的各预设"
+    width={653}
+    height={906}
+    className="rounded-lg border"
+  />
+  <figcaption>在尚无模板的文件中打开“新建 › 从预设插入”。</figcaption>
+</figure>
+
+插入的预设行遵循与**新建**相同的放置规则：
+
+- 按预设顺序排在第一条卡拉OK 行上方，各自带有对应图层；
+- 沿用该卡拉OK 行的样式；
+- 以注释行插入，此时尚未生成任何效果行。
+
+插入的第一行会自动设为当前行并立即开始预览（若文件尚未受信任，则等待点击**预览**）。
+
+预设会追加到已有模板之后而不会覆盖它们，整个插入计为一步撤销记录（*从预设新建模板*）。在 `.ass` 文件中，点击**应用模板**即可生成整首歌的效果；在 `.hss` 文件中，`[template]` 块会随编辑实时更新。
+
+<figure>
+  <ThemedImage
+    light={lettersLight}
+    dark={lettersDark}
+    alt="视频画面顶部带有“预览 · 第 2 行 · 未应用”徽标，画面上 kira kira hikaru 的字母正逐一从上方落位，末尾几个字母仍呈半透明"
+    width={662}
+    height={120}
+    className="rounded-lg border"
+  />
+  <figcaption>行开始前在视频上预览“飘落字母”效果。</figcaption>
+</figure>
+
+## 预设一览 [#the-presets]
+
+| 预设 | 插入的行 | 效果说明 |
+| --- | --- | --- |
+| **经典填充**（Classic fill） | `template pre-line fill`、`template line fill` | 随演唱从左到右填充样式配色（`\kf`），行前 0.3 s 淡入、行后 0.3 s 淡出。 |
+| **错落淡入**（Staggered fade） | `template syl noblank` | 行开始前各音节依次淡入，唱到时转为琥珀色，结束后一起淡出。 |
+| **色彩扫过**（Colour sweep） | 两条 `template syl noblank`（图层 0 与 1） | 用动画 `\clip` 让橙色副本从左向右扫过每个音节。 |
+| **缩放弹出**（Scale pop） | `template syl noblank` | 每个音节放大至样式缩放的 130%、变为淡黄色，随后回落。 |
+| **弹跳**（Bounce） | 四条 `template syl noblank` | 唱到每个音节时向上跳起 16 像素再落回，并保持淡黄色至行尾。 |
+| **柔光**（Glow） | 两条 `template syl noblank`（图层 0 与 1） | 每个音节背后亮起柔和蓝色光晕并淡出，同时字色变为淡蓝。 |
+| **星芒**（Sparkles） | `template syl noblank`，以及图层 1 上的 `template syl noblank notext loop 8` | 唱到每个音节时向外飞散八颗矢量星芒。 |
+| **回响**（Echo） | 两条 `template syl noblank`（图层 0 与 1） | 音节背后浮现一个副本，放大至样式缩放的 180% 并渐隐。 |
+| **飘落字母**（Falling letters） | `template syl noblank char` | 行开始前字母从左到右依次落入位置，唱到对应音节时变为浅绿色。 |
+| **逐行换色**（Colour per line） | `code once`、`template pre-line palette`、`template line palette` | 效果同经典填充，但每行在四色调色板（橙、蓝、绿、粉）之间轮换。 |
+
+修改颜色只需改动模板中的 `\1c` 和 `\3c` 标签（逐行换色则改 `code once` 里的调色板）。
+
+### karaOK 预设 [#karaok-presets]
+
+| 预设 | 插入的行 | 效果说明 |
+| --- | --- | --- |
+| **单词弹出**（Word pop） | `template word noblank` | 每个单词起唱时放大，演唱期间回落。 |
+| **单词扫色**（Word wipe） | `template line wipe`、`template lword wipe`，以及图层 1 上的 `template word noblank` | 显示整行文字，并随演唱用第二种颜色扫过每个单词。 |
+| **字母级联**（Letter cascade） | `template line cascade`、`template lchar cascade` | 行开始前借 `$ci` 定时让整行字母依次显现。 |
+| **字母微闪**（Letter shimmer） | `template char noblank` | 唱到每个字母时轻微倾斜并提亮，随后回正。 |
+| **假名上浮**（Furigana rise） | `template syl noblank`、`template furichar` | 让假名注音上浮落位到对应音节上方；需要带[读音](/zh-Hans/docs/karaoke/furigana)（如 `漢\|かん`）。 |
+| **提前触发**（Early lead-in） | `template syl noblank` | 使用 `k_retime` 让每个音节略微提前高亮。 |
+| **波浪弹跳**（Wave bounce） | 两条 `code once`、`template syl noblank` | 用 `ln.wave` 让音节沿正弦波起伏跳动。 |
+| **图形爆发**（Shape burst） | `code once`、`template syl noblank`，以及图层 1 上的 `template syl noblank notext loop 6` | 从每个音节迸发出六个 `ln.shapes.star` 矢量图形。 |
+| **整行渐变**（Line gradient） | `code once`、`template line gradient`、`template lchar gradient` | 用 `ln.color.byHSL` 与 `$llen` 让整行字母平滑渐变着色。 |
+| **泰文淡入**（Thai fade） | `template char noblank` | 按字符簇淡入，确保泰文元音与声调符号不会与基字母分离。泰文支持由 Jibrill 提供。 |
+
+“波浪弹跳”、“图形爆发”和“整行渐变”会在各自的 `code once` 行中载入 `ln.kara`。
+
+内置预设都不含随机因素，也不跨行保存状态，因此单行预览结果与完整**应用**完全一致，也完全兼容**应用到已选行**。
+
+## 定制预设 [#making-a-preset-your-own]
+
+插入之后，预设行与普通模板没有任何区别：在模板编辑器中修改标签、时间或特效字段，预览就会立即更新。
+
+内置预设列表本身不可修改（可通过[插件](#presets-from-plugins)补充更多预设）。要在另一个 `.ass` 文件中复用改好的模板，直接在[字幕列表](/zh-Hans/docs/basics/grid#copying-and-pasting)里复制粘贴对应模板行即可。
+
+## 插件提供的预设 [#presets-from-plugins]
+
+[插件](/zh-Hans/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)可以向**新建 › 从预设插入**添加预设，它们排在内置预设下方，并在括号内标明插件名（例如 *Classic fill (Kit)*）。鼠标悬停同样会显示说明。
+
+插件预设也会以一步撤销插入为可编辑的模板行，其中 karaOK 预设遵循相同的 Aegisub 3.2.2 限制。
+
+每次打开菜单都会自动刷新插件预设。停用或卸载插件只会把对应项从菜单移除，不会影响已经插入字幕文件的模板行。
+
+## 注意事项 [#what-to-check]
+
+- **其他样式没有生效。**模板默认只匹配同名样式的卡拉OK 行。遇到多样式歌曲时，可更改各预设行的**样式**，或在特效字段加上 `all`。
+- **叠加两个预设会重复绘制。**插入新预设不会移除旧预设，请先删除或撤销不需要的模板行。
+- **尺寸单位是脚本像素。**弹跳高度、下落距离和星芒大小按 1280 × 720 脚本分辨率调校，高分辨率脚本请按比例放大像素值。
+- **时间会超出原行起止点。**大多数预设会为了淡入淡出提前最多 0.8 s 开始并在行后延续；请为相邻歌词行留出间距，或缩短 `retime` 偏移量。
+
+预设本身不附带字体或样式（直接使用卡拉OK 行的样式渲染），且与所有模板一样需要文档具备脚本分辨率（见[运行模板处理器](/zh-Hans/docs/karaoke/templater#running-it)）。
