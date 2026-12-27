@@ -1,0 +1,118 @@
+---
+title: "프리셋"
+description: "기본 제공 노래방 프리셋 20개를 편집 가능한 템플릿 줄로 삽입해 바로 미리 보고 적용합니다."
+---
+
+import menuLight from './images/template-presets-light.webp';
+import menuDark from './images/template-presets-dark.webp';
+import lettersLight from './images/template-preset-letters-light.webp';
+import lettersDark from './images/template-preset-letters-dark.webp';
+
+HikariSub에는 바로 쓸 수 있는 노래방 프리셋 20개가 들어 있습니다. 각 프리셋은 [템플릿 편집기](/ko-KR/docs/karaoke/template-editor)를 통해 템플릿과 코드 줄 묶음을 삽입해 주며, 삽입한 뒤에는 직접 쓴 템플릿과 똑같이 미리 보고 고치고 적용할 수 있습니다.
+
+앞쪽 10개는 추가 라이브러리 없이 표준 Karaoke Templater 구문만 써서 Aegisub 3.2.2에서도 똑같은 줄을 만들어 냅니다. 나머지 10개는 [karaOK](/ko-KR/docs/karaoke/templater#karaok-templates) 구문을 사용하며(그중 3개는 [ln.kara](/ko-KR/docs/karaoke/templater#the-lnkara-library) 불러옴) Aegisub에서는 karaOK 템플릿 실행기가 필요합니다. 20개 모두 HikariSub용으로 새로 작성된 프리셋입니다.
+
+## 프리셋 삽입하기 [#inserting-a-preset]
+
+템플릿 편집기에서 **새로 만들기 › 프리셋에서**를 엽니다. 항목 위에 마우스를 올리면 도구 설명과 상태 표시줄에 요약이 나타나며, 클릭하면 삽입됩니다.
+
+karaOK 프리셋에는 `(i)` 표시가 붙습니다. Aegisub 3.2.2 모드로 설정된 파일에서는 비활성화되며 *karaOK 템플릿 구문을 사용합니다. 사용하려면 템플릿 언어를 karaOK로 전환하십시오.* 안내가 표시됩니다([템플릿 언어](/ko-KR/docs/karaoke/template-editor#the-template-language) 참고). 템플릿도 `Karaoke Templater` 헤더도 아직 없는 파일에 karaOK 프리셋을 넣으면 같은 실행 취소 단계 안에 `Karaoke Templater: karaOK`가 함께 기록됩니다.
+
+karaOK 파일에서는 앞쪽 10개 프리셋도 삽입 시 karaOK 키워드로 변환됩니다(`pre-line` → `line`, `line` → `lsyl`, `syl` + `char` → `char`. 예를 들어 떨어지는 글자의 `template syl noblank char`는 `template char noblank`로 삽입됨). 코드 줄은 바뀌지 않습니다.
+
+앞쪽 10개 프리셋은 [노드 효과](/ko-KR/docs/karaoke/node-effects#presets)의 **프리셋에서** 아래에 그래프로도 들어 있습니다.
+
+[HikariSub 소스 파일(`.hss`)](/ko-KR/docs/basics/hss)에서는 **노래방 템플릿…**(노래방 줄의 자막 목록 오른쪽 클릭 메뉴 또는 템플릿 편집기의 **새로 만들기** 메뉴)으로 시각 갤러리를 열 수 있습니다. **이 파일**, **내 템플릿**, **HikariSub 기본 제공**, **플러그인 제공** 아래에서 내 노래방 줄로 렌더링된 카드를 고르고 **적용**을 누르면 `[template]` 블록이 해당 스타일에 붙어 실시간으로 생성됩니다(다른 줄의 그래프는 유지되며, 같은 노래방의 그래프가 교체되는 경우 경고합니다). **내 템플릿에 저장…**으로 사용자 폴더에 보관하거나 **삭제…**로 지울 수 있습니다. Lua가 들어 있는 템플릿은 허용하기 전까지 **실행하고 표시…** 뒤에 대기합니다.
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="템플릿 편집기의 새로 만들기 메뉴 옆으로 열린 프리셋에서 하위 메뉴: 클래식 채우기부터 태국어 페이드까지 프리셋이 나열되어 있습니다"
+    width={653}
+    height={906}
+    className="rounded-lg border"
+  />
+  <figcaption>템플릿이 없는 파일에서 연 새로 만들기 › 프리셋에서 메뉴입니다.</figcaption>
+</figure>
+
+삽입된 프리셋 줄은 **새로 만들기**와 같은 배치 규칙을 따릅니다.
+
+- 첫 번째 노래방 줄 위에 프리셋 순서대로, 각 줄의 레이어를 유지한 채 삽입
+- 그 노래방 줄의 스타일을 따름
+- 주석으로 들어가므로 아직 효과가 생성되지 않음
+
+삽입된 첫 줄이 활성 줄이 되어 바로 미리 보기가 실행됩니다(아직 신뢰하지 않은 파일이면 **미리 보기**를 누를 때까지 대기).
+
+프리셋은 기존 템플릿을 지우지 않고 뒤에 이어 붙으며 실행 취소 단계 하나(*New template from preset*)로 기록됩니다. `.ass` 파일에서는 **템플릿 적용**으로 곡 전체에 생성하고, `.hss` 파일에서는 `[template]` 블록을 고치는 대로 실시간 반영됩니다.
+
+<figure>
+  <ThemedImage
+    light={lettersLight}
+    dark={lettersDark}
+    alt="미리 보기 · 2번 줄 · 적용 안 됨 배지 아래의 영상 화면: kira kira hikaru 글자들이 하나씩 제자리로 떨어지고 뒤쪽 글자들은 아직 흐릿합니다"
+    width={662}
+    height={120}
+    className="rounded-lg border"
+  />
+  <figcaption>줄이 시작되기 전 영상 미리 보기에 표시된 떨어지는 글자 프리셋입니다.</figcaption>
+</figure>
+
+## 프리셋 목록 [#the-presets]
+
+| 프리셋 | 추가되는 줄 | 효과 |
+| --- | --- | --- |
+| **클래식 채우기** | `template pre-line fill`, `template line fill` | 스타일 색상으로 부르는 대로 왼쪽에서 오른쪽으로 채워지며(`\kf`), 앞뒤 0.3초씩 페이드 인·아웃합니다. |
+| **순차 페이드** | `template syl noblank` | 줄 시작 전에 음절이 차례로 페이드 인하고, 부를 때 호박색으로 변한 뒤 끝나면 함께 페이드 아웃합니다. |
+| **색상 훑기** | 레이어 0과 1에 `template syl noblank` 2개 | 애니메이션 `\clip`으로 주황색 사본이 각 음절을 왼쪽에서 오른쪽으로 훑고 지나갑니다. |
+| **크기 팝** | `template syl noblank` | 각 음절이 스타일 크기의 130%로 커지면서 연노랑으로 변했다가 원래 크기로 돌아옵니다. |
+| **튀어 오르기** | `template syl noblank` 4개 | 각 음절이 부를 때 16픽셀 위로 튀어 올랐다가 내려오며 줄 끝까지 연노랑을 유지합니다. |
+| **글로우** | 레이어 0과 1에 `template syl noblank` 2개 | 각 음절 뒤에서 부드러운 파란 빛이 번졌다 사라지고 음절이 연파랑으로 바뀝니다. |
+| **반짝임** | `template syl noblank`, 레이어 1에 `template syl noblank notext loop 8` | 음절을 부를 때마다 도형으로 그린 불꽃 8개가 사방으로 퍼집니다. |
+| **잔상** | 레이어 0과 1에 `template syl noblank` 2개 | 각 음절의 복제본이 뒤쪽에서 스타일 크기의 180%까지 커지며 페이드 아웃합니다. |
+| **떨어지는 글자** | `template syl noblank char` | 줄 시작 전에 글자가 왼쪽부터 차례로 떨어져 자리 잡고 음절마다 연두색으로 바뀝니다. |
+| **줄별 색상** | `code once`, `template pre-line palette`, `template line palette` | 클래식 채우기와 같지만 줄마다 4색 팔레트(주황, 파랑, 초록, 분홍)를 순서대로 순환합니다. |
+
+색상을 바꾸려면 템플릿의 `\1c`, `\3c` 태그(줄별 색상은 `code once` 팔레트)를 수정하십시오.
+
+### karaOK 프리셋 [#karaok-presets]
+
+| 프리셋 | 추가되는 줄 | 효과 |
+| --- | --- | --- |
+| **단어 팝** | `template word noblank` | 각 단어가 시작할 때 커졌다가 부르는 동안 원래 크기로 돌아옵니다. |
+| **단어 훑기** | `template line wipe`, `template lword wipe`, 레이어 1에 `template word noblank` | 줄 전체를 보여 준 채 부르는 단어 위로 두 번째 색상이 훑고 지나갑니다. |
+| **글자 연쇄** | `template line cascade`, `template lchar cascade` | `$ci`로 타이밍을 맞춰 줄 시작 전에 글자가 차례로 나타납니다. |
+| **글자 반짝임** | `template char noblank` | 부를 때 각 글자가 살짝 기울어지며 밝아졌다가 바로 섭니다. |
+| **후리가나 떠오르기** | `template syl noblank`, `template furichar` | 각 음절 위로 후리가나가 떠오릅니다. `漢\|かん` 같은 [읽는 법](/ko-KR/docs/karaoke/furigana)이 필요합니다. |
+| **빠른 도입** | `template syl noblank` | `k_retime`으로 각 음절을 실제보다 조금 일찍 강조합니다. |
+| **물결 튀어 오르기** | `code once` 2개, `template syl noblank` | `ln.wave`로 음절이 사인파를 따라 위아래로 흔들립니다. |
+| **도형 폭발** | `code once`, `template syl noblank`, 레이어 1에 `template syl noblank notext loop 6` | 음절마다 `ln.shapes.star` 별 6개가 바깥으로 퍼져 나갑니다. |
+| **줄 그라데이션** | `code once`, `template line gradient`, `template lchar gradient` | `ln.color.byHSL`과 `$llen`으로 줄 전체 글자에 색상 그라데이션을 입힙니다. |
+| **태국어 페이드** | `template char noblank` | 태국어 모음과 성조 기호가 떨어지지 않게 문자 클러스터 단위로 페이드 인합니다. 태국어 지원은 Jibrill이 기여했습니다. |
+
+물결 튀어 오르기, 도형 폭발, 줄 그라데이션은 `code once` 줄에서 `ln.kara`를 불러옵니다.
+
+기본 제공 프리셋은 무작위성이나 줄 간 누적 상태를 쓰지 않으므로 한 줄 미리 보기 결과가 **템플릿 적용** 결과와 일치하며 **선택한 줄에 적용**에서도 정상 작동합니다.
+
+## 프리셋 다듬어 쓰기 [#making-a-preset-your-own]
+
+한 번 삽입한 프리셋 줄은 일반 템플릿과 완전히 같습니다. 템플릿 편집기에서 태그, 타이밍, 효과를 고치면 미리 보기가 즉시 바뀝니다.
+
+기본 제공 프리셋 목록 자체는 편집할 수 없습니다([플러그인](#presets-from-plugins)으로 프리셋을 추가할 수는 있습니다). 다른 `.ass` 파일에서 같은 템플릿을 다시 쓰려면 [자막 목록](/ko-KR/docs/basics/grid#copying-and-pasting)에서 템플릿 줄을 복사해 붙여 넣으십시오.
+
+## 플러그인 프리셋 [#presets-from-plugins]
+
+[플러그인](/ko-KR/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)이 **새로 만들기 › 프리셋에서**에 프리셋을 추가할 수 있습니다. 기본 프리셋 뒤에 괄호로 플러그인 이름을 붙여 표시되며(예: *클래식 채우기 (Kit)*), 기본 프리셋처럼 마우스를 올려 설명을 볼 수 있습니다.
+
+플러그인 프리셋도 편집 가능한 템플릿 줄로 실행 취소 단계 하나에 삽입되며, 플러그인의 karaOK 프리셋 역시 Aegisub 3.2.2 모드 제한을 똑같이 따릅니다.
+
+메뉴를 열 때마다 플러그인 프리셋 목록이 새로 고쳐집니다. 플러그인을 끄거나 제거하면 메뉴에서는 사라지지만 이미 문서에 넣어 둔 템플릿 줄은 그대로 남습니다.
+
+## 확인할 점 [#what-to-check]
+
+- **다른 스타일에는 효과가 안 나옴:** 템플릿은 자신과 스타일이 같은 노래방 줄에만 적용됩니다. 스타일이 여러 개인 곡에서는 각 프리셋 줄의 **스타일**을 바꾸거나 효과에 `all`을 붙이십시오.
+- **프리셋 두 개를 넣으면 겹쳐 그려짐:** 새 프리셋을 넣어도 이전 프리셋은 그대로 남습니다. 원하지 않는 줄은 삭제하거나 실행 취소하십시오.
+- **크기는 스크립트 픽셀 기준:** 튀어 오르는 높이, 떨어지는 거리, 불꽃 크기는 1280 × 720 스크립트에 맞춰져 있으므로 더 높은 해상도에서는 픽셀 값을 키우십시오.
+- **시간이 줄 앞뒤로 확장됨:** 대부분의 프리셋은 페이드를 위해 최대 0.8초 일찍 시작하고 줄 뒤로도 이어집니다. 줄 사이에 간격을 두거나 `retime` 오프셋을 줄이십시오.
+
+프리셋은 별도의 글꼴이나 스타일을 추가하지 않으며(노래방 줄의 스타일 그대로 렌더링) 다른 템플릿과 마찬가지로 스크립트 해상도가 필요합니다([실행하기](/ko-KR/docs/karaoke/templater#running-it) 참고).

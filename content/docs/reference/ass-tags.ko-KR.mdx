@@ -1,0 +1,273 @@
+---
+title: "ASS 재정의 태그"
+description: "libass가 렌더링하는 모든 ASS 재정의 태그와 직접 고쳐 볼 수 있는 실시간 미리 보기 참고 자료입니다."
+---
+
+재정의 태그는 줄 안의 일부분 모양을 바꿉니다. 중괄호 안에 역슬래시로 시작해 적습니다(`{\b1\fs80}Big and bold`). 아래 미리 보기는 HikariSub과 똑같이 libass로 렌더링됩니다. 줄을 직접 고쳐 바로 결과를 확인하고, **줄 복사**를 눌러 스크립트에 붙여 넣으십시오.
+
+모든 미리 보기는 1280×720 스크립트에 K2D SemiBold 64, 흰색 글자, 어두운 테두리, 가운데 아래 정렬의 Default 스타일을 사용합니다.
+
+## 태그 작동 방식 [#how-tags-work]
+
+- 태그는 적은 위치부터 줄 끝까지, 또는 같은 속성을 바꾸는 다음 태그가 나올 때까지 적용됩니다. `{\b1}Bold {\b0}regular`는 앞 단어만 굵게 만듭니다.
+- 값 없이 태그만 적으면 줄의 원래 스타일로 돌아갑니다. `{\fs}`는 스타일의 글꼴 크기를 복원합니다.
+- 일부 태그는 어디에 적든 줄 전체에 적용되며 맨 처음 것만 유효합니다(`\pos`, `\move`, `\org`, `\an`, `\a`, `\fad`, `\fade`, 도형 `\clip`). 사각형 `\clip`과 `\iclip`은 마지막 것이 유효합니다.
+- 위치, 크기, 도형 좌표는 영상 크기와 무관하게 스크립트의 PlayResX × PlayResY 격자 픽셀 기준입니다.
+- 색상은 파랑·초록·빨강 순의 `&HBBGGRR&` 형식으로 씁니다. `&H0000FF&`가 빨간색입니다. 투명도(알파)는 별도 태그로 `&H00&`(불투명)부터 `&HFF&`(투명)까지 지정합니다.
+- 태그 이름은 대소문자를 구분하며, 알 수 없는 태그는 무시됩니다. 중괄호 안에서 태그가 아닌 문자는 주석으로 처리되어 화면에 나오지 않습니다.
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## 텍스트 [#text]
+
+### `\b`: 굵게 [#b-bold]
+
+`\b1`은 굵게, `\b0`은 보통 굵기입니다. 100 이상의 값을 주면 `\b300`(가늘게)처럼 해당 글꼴 두께를 요청합니다.
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`: 기울임꼴 [#i-italic]
+
+`\i1`은 기울임꼴, `\i0`은 정체입니다. 기울임꼴 서체가 없는 글꼴은 강제로 기울여 그립니다.
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`, `\s`: 밑줄 및 취소선 [#u-s-underline-and-strikeout]
+
+`\u1`은 밑줄, `\s1`은 취소선을 긋고, `0`은 끕니다.
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`: 글꼴 [#fn-font]
+
+`\fn<이름>`으로 글꼴 패밀리를 지정합니다. 공백을 포함해 다음 역슬래시나 닫는 중괄호까지가 이름입니다. 스크립트에 쓰인 글꼴은 HikariSub의 **글꼴 모으기**로 한 번에 모을 수 있습니다.
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`: 글꼴 크기 [#fs-font-size]
+
+스크립트 픽셀 단위의 `\fs<크기>`입니다. `\fs+<n>`과 `\fs-<n>`은 크기를 n/10만큼 늘리거나 줄입니다(`\fs+2`는 20% 크게).
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`: 자간 [#fsp-letter-spacing]
+
+`\fsp<n>`은 글자 사이에 n 스크립트 픽셀을 더하며, 음수를 쓰면 글자가 가까워집니다.
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`: 인코딩 [#fe-encoding]
+
+`\fe<n>`은 줄의 글꼴 인코딩(문자 집합)을 지정합니다. libass에서는 텍스트 방향을 정할 때만 쓰이며 `\fe-1`은 텍스트에서 자동 감지합니다. 거의 쓸 일이 없습니다.
+
+### `\q`: 줄바꿈 [#q-wrapping]
+
+긴 줄의 줄바꿈 방식을 줄 전체에 지정합니다. `\q0`은 윗줄이 더 넓게 균등 줄바꿈, `\q1`은 줄 끝에서 줄바꿈, `\q2`는 자동 줄바꿈 안 함(`\N`과 `\n`만 줄을 바꿈), `\q3`은 아랫줄이 더 넓게 균등 줄바꿈합니다. 지정하지 않으면 스크립트의 **줄바꿈 스타일**을 따릅니다.
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`: 초기화 [#r-reset]
+
+`\r`은 앞선 태그를 이 줄의 스타일로 되돌리고, `\r<스타일>`은 지정한 다른 스타일로 되돌립니다. `\pos`, `\move`, `\clip`, `\an` 같은 줄 전체 태그는 건드리지 않습니다.
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## 크기, 회전 및 기울이기 [#scale-rotation-and-shear]
+
+### `\fscx`, `\fscy`: 크기 [#fscx-fscy-scale]
+
+가로와 세로 크기를 백분율로 지정합니다. 100이 기본 크기입니다.
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`: 회전 [#frz-rotation]
+
+`\frz<각도>`는 화면 평면에서 텍스트를 회전하며, 양수는 시계 반대 방향입니다. `\fr`도 같은 태그입니다. 줄의 정렬 기준점 또는 `\org`를 중심으로 회전합니다.
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`, `\fry`: 3D 회전 [#frx-fry-3d-rotation]
+
+`\frx`는 가로축을 기준으로 앞뒤로 기울이고, `\fry`는 세로축을 기준으로 좌우로 돌립니다. 둘 다 정렬 기준점이나 `\org`를 중심으로 고정 원근으로 회전합니다.
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`, `\fay`: 기울이기 [#fax-fay-shear]
+
+`\fax<계수>`는 텍스트를 가로로, `\fay<계수>`는 세로로 기울입니다. 각도가 아니라 비율 계수이므로 `\fax0.5`는 높이의 절반만큼 옆으로 밀어냅니다.
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`: 회전 기준점 [#org-origin-of-rotation]
+
+`\org(x,y)`는 `\frx`, `\fry`, `\frz`의 회전 중심점을 정합니다. 맨 처음 `\org`만 적용됩니다. 아래 미리 보기를 재생하면 왼쪽의 한 점을 중심으로 텍스트가 도는 모습을 볼 수 있습니다.
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## 위치 및 정렬 [#position-and-alignment]
+
+### `\pos`: 위치 [#pos-position]
+
+`\pos(x,y)`는 줄의 정렬 기준점을 (x, y)에 놓습니다. 맨 처음 `\pos`나 `\move`만 적용됩니다. 위치를 직접 지정한 줄은 다른 줄을 피해 밀려나지 않습니다.
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`: 이동 [#move-movement]
+
+`\move(x1,y1,x2,y2)`는 줄 전체 길이에 걸쳐 (x1, y1)에서 (x2, y2)로 이동합니다. `\move(x1,y1,x2,y2,t1,t2)`는 줄 시작으로부터 밀리초 단위인 t1에서 t2 사이에만 이동하며, t1 전에는 시작점에, t2 후에는 끝점에 머뭅니다.
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`: 정렬 [#an-alignment]
+
+`\an1`부터 `\an9`까지 숫자 키패드 배열처럼 줄을 배치합니다. 1~3은 아래, 4~6은 가운데, 7~9는 위이며 각각 왼쪽·가운데·오른쪽입니다. 여백이 함께 적용되며, `\pos`가 텍스트의 어느 점을 놓을지도 결정합니다. 맨 처음 `\an`만 유효합니다.
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`: 정렬(구형 SSA) [#a-alignment-old-style]
+
+구형 SSA 번호 방식입니다. `\a1`, `\a2`, `\a3`이 왼쪽·가운데·오른쪽 아래이며, 4를 더하면 위(`\a5`~`\a7`), 8을 더하면 가운데(`\a9`~`\a11`)입니다. 가능하면 `\an`을 쓰십시오.
+
+<AssPreview line="{\a6}Top centre" />
+
+## 색상 및 투명도 [#colour-and-transparency]
+
+### `\1c`, `\2c`, `\3c`, `\4c`: 색상 [#1c-2c-3c-4c-colours]
+
+`\1c`는 기본 채우기 색상, `\2c`는 노래방에서 부르기 전 음절 색상, `\3c`는 테두리, `\4c`는 그림자입니다. `\c`는 `\1c`와 같습니다. 색상은 `&HBBGGRR&`로 적습니다.
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`, `\1a`~`\4a`: 투명도 [#alpha-1a-to-4a-transparency]
+
+`\alpha`는 네 색상 모두의 투명도를, `\1a`~`\4a`는 각 색상의 투명도를 따로 지정합니다. `&H00&`이 불투명이고 `&HFF&`가 완전히 투명합니다. 색상 태그는 투명도를 바꾸지 않으므로 투명도는 `\c` 안이 아니라 이 태그로 지정하십시오.
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## 테두리, 그림자 및 흐림 [#border-shadow-and-blur]
+
+### `\bord`: 테두리 [#bord-border]
+
+`\bord<너비>`는 테두리 두께를 정하며 `\bord0`은 테두리를 없앱니다. `\xbord`와 `\ybord`로 가로와 세로 두께를 따로 지정할 수 있습니다.
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`: 그림자 [#shad-shadow]
+
+`\shad<거리>`는 그림자를 오른쪽 아래로 밀어내며 `\shad0`은 그림자를 없앱니다. `\xshad`와 `\yshad`는 방향별로 지정하며 음수도 쓸 수 있습니다.
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`: 부드러운 가장자리 [#be-soft-edges]
+
+`\be<n>`은 가장자리를 n번 부드럽게 처리합니다. 최대 127까지의 정수를 받습니다. 테두리가 있으면 텍스트 대신 테두리가 부드러워집니다.
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`: 흐림 [#blur-blur]
+
+`\blur<반경>`은 가장자리에 가우시안 흐림을 적용하며 최대 100까지의 소수를 받습니다. 테두리가 있으면 테두리가 흐려지므로, 두꺼운 색 테두리에 흐림을 주면 발광(글로우) 효과를 낼 수 있습니다. 흐림은 렌더링 비용이 높으며 **영상 › 렌더링 비용**에서 사용 중인 줄 수를 집계합니다.
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## 애니메이션 [#animation]
+
+### `\t`: 태그 애니메이션 [#t-animated-tags]
+
+`\t(t1,t2,accel,\태그)`는 줄 시작으로부터 밀리초 단위인 t1에서 t2까지 안쪽 태그 값을 서서히 변화시킵니다. t2가 0이면 줄 끝을 뜻합니다. t1과 t2를 생략하면 줄 전체에 걸쳐 변하고, accel을 생략하면 일정한 속도로 변합니다(1보다 크면 느리게 시작, 1보다 작으면 빠르게 시작). `\t`를 여러 개 이어 붙일 수 있습니다.
+
+애니메이션 가능한 태그는 `\fs`, `\fsp`, `\fscx`, `\fscy`, `\frx`, `\fry`, `\frz`, `\fax`, `\fay`, 색상 및 투명도 태그, `\bord`, `\xbord`, `\ybord`, `\shad`, `\xshad`, `\yshad`, `\be`, `\blur`, 사각형 `\clip`·`\iclip`입니다.
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`: 페이드 인/아웃 [#fad-fade-in-and-out]
+
+`\fad(in,out)`은 처음 `in` 밀리초 동안 서서히 나타나고 마지막 `out` 밀리초 동안 서서히 사라집니다. `\t` 없이 씁니다.
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`: 세부 페이드 [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)`는 t1~t2 사이에 투명도 a1에서 a2로, t3~t4 사이에 a3로 바뀝니다. 여기서는 10진수로 0(불투명)부터 255(투명)까지 적습니다.
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## 노래방 [#karaoke]
+
+노래방 태그는 음절을 시작하고 그 길이를 **센티초(1/100초)** 단위로 적습니다(`\k50`은 0.5초). 음절은 줄 시작부터 순서대로 이어집니다. 차례가 오기 전에는 보조 색상(`\2c`)으로, 부른 뒤에는 기본 색상(`\1c`)으로 표시됩니다. HikariSub 소리 패널에서 음절 타이밍을 맞출 수 있습니다(노래방 가이드 참고).
+
+### `\k`: 노래방 [#k-karaoke]
+
+음절 색상이 한 번에 바뀝니다.
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`, `\K`: 노래방 채우기 [#kf-k-karaoke-fill]
+
+음절 길이에 맞춰 색상이 왼쪽에서 오른쪽으로 채워집니다. `\K`도 같은 태그입니다.
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`: 노래방 외곽선 [#ko-karaoke-outline]
+
+`\k`와 비슷하지만 음절을 부를 때 테두리가 나타납니다.
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`: 노래방 시작 시간 [#kt-karaoke-start-time]
+
+`\kt<cs>`는 이전 음절 끝이 아니라 줄 시작에서 지정한 센티초만큼 떨어진 시점에서 다음 음절을 시작합니다.
+
+## 클립 [#clipping]
+
+### `\clip`, `\iclip`: 사각형 [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)`는 사각형 안쪽 부분만 표시하고, `\iclip`은 그 부분을 숨깁니다. 좌표는 정수 스크립트 픽셀이며 둘 다 `\t`로 애니메이션할 수 있습니다.
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`, `\iclip`: 도형 [#clip-iclip-shape]
+
+`\clip(<도형>)`은 `\p` 그리기 명령으로 만든 도형 모양으로 자르고, `\iclip(<도형>)`은 그 도형 안을 숨깁니다. `\clip(<배율>,<도형>)`은 `\p`와 같은 방식으로 배율을 적용합니다. 도형 클립은 맨 처음 것만 적용되며 애니메이션할 수 없습니다.
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## 도형 그리기 [#drawing]
+
+### `\p`: 도형 그리기 모드 [#p-drawing-mode]
+
+`\p1`은 `\p0`이 나올 때까지 뒤따르는 텍스트를 도형으로 해석합니다. 도형은 줄의 색상, 테두리, 그림자, 흐림, 크기, 회전을 따르며 `\pos`로 배치합니다. `\p2` 이상을 쓰면 1/2, 1/4 크기로 그려 더 세밀한 좌표를 쓸 수 있습니다.
+
+| 명령 | 동작 |
+| --- | --- |
+| `m x y` | (x, y)로 이동하고 새 도형을 시작합니다. |
+| `n x y` | 도형을 닫지 않고 (x, y)로 이동합니다. |
+| `l x y …` | 각 점으로 직선을 긋습니다. |
+| `b x1 y1 x2 y2 x3 y3 …` | 3차 베지어 곡선을 그립니다. |
+| `s x1 y1 x2 y2 x3 y3 …` | 세 점 이상을 지나는 B-스플라인을 그립니다. `p …`로 연장하고 `c`로 닫습니다. |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`: 도형 기준선 [#pbo-drawing-baseline]
+
+`\pbo<n>`은 텍스트와 높이를 맞추기 위해 도형을 자체 단위 기준으로 n만큼 아래로 내립니다.
+
+## 줄바꿈 및 공백 [#line-breaks-and-spaces]
+
+이 기호들은 중괄호 안이 아니라 본문 텍스트에 직접 씁니다.
+
+- `\N`은 항상 줄을 바꿉니다.
+- `\n`은 줄바꿈 스타일 2(`\q2`)일 때만 줄을 바꾸며, 그 외에는 공백으로 취급됩니다.
+- `\h`는 줄바꿈되지 않는 고정 공백입니다.
+
+<AssPreview line="First line\NSecond line" />
+
+## libass가 그리지 않는 태그 [#tags-libass-does-not-draw]
+
+VSFilterMod에는 `\fsvp`, `\frs`, `\rnd`, `\z`, `\distort`, `\jitter`, `\moves3`, `\1img`와 그라데이션 태그인 `\1vc`, `\1va` 등이 추가되어 있습니다. libass는 이를 렌더링하지 않으며 일부는 자기 태그로 잘못 해석합니다(`\frs`를 `\frz0`으로, `\rnd`를 `\r`로). Windows와 Linux 패키지 모두 `0.1.0-beta.8`부터 `libass`와 함께 `vsfiltermod_textsub`를 기본 포함합니다. **파일 › 설정 › 영상 › 영상 위 자막 › 자막 표시 필터**에서 전환하거나 **영상 › 다음 자막 렌더러**로 순환하십시오(`libass`보다 느리므로 VSFilterMod 태그가 필요한 스크립트에만 쓰는 것이 좋습니다). 줄 편집기 태그 목록에서 **VSFilterMod 태그 표시**를 켜면 이 태그들도 함께 볼 수 있습니다.
