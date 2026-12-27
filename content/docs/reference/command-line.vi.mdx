@@ -1,0 +1,144 @@
+---
+title: "Dòng lệnh"
+description: "Mở tệp và Dự án từ terminal, truyền cờ dòng lệnh và chạy lệnh compile hoặc mux không cần mở cửa sổ."
+---
+
+Truyền đường dẫn tệp, thư mục và các cờ tuỳ chọn cho HikariSub từ terminal hoặc tập lệnh.
+
+| Gói cài đặt | Lệnh |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb, rpm, tar.gz | `hikarisub` |
+| AppImage | chính tệp `.AppImage` |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## Các cờ tuỳ chọn [#switches]
+
+| Cờ | Tác dụng |
+| --- | --- |
+| `-h`, `--help` | In tóm tắt cách dùng rồi thoát mà không mở cửa sổ |
+| `--version` | In phiên bản và loại gói, ví dụ `0.1.0 (deb)`, rồi thoát mà không mở cửa sổ |
+| `--export-docs <folder>` | Xuất danh sách lệnh, cài đặt và liên kết hướng dẫn dạng JSON vào `<folder>` rồi thoát |
+| `--test-plugin <folder> <tests.jsonl>` | Chạy bộ kiểm thử của plugin không cần cửa sổ rồi thoát. `--document <file.ass>` mở trước tệp kiểm thử, `--timeout <ms>` đổi giới hạn 10 giây mỗi bước, và `--json` in báo cáo dạng JSON: xem [Kiểm thử plugin](/vi/docs/plugins/write-your-first-plugin#test-it) |
+| `-n`, `--new-window` | Mở các tệp hoặc thư mục đã truyền trong cửa sổ mới |
+| `-r`, `--reuse-window` | Mở thư mục ngay trong cửa sổ hiện tại, kể cả khi cửa sổ đang có tài liệu |
+| `--open-folder` | Hiện hộp thoại **Mở thư mục** để mở một thư mục làm [Dự án](/vi/docs/basics/files-and-formats#projects) |
+| `--mcp` | Kết nối AI agent với máy chủ MCP đang chạy của HikariSub (`2026-07-28`). Tuỳ chọn `--mcp-profile <progressive\|code-mode\|full>` và `--mcp-groups <groups>` (hoặc biến `HIKARI_MCP_PROFILE` và `HIKARI_MCP_GROUPS`) đặt hồ sơ công cụ ban đầu và các nhóm bật sẵn: xem [Kết nối Claude Code hoặc Codex](/vi/docs/ai/connect-an-agent) |
+| `--` | Kết thúc phần phân tích cờ; mọi tham số phía sau đều xem là tệp hoặc thư mục, kể cả khi bắt đầu bằng `-` |
+
+Nếu truyền cả `-n` và `-r`, cờ đứng sau được ưu tiên. Các tham số lạ bắt đầu bằng `-` bị bỏ qua; mọi tham số còn lại (và mọi thứ sau `--`) được mở như tệp hoặc thư mục.
+
+`--version` báo một trong các loại gói sau: `nsis-user` hoặc `nsis-machine` (trình cài đặt Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (các gói AUR, khi phát hành), hoặc `portable-windows` và `portable-linux` (zip và tar.gz). Vì `HikariSub.exe` trên Windows là tệp thực thi dạng cửa sổ, hãy chuyển hướng đầu ra để đọc kết quả: `HikariSub.exe --version > version.txt`.
+
+`--export-docs` (hoặc `--export-docs=<folder>`) ghi ra `commands.json`, `settings.json`, `guide-links.json`, `api.json`, `api.md`, `hikari.lua`, `hikari.d.ts` và `meta.json` — nguồn tạo nên các trang tham chiếu [Phím tắt](/vi/docs/reference/hotkeys), [Cài đặt](/vi/docs/reference/settings), [Hikari API](/vi/docs/plugins/api-reference) và định nghĩa kiểu cho plugin. Lệnh chạy không cần giao diện với hồ sơ tiếng Anh sạch để cài đặt cục bộ không ảnh hưởng đầu ra. Mỗi bản phát hành đều đính kèm gói tương ứng dưới tên `hikarisub-docs-<version>.zip`.
+
+Đối với plugin WebAssembly, tiện ích `hikari-plugin-host` cũng nhận `--test-plugin <folder> --script <tests.jsonl>`: xem [Kiểm thử plugin](/vi/docs/plugins/write-your-first-plugin#test-it).
+
+Các cờ bắt đầu bằng `--hikari-` được dành riêng cho trình cập nhật.
+
+## Lệnh con [#commands]
+
+Cả hai lệnh con đều chạy không cần màn hình hiển thị. Truyền `--help` sau từng lệnh con để xem tóm tắt cách dùng.
+
+### `compile` [#compile]
+
+Biên dịch một tệp nguồn `.hss` ra tệp phụ đề:
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| Tuỳ chọn | Tác dụng |
+| --- | --- |
+| `-o`, `--output <out>` | Đường dẫn tệp đầu ra. Ghi đè tệp đã có, trừ chính tệp `.hss` hoặc tệp được nó nhúng vào |
+| `--format <format>` | Định dạng đầu ra (`ass`, `srt`, `vtt`, `ttml` hoặc `srv3`). Tự suy từ đuôi của `<out>` nếu bỏ trống |
+| `--include-sources` | Ghi kèm các dòng karaoke ở định dạng Aegisub (chỉ ASS) |
+| `--embed-fonts` | Nhúng phông chữ và đồ hoạ được `.hss` tham chiếu (chỉ ASS) |
+| `--trust` | Cho phép chạy khối Lua trong `.hss` mà không yêu cầu thư mục tin cậy |
+
+Nếu một khối `[template]`, `[graph]`, `[effect]` hoặc `[motion]` gặp lỗi khi sinh dòng, sẽ không có tệp nào được ghi ra. Các khối cần mốc thời gian khung hình sẽ đọc video khai báo ở phần đầu `.hss` (ví dụ `video: ep01.mkv`). Thông báo chẩn đoán in theo dạng `path:line:column: message`.
+
+### `mux` [#mux]
+
+Đóng gói phụ đề, video, chương và phông chữ vào tệp MKV bằng MKVToolNix (đóng gói sẵn trên Windows, dùng bản cài hệ thống trên Linux):
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| Tuỳ chọn | Tác dụng |
+| --- | --- |
+| `-o`, `--output <out>` | Đường dẫn tệp đầu ra (đóng gói một tệp, `--export-recipe` và `--import-mtxcfg`) |
+| `--video <file>` | Video nguồn để đóng gói khi chưa ghi trong phần đầu `.hss` hay cấu hình đóng gói |
+| `--preset <name>` | Dùng cấu hình sẵn đóng gói đã lưu hoặc mẫu của Dự án |
+| `--all [<folder>]` | Đóng gói mọi tập phim có cấu hình đóng gói trong thư mục Dự án (hoặc thư mục hiện tại) |
+| `--changed [<folder>]` | Chỉ đóng gói lại các tập từng đóng gói trước đó có cấu hình hoặc tệp đầu vào thay đổi |
+| `--jobs <1-4>` | Số tác vụ đóng gói chạy song song cho `--all` hoặc `--changed` (1 đến 4) |
+| `--force` | Ghi đè tệp đầu ra đã tồn tại |
+| `--dry-run` | In kế hoạch đóng gói mà không ghi tệp |
+| `--trust` | Chạy Lua trong tệp `.hss` và cho phép thư mục phông Dự án nằm ngoài thư mục gốc Dự án |
+| `--export-recipe <file>` | Xuất cấu hình đóng gói `.mux.hss` và JSON tuỳ chọn MKVToolNix cho một tệp phụ đề |
+| `--import-mtxcfg <file>` | Chuyển đổi tệp `.mtxcfg` từ MKVToolNix GUI thành cấu hình đóng gói `.mux.hss` |
+
+## Tệp [#files]
+
+HikariSub xác định cách mở từng đường dẫn dựa trên phần mở rộng:
+
+| Phần mở rộng | Mở dưới dạng |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | Phụ đề |
+| `.lrc` `.ttml` `.krc` `.qrc` | [Lời bài hát](/vi/docs/basics/files-and-formats#opening), mở thành tệp ASS mới (KRC và QRC cần giải mã thành văn bản trước) |
+| `.ytt` `.srv3` | [Phụ đề định giờ YouTube](/vi/docs/basics/export#opening-srv3-files), mở thành tệp ASS mới |
+| `.lua` `.moon` | Tập lệnh tự động hoá (tải ngay) |
+| `.pass` `.stats` `.log`, hoặc tên kết thúc bằng `_keyframes.txt` | Khung hình chính (chỉ khi truyền riêng lẻ) |
+| `.hksession` `.kls` | [Phiên làm việc](/vi/docs/basics/files-and-formats#sessions), nạp giống **Tải phiên làm việc từ tệp…** (chỉ khi truyền riêng lẻ; từ chối nếu đi kèm tệp khác) |
+| `.exe` `.zip` `.rar` `.7z` | Từ chối |
+| thư mục | [Dự án](/vi/docs/basics/files-and-formats#projects) |
+| định dạng khác | Video (kèm rãnh âm thanh) |
+
+Đường dẫn tương đối được phân giải từ thư mục làm việc hiện tại. Tệp kéo thả vào cửa sổ tuân theo đúng quy tắc này:
+
+- Một tệp phụ đề mở ở thẻ đầu tiên; nếu có tệp video hoặc âm thanh tương ứng được tham chiếu, HikariSub sẽ hỏi có mở kèm không.
+- Một tệp video mở trong thẻ riêng, tự vào toàn màn hình nếu bật **Tệp › Cài đặt › Video › Mở video từ trình đơn ngữ cảnh ở toàn màn hình**.
+- Nhiều tệp được sắp theo tên và ghép cặp: tệp phụ đề thứ nhất mở chung thẻ với video thứ nhất, tệp thứ hai với video thứ hai, các tệp còn lại mở ở thẻ riêng.
+
+## Thư mục [#folders]
+
+Một thư mục được mở dưới dạng [Dự án](/vi/docs/basics/files-and-formats#projects):
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+Thư mục mở ngay trong cửa sổ hiện tại nếu cửa sổ đang trống, hoặc trong cửa sổ mới nếu ngược lại (`-n` ép mở cửa sổ mới; `-r` dùng lại cửa sổ hiện tại). Truyền một thư mục đã mở sẵn sẽ đưa tiêu điểm về cửa sổ đó. Các tệp truyền kèm thư mục sẽ mở ngay trong cửa sổ của thư mục đó.
+
+Khởi chạy kèm tệp sẽ bỏ qua bước khôi phục phiên làm việc gần nhất; nếu có phiên cũ, một thanh dưới dải thẻ sẽ gợi ý khôi phục.
+
+## Khi HikariSub đang chạy [#when-hikarisub-is-already-running]
+
+Mỗi người dùng và phiên desktop chỉ chạy một tiến trình HikariSub duy nhất. Khởi chạy thêm lần nữa sẽ chuyển tiếp toàn bộ tệp, thư mục và các cờ `-n`, `-r` hay `--open-folder` sang tiến trình đang chạy rồi thoát:
+
+- Tệp mở trong các thẻ mới mà không ghi đè công việc đang làm.
+- Các lượt gọi liên tiếp trong thời gian ngắn (như mở nhiều tệp cùng lúc từ trình quản lý tệp) được gom chung.
+- Tệp gửi tới sẽ đợi cho tới khi mọi hộp thoại chờ (modal) đóng lại.
+
+Khởi chạy không kèm tham số sẽ đưa cửa sổ đang chạy lên trên cùng.
+
+Trên Windows, một phiên bản HikariSub chạy với quyền quản trị viên hoạt động tách biệt với phiên bản thường và không trao đổi tệp giữa hai bên.
+
+## Mã thoát [#exit-codes]
+
+| Mã | Trường hợp |
+| --- | --- |
+| 0 | Thoát bình thường, `-h`/`--help`, `--version`, `--export-docs` thành công, `compile` hoặc `mux` thành công không cảnh báo, mọi bước `--test-plugin` đều đạt, hoặc tham số đã chuyển tiếp sang tiến trình đang chạy |
+| 1 | `compile` hoặc `mux` hoàn tất kèm cảnh báo, `--export-docs` không ghi được tệp (có in lý do), hoặc một bước `--test-plugin` thất bại |
+| 2 | `compile` hoặc `mux` thất bại, `--export-docs` thiếu tham số thư mục, không tạo được cửa sổ, hoặc `--test-plugin` không chạy được kiểm thử |

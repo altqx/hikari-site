@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "Cài đặt, cập nhật và gỡ bỏ tập lệnh tự động hoá từ nguồn cấp (feed) bằng DependencyControl Toolbox đi kèm."
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl là trình quản lý gói cho các tập lệnh tự động hoá. Tập lệnh khai báo các mô-đun nó cần, rồi DependencyControl tự tải các mô-đun đó, kiểm tra bản cập nhật và cài đặt từ các **nguồn cấp (feed)** — tức các tệp JSON do tác giả tập lệnh đăng tải, thường trên GitHub.
+
+HikariSub đóng gói sẵn DependencyControl 0.9.1 và **DependencyControl Toolbox** 0.9.0 cùng các thư viện phổ biến như ASSFoundation, Functional và các mô-đun của Aegisub-Motion. Không cần cài thêm gì.
+
+Các thông báo do chính DependencyControl xuất ra vẫn ghi "Aegisub"; trong HikariSub chúng đều áp dụng cho HikariSub.
+
+## Các macro của Toolbox [#the-toolbox-macros]
+
+Toolbox là một tập lệnh tự động tải nằm trong **Tự động hoá › DependencyControl**:
+
+| Macro | Chức năng |
+| --- | --- |
+| **DependencyControl › Install Script** | Cài đặt tập lệnh hoặc mô-đun từ một nguồn cấp |
+| **DependencyControl › Update Script** | Kiểm tra và cài đặt phiên bản mới hơn cho tập lệnh hoặc mô-đun đã cài |
+| **DependencyControl › Uninstall Script** | Gỡ bỏ tập lệnh hoặc mô-đun đã cài |
+| **DependencyControl › Manage Feeds** | Liệt kê các nguồn cấp đã biết, cho phép tin cậy, chặn, xoá hoặc thêm nguồn cấp |
+| **DependencyControl › Macro Configuration** | Thiết lập Nhóm trình đơn (Menu Group) và Nguồn cập nhật riêng (Custom Update Feed) cho từng tập lệnh |
+| **DependencyControl › Package Source Configuration** | Chọn nguồn cho lần cập nhật kế tiếp của một gói mà chưa chạy cập nhật ngay |
+| **DependencyControl › Global Configuration** | Cài đặt chung của DependencyControl; xem [Cài đặt](#settings) |
+
+Các macro này chạy như mọi macro khác: đầu ra hiển thị trên thẻ tiến trình và mục **Lượt chạy** trong bảng Tự động hoá. Xem [Chạy tập lệnh](/vi/docs/automation/running-scripts).
+
+## Cài đặt tập lệnh [#installing-a-script]
+
+1. Chọn **Tự động hoá › DependencyControl › Install Script**.
+2. DependencyControl tải mọi nguồn cấp nó biết, hiện thông báo "Scanning 21 available feeds..." (hoặc số lượng hiện có). Bước này cần kết nối mạng và có thể mất một phút trở lên.
+3. Hộp thoại liệt kê **Automation Scripts:** và **Modules:** kèm tên và phiên bản, ví dụ `Abacus v1.1.0`. Các kênh không mặc định nằm trong ngoặc vuông, và các tập lệnh đã cài sẵn được ẩn đi.
+4. Chọn một tập lệnh, một mô-đun hoặc cả hai, rồi nhấn **OK**.
+
+   DependencyControl tải tệp cùng các mô-đun phụ thuộc và kết thúc bằng thông báo "Installation of automation script 'Abacus' (v1.1.0) complete." và "Please rescan your autoload directory for the changes to take effect."
+
+5. Chọn **Tự động hoá › Làm mới tập lệnh tự động tải** để đưa macro mới vào trình đơn.
+
+Nếu một gói chỉ có ở nguồn cấp chưa tin cậy, DependencyControl hỏi "The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust" kèm URL nguồn cấp. Chọn **Trust this time**, **Always trust this feed**, **Never (block this feed)** hoặc **Cancel**.
+
+Nếu một gói khai báo nguồn cấp riêng nhưng chỉ một nguồn cấp khác có gói đó, DependencyControl hỏi "… can only be satisfied from a feed other than the one it names" kèm cả hai URL. Chọn **Install from this feed** hoặc **Cancel**.
+
+## Cập nhật tập lệnh [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="Hộp thoại Update Script với hai mục Automation Scripts và Modules. Danh sách thả xuống Modules mở xuống dưới ô lọc, liệt kê các mô-đun đã cài kèm phiên bản và kênh như a-mo.Log v1.0.0, ConfigHandler v1.1.4 [DepCtrl], DependencyControl v0.9.1 [stable] đang được chọn, dkjson v0.8.0 [stable] và Line v1.5.5 [DepCtrl]"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script liệt kê mọi gói DependencyControl đã cài hoặc đã nạp.</figcaption>
+</figure>
+
+DependencyControl tự kiểm tra cập nhật định kỳ. Khi khởi động, Toolbox kiểm tra mọi mô-đun nó biết (hiển thị **Đang nạp** trong bảng Tự động hoá khi đang chạy), và từng tập lệnh dùng DependencyControl tự kiểm tra bản thân khi một macro của nó chạy. Mỗi gói chỉ được kiểm tra tối đa một lần sau mỗi 3,5 ngày (**Check interval (s)** trong Global Configuration).
+
+Để cập nhật ngay, chọn **Tự động hoá › DependencyControl › Update Script**, chọn tập lệnh hoặc mô-đun rồi nhấn **OK**. Nhật ký kết thúc bằng "Update of module '…' (v…) complete." hoặc "The module '…' is up-to-date (v…)." Sau đó chọn **Tự động hoá › Làm mới tập lệnh tự động tải**, hoặc tải lại tập lệnh trong bảng Tự động hoá.
+
+Vì HikariSub sao chép các tập lệnh và mô-đun đi kèm vào [thư mục người dùng](/vi/docs/automation/user-folder), DependencyControl cũng cập nhật được cả tập lệnh đi kèm trên mọi kiểu cài đặt. Nếu một bản phát hành HikariSub mới hơn mang theo phiên bản mới của tệp mà DependencyControl đã cập nhật trước đó, HikariSub vẫn giữ bản đã cập nhật và ghi chú vào Nhật ký; xem [Tập lệnh và từ điển đi kèm](/vi/docs/automation/user-folder#bundled-scripts-and-dictionaries).
+
+Gói đã cài chỉ cập nhật từ chính nguồn cấp của nó hoặc từ nguồn cấp nơi nó được cài. Dùng **Package Source Configuration** để đổi nguồn cho lần cập nhật kế tiếp.
+
+Để gỡ tập lệnh hoặc mô-đun, chạy **DependencyControl › Uninstall Script** và chọn gói cần xoá (bản thân DependencyControl và các mô-đun bắt buộc của nó không nằm trong danh sách), rồi chọn **Tự động hoá › Làm mới tập lệnh tự động tải**.
+
+## Vị trí lưu trữ tệp [#where-its-files-are]
+
+DependencyControl lưu toàn bộ tệp của mình trong [thư mục người dùng](/vi/docs/automation/user-folder) (**Trợ giúp › Mở thư mục người dùng**):
+
+| Thư mục | Chứa |
+| --- | --- |
+| `automation/autoload` | Tập lệnh tự động tải đã cài (dùng chung với tập lệnh đi kèm và tập lệnh cá nhân) |
+| `automation/include` | Mô-đun đã cài (dùng chung với mô-đun đi kèm và mô-đun cá nhân) |
+| `config` | `l0.DependencyControl.json` và cài đặt riêng của từng tập lệnh |
+| `cache/l0.DependencyControl/feeds` | Bộ nhớ đệm nguồn cấp giữ trong thời hạn **Feed cache lifetime (s)** và dùng lại khi ngoại tuyến |
+| `log` | Các tệp nhật ký |
+| `temp` | Tệp đang tải dở |
+
+## Mạng và chứng chỉ [#network-and-certificates]
+
+DependencyControl chỉ tải qua `http` và `https`. Trên Windows nó dùng cài đặt mạng, proxy và kho chứng chỉ của hệ thống. Trên Linux nó dùng `libcurl` và chứng chỉ của hệ thống, đọc cấu hình proxy từ `https_proxy` và `http_proxy`.
+
+Các tập lệnh tải qua mô-đun `DM.DownloadManager` đi kèm trên Linux dùng tệp chứng chỉ đặt trong `SSL_CERT_FILE`, hoặc tệp đầu tiên tồn tại trong danh sách sau:
+
+- `/etc/ssl/certs/ca-certificates.crt` (Debian, Ubuntu, Arch)
+- `/etc/pki/tls/certs/ca-bundle.crt` (Fedora, RHEL)
+- `/etc/ssl/ca-bundle.pem` (openSUSE)
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+Nếu hệ thống đặt chứng chỉ CA ở nơi khác, hãy khởi chạy HikariSub với biến `SSL_CERT_FILE` trỏ tới tệp đó.
+
+Tuỳ chọn **Block private hosts** bật mặc định và chặn tải xuống từ máy cục bộ hoặc mạng nội bộ. Tắt nó trong Global Configuration nếu cần chạy một nguồn cấp cục bộ.
+
+## Khi gặp sự cố [#when-something-goes-wrong]
+
+Xem lỗi trên thẻ tiến trình hoặc nhật ký trong mục **Lượt chạy**:
+
+| Thông báo | Ý nghĩa |
+| --- | --- |
+| "Failed to download feed: … (Could not connect to server)", sau đó là "no suitable package could be found" | Không có mạng hoặc cần proxy. Trên Windows: "an internet connection is currently not available" |
+| "… can only be satisfied from a feed DependencyControl doesn't trust" | Trả lời hộp thoại xác nhận, hoặc tin cậy nguồn cấp trong **Manage Feeds** |
+| "… because you blocked the feed (…)" | Bỏ chặn nguồn cấp trong **Manage Feeds › Block List** |
+| "Skipped update of … because its entry point (…) is in Aegisub's data automation directory" | Tệp mới chỉ có trong thư mục cài đặt chương trình chứ chưa có trong thư mục người dùng. Khởi động lại HikariSub để ứng dụng chép tệp đi kèm vào rồi thử lại |
+| "… another update initiated by … is already running" | Một tập lệnh khác đang chạy cập nhật. Chờ hoàn tất rồi thử lại |
+| "… because the updater is disabled" | **Update mode** đang đặt là `off` trong Global Configuration |
+| "Refusing to download from a private, loopback, or link-local address …" | Xem mục **Block private hosts** ở trên |
+| "No download backend available." | Linux: cài gói `libcurl` của bản phân phối đang dùng |
+| "Please rescan your autoload directory for the changes to take effect." | Không phải lỗi; chọn **Tự động hoá › Làm mới tập lệnh tự động tải** |
+
+Để xem chi tiết đầy đủ hơn, mở các tệp mới nhất trong thư mục `log`, nơi lưu cả những dòng theo dõi bị ẩn trên thẻ tiến trình.
+
+## Tập lệnh dùng DependencyControl [#scripts-that-use-dependencycontrol]
+
+Tập lệnh khai báo thông tin và các phụ thuộc của mình bằng bản ghi DependencyControl, đọc tên, phiên bản, tác giả từ các biến toàn cục và định danh qua `script_namespace`:
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- Mỗi mô-đun cần dùng có thể là một chuỗi tên mô-đun hoặc một bảng chứa tên, phiên bản tối thiểu `version` và `feed`. Đặt `optional = true` để tập lệnh vẫn nạp được khi thiếu mô-đun đó.
+- `requireModules` trả về các mô-đun theo đúng thứ tự khai báo, tự cài hoặc cập nhật các gói còn thiếu hay lỗi thời trước.
+- `registerMacro` đăng ký macro dùng tên và mô tả của tập lệnh, đồng thời kiểm tra cập nhật trước mỗi lượt chạy.
+
+`script_namespace` phải có ít nhất hai phần cách nhau bằng dấu chấm gồm chữ cái, chữ số, `-` và `_`, còn `script_version` nên theo dạng số phiên bản như `1.0.0`. Về mô-đun, `require` và phần còn lại của API, xem [Viết tập lệnh](/vi/docs/automation/writing-scripts#modules).
+
+Các tập lệnh viết cho DependencyControl 0.6 vẫn chạy bình thường. Một điểm khác biệt nhỏ: trên hồ sơ mới tinh, những tập lệnh chỉ tạo cấu hình sẵn mẫu khi chưa thấy tệp cấu hình riêng (như FbfTransform hay GradientEverything của lyger) sẽ khởi đầu mà chưa có cấu hình mẫu đó.
+
+## Cài đặt [#settings]
+
+**DependencyControl › Global Configuration** gom cài đặt vào bốn nhóm. Các trường giữ nguyên giá trị mặc định sẽ tự động theo mặc định mới về sau. **Restore Defaults** đặt lại toàn bộ cài đặt sau khi xác nhận nhưng vẫn giữ danh sách nguồn cấp.
+
+| Nhóm | Cài đặt |
+| --- | --- |
+| Updates | **Update mode**: `off`, `user-requested`, `dependency-resolution` hoặc `auto-update` (mặc định). Mỗi chế độ bao hàm các chế độ đứng trước: `user-requested` chỉ cập nhật khi người dùng yêu cầu, `dependency-resolution` cài thêm các mô-đun phụ thuộc. Ngoài ra còn **Check interval (s)**, **Update wait (s)**, **Stale-lock timeout (s)**, giới hạn hộp thoại hỏi, **Offer all sources** và **Block private hosts** |
+| Feeds | **Fetch untrusted feeds** (`always`, `never` hoặc `prompt`), giới hạn quét, **Feed cache lifetime (s)**, **Max feed size (bytes)**, **Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)** (mặc định 3), **Write logs to file**, cùng giới hạn số lượng, thời gian lưu và dung lượng tệp nhật ký |
+| Paths | **Config directory**, **Log directory** và **Cache directory**, ví dụ `?user/config` (`?user` là thư mục Tự động hoá) |
+
+Di chuột hoặc đặt tiêu điểm vào bất kỳ trường nào để đọc gợi ý phía trên các nút của hộp thoại.
+
+**Macro Configuration** cấu hình hai tuỳ chọn theo từng tập lệnh: **Menu Group** đặt các macro của nó vào trình đơn con mang tên đó trong **Tự động hoá**, còn **Custom Update Feed** giới hạn cập nhật chỉ lấy từ nguồn cấp đó.

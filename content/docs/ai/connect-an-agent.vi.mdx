@@ -1,0 +1,115 @@
+---
+title: "Kết nối Claude Code hoặc Codex"
+description: "Kết nối Claude Code, Codex hoặc một agent MCP khác để đọc và chỉnh sửa các tệp phụ đề đang mở qua HikariSub."
+---
+
+HikariSub có thể chia sẻ các tệp đang mở cho một AI agent bên ngoài như Claude Code hay Codex thông qua Model Context Protocol (MCP `2026-07-28`, tương thích ngược với `2025-11-25`, `2025-06-18`, `2025-03-26` và `2024-11-05`). Agent đọc tệp đang mở và gửi chỉnh sửa chờ trong [bảng Duyệt thay đổi](/vi/docs/ai/review) cho tới khi giữ lại hoặc hoàn tác.
+
+Agent bên ngoài dùng tài khoản AI riêng của nó; máy chủ MCP của HikariSub không yêu cầu thiết lập nhà cung cấp bên trong HikariSub.
+
+## Trước khi bắt đầu [#before-you-start]
+
+- HikariSub cần đang chạy cùng các tệp muốn cho agent kiểm tra.
+- Tính năng AI phải đang bật (mặc định tắt trên bản cài mới: xem [Bật AI](/vi/docs/ai/settings#turning-ai-on)). Khi bật **Tắt toàn bộ tính năng AI** trong **Tệp › Cài đặt › AI**, mục MCP sẽ ẩn và máy chủ dừng hoạt động.
+- Thành phần AI của HikariSub cần đã được cài. Bật AI sẽ tự tải nó; nếu vẫn thiếu (ví dụ sau lần tải lỗi), bật máy chủ MCP sẽ gợi ý tải về. Không cần thêm nhà cung cấp AI nào.
+
+## Bật máy chủ MCP [#turning-on-the-mcp-server]
+
+Mở **Tệp › Cài đặt › AI** và đánh dấu **Cho phép agent ngoài HikariSub chỉnh sửa qua MCP** trong mục **MCP**. Tuỳ chọn này mặc định tắt; ngay khi đánh dấu, HikariSub bắt đầu lắng nghe cục bộ trên máy này.
+
+Nếu thành phần AI chưa cài, hộp thoại sẽ báo *MCP cần thành phần AI, chỉ tải một lần* kèm dung lượng, và ô kiểm vẫn bỏ trống cho tới khi nhấn **Tải xuống**. Nhấn **Huỷ** sẽ giữ tắt (*MCP vẫn tắt. Tính năng này cần thành phần AI.*); lỗi tải về cũng hiện ngay tại đó.
+
+Sau khi bật, bốn điều khiển hiện ra bên dưới: **Đồng thời lắng nghe trên http://127.0.0.1**, **Cho phép đọc kỹ năng của bạn**, **Sao chép cấu hình** và **Đặt lại mã thông báo**. Mục **Cho phép đọc kỹ năng của bạn** (mặc định tắt) cho phép agent kết nối liệt kê và đọc các [kỹ năng](/vi/docs/ai/skills#agents-outside-hikarisub) của bạn.
+
+Danh sách **Máy chủ MCP** trong cùng mục lại hoạt động theo chiều ngược lại, cấp quyền cho bảng Agent tích hợp sẵn của HikariSub gọi tới các máy chủ MCP bên ngoài: xem [Máy chủ MCP](/vi/docs/ai/agent#mcp-servers).
+
+## Kết nối Claude Code [#connecting-claude-code]
+
+1. Dưới mục **MCP**, chọn **Sao chép cấu hình › Lệnh Claude Code** (*Đã sao chép. Hãy chạy trong terminal.*).
+2. Chạy lệnh vừa sao chép trong terminal (dùng đường dẫn tệp thực thi hoặc AppImage của HikariSub):
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. Khởi động Claude Code. Nó sẽ gọi `hikarisub --mcp` để nối vào cửa sổ HikariSub đang chạy.
+
+## Kết nối Codex [#connecting-codex]
+
+1. Chọn **Sao chép cấu hình › Codex config.toml** (*Đã sao chép. Hãy dán vào cài đặt của agent.*).
+2. Dán khối cấu hình vào tệp `config.toml` của Codex:
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. Khởi động Codex.
+
+## Các agent khác [#other-agents]
+
+Mọi ứng dụng khách MCP dùng stdio đều có thể gọi đường dẫn thực thi của HikariSub với cờ `--mcp`.
+
+Với agent kết nối qua HTTP:
+
+1. Đánh dấu **Đồng thời lắng nghe trên http://127.0.0.1**. Hàng sẽ hiện cổng cục bộ, ví dụ `http://127.0.0.1:41234`; HikariSub dùng lại đúng cổng này qua các lần khởi động lại trừ khi chương trình khác đã chiếm.
+2. Chọn **Sao chép cấu hình › JSON chứa địa chỉ và mã thông báo** (*Chứa mã thông báo của bạn; hãy giữ bí mật.*, bị mờ cho tới khi bật lắng nghe HTTP) rồi dán vào cấu hình của agent.
+
+Đoạn JSON chứa mã Bearer cấp quyền chỉnh sửa các tệp đang mở qua HikariSub. Hãy giữ bí mật và không đưa vào tệp chia sẻ; điểm cuối chỉ nhận kết nối từ chính máy tính này và chỉ khi kèm đúng mã đó.
+
+Mỗi ứng dụng khách Streamable HTTP nhận một phiên cô lập qua tiêu đề `Mcp-Session-Id`. Gửi yêu cầu `DELETE` kèm tiêu đề đó để đóng phiên.
+
+### Hồ sơ và nhóm công cụ [#tool-profiles-and-groups]
+
+Máy chủ MCP của HikariSub mặc định dùng **cơ chế mở dần công cụ** (hồ sơ `progressive`) nhằm giữ danh sách công cụ ban đầu dưới 4.500 token. Nhóm công cụ cốt lõi (`documents_list`, `lines_find`, `lines_list`, `styles_list`, `info_list`, `document_apply` và `document_script`) cùng `search_tools` được nạp sẵn. Khi agent gọi `search_tools`, HikariSub kích hoạt các nhóm chuyên biệt tương ứng (`typeset`, `visual`, `fonts`, `qc`, `translate`, `karaoke`, `timing`, `automation`, `hss`, `effects`, `plugins`, `git`, `media`, `workspace`, `app`) và gửi `notifications/tools/list_changed`.
+
+Có thể chọn hồ sơ hoặc kích hoạt trước tối đa 32 nhóm cho mỗi kết nối:
+
+- Qua `--mcp` (stdio): truyền `--mcp-profile <progressive|code-mode|full>` và `--mcp-groups <nhóm-cách-bằng-dấu-phẩy>`, hoặc đặt biến môi trường `HIKARI_MCP_PROFILE` và `HIKARI_MCP_GROUPS`.
+- Qua Streamable HTTP: nối `?profile=progressive|code-mode|full` và/hoặc `?groups=fonts,typeset` vào URL điểm cuối.
+
+| Hồ sơ | Công cụ nạp ban đầu |
+| --- | --- |
+| `progressive` *(mặc định)* | Công cụ cốt lõi cho tài liệu, dòng, kiểu chữ và thông tin kịch bản, `document_script` cùng `search_tools`; các nhóm chuyên biệt mở theo nhu cầu |
+| `code-mode` | Bộ công cụ gọn cho quy trình viết tập lệnh (`search_tools`, `documents_list`, `documents_get`, `lines_find`, `blocks_list`, `document_script`, `document_apply`, `hss_patch`, `hss_check`, `video_info`, `audio_info` và `files_read`) |
+| `full` | Nạp sẵn toàn bộ công cụ khả dụng ngay từ đầu |
+
+### Nếu mã thông báo bị lộ [#if-the-token-leaks]
+
+Nhấn **Đặt lại mã thông báo** cạnh **Sao chép cấu hình**. HikariSub sinh mã mới ngay lập tức (*Đã lưu mã thông báo mới.*), ngắt mọi agent đang kết nối và vô hiệu hoá mã cũ.
+
+- Agent chạy `hikarisub --mcp` (như Claude Code và Codex) tự nhận mã mới ở lần khởi động tiếp theo.
+- Agent HTTP cấu hình bằng JSON sẽ duy trì ngắt kết nối cho đến khi sao chép lại **Sao chép cấu hình › JSON chứa địa chỉ và mã thông báo** và cập nhật cấu hình của chúng.
+
+## Agent làm được những gì [#what-the-agent-can-do]
+
+- **Đọc** mọi tệp đang mở (dòng, kiểu chữ và thuộc tính kịch bản), các [công cụ AI](#the-agents-tools) của HikariSub, và kho lưu trữ Git (trạng thái, diff theo dòng, commit và lịch sử dòng, bỏ qua các tệp bị loại trừ khỏi AI).
+- **Chỉnh sửa** chỉ qua thao tác áp dụng sửa phụ đề lên các tệp đang mở. HikariSub từ chối mọi yêu cầu ghi khác, gồm ghi kho Git và mở yêu cầu kéo. Chỉnh sửa áp dụng ngay và chờ trong [bảng Duyệt thay đổi](/vi/docs/ai/review) dưới một lượt mang tên agent (như *Claude Code*), mỗi kết nối có lượt riêng.
+
+HikariSub không hiện chỉ báo riêng cho agent MCP đang kết nối; bạn nhận biết qua các chỉnh sửa của chúng trong Duyệt thay đổi.
+
+### Công cụ, tài nguyên, lời nhắc, kỹ năng và tác vụ của agent [#the-agents-tools]
+
+- **Công cụ có chú thích và đầu ra có cấu trúc:** agent tiếp cận 170 thao tác HA1 của HikariSub (dòng, kiểu chữ, phông chữ, `document_script` hộp cát, `hss.check`/`hss.patch`, canh thời gian/âm thanh/khung hình chính/căn khớp, QC/chính tả/ngữ pháp/MeCab/so sánh, typeset trực quan/chấm màu/khung bao/phối cảnh/theo dõi chuyển động/`node.trace_image`, dự án/lấy mẫu lại/xuất tệp/VCS ngữ nghĩa ASS, cùng công cụ phương tiện/đóng gói/ghép cứng/clip) kèm chú thích công cụ MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) và phản hồi `outputSchema` / `structuredContent`. Ở hồ sơ `progressive`, các nhóm chuyên biệt nạp qua `search_tools`. Các [công cụ AI](/vi/docs/plugins/using-plugins#ai-tools) chỉ đọc từ plugin có nhãn công cụ được tin cậy cũng được mở; công cụ ghi của plugin không bao giờ mở.
+- **Tài nguyên trực tiếp `hikari://`:**
+  - Không gian làm việc và trạng thái hiện hành: `hikari://document/hss`, `hikari://nodes/catalogue`, `hikari://media/active`, `hikari://fonts/active`, `hikari://app/commands`, `hikari://app/panels`
+  - Tài liệu đang mở: `hikari://documents`, `hikari://documents/<id>`, cùng `/lines`, `/styles`, `/info`, `/hss`, `/blocks`, `/diagnostics`, `/selection`
+  - Clip nháp cô lập: `hikari://clips/<id>`
+  - Đặc tả tính năng tích hợp (`text/markdown`): `hikari://spec/hss`, `hikari://spec/node-editor`, `hikari://spec/motion-and-perspective`, `hikari://spec/karaoke-templates`, `hikari://spec/fonts-and-styles`, `hikari://spec/mux-and-burn`
+- **Kỹ năng SEP-2640 (`skills/list`, `skills/get`, `skill://<name>/<path>`):** khi bật **Cho phép đọc kỹ năng của bạn**, ứng dụng khách MCP có thể liệt kê và đọc chín kỹ năng tích hợp sẵn của HikariSub (gồm cả `episode-swarm`), kỹ năng người dùng và kỹ năng Dự án qua phương thức SEP-2640 và URI `skill://` (dự phòng bằng `read_skill`). Kỹ năng chỉ là văn bản và không cấp quyền.
+- **Lời nhắc (`prompts/list`, `prompts/get`):** bốn quy trình tích hợp sẵn: `inspect-document` (*Kiểm tra tài liệu*), `typeset-sign` (*Typeset biển chữ trên màn hình*), `qc-scene` (*QC cảnh*) và `translate-lines` (*Dịch các dòng*).
+- **Tác vụ bất đồng bộ và nội dung đa phương tiện:** ứng dụng khách có thể truyền `task: {}` trong `tools/call` cho MCP Tasks bất đồng bộ (`io.modelcontextprotocol/tasks`), như `media.extract_audio`, `media.burn_clip`, `mux.cut` và `mux.run`. Kết quả công cụ hỗ trợ mục `audio` và `resource_link` bên cạnh văn bản và hình ảnh.
+
+## Khi agent không kết nối được [#if-the-agent-cant-connect]
+
+Agent sẽ in thông báo do `hikarisub --mcp` trả về:
+
+- *HikariSub isn't running with its MCP server on. Start HikariSub, turn the MCP server on in Settings > AI, then connect again.* Kiểm tra HikariSub đang mở, đã đánh dấu ô MCP và đã bỏ chọn **Tắt toàn bộ tính năng AI**.
+- *HikariSub's AI sidecar isn't installed; install it in Settings > AI.* Mở **Tệp › Cài đặt › AI** và nhấn **Cài đặt** dưới mục **Thành phần AI**, hoặc bỏ chọn rồi chọn lại **Cho phép agent ngoài HikariSub chỉnh sửa qua MCP** để kích hoạt tải xuống.
+
+## Tắt máy chủ MCP [#turning-it-off]
+
+Bỏ chọn **Cho phép agent ngoài HikariSub chỉnh sửa qua MCP** để ngừng lắng nghe và ngắt kết nối mọi agent ngay lập tức. Bật **Tắt toàn bộ tính năng AI** cũng dừng máy chủ này.
+
+Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai) để biết máy chủ MCP chia sẻ và giữ lại cục bộ những gì.

@@ -1,0 +1,826 @@
+---
+title: "Viết plugin đầu tiên"
+description: "Xây dựng plugin WebAssembly cho HikariSub bằng Rust, kiểm thử và gỡ lỗi trực tiếp tại chỗ, cấu hình tệp kê khai cùng quyền truy cập, rồi xuất bản lên kho plugin."
+---
+
+Để xem đặc tả hợp đồng đầy đủ, tham khảo [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md), giao diện WebAssembly Component Model trong [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) (`hikari:plugin@1.0.0`), [Tham chiếu Hikari API](/vi/docs/plugins/api-reference) và các plugin mẫu hoàn chỉnh tại [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples).
+
+## Trước khi bắt đầu [#before-you-start]
+
+Plugin có mã là các thành phần WebAssembly (`wasm32-wasip2`) chạy trên Wasmtime 48 LTS theo WIT world `hikari:plugin@1.0.0`. LuaJIT không còn là môi trường chạy plugin (các plugin Lua cũ không chạy nữa), và kiểu gói chương trình độc lập làm plugin đã bị loại bỏ. Lua vẫn là ngôn ngữ cho [tập lệnh tự động hoá](/vi/docs/automation/running-scripts) và các [nút hiệu ứng nút](/vi/docs/karaoke/node-effects#nodes-from-plugins) qua `contributes.nodes`, còn plugin có thể đóng gói chương trình ngoài, máy chủ ngôn ngữ và máy chủ MCP qua `contributes.programs`.
+
+Chuẩn bị sẵn HikariSub, bộ công cụ Rust cài đích `wasm32-wasip2` (`rustup target add wasm32-wasip2`) và một công cụ nén zip. Các gói chỉ chứa nội dung hoặc chỉ chạy máy chủ ngôn ngữ không cần mã WebAssembly.
+
+Một thư mục plugin có mã cần tối thiểu hai tệp: `hikari-plugin.json` (tệp kê khai) và thành phần `.wasm` đã biên dịch trùng tên khai báo trong `"wasm"` (như `plugin.wasm`). Nén nội dung bên trong thư mục thành tệp `.hikariplugin` để cài đặt.
+
+## Bước 1: tạo lệnh đầu tiên [#step-1-a-command]
+
+Tạo thư mục `first-plugin` với tệp kê khai sau:
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`** viết thường theo dạng tên miền ngược và được dùng làm tên thư mục lưu trữ của plugin; không đổi sau khi đã phát hành.
+- **`api`** quy định phiên bản Hikari API tối thiểu (`1`). Các bản HikariSub cũ hơn sẽ từ chối gói kèm cả hai số phiên bản.
+- **`hikari`** (tuỳ chọn) quy định phiên bản HikariSub ổn định tối thiểu (ví dụ `">=0.1.0"`, không dùng thẻ phát hành trước) trong khi vẫn giữ `"api": 1`.
+- **`wasm`** trỏ tới thành phần `wasm32-wasip2` đã biên dịch bên trong gói.
+- **`$schema`** bật kiểm tra lược đồ trong trình soạn thảo theo [lược đồ đã công bố](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) (có thể trỏ sang bản cục bộ hoặc bỏ qua).
+- **`contributes.commands`** khai báo các lệnh do plugin bổ sung.
+
+Tạo một crate thư viện Rust bên cạnh, sử dụng [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api) từ [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk):
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+Triển khai `HikariPlugin` trong `src/lib.rs`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`** chạy khi khởi động, đăng ký nhận sự kiện nếu cần và trả về danh sách mã lệnh mà plugin xử lý.
+- **`call`** gọi bất kỳ thao tác nào thuộc bề mặt Hikari API v1 đã đóng băng (ở đây là [`documents.get`](/vi/docs/plugins/api-reference#documentsget)), trả về `Result<Value, ApiError>` gồm `code`, `message` và `data_json` tuỳ chọn.
+- **`notify_info`** (cùng `notify_warning` và `notify_error`) hiển thị thông báo nổi khi `toast` là `true` và ghi vào bảng Nhật ký dưới tên plugin.
+- **`export_plugin!`** sinh các hàm xuất WebAssembly Component Model cho `hikari:plugin@1.0.0`.
+
+Biên dịch thành phần rồi chép vào `first-plugin/plugin.wasm`:
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. Nén các tệp bên trong thư mục, không nén cả thư mục cha. Trên Linux:
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   Trên Windows, bên trong `first-plugin`:
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. Trong HikariSub, mở **Tự động hoá › Plugin**, chọn **⋯ › Cài đặt từ tệp…** và chọn gói vừa nén.
+3. Mở một tệp phụ đề rồi chạy **Tự động hoá › First plugin › Count lines**.
+
+Sau khi sửa mã, biên dịch lại `plugin.wasm`, tăng `version` rồi dùng **Cập nhật từ tệp…**, hoặc bỏ qua bước nén gói bằng cách [phát triển trực tiếp tại chỗ](#work-on-it-in-place). Lỗi khi khởi động hiển thị trong phần chi tiết plugin.
+
+## Bước 2: thêm bảng điều khiển [#step-2-a-panel]
+
+Bảng điều khiển được kết xuất gốc bằng GPUI từ một cây thành phần khai báo đánh chỉ số theo arena (`ui::WidgetTree`, tối đa 2.000 nút, độ sâu 24, 20.000 hàng danh sách/cây và 10.000 lệnh vẽ canvas, dùng 9 vai trò màu giao diện của HikariSub). Khai báo bảng trong `hikari-plugin.json`, có thể thêm `icon` (vai trò có sẵn hoặc `own:<id>`, mặc định lùi về `icon` của plugin rồi đến `"plugins"`):
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+Đăng ký nhận `document.changed` và `panel.changed` trong `init`, sau đó gửi cây thành phần qua `ui::panel_render`:
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` đăng ký nhận sự kiện Hikari API chuyển tới `HikariPlugin::on_event`; [`document.changed`](/vi/docs/plugins/api-reference#documentchanged) phát ra sau mỗi lần chỉnh sửa, hoàn tác và làm lại. `ui::panel_render` đẩy cây thành phần mới mỗi khi bảng mở hoặc tài liệu thay đổi.
+
+Các tên sự kiện hợp lệ gồm `document.changed`, [`document.saved`](/vi/docs/plugins/api-reference#documentsaved), `selection.changed`, `documents.changed`, `panel.changed`, `command.ran`, `project.changed` và [`macro.ran`](/vi/docs/plugins/api-reference#macroran); tên không hợp lệ bị từ chối.
+
+`document.saved` (từ API phiên bản 1) chỉ phát sau khi Lưu, Lưu thành, Lưu tất cả hoặc Lưu bản dịch ghi tệp xong, kèm đường dẫn và số phiên bản đã ghi; thao tác lưu bị huỷ hoặc lỗi không phát sự kiện. Vì `command.ran` chỉ báo đã kích hoạt lệnh chứ không báo kết quả (phát ngay cả khi hộp thoại Lưu bị huỷ), hãy dùng `document.saved` để phản hồi thao tác lưu.
+
+Bảng của plugin mặc định đóng cho đến khi mở từ **Hiển thị › Bảng điều khiển**, xuất hiện lần đầu tại khu vực `area` khai báo trong tệp kê khai (thanh bên `left`, `right` hoặc khung neo `bottom`) và hoạt động như bảng tích hợp về sau. Xem [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) và `interface ui` trong [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) để xem đủ các loại thành phần giao diện.
+
+## Bước 3: chỉnh sửa phụ đề [#step-3-an-edit]
+
+Thêm một lệnh và nút bấm trong bảng để thay ký tự ngắt dòng `\N` trong các dòng đang chọn. Khai báo lệnh trong `hikari-plugin.json`:
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+Đọc vùng chọn cùng danh sách dòng, gom các thao tác cập nhật rồi áp dụng nguyên tử qua `document.apply`:
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` áp dụng mọi thao tác trong `ops` thành một bước hoàn tác mang tên plugin và `undoName` ("First plugin: Join line breaks"); để gộp nhiều lần chỉnh sửa, lượt chạy macro hoặc lệnh thành một bước duy nhất, dùng [nhóm hoàn tác](#undo-groups). Các dòng được tham chiếu bằng `id` ổn định thay vì chỉ số hàng. Nếu người dùng sửa tệp trước khi `document.apply` kịp chạy, không có gì được áp dụng và lời gọi trả về `stale_revision`; hãy bọc chuỗi đọc-rồi-ghi nhiều lời gọi trong `edit_lock::lock()` / `edit_lock::unlock()`.
+
+Xử lý `"unbreak"` trong `run_command` và đăng ký nó trong `init`:
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+Thêm `ButtonWidget` với `id: Some("unbreak".to_owned())` vào cột của bảng và xử lý sự kiện nhấp trong `on_event`. Mọi thành phần tương tác đều cần `id` duy nhất trong cây để sự kiện xác định được nó.
+
+### Phân biệt dòng karaoke và dòng được nhúng [#telling-karaoke-and-included-lines-apart]
+
+Plugin kiểm tra hoặc chỉnh sửa văn bản có thể yêu cầu thêm hai trường `kind` và `includedFrom` từ `lines.list`, `lines.get` và `lines.find` để bỏ qua dòng karaoke, dòng tạo tự động và dòng nhúng:
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // Check or edit ordinary dialogue lines owned by this file.
+}
+```
+
+| `kind` | Ý nghĩa |
+| --- | --- |
+| `line` | Dòng hội thoại thông thường |
+| `comment` | Dòng ghi chú |
+| `karaoke` | Dòng karaoke: một khối karaoke `.hss`, hoặc dòng canh thời gian bằng thẻ `\k` |
+| `karaoke_part` | Phần kanji hoặc bản dịch của một khối karaoke `.hss` |
+| `generated` | Dòng được tạo tự động từ mẫu karaoke, sơ đồ nút hoặc hiệu ứng |
+| `template` | Mẫu karaoke, dòng mã của mẫu hoặc sơ đồ nút lưu trong ghi chú |
+| `group` | Tiêu đề của một nhóm dòng |
+
+`includedFrom` là đường dẫn tệp `.hss` nguồn tương đối so với tệp đang mở, hoặc `null` với các dòng thuộc chính tệp đang mở; `kind` phản ánh vai trò của dòng nhúng trong tệp nguồn của nó. Cả hai trường đều chỉ đọc và được tính theo từng lời gọi (với tệp `.ass` và dòng `.hss` không gắn nhãn, `kind` tuân theo quy tắc nhập ASS). Dòng được nhúng và khối karaoke `.hss` không thể chỉnh sửa qua API.
+
+## Bước 4: công cụ AI [#step-4-ai-tools]
+
+Mở các lệnh cho [AI agent](/vi/docs/ai/agent) thông qua `contributes.aiTools`:
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`** tham chiếu tới một mã lệnh trong `contributes.commands`. AI thấy công cụ dưới tên `p_` cộng 8 chữ số thập lục phân sinh từ mã plugin và mã lệnh rồi nối tên lệnh (ví dụ `p_…_count`), kèm tên plugin đứng trước `description`.
+- **`parameters`** là đối tượng JSON Schema có `additionalProperties: false`; các đối số đã kiểm định được truyền vào `run_command` qua `args`.
+- **`result`** (tuỳ chọn) kiểm định JSON trả về từ `run_command` trước khi chuyển cho AI.
+- **`mark`** là `read` cho công cụ chỉ đọc hoặc `write` cho công cụ thay đổi trạng thái.
+
+Giá trị trả về của `run_command` chính là kết quả công cụ. Kiểm tra `context["via"] == "ai"` để không bật thông báo nổi khi được gọi từ AI:
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+Cho đến khi người dùng bật **Tin cậy nhãn công cụ từ First plugin** (tắt mặc định) trong chi tiết plugin, mọi công cụ đều tuân theo quy tắc phê duyệt ghi. Khi đã bật, công cụ `read` chạy không cần hỏi, đồng thời HikariSub cưỡng chế phạm vi chỉ đọc bằng cách từ chối mọi chỉnh sửa, yêu cầu mạng, ghi tệp và thay đổi cài đặt với mã lỗi `read_tool`. Mọi công cụ đều chạy chặt chẽ trong phạm vi quyền sẵn có của plugin. Xem [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Phát triển trực tiếp tại chỗ [#work-on-it-in-place]
+
+Bỏ qua bước nén lại gói sau mỗi lần sửa bằng cách nạp trực tiếp thư mục plugin dưới dạng plugin phát triển:
+
+1. Mở **Tự động hoá › Plugin**, chọn **⋯ › Cài đặt plugin phát triển…** và chọn thư mục `first-plugin`.
+2. Xác nhận *Nạp “First plugin” 0.1.0 từ thư mục của nó?* Plugin chạy trực tiếp từ đĩa không cần chữ ký với huy hiệu **Dev**.
+3. Biên dịch lại `plugin.wasm` hoặc sửa tệp kê khai và tệp nội dung ngay tại chỗ. HikariSub tự kiểm định lại và khởi động lại plugin sau 300 ms kể từ lúc thay đổi.
+
+Plugin phát triển giữ riêng dữ liệu, cài đặt và thư mục đã ghi nhớ qua các lần tải lại, tách biệt với bản đã cài mang cùng ID. Khi đang nạp, nó tạm ghi đè bản đã cài (*Bản 0.1.0 đã cài đang bị ghi đè bởi plugin phát triển cho tới khi bạn gỡ nạp.*); nhấn **Gỡ nạp…** để gỡ plugin phát triển (tuỳ chọn xoá dữ liệu của nó) mà không đụng vào thư mục mã nguồn và khôi phục bản đã cài.
+
+Nếu một chỉnh sửa làm hỏng bước kiểm định, HikariSub giữ nguyên phiên bản hoạt động gần nhất đang chạy và ghi lỗi vào chi tiết plugin cùng bảng Nhật ký. Nếu sửa tệp kê khai thêm quyền mới, quá trình tải lại tạm dừng cho đến khi nhấn **Xem xét…** trong chi tiết. Thao tác tải lại cập nhật thành phần `.wasm`, tệp kê khai, bộ cung cấp gợi ý/chú giải, giao diện màu và biểu tượng (gỡ bỏ giao diện hoặc biểu tượng vừa xoá khỏi tệp kê khai). Tệp và thư mục bắt đầu bằng dấu chấm như `.git` bị bỏ qua, còn liên kết tượng trưng bị từ chối.
+
+Plugin phát triển không bao giờ tự cập nhật và bị kho plugin bỏ qua. Xem [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools).
+
+## Kiểm thử plugin [#test-it]
+
+`hikari-plugin-host --test-plugin` và `hikarisub --test-plugin` chạy kiểm thử không giao diện trên một tệp phụ đề bằng kịch bản `tests.jsonl` phân tách theo dòng. Ví dụ dưới đây kiểm thử lệnh `unbreak` ở Bước 3 trên tệp hai dòng có `\N` ở dòng 1:
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+Chạy trực tiếp với thành phần đã biên dịch bằng `hikari-plugin-host`:
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+Hoặc chạy qua tệp thực thi đầy đủ của ứng dụng:
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+Trình chạy nạp thư mục dưới dạng plugin phát triển trong một thư mục người dùng tạm (tự xoá khi thoát nên cài đặt, plugin và khoá hệ thống của bạn không bị ảnh hưởng), tự cấp mọi quyền trong tệp kê khai không cần hỏi và liệt kê chúng trước khi chạy.
+
+`run` gọi một lệnh (tuỳ chọn đối chiếu khoá trả về với `expect`, ví dụ `{"run": "greet", "expect": {"hello": "Ana"}}`), `call` gọi một thao tác [Hikari API](/vi/docs/plugins/api-reference) với tư cách plugin, còn `expectDocument` so sánh đầu ra ASS đã lưu với tệp mẫu. Các loại bước bổ sung cho phép kiểm thử sự kiện, gợi ý hoàn thiện, chú giải di chuột, xuất định dạng và hộp thoại hỏi người dùng: xếp sẵn câu trả lời trước hộp thoại bằng `answer` (ví dụ `{"answer": {"text": "Bo"}}` hoặc `{"answer": {"pick": ["blue"]}}`); hộp thoại không có câu trả lời sẽ làm bước kiểm thử thất bại.
+
+Bước thất bại in ra số dòng trong `tests.jsonl`, kết quả thực tế và kết quả mong đợi. Mã thoát gồm `0` (đạt hết), `1` (lỗi bước kiểm thử) và `2` (lỗi khung chạy hoặc nạp plugin); truyền `--json` để nhận đầu ra dạng máy đọc được. Mỗi bước hết hạn sau 10 giây (đổi bằng `--timeout <ms>`), sau đó khởi động lại plugin cho các bước kế tiếp. Xem [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools) để biết đủ các loại bước.
+
+### Chạy trên CI [#in-your-ci]
+
+Kiểm thử không cần màn hình hiển thị và chạy thẳng trên runner CI Linux hoặc Windows đã cài HikariSub. Trên Linux, chạy câu lệnh ở trên từ AppImage hoặc gói đã cài.
+
+Trên Windows, [cài HikariSub âm thầm](/vi/docs/get-started/install#setup-recommended) với `/S /CURRENTUSER`. Vì `HikariSub.exe` là tệp thực thi GUI, hãy chuyển hướng đầu ra qua đường ống để PowerShell chờ chương trình chạy xong và giữ nguyên `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## Tệp kê khai (manifest) [#the-manifest]
+
+[Tài liệu tham chiếu tệp kê khai](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest) mô tả chi tiết mọi trường. Ngoài các trường đã dùng ở Bước 1:
+
+- **`hikari`** (tuỳ chọn). Phiên bản HikariSub ổn định tối thiểu dạng `">=MAJOR.MINOR.PATCH"` (không kèm thẻ phát hành trước) khi cần tính năng bổ sung trong phạm vi API phiên bản 1.
+- **`wasm`** (tuỳ chọn). Đường dẫn tới thành phần `wasm32-wasip2` trong gói. Bỏ qua đối với [gói chỉ dữ liệu](#data-only-packages) hoặc gói thuần máy chủ ngôn ngữ / máy chủ MCP.
+- **`description`, `homepage`.** Hiển thị trong bảng **Plugin**.
+- **`contributes.panels`.** Nhận `id`, `title`, `area` tuỳ chọn (`left`, `right` hoặc `bottom`), `icon` tuỳ chọn (vai trò tích hợp hoặc `own:<id>`, hiện trên thẻ thanh bên, thẻ neo và tiêu đề cửa sổ nổi), và với plugin toàn quyền có thêm `entry` trỏ tới tệp `.html` cho bảng web view tuỳ chỉnh.
+- **`contributes.settings`.** Khai báo cài đặt trong **Tệp › Cài đặt › Plugin**, đọc qua `settings::get`. Đóng cửa sổ Cài đặt vẫn giữ giá trị đang nhập ở ô chữ, số, trường bí mật và danh sách. Gọi `settings.get` hoặc `settings.set` qua `api.call` cho mã cài đặt ứng dụng không có trong `settings.list` (như các khoá nhập từ phiên bản cũ đã bỏ) sẽ trả về `not_found`.
+  - Các kiểu hỗ trợ: `boolean`, `integer`, `number`, `string` (có thể thêm `"multiline": true`), `choice`, `list` (mảng chuỗi có `default` và `maxItems` tối đa 256) và `secret`.
+  - Mỗi lựa chọn trong `choice` có dạng `{value, title}`, trong đó `value` viết thường được lưu và trả về qua `settings::get`, còn `title` được dịch để hiển thị.
+  - Kiểu `secret` không có mặc định, lưu trong khoá hệ điều hành (không bao giờ ghi vào `plugins.json` hay Dự án), trả về `None` cho tới khi nạp lúc khởi động (theo sau bởi `plugin_settings.changed`), ghi được qua `settings::set`, bị ẩn với các bên gọi Hikari API khác và tự xoá khi gỡ plugin.
+  - Dự án đã tin cậy có thể ghi đè cài đặt không bí mật trong thẻ **Dự án** trừ khi đặt `"projectable": false`.
+- **`contributes.commands`.** Còn nhận `description`, `icon` và `when` (danh sách điều kiện phải cùng thoả mãn, ví dụ `["selection", "!video"]`). `run_command` nhận `(id, args, context)`, trong đó `context["via"]` là `menu`, `key`, `palette`, `status`, `api` hoặc `ai`; xem [Trình đơn, mục thanh trạng thái và phím tắt](#menus-status-items-and-shortcuts).
+- **`contributes.nodes`.** Nút Lua cho [hiệu ứng nút](/vi/docs/karaoke/node-effects#nodes-from-plugins). Mỗi nút khai báo `file`, `inputs` và `outputs`, xuất hiện trong **Thêm nút** dưới tên plugin và chạy trong hộp cát nút Lua không có quyền Hikari API. Xem [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) và [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag).
+- **`contributes.styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`.** Nội dung tĩnh do HikariSub đọc; xem [Gói nội dung](#content-packs).
+- **`contributes.providers`.** Gợi ý hoàn thiện và chú giải di chuột trong trình chỉnh sửa dòng; xem [Gợi ý hoàn thiện, chú giải di chuột và sự cố](#completions-hovers-and-problems).
+- **`contributes.formats`.** Định dạng nhập/xuất phụ đề; xem [Định dạng phụ đề](#formats).
+- **`contributes.programs`, `languageServers`, `mcpServers`.** Chương trình và máy chủ ngoài; xem [Chương trình ngoài](#programs).
+- **`permissions`.** Danh sách quyền yêu cầu kèm lý do hiển thị cho người dùng; xem phần dưới.
+- **`summary`, `icon`, `screenshots`.** Siêu dữ liệu cho kho plugin (tệp `README.md` ở gốc trở thành nội dung trang giới thiệu).
+- **Bản dịch.** Tệp `i18n/<locale>.json` nạp qua `i18n::t` và các khoá thay thế trong tệp kê khai; xem [Bản dịch giao diện](#translations).
+
+## Quyền và cấp độ tin cậy [#permissions-and-tiers]
+
+Plugin chỉ nhận đúng những quyền khai báo trong tệp kê khai; người dùng xác nhận khi cài và mỗi khi bản cập nhật yêu cầu thêm quyền.
+
+- **Tài liệu hiện tại:** mọi plugin đều đọc và sửa được tệp phụ đề đang mở. Yêu cầu `documents.all` để truy cập các thẻ đang mở khác.
+- **Tệp tin:** plugin có thư mục dữ liệu và bộ nhớ đệm riêng, cộng thêm `project` cho thư mục [Dự án](/vi/docs/basics/files-and-formats#projects) đã tin cậy (trả về `not_found` nếu chưa tin cậy). Dùng `files::call` cho thao tác đọc/ghi tệp và `project.info` để kiểm tra `name` và `trusted`, kết hợp lắng nghe `project.changed` khi thay đổi. Plugin cũng truy cập được tệp và thư mục do người dùng chọn/thả đã khai báo trong `permissions.files` thông qua định danh mờ (opaque handle), không bao giờ nhận đường dẫn thô. Xem [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files).
+- **Mạng:** HikariSub chuyển tiếp các yêu cầu HTTPS qua `net::call` chỉ tới các máy chủ liệt kê trong `permissions.network`. Xem [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network).
+- **Git:** `"vcs.read": "<reason>"` đọc kho lưu trữ đang mở (trạng thái, diff, nhánh, thẻ, commit, lịch sử dòng, stash, remote), `"vcs.write": "<reason>"` chỉnh sửa kho lưu trữ trong thư mục tin cậy, còn `"hosts": "<reason>"` đọc và ghi yêu cầu kéo qua tài khoản máy chủ Git của người dùng mà không lộ mã thông báo. Xem [Git](#git).
+- **Giới hạn (cấp mặc định):** chạy dưới dạng thành phần WebAssembly cô lập (`wasm32-wasip2`, Wasmtime 48 LTS, giới hạn bộ nhớ 2 GB, tối đa 10.000 phần tử bảng, chu kỳ hẹn giờ tối thiểu 100 ms) trong tiến trình `hikari-plugin-host` nằm trong hộp cát hệ điều hành khi được hỗ trợ. Lỗi hết bộ nhớ và panic dừng lời gọi với thông báo một dòng, rồi lệnh kế tiếp sẽ khởi động lại plugin.
+- **Chạy nền:** `"background": "<reason>"` khởi động plugin cùng HikariSub và mở khoá `timers::after`, `timers::every` cùng `timers::cancel` (giới hạn tối thiểu 100 ms), gửi về `HikariPlugin::on_timer` (nhãn lúc cài: *Chạy nền khi HikariSub đang mở:*). Không có quyền này, các lệnh hẹn giờ trả về `not_granted`.
+- **Chương trình ngoài:** `"programs": "<reason>"` là bắt buộc khi `contributes.programs` không rỗng; xem [Chương trình ngoài](#programs).
+- **Trạng thái Discord:** `"presence": "<reason>"` cho phép đặt chuỗi trạng thái Discord ngắn; xem [Văn bản trạng thái Discord](#discord-status-text).
+- **Tin cậy hoàn toàn:** `"tier": "unrestricted"` vẫn chạy WebAssembly trong hộp cát hệ điều hành khi có sẵn, nhưng mở khoá bảng web view tuỳ chỉnh (`entry` `.html` trong `contributes.panels`) và quyền rộng hơn. Chỉ dùng khi cấp giới hạn và bảng thành phần gốc không đáp ứng được.
+
+Lời gọi chưa được cấp quyền trả về `not_granted`; xem [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors) để biết toàn bộ mã lỗi.
+
+## Tác vụ chạy lâu [#long-jobs]
+
+Lệnh hoặc thao tác bảng chạy quá 10 giây (như quét khung hình video) nên gọi `jobs::begin`:
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+Giữa `jobs::begin` và lúc hàm trả về, một thẻ phía trên thanh trạng thái hiển thị tên plugin, tiêu đề, thanh tiến trình (truyền số âm cho thanh không xác định) và nút **Huỷ**. Hãy kiểm tra `jobs::cancelled(job_id)` thường xuyên; nếu trình xử lý chưa thoát sau 5 giây kể từ lúc nhấn **Huỷ**, thẻ sẽ hiện nút **Dừng** để kết thúc plugin và bỏ phần việc chưa áp dụng. Chỉ lệnh, hàm gọi lại hẹn giờ nền, hoặc thao tác nhấp trong bảng/hộp thoại của plugin mới được bắt đầu tác vụ, mỗi lần gọi tối đa một tác vụ.
+
+Các sự kiện và lệnh khác của plugin đó sẽ xếp hàng chờ tác vụ đang chạy, còn tác vụ từ nhiều plugin xếp chồng theo thứ tự mới nhất lên trước.
+
+Lời gọi plugin không bao giờ bị tự ngắt sau 10 giây. Mọi thao tác nạp, lệnh, sự kiện hoặc hẹn giờ không dùng `jobs` chạy quá 10 giây sẽ hiện thẻ như *First plugin vẫn đang xử lý* kèm nút **Dừng**.
+
+## Dấu đánh dấu hàng trên bảng phụ đề [#grid-row-marks]
+
+Đánh dấu các hàng trên bảng phụ đề bằng vạch màu bên cạnh số thứ tự dòng (ví dụ các dòng thay đổi so với một tham chiếu Git):
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` nhận một vai trò màu giao diện (`accent`, `warning`, `danger`, `success` hoặc `muted`), còn `tooltip` (1 đến 200 ký tự) hiện khi di chuột sau tên plugin và được trình đọc màn hình đọc là "đánh dấu bởi" tên plugin kèm nội dung chú giải. Đánh dấu lại cùng một dòng sẽ thay thế dấu cũ của plugin; nhiều plugin cùng đánh dấu một dòng sẽ chia đôi vạch màu. Mỗi plugin đánh dấu tối đa 20.000 dòng mỗi tệp. Dùng `marks.clear` để xoá và `marks.list` để đọc lại.
+
+Dấu đánh dấu chỉ mang tính tạm thời (không lưu tệp, không đưa vào lịch sử hoàn tác) và tự xoá khi plugin dừng, tắt hoặc khi đóng tệp. Bảng **Plugin** liệt kê các dấu đang bật theo từng tệp (như *Đánh dấu 3 dòng trong ep01.ass*) kèm nút **Xoá dấu**.
+
+## Macro, khung hình chính và khung hình video [#macros-keyframes-and-frames]
+
+Các thao tác dưới đây khả dụng cho mọi plugin qua `call` mà không cần thêm quyền:
+
+- **`automation.macros` và `automation.run_macro`:** liệt kê các macro tự động hoá đã nạp và chạy một macro trên vùng chọn của thẻ hiện tại trong một bước hoàn tác (đặt vùng chọn trước bằng `selection.set`). Truyền `answers` dạng các đối tượng `{key, values, button, controls}` khớp với [`macro.ran`](/vi/docs/plugins/api-reference#macroran) để điền sẵn câu trả lời cho các hộp thoại khớp mà không hiện chúng (trừ khi đặt `show = "prefilled"`; câu hỏi chỉ có nút và hộp thoại đã đổi cấu trúc luôn hiển thị). Câu trả lời không có `key` (như cấu hình sẵn nhập vào) khớp theo loại và tên các trường trong `controls` theo thứ tự; khi có cả hai, `key` ưu tiên hơn để khoá cũ vẫn mở hộp thoại. Giá trị trả về kèm trường `dialogs` của lượt chạy bất cứ khi nào plugin thấy được tệp đích, ngay cả khi nhiều sự kiện `macro.ran` bị gộp. Các bên gọi từ AI không được phép chạy macro đã cài.
+- **`controls` trên `macro.ran`:** liệt kê theo thứ tự mọi trường điều khiển mang giá trị của hộp thoại (`name`, `kind`, `label` của ô chọn, `hint`, `items` của danh sách thả xuống, cùng `min`, `max`, `step` của ô số), đủ siêu dữ liệu để dựng lại biểu mẫu trong hộp thoại riêng.
+- **`video.set_keyframes`:** thay khung hình chính của video tương tự **Video › Mở khung hình chính…**, hoặc ghi và mở tệp khung hình chính Aegisub khi truyền vào một định danh `file` có quyền ghi.
+- **`video.frames`:** trả về tối đa 256 khung hình mỗi lần gọi (mỗi khung hình thứ `stride`, thu nhỏ cạnh dài nhất theo `maxEdge` từ 16 đến 512, mặc định 64) dưới dạng base64 kênh sáng 1 byte (luma) hoặc BGRA. Khi không kèm phụ đề (mặc định), khung hình giải mã song song ở nền; khi `subtitles: true`, khung hình kết xuất tuần tự kèm phụ đề đốt sẵn.
+
+### Nhóm hoàn tác [#undo-groups]
+
+Bọc chuỗi thao tác ghi nhiều bước trong `document.group_begin` (ví dụ `{"name": "Clean up"}`) và `document.group_end` để mọi chỉnh sửa áp dụng lên mục tiêu chỉnh sửa ở giữa (từ `document.apply`, `automation.run_macro`, `commands.run` hoặc các thao tác ghi khác) gộp thành một bước hoàn tác duy nhất mang tên plugin và `name` (như "First plugin: Clean up").
+
+Nhóm cũng tự đóng khi trình xử lý trả về, khi plugin dừng, hoặc nếu một tác nhân khác (như người dùng gõ hay hoàn tác) chỉnh sửa tài liệu — tách các chỉnh sửa trước và sau đó của plugin. Mỗi plugin chỉ mở được một nhóm tại một thời điểm (`group_begin` lồng nhau trả về `invalid_params`), và plugin thứ hai muốn mở nhóm trên cùng tệp sẽ nhận `busy`. Khả dụng cho plugin từ API phiên bản 1; AI agent và các bên gọi khác không mở được nhóm hoàn tác.
+
+## Git [#git]
+
+Vì plugin không thể tự gọi tệp thực thi trên máy, HikariSub chạy `git` thay cho plugin theo ba quyền khai báo kèm lý do:
+
+| Quyền | Nhãn hiển thị cho người dùng | Phạm vi mở khoá |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *Đọc các kho lưu trữ Git đang mở (thay đổi, nhánh, thẻ và lịch sử):* | `vcs.refs`, `vcs.show`, `vcs.repositories`, `vcs.status`, `vcs.diff`, `vcs.log`, `vcs.line_history`, `vcs.stashes`, `vcs.remotes` và sự kiện `vcs.changed`. |
+| `"vcs.write": "<reason>"` | *Sửa đổi các kho lưu trữ Git đang mở (stage, commit, chuyển nhánh, stash, pull và push). HikariSub sẽ hỏi trước khi huỷ bỏ hoặc đẩy lên:* | `vcs.stage`, `vcs.unstage`, `vcs.discard`, `vcs.commit`, `vcs.branch_create`, `vcs.branch_delete`, `vcs.switch`, `vcs.stash_push`, `vcs.stash_apply`, `vcs.stash_drop`, `vcs.fetch`, `vcs.pull`, `vcs.push`, `vcs.init`, `vcs.clone`, `vcs.merge_resolve`. |
+| `"hosts": "<reason>"` | *Dùng tài khoản máy chủ Git của bạn để đọc yêu cầu kéo và, với xác nhận của bạn mỗi lần, bình luận, đánh giá, tạo và hợp nhất. Không bao giờ thấy mã thông báo của bạn:* | Mọi thao tác dưới `hosts.` bằng tài khoản của người dùng trên máy chủ Git và sự kiện `hosts.pull_requests_changed`. Plugin không bao giờ thấy mã thông báo. |
+
+Xem [Tham chiếu Hikari API](/vi/docs/plugins/api-reference) để biết tham số của từng thao tác.
+
+- Các hành động gửi dữ liệu ra ngoài hoặc huỷ công việc (`vcs.push`, `vcs.discard`, `vcs.stash_drop`, `vcs.clone`, `vcs.merge_resolve`, `amend` commit, buộc xoá nhánh `force`, stage xung đột, stage/unstage ghi đè bản đã stage và mọi thao tác ghi trên `hosts.`) luôn hỏi xác nhận với **Cho phép lần này** và **Không cho phép**. Từ chối trả về `refused` (`denied`). Mỗi plugin chỉ mở được một hộp thoại hỏi tại một thời điểm; yêu cầu đồng thời trả về `busy`, cũng như lần thử lại trong vòng 5 giây sau khi bị từ chối (tăng dần thời gian chờ tới tối đa 5 phút nếu tiếp tục bị từ chối). Dừng plugin sẽ đóng mọi hộp thoại hỏi đang mở.
+- Nếu nhánh, commit, URL remote, tệp xung đột hoặc yêu cầu kéo thay đổi trong lúc hộp thoại đang mở, lời gọi huỷ với mã `refused` (`changed_meanwhile`).
+- Thao tác ghi chỉ chạy trong thư mục tin cậy (ngược lại trả về `refused` với `untrusted`), không bao giờ ép ghi đè commit từ xa, và trả về `busy` (`locked`) khi người dùng đang thao tác trên kho lưu trữ. `vcs.merge_resolve` bắt đầu từ phiên bản của cả hai nhánh và đưa mọi tệp đã sửa tay vào thùng rác trước. Tệp bị ẩn khỏi AI cũng bị ẩn khỏi plugin.
+- `vcs.changed` và `hosts.pull_requests_changed` mang `{repository}` (gộp về sự kiện mới nhất khi đang bận). Bỏ qua `repository` trên một lệnh Git sẽ nhắm tới kho lưu trữ duy nhất đang mở.
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`** trả về `{root, path, head, branches, tags, commits}` cho kho lưu trữ của tệp hiện tại (hoặc `document`), với `head` dạng `{ref, commit}` (`ref` là null khi detached, `head` là null trước commit đầu tiên), tối đa 500 nhánh và 500 thẻ mới nhất trước, cùng tối đa `limit` commit tính từ HEAD (mặc định 50, tối đa 200) dạng `{commit, summary, author, time}`. Tệp chưa lưu lùi về kho lưu trữ của Dự án với `path: null`.
+- **`vcs.show`** trả về tệp phụ đề UTF-8 tại `ref` trong `{ref, commit, path, text}`. `ref` chấp nhận nhánh, thẻ, commit hoặc tham chiếu như `HEAD~2`, không cho phép ký tự đầu `-`, `:` và khoảng trắng.
+
+Với `vcs.refs` và `vcs.show`, HikariSub gọi `git` từ `PATH` (Git for Windows trên Windows) không nạp cấu hình hệ thống, pager, hook, kiểm tra chữ ký, bộ lọc, textconv, diff ngoài hay giao thức mạng (chỉ giữ cấu hình người dùng cho `safe.directory`), với giới hạn thời gian 10 giây và dung lượng tệp 16 MiB.
+
+Lỗi đi kèm trường `reason`:
+
+- `unavailable`: `no_git` (thiếu `git` trong `PATH`), `timed_out` hoặc `failed`.
+- `not_found`: `no_repository`, `no_ref`, `no_file` (không có trong tham chiếu đó, ví dụ sau khi đổi tên) hoặc `no_path` (tệp chưa lưu).
+- `refused`: `unsafe_repository` (thêm vào `safe.directory`), `too_large`, `not_text`, `denied`, `changed_meanwhile` hoặc `untrusted`.
+- `busy`: `locked` (kho lưu trữ đang được người dùng hoặc công cụ ngoài sửa đổi).
+
+## Trình đơn, mục thanh trạng thái và phím tắt [#menus-status-items-and-shortcuts]
+
+Plugin có thể đặt lệnh vào trình đơn, thêm mục thanh trạng thái và đề xuất phím tắt mặc định:
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`:** `location` nhận `grid.context` (trình đơn chuột phải bảng phụ đề), `lineEditor.context` (trình đơn chuột phải trình chỉnh sửa dòng) hoặc `menuBar` (trình đơn **Tự động hoá** ngay sau **Plugin**). Các mục giữ nguyên thứ tự khai báo có vạch ngăn giữa nhóm và giữa các plugin, đồng thời mọi lệnh vẫn nằm trong trình đơn con của plugin dưới **Tự động hoá**.
+- **Điều kiện `when`:** `document`, `selection`, `multipleLines`, `video`, `audio`, `karaoke` và `translation` (thêm `!` ở đầu để phủ định). Khi điều kiện chưa thoả, lệnh bị làm mờ kèm lý do (như *Cần có vùng chọn*) và phím tắt bị vô hiệu.
+- **`statusItems`:** tối đa 4 mục mỗi plugin ở cuối thanh trạng thái gồm `text`, `icon` hoặc cả hai, kèm `command` tuỳ chọn khi nhấp. Cập nhật bằng `status.set` (`{id, text, icon, tooltip, tone, visible}`, trong đó `tone` là `normal`, `warning` hoặc `danger`). Người dùng có thể bật/tắt hiển thị theo `title` từ trình đơn chuột phải thanh trạng thái; mục tự xoá khi plugin dừng.
+- **`keybindings`:** một phím tắt cho mỗi mục theo thứ tự phím bổ trợ `Ctrl`, `Alt`, `Shift`, `Meta`, bắt buộc có `Ctrl` hoặc `Alt` (hoặc `F1`–`F24`). Phím mặc định có hiệu lực khi plugin chạy trừ khi người dùng đã đổi hoặc xoá phím lệnh đó (phím mặc định đã xoá vẫn giữ trạng thái xoá) hay tổ hợp phím đã bị bên khác chiếm (hiện trong chi tiết là *Ctrl+Alt+K đang được dùng bởi* …).
+
+Tệp kê khai tham chiếu lệnh chưa khai báo, gán trùng một phím hai lần hoặc đặt một lệnh hai lần vào cùng vị trí trình đơn sẽ bị từ chối lúc cài đặt. Xem [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts).
+
+## Hộp chọn nhanh và ô nhập liệu [#quick-picks-and-input-boxes]
+
+Mở hộp thoại danh sách kiểu bảng lệnh và ô nhập chữ của HikariSub bằng `ui::quick_pick` và `ui::input_box`:
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`** chặn chờ tới khi người dùng chọn và trả về danh sách ID đã chọn (hoặc trạng thái huỷ / quay lại) dạng JSON. Hỗ trợ chọn nhiều `many: true` với ô đánh dấu và luồng nhiều bước qua `step: {current, total}` và `back: true`.
+- **`ui::input_box(spec_json)`** trả về chuỗi nhập vào dạng JSON, hỗ trợ che ký tự `password: true` và kiểm định trực tiếp `validation: {pattern, message, min_length, max_length}`.
+
+Hộp thoại bật lên chỉ được phép mở khi đang xử lý hành động do người dùng khởi phát (lệnh từ trình đơn, phím tắt, bảng lệnh hoặc thanh trạng thái; nhấp/nút trong bảng hoặc hộp thoại; hoặc tác vụ bắt đầu từ các hành động đó). Lời gọi từ bộ hẹn giờ, sự kiện hoặc `plugins.run` trả về `refused` (`not_user_initiated`), còn bên gọi AI/MCP nhận `not_granted`. Tại một thời điểm chỉ hiện một hộp thoại bật lên và luôn mang tiêu đề là tên plugin. Xem [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes).
+
+## Gợi ý hoàn thiện, chú giải di chuột và sự cố [#completions-hovers-and-problems]
+
+Plugin có thể cung cấp gợi ý hoàn thiện, chú giải khi di chuột và báo cáo sự cố cho ô văn bản và ô bản dịch của [trình chỉnh sửa dòng](/vi/docs/basics/line-editor).
+
+Khai báo bộ cung cấp gợi ý và chú giải trong `hikari-plugin.json`:
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` chỉ định các ký tự mở khung gợi ý bên cạnh <kbd>Ctrl</kbd>+<kbd>Space</kbd> (**Kích hoạt gợi ý**), còn `fields` nhận `text`, `translation` hoặc cả hai (mặc định `["text"]`). Triển khai `provide_completion` và `provide_hover` trên `HikariPlugin`:
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // return up to 200 items as {"items": [...]} or a bare array [...]
+        // each item: { label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // return None or Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+Các mục gợi ý hiện sau các thẻ tích hợp kèm `label`, `detail` và tên plugin (tối đa 200 mục hợp lệ, chấp nhận `{"items": [...]}` hoặc mảng trần; mục lỗi định dạng như có `from` mà thiếu `to` sẽ bị loại). Chọn một mục sẽ thay khoảng vị trí UTF-16 `from`..`to` bằng `insert` (hoặc `label`). Đặt `snippet: true` để bật điểm dừng Tab giống [đoạn thẻ định dạng trong tệp kê khai](#content-packs).
+
+Yêu cầu chú giải kích hoạt sau khi dừng con trỏ trên chữ 500 ms; plugin đầu tiên phản hồi (theo thứ tự cài đặt) sẽ hiển thị *text · plugin*. Cả hai trình xử lý gợi ý và chú giải đều có giới hạn 1 giây; phản hồi trễ bị bỏ qua và yêu cầu mới ghi đè yêu cầu đang chờ.
+
+Để báo cáo sự cố vào bảng Sự cố, gạch chân trình chỉnh sửa dòng và dấu bảng phụ đề, gọi `problems.set`:
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+Mỗi sự cố ghi rõ `line`, `field` tuỳ chọn (mặc định `text`), khoảng UTF-16 `from`–`to` tuỳ chọn (cả dòng nếu bỏ qua), `severity` (`error`, `warning`, `info` hoặc `hint`), `message`, `code` tuỳ chọn và tối đa 8 bản sửa nhanh `fixes` (`title` và danh sách `edits` trên trường). `problems.set` thay thế tập sự cố của plugin dưới nhóm `set` cho tệp đó (tối đa 20.000 mỗi tệp), từ chối `revision` lệch bằng `stale_revision`. Dùng `problems.clear` để xoá, `problems.list` để xem tất cả nguồn, `problems.fix` để áp dụng bản sửa trong một bước hoàn tác và `problems.changed` để theo dõi thay đổi.
+
+Sự cố không bao giờ được lưu xuống đĩa hay đưa vào lịch sử hoàn tác; sửa một trường của dòng sẽ xoá sự cố trên dòng đó cho tới khi báo lại (thường ở sự kiện `document.changed`), và dừng plugin sẽ xoá sạch mọi sự cố của nó. `problems.set` và `problems.clear` chỉ dành riêng cho plugin. Xem [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) và [`problems.set`](/vi/docs/plugins/api-reference#problemsset).
+
+## Gói nội dung [#content-packs]
+
+Plugin có thể đóng gói tài nguyên tĩnh chỉ đọc không cần mã, hiển thị cạnh các mục tích hợp kèm tên plugin và tự gỡ bỏ khi tắt hoặc gỡ plugin:
+
+| Khoá | Cấu trúc mỗi mục | Hiển thị ở |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`, tệp danh mục `.sty` gồm các dòng `Style:` | Mục *Từ plugin* trong danh sách Danh mục của Trình quản lý kiểu chữ dưới dạng `<title> (<plugin>)`. **Sao chép sang danh mục của tôi** tạo bản sao chỉnh sửa được. |
+| `karaokePresets` | `{id, path}`, tệp cấu hình sẵn `.ass` có Title và Description | Mục **Mới › Từ cấu hình sẵn** của Trình chỉnh sửa mẫu, sau cấu hình tích hợp. |
+| `graphs` | `{id, title, path}`, tệp sơ đồ hiệu ứng nút `.json` | Mục **Từ thư viện** của Hiệu ứng nút, trong trình đơn con mang tên plugin. |
+| `snippets` | `{id, title, prefix, insert, description}` khai báo trực tiếp trong tệp kê khai (`prefix` như `\fad`, chuỗi ASS một dòng `insert` kèm điểm dừng Tab, `description` tuỳ chọn) | Danh sách thẻ trong `{…}` của trình chỉnh sửa dòng, sau thẻ tích hợp, hiện `title`, `description` và tên plugin. |
+| `dictionaries` | `{language, title, aff, dic}`, cặp tệp Hunspell như `en_US` | Danh sách ngôn ngữ của Trình kiểm tra chính tả dạng `<title> (<plugin>)`, đứng sau từ điển cá nhân và đi kèm (không ghi đè ngôn ngữ có sẵn). |
+| `layouts` | `{id, title, path}`, tệp bố cục `.json` | **Hiển thị › Bố cục**, bộ chuyển bố cục và **Quản lý bố cục** dạng `<title> (<plugin>)` (bố cục người dùng trùng tên được ưu tiên). |
+
+Thiếu tệp, tệp tài nguyên hỏng hoặc đoạn thẻ có điểm dừng Tab sai cú pháp sẽ bị từ chối khi cài đặt kèm tên tệp lỗi. Xem [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs).
+
+Đoạn thẻ xuất hiện mỗi khi `prefix` khớp phần thẻ đang gõ (ví dụ gõ `\fa` sẽ gợi ý `\fad`):
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+Dùng `$1`–`$9` cho điểm dừng Tab, `${1:200}` cho giá trị mặc định (hỗ trợ lồng nhau như `${1:${2:0},${3:500}}`, và cùng số thứ tự sẽ đồng bộ nội dung), cùng `$0` cho vị trí con trỏ cuối cùng. Chèn đoạn thẻ sẽ điền sẵn mặc định và bôi đen điểm dừng đầu tiên; <kbd>Tab</kbd> và <kbd>Shift</kbd>+<kbd>Tab</kbd> duyệt qua các điểm dừng tới `$0` (hoặc cuối đoạn). Nhấn <kbd>Esc</kbd>, nhấp ra ngoài hoặc xoá đoạn thẻ sẽ thoát chế độ điểm dừng Tab và khôi phục thao tác <kbd>Tab</kbd> và <kbd>Esc</kbd> bình thường.
+
+## Định dạng phụ đề [#formats]
+
+Khai báo định dạng nhập/xuất phụ đề trong `contributes.formats` dạng `{id, title, extensions, import, export}` (bật `import`, `export` hoặc cả hai) và triển khai `export_format` cùng `import_format` trên `HikariPlugin`:
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot holds the document lines, styles and info; return the file's bytes
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **Xuất:** hiện trong **Tệp › Xuất thành…** và **Tệp › Lưu thành…** dưới dạng `<title> (<plugin>)`. `export_format` trả về mảng byte thô để HikariSub ghi ra tệp (nhận đúng các dòng được chọn trong **Xuất thành…**).
+- **Nhập:** mở qua **Tệp › Mở phụ đề…** và kéo thả. Các định dạng tích hợp khớp phần mở rộng được thử trước, rồi tới định dạng của plugin theo thứ tự cài đặt. Trả về danh sách dòng theo cấu trúc `insert_line` của `document.apply`, kiểu chữ theo `set_style` và Script Info dạng cặp khoá-giá trị chuỗi; sai lược đồ sẽ làm lỗi bước mở tệp và báo rõ plugin cùng đường dẫn JSON (ví dụ `/lines/3/start`).
+- **Lưu và giới hạn:** tệp mở qua plugin sẽ lưu ngược lại qua chính plugin đó nếu hỗ trợ `export`. Dung lượng dữ liệu giới hạn 48 MiB mỗi chiều; trình xử lý định dạng không bị giới hạn thời gian và có thể khởi tạo tác vụ dài (`jobs`).
+
+Trong `formats.list` và trường `format` của `documents.list`, định dạng từ plugin dùng mã `plugin:<plugin id>/<format id>`. Xem [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats).
+
+## Chương trình ngoài [#programs]
+
+Đóng gói sẵn hoặc tải thêm chương trình hỗ trợ ngoài trong `contributes.programs` (kèm `permissions.programs` nêu lý do) cho máy chủ ngôn ngữ, máy chủ MCP hoặc công cụ dòng lệnh gọi từ WebAssembly qua `programs.run`. Mỗi mục ánh xạ nền tảng đích (`linux-x64`, `windows-x64`, v.v.) tới đường dẫn đóng gói `path` hoặc mục tải `download` (`url`, `sha256`, `size`, kèm `archive` và `entry` tuỳ chọn cho tệp zip/tar.gz).
+
+Tệp tải thêm được tải qua HTTPS ở lần khởi chạy đầu tiên của plugin, kiểm tra khớp `size` (tối đa 1 GiB) và `sha256`, rồi giải nén không kèm liên kết tượng trưng. Khi "Cho phép plugin kết nối internet" đang tắt, không có gì được tải và bảng **Plugin** hiện nút **Tải ngay**. Hộp thoại cài đặt nêu rõ máy chủ và dung lượng từng tệp tải, còn thư mục tải không dùng tới sẽ được dọn sạch khi cả phiên bản hiện tại lẫn bản quay lui đều không cần nữa (hoặc sau khi tiến trình đang chạy thoát).
+
+Nền tảng không có mục khớp hiển thị *không khả dụng cho máy tính này* trong bảng **Plugin**. Kho plugin cũng hỗ trợ phát hành gói riêng theo từng nền tảng dùng chung một tệp kê khai đã ký, hiện *Không khả dụng cho máy tính này* khi không có gói tương ứng.
+
+Mọi chương trình đều chạy trong hộp cát hệ điều hành của HikariSub (kể cả với plugin toàn quyền), chỉ tiếp cận được thư mục riêng của nó, thư mục dữ liệu và bộ nhớ đệm của plugin cùng các tệp được trao. Quyền mạng yêu cầu `"network": true`. Trên Windows, chương trình chạy trong AppContainer trừ khi yêu cầu `"confinement": "lowIntegrity"` cho những runtime không chạy được trong AppContainer. Nếu không thể thiết lập hộp cát, chương trình từ chối khởi chạy. Xem [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs).
+
+### Máy chủ ngôn ngữ [#language-servers]
+
+Chương trình máy chủ ngôn ngữ giao tiếp theo chuẩn LSP 3.17 qua stdin/stdout. Khai báo nó trong `contributes.programs` và tham chiếu từ `contributes.languageServers` (gói thuần máy chủ ngôn ngữ không cần thành phần `"wasm"`). Ví dụ [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) chạy `typos-lsp` cho văn bản và bản dịch:
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+Chỉ ba trường `id`, `title` và `program` là bắt buộc; mặc định là `fields: ["text"]`, `tags: "blank"`, `scope: "document"` và `languageId: "plaintext"`. `initializationOptions` được truyền thẳng nguyên vẹn. Tệp kê khai tham chiếu chương trình chưa khai báo hoặc trùng mã máy chủ bị từ chối.
+
+HikariSub đóng vai trò máy khách LSP bên trong hộp cát chương trình:
+
+- Với `"scope": "document"`, mỗi trường trong `fields` mở thành một tài liệu văn bản cho mỗi tệp phụ đề đang mở (dòng *n* khớp dòng phụ đề *n*, dòng ghi chú để trống để giữ đúng số dòng). Với `"scope": "line"`, chỉ dòng hiện tại trong trình chỉnh sửa dòng được mở, gửi cập nhật toàn phần sau 250 ms kể từ khi ngừng gõ.
+- `"tags": "blank"` thay khối thẻ lệnh, `\N`, `\n` và `\h` bằng khoảng trắng cùng độ dài để giữ thẳng hàng vị trí ký tự và đảm bảo bản sửa nhanh không chạm vào thẻ; `"keep"` gửi văn bản thô cho máy chủ hiểu cú pháp thẻ.
+- Chẩn đoán hiển thị trong bảng [Sự cố](/vi/docs/checking/qc-notes#problems) dưới tên `title` và bằng gạch chân lượn sóng trong trình chỉnh sửa dòng. Tối đa 8 bản sửa nhanh cho mỗi chẩn đoán hiện ở **Sửa nhanh** (<kbd>Alt</kbd>+<kbd>Enter</kbd>), ưu tiên bản đánh dấu preferred, lọc bỏ bản sửa nhiều dòng hoặc (khi dùng `"tags": "blank"`) bản sửa chạm vào thẻ.
+- Gợi ý hoàn thiện hiện trong khung gợi ý của trình chỉnh sửa dòng sau thẻ tích hợp và gợi ý của plugin (theo ký tự kích hoạt hoặc <kbd>Ctrl</kbd>+<kbd>Space</kbd>, giới hạn 1 giây), còn chú giải di chuột hiện khi không có plugin nào trả về.
+- `workspace/configuration` trả về cài đặt của plugin; thông báo `log`/`showMessage` của LSP và stderr đi vào bảng Nhật ký dưới tên plugin.
+- Máy chủ khởi chạy khi tài liệu đầu tiên mở, dừng khi plugin dừng hoặc tắt, khởi động lại khi cập nhật/đổi cài đặt/tải xong, và tự khởi động lại tối đa 3 lần trong 5 phút nếu bị sập trước khi dừng hẳn kèm thông báo *Typos đã dừng.* và nút **Khởi động lại**.
+
+Xem [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems).
+
+### Máy chủ MCP [#mcp-servers]
+
+Khai báo máy chủ MCP trong `contributes.mcpServers` theo dạng `{id, title, description, program}` tham chiếu tới một chương trình đã khai báo. Chúng xuất hiện trong **Tệp › Cài đặt › AI › MCP › Máy chủ MCP** dưới tên `<title> (<plugin>)`, mặc định tắt cho đến khi người dùng bật, chạy trong hộp cát chương trình, bung cài đặt plugin vào biến môi trường qua `${setting:<id>}` và coi các công cụ là chưa tin cậy cho tới khi được duyệt. Thêm máy chủ mới trong bản cập nhật sẽ kích hoạt bước xét duyệt quyền. Xem [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers).
+
+## Văn bản trạng thái Discord [#discord-status-text]
+
+Với quyền `permissions.presence`, gọi `call("presence.set_text", json!({ "text": "..." }))` để đặt chuỗi văn bản thuần một dòng tối đa 64 ký tự (chuỗi rỗng hoặc `null` để xoá). Chuỗi này chỉ hiện tại vị trí người dùng đặt `{plugin}` trong mẫu trạng thái và chỉ khi plugin được chọn ở mục **Văn bản từ plugin**. Văn bản tự xoá khi thoát ứng dụng hoặc tắt plugin, và HikariSub giới hạn tần suất cập nhật trạng thái tối đa mỗi 4 giây một lần mà không báo lỗi nếu gọi nhanh hơn. Xem [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text).
+
+## Gói chỉ dữ liệu [#data-only-packages]
+
+Gói không có cả `wasm` lẫn `programs` không chạy bất kỳ mã nào và chỉ được chứa `styles`, `karaokePresets`, `graphs`, `snippets`, `dictionaries`, `layouts`, `nodes`, `themes`, `iconThemes` và `icons`. Gói không được đặt `"tier": "unrestricted"`, `permissions` hay `settings`, và hộp thoại cài đặt chỉ liệt kê thành phần bổ sung cùng người ký. Plugin có mã cũng có thể đóng gói thêm giao diện và biểu tượng song song với mã.
+
+- **`contributes.themes`:** giao diện màu (`{id, title, type, path}`) tuân thủ lược đồ giao diện và đạt kiểm tra độ tương phản của HikariSub, liệt kê trong **Tệp › Cài đặt › Giao diện** và **Bắt đầu nhanh › Từ plugin** theo mã `plugin:<plugin id>/<theme id>`.
+- **`contributes.iconThemes`:** `{id, title, path}`, trong đó `path` chứa một tệp `<role>.svg` cho mọi vai trò trong [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) (thiếu vai trò nào gói sẽ bị từ chối). Khi bật, mục **Biểu tượng** xuất hiện trong **Tệp › Cài đặt › Giao diện** và **Bắt đầu nhanh**, liệt kê **HikariSub** cùng `<title> — <plugin>` (như *Round — Looks*), lưu ở `appearance.iconTheme`. Các vai trò mới thêm ở phiên bản HikariSub sau sẽ lùi về biểu tượng tích hợp.
+- **`contributes.icons`:** biểu tượng riêng của plugin (`{id, path}`), tham chiếu bằng `own:<id>` trong lệnh, bảng điều khiển hoặc mục thanh trạng thái mà không xung đột giữa các plugin.
+
+Tắt, gỡ hoặc thu hồi plugin sẽ đưa giao diện màu về giao diện tích hợp cùng loại và đặt lại `appearance.iconTheme` về `hikarisub`, hiện thông báo *“…” từ … không còn khả dụng nên HikariSub dùng … thay thế.* hoặc *Bộ biểu tượng “…” từ … không còn khả dụng nên HikariSub dùng bộ mặc định.* Giao diện giữ nguyên hiệu lực trong lúc cập nhật.
+
+Để tạo nhanh khung plugin giao diện từ giao diện đang dùng, mở **Plugin › ⋯ › Lưu bản sao thành plugin giao diện…** và chọn một thư mục. Thao tác tạo thư mục `<theme>-copy` (hoặc `-copy-2`, v.v.) gồm `hikari-plugin.json` (`id`: `local.<theme>-copy`, `version`: `1.0.0`, tiêu đề giao diện `<title> copy`, không có `wasm`) và `themes/<theme>.json`, rồi nạp ngay dưới dạng plugin phát triển để [chỉnh sửa trực tiếp tại chỗ](#work-on-it-in-place). Giao diện xuất ra giữ nguyên các màu đã phân giải nhưng lược bỏ các khoá suy từ màu nhấn để tiếp tục bám theo màu nhấn người dùng chọn.
+
+Mỗi tệp SVG biểu tượng phải khai báo `viewBox="0 0 16 16"`, chỉ vẽ bằng `currentColor`, không chứa phần tử `<style>`, không dùng liên kết tượng trưng, dung lượng dưới 64 KiB mỗi tệp và dưới 4 MiB mỗi bộ. HikariSub và kho plugin kiểm tra chặt các quy tắc này khi cài và nạp. Xem [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons).
+
+## Bản dịch giao diện [#translations]
+
+Chuỗi trong tệp kê khai có thể nạp từ các tệp `i18n/<locale>.json`. Mọi chuỗi có dạng `%key%` (ví dụ `"title": "%count.title%"`) được tra lần lượt trong `i18n/<locale>.json`, `i18n/<language>.json` rồi `i18n/en.json` (khớp với `i18n::t`); các chuỗi khác hiển thị nguyên văn.
+
+Các trường dịch được bao gồm `name`, `description`, `summary`, chú thích ảnh chụp màn hình, lý do xin quyền cùng tiêu đề/mô tả của lệnh, mục thanh trạng thái, bảng điều khiển, cài đặt và các thành phần đóng góp khác; xem [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text). Gói thiếu khoá tham chiếu trong `i18n/en.json` hoặc chứa tệp `i18n/*.json` không phải đối tượng JSON sẽ bị từ chối. Mô tả của [công cụ AI](#step-4-ai-tools) và tiền tố tên plugin của chúng luôn đọc từ `i18n/en.json`.
+
+Đổi ngôn ngữ HikariSub sẽ cập nhật ngay bảng **Plugin**, bảng lệnh, trình đơn, thanh trạng thái, các bảng điều khiển và cài đặt, trong khi các plugin đang chạy giữ nguyên `InitContext.locale` cho tới lần khởi động lại. Kho plugin dùng `i18n/en.json` cho tiếng Anh và các tệp `i18n/` khác cho tên, tóm tắt, mô tả, chú thích và lý do xin quyền bản địa hoá, lùi về tiếng Anh nếu thiếu; bản dịch không bao giờ làm thay đổi ID, phiên bản, liên kết tải hay quyền.
+
+## Giao diện WIT và Rust SDK [#wit-interface-and-rust-sdk]
+
+Workspace [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) cung cấp crate `hikari-plugin-api` và các plugin WebAssembly mẫu hoàn chỉnh (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` và `macro-chains`) nhắm tới [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit):
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+Bất kỳ ngôn ngữ nào có bộ công cụ WebAssembly Component Model (`wasm32-wasip2`) đều có thể sinh binding từ `hikari-plugin.wit` và biên dịch theo world `hikari:plugin@1.0.0`.
+
+## Ký gói plugin [#sign-it]
+
+Ký gói chứng minh quyền tác giả và giúp HikariSub xác minh mọi bản cập nhật đều đến từ cùng tác giả:
+
+1. Tạo cặp khoá [minisign](https://jedisct1.github.io/minisign/) một lần duy nhất và bảo quản khoá bí mật an toàn (đổi khoá cần liên hệ quản trị kho plugin):
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. Thêm dòng base64 từ `you.pub` vào `hikari-plugin.json` dưới trường `publicKey`.
+3. Ký từng gói phát hành và phân phối tệp `<archive>.minisig` ngay bên cạnh:
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+HikariSub xác minh lần cài đặt có chữ ký đầu tiên bằng `publicKey` và ghim khoá đó lại; bản cập nhật ký bằng khoá khác sẽ hỏi người dùng tin cậy lại.
+
+## Xuất bản lên kho plugin [#publish-it]
+
+Kho plugin dựng chỉ mục từ [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) (xem README của kho để biết đầy đủ chi tiết):
+
+1. Đặt tiền tố cho `id` của plugin bằng tên tài khoản GitHub của bạn, ví dụ `alice.line-tools`.
+2. Đưa `summary`, mã giấy phép SPDX `license` và tệp `README.md` ở gốc gói.
+3. Mở pull request thêm `plugins/<id>.json` chứa khoá công khai; lần niêm yết đầu tiên được duyệt thủ công.
+4. Phát hành một bản GitHub release chứa `<id>-<version>.hikariplugin` cùng tệp `.minisig` đi kèm. Hệ thống đăng ký sẽ xác minh và xuất bản trong vòng 30 phút, dùng ghi chú phát hành làm danh sách thay đổi và tự phân phối bản cập nhật tới người dùng kho plugin.
+5. Bản cập nhật yêu cầu thêm quyền sẽ chờ duyệt lại, và người dùng đã cài phải xác nhận quyền mới trước khi cập nhật.
+
+## Đọc tiếp [#next]
+
+- [Sử dụng plugin](/vi/docs/plugins/using-plugins) hướng dẫn cài đặt, cập nhật và sử dụng plugin từ góc nhìn người dùng.
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md) trình bày chi tiết hộp thoại, sự kiện, tệp, mạng, bảng điều khiển và trình quản lý plugin.
+- [Tham chiếu Hikari API](/vi/docs/plugins/api-reference) liệt kê toàn bộ thao tác, sự kiện và kiểu dữ liệu v1 kèm lược đồ, được sinh tự động từ HikariSub.
+- [Plugin SDK và các ví dụ](https://github.com/altqx/hikari/tree/main/plugin-sdk) chứa `hikari-plugin-api` và các bản chuyển WebAssembly hoàn chỉnh (`ass-tags`, `glossary`, `git-line-marks`, `keyframe-generator` và `macro-chains`).
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag) minh hoạ một plugin đóng góp nút Lua cho hiệu ứng nút.

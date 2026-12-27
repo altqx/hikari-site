@@ -1,0 +1,147 @@
+---
+title: "Công cụ canh kanji"
+description: "Sao chép thời gian karaoke từ các dòng romaji đã canh sang các dòng kanji trên toàn bộ bài hát."
+---
+
+import kanjiTimerLight from './images/kanji-timer-light.webp';
+import kanjiTimerDark from './images/kanji-timer-dark.webp';
+
+Khi một bài hát đã có các dòng romaji canh sẵn (thẻ `\k`) và các dòng kanji tương ứng, Công cụ canh kanji giúp chuyển thời gian sang kanji. Ghép các âm tiết romaji với từng cụm kanji tương ứng, HikariSub sẽ cộng dồn thời lượng thành một thẻ karaoke cho mỗi nhóm.
+
+Các dòng romaji và kanji cần dùng hai kiểu chữ riêng biệt (chẳng hạn *Song romaji* và *Song kanji*). Toàn bộ các cặp dòng được xử lý trong cùng một cửa sổ, và chưa có gì thay đổi trong phụ đề cho tới khi nhấn **Áp dụng**.
+
+## Mở cửa sổ [#opening-the-window]
+
+Mở **Phụ đề › Công cụ canh kanji** (chưa có phím tắt mặc định; gán trong **Tệp › Cài đặt › Phím tắt**).
+
+Ở lần mở đầu tiên, HikariSub tự đoán hai kiểu chữ: **Romaji** chọn kiểu chữ có nhiều dòng `\k` nhất, còn **Kanji** chọn kiểu chữ khác đầu tiên có tên chứa *kanji* hoặc *jp* (nếu không có thì lấy kiểu chữ có dòng tiếp theo). Đổi một trong hai kiểu chữ sẽ đặt lại toàn bộ phần ghép nhóm và huỷ các cặp chưa áp dụng.
+
+<figure>
+  <ThemedImage
+    light={kanjiTimerLight}
+    dark={kanjiTimerDark}
+    alt="Công cụ canh kanji: hai bộ chọn kiểu chữ và tuỳ chọn ở trên cùng, danh sách các cặp dòng ở bên trái, bên phải là các âm tiết của cặp hiện tại đặt phía trên chữ kanji, dòng Kết quả và gợi ý phím tắt"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>Bốn nhóm của cặp thứ ba đã được liên kết, và 聞, nhóm thứ năm trong tám nhóm, đang là nhóm hiện tại. Đánh dấu nhiều nhịp (#) và Furigana đang tắt.</figcaption>
+</figure>
+
+Hàng trên cùng gồm hai bộ chọn kiểu chữ cùng các nút **Gợi ý ghép nhóm**, **Đánh dấu nhiều nhịp (#)** và **Furigana**. Cột trái liệt kê mọi cặp dòng và trạng thái của từng cặp. Khung phải hiển thị thời gian romaji của cặp hiện tại, dải âm tiết phía trên kanji và dòng xem trước **Kết quả** kèm tổng thời lượng.
+
+## Cách ghép cặp dòng [#how-lines-pair]
+
+Các dòng ghép cặp theo độ chồng lấn thời gian: mỗi dòng romaji bắt cặp với dòng kanji chồng lấn thời gian nhiều nhất, còn dòng không khớp sẽ đứng lẻ. Nếu các dòng kanji chưa canh thời gian và không có dòng nào chồng lấn, các dòng ghép theo thứ tự trong tệp.
+
+Dòng trống và dòng `fx` của trình xử lý mẫu được bỏ qua.
+
+| Trạng thái | Ý nghĩa |
+| --- | --- |
+| Gợi ý | Đã có gợi ý sẵn sàng chấp nhận |
+| Cần kiểm tra | Gợi ý cần rà lại (có nhóm thiếu kanji hoặc còn dư kanji) |
+| Chưa làm | Đang tắt Gợi ý ghép nhóm và cặp chưa hoàn tất |
+| Xong | Đã chấp nhận trong cửa sổ, chờ Áp dụng |
+| Đã áp dụng | Đã ghi vào phụ đề |
+| Đã thay đổi | Dòng nguồn bị sửa sau khi cặp hoàn tất; cần ghép lại |
+| Thiếu dòng kanji, Thiếu dòng romaji | Dòng không có cặp tương ứng |
+
+Cặp đang mở hiển thị tiến độ (như *5 / 8 nhóm*). Nhấp vào bất kỳ cặp nào có đủ hai dòng để chuyển tới.
+
+## Ghép nhóm một dòng [#grouping-a-line]
+
+Mỗi nhóm nối một hay nhiều âm tiết romaji với đoạn kanji hát tương ứng. Khi bật **Gợi ý ghép nhóm** (mặc định), HikariSub đề xuất sẵn nhóm cho cả dòng, làm nổi bật nhóm hiện tại và viền nét đứt quanh các gợi ý còn lại. Khi tắt, mỗi nhóm khởi đầu bằng một âm tiết và một ký tự.
+
+Điều chỉnh nhóm hiện tại rồi liên kết để chuyển sang nhóm tiếp theo:
+
+| Phím | Tác dụng |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Thêm hoặc bớt một âm tiết khỏi nhóm hiện tại |
+| <kbd>→</kbd> <kbd>←</kbd> | Thêm hoặc bớt một chữ kanji khỏi nhóm hiện tại |
+| <kbd>Enter</kbd> | Liên kết nhóm, hoặc chấp nhận dòng khi đã liên kết hết âm tiết |
+| <kbd>Backspace</kbd> | Huỷ liên kết nhóm vừa nối gần nhất |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Chấp nhận dòng theo phần gợi ý còn lại |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Hoàn tác thao tác gần nhất trong cửa sổ |
+
+Cũng có thể thao tác bằng chuột: nhấp vào âm tiết hoặc kanji chưa liên kết để kết thúc nhóm hiện tại ở đó, và nhấp vào một nhóm đã liên kết để mở lại nó (huỷ liên kết nhóm đó cùng mọi nhóm phía sau). Các nút **Liên kết**, **Huỷ liên kết** và **Chấp nhận dòng** tương ứng với các phím tắt trên.
+
+Dưới dải ghép nhóm, HikariSub hiển thị nhóm hiện tại và cách đọc hiragana (chẳng hạn *聞 ← ki (き) · 22 cs*).
+
+Khi một âm tiết không còn chữ kanji nào khớp, hãy liên kết riêng nó thành một nhóm *trống*; thời lượng của nó sẽ được ghi ngay trước thẻ của nhóm tiếp theo. **Chấp nhận dòng** chỉ tự chấp nhận phần gợi ý còn lại khi không chứa nhóm trống, nên hãy liên kết thủ công các nhóm trống. Chữ kanji còn thừa sau nhóm cuối cùng sẽ nhập vào nhóm cuối đó.
+
+**Bỏ qua dòng romaji** và **Bỏ qua dòng kanji** loại một dòng lẻ khỏi danh sách ghép để dòng giữ lại có thể ghép cặp lại. **Trước đó** quay lại cặp liền trước đúng nguyên trạng lúc rời đi.
+
+**Áp dụng** lưu lại các dòng đã bỏ qua ngay trong tệp phụ đề nên trạng thái đó được giữ khi mở lại tệp hoặc chuyển qua lại với Aegisub 3.4+. Các hàng bị bỏ qua có nút **Ghép cặp lại** để khôi phục ở lần **Áp dụng** kế tiếp.
+
+### Dấu cách [#spaces]
+
+Dấu cách không bao giờ tính là ký tự hay âm tiết. Quy tắc này áp dụng cho dấu cách thường, dấu cách toàn chiều rộng, dấu cách không ngắt, ký tự tab, `\h`, `\N` và `\n`.
+
+- Ở dòng kanji, dấu cách ngăn các chữ kanji liền kề mà không bị gom vào nhóm; phím <kbd>→</kbd> nhảy thẳng qua chúng.
+- Ở dòng romaji, âm tiết chỉ chứa dấu cách nhập vào nhóm gợi ý đứng trước (hoặc nhóm đầu nếu nằm ở đầu dòng) và cộng thời lượng vào đó. Khi tắt **Gợi ý ghép nhóm**, cần tự gộp nó vào một nhóm.
+- Dòng ghi ra giữ nguyên vị trí mọi dấu cách, kể cả dấu cách đầu dòng, cuối dòng và nhiều dấu cách liên tiếp.
+
+```
+Romaji  {\k20}ki{\k20}mi{\k30}no
+Kanji   君 の
+Result  {\k40}君 {\k30}の
+```
+
+## Chấp nhận và áp dụng [#accepting-and-applying]
+
+Chấp nhận một dòng sẽ đánh dấu cặp là Xong và tự chuyển sang cặp chưa làm kế tiếp. **Chấp nhận tất cả gợi ý** đánh dấu Xong cho mọi cặp ở trạng thái *Gợi ý* nhưng giữ lại các cặp *Cần kiểm tra* để tự rà soát.
+
+**Áp dụng** ghi văn bản kanji của mọi cặp Xong vào phụ đề trong một bước hoàn tác *Canh thời gian kanji* và giữ cửa sổ mở. Thời gian bắt đầu và kết thúc của dòng giữ nguyên.
+
+Đóng cửa sổ khi còn cặp Xong chưa áp dụng sẽ hỏi chọn **Áp dụng**, **Huỷ bỏ** hoặc **Huỷ**. Đóng tài liệu phụ đề cũng hiện lời nhắc tương tự ngay cả khi tài liệu không có thay đổi chưa lưu nào khác (**Lưu** sẽ áp dụng trước rồi mới lưu).
+
+Vẫn có thể chỉnh phụ đề trong lúc cửa sổ mở: sửa bất kỳ dòng nào của một cặp đã Xong sẽ đổi trạng thái cặp thành *Đã thay đổi*. Khi mở nhiều thẻ tài liệu, mỗi tài liệu quản lý riêng cặp dòng và phần ghép nhóm của mình.
+
+## Nội dung được ghi ra [#what-it-writes]
+
+Mỗi nhóm nhận một thẻ karaoke đặt trước chữ kanji đầu tiên, có thời lượng bằng tổng các âm tiết trong nhóm và giữ nguyên loại thẻ của âm tiết đầu (`\kf` vẫn là `\kf`). Các thẻ karaoke cũ trên dòng kanji bị thay thế; những thẻ định dạng khác được giữ nguyên.
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君{\k30}の{\k45}声{\k35}が{\k22}聞{\k18}こ{\k20}え{\k60}る
+```
+
+## Đánh dấu nhiều nhịp (#) [#multi-highlight-]
+
+Thông thường một nhóm gộp sẽ sáng lên cùng lúc dù gồm bao nhiêu âm tiết. Các mẫu dùng từ bổ trợ `multi` có thể đánh dấu từng âm tiết riêng rẽ khi những âm tiết tiếp theo được ghi dưới dạng `#`. Bật **Đánh dấu nhiều nhịp (#)** để xuất dạng này.
+
+Khi bật, chữ kanji giữ thời lượng của âm tiết đầu và từng âm tiết kế tiếp trong nhóm được ghi ngay sau đó dưới dạng `{\k7}#` với đúng thời lượng và loại thẻ riêng của nó. Tổng thời lượng dòng không đổi.
+
+```
+Romaji      {\k20}ge{\kf10}ki{\k30}no
+Kanji       撃の
+Off         {\k30}撃{\k30}の
+On          {\k20}撃{\kf10}#{\k30}の
+```
+
+Nhóm một âm tiết và nhóm trống ghi như bình thường. Các chữ kanji dư ở cuối nằm trước các âm tiết `#` (`{\k20}撃！{\k10}#`).
+
+Tuỳ chọn này mặc định tắt và được nhớ giữa các lần chạy. Nó tác động ngay ở bước xuất, nên có thể bật hoặc tắt ngay trước khi nhấn **Áp dụng** và xem dòng **Kết quả** đổi trực tiếp.
+
+Các dòng kanji đã chứa sẵn âm tiết `#` (hoặc toàn chiều rộng `＃`) nạp lại đúng thành nhóm: ký hiệu `#` được ẩn trong danh sách cặp, và nếu các thẻ sẵn có phủ đủ mọi âm tiết romaji thì cặp sẽ mở ở trạng thái đã liên kết.
+
+### Ghép âm tiết # [#joining-a--syllable]
+
+Trong chế độ Karaoke của bảng Âm thanh, âm tiết `#` hiển thị là `#`. Nhấp chuột giữa hoặc Shift+nhấp vào ranh giới để ghép hai âm tiết liền kề. Kết quả chỉ giữ `#` khi cả hai nửa đều là `#`; ngược lại dấu `#` bị bỏ đi và âm tiết gộp giữ phần chữ còn lại cùng tổng thời lượng:
+
+| Ghép | Kết quả |
+| --- | --- |
+| `撃` + `#` | `撃` |
+| `#` + `腐` | `腐` |
+| `#` + `#` | `#` |
+
+Dấu `#` nằm lẫn trong văn bản khác (như `#b`) là ký tự thường và ghép như bình thường.
+
+## Furigana [#furigana]
+
+Khi bật **Furigana**, công cụ đồng thời ghi phiên âm của mỗi nhóm ngay sau chữ kanji (như `{\k40}君|きみ`), được gợi ý từ romaji và UniDic và chỉnh được trong ô **Phiên âm**. Xem [Furigana](/vi/docs/karaoke/furigana#in-the-kanji-timer).
+
+## Hoàn tác [#undo]
+
+Mọi thao tác trong cửa sổ (đổi cỡ nhóm, liên kết, huỷ liên kết, chấp nhận, bỏ qua, ghép lại, sửa phiên âm hoặc khôi phục gợi ý) đều là một bước hoàn tác. <kbd>Ctrl</kbd>+<kbd>Z</kbd> lùi một bước và đưa về đúng cặp đó. Chuyển cặp không tính là bước hoàn tác. **Áp dụng** xoá lịch sử hoàn tác cục bộ của cửa sổ sau khi đưa thay đổi sang lịch sử của tài liệu phụ đề.

@@ -1,0 +1,554 @@
+---
+title: "Bảng Agent"
+description: "Làm việc với AI agent của HikariSub theo từng luồng hội thoại, thiết lập chế độ phê duyệt, hạn mức chi phí và điều phối nhóm nhiều agent."
+---
+
+Bảng **Agent** là nơi làm việc với AI agent của HikariSub theo từng luồng hội thoại riêng biệt. Agent đọc và chỉnh sửa phụ đề, còn mọi chỉnh sửa đều chờ trong [bảng Duyệt thay đổi](/vi/docs/ai/review) cho tới khi giữ lại hoặc hoàn tác.
+
+HikariSub không có máy chủ AI riêng. Agent chạy trên nhà cung cấp do người dùng thiết lập (bằng khoá API, đăng nhập ChatGPT hoặc OpenRouter, hay mô hình cục bộ), hoặc qua một agent cài sẵn trên máy như [Claude Code hay Codex](#agents-on-this-computer).
+
+## Mở bảng Agent [#opening-the-panel]
+
+Mở bảng qua **Xem › Bảng điều khiển › Agent**; bảng mặc định nằm ở [thanh bên AI](/vi/docs/customize/layouts#side-bars) bên trái cạnh Duyệt thay đổi. Nhấn <kbd>F1</kbd> trong bảng để mở trang hướng dẫn này.
+
+Hai lệnh sau chưa có phím tắt mặc định; có thể gán trong **Tệp › Cài đặt › Phím tắt**:
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| **Bảng Agent** | Hiện bảng Agent |
+| **Luồng agent mới** | Mở bảng với một luồng mới, giống nút **+** |
+
+Trên bản cài mới, AI mặc định tắt. Khi đang tắt, bảng chỉ hiện *AI đang tắt* kèm nút **Bật AI**, và cả hai lệnh trên đều ẩn; chọn **Chỉnh sửa › Bật AI…** để mở bảng. Nhấn **Bật AI** sẽ bật ngay tính năng AI và tải xuống thành phần AI nếu thiếu, hiển thị tiến trình (và nút **Thử lại** nếu lỗi) trên thanh ở đầu bảng: xem [Bật AI](/vi/docs/ai/settings#turning-ai-on).
+
+Trước khi thêm một nhà cung cấp có mô hình trò chuyện, hoặc cài Claude Code hay Codex, bảng sẽ nhắc *Thêm nhà cung cấp để dùng agent* kèm nút **Mở Cài đặt › AI**, và chưa gửi yêu cầu nào. Các luồng dùng mô hình **Trò chuyện** trong **Tệp › Cài đặt › AI › Mô hình**, tự chuyển sang [agent trên máy này](#agents-on-this-computer) (ưu tiên Claude Code trước rồi tới Codex) khi chưa đặt mô hình Trò chuyện.
+
+## Đặt yêu cầu [#asking]
+
+Nhập vào ô cuối bảng rồi nhấn <kbd>Enter</kbd> hoặc **Gửi** (<kbd>Shift</kbd>+<kbd>Enter</kbd> để xuống dòng). Ô nhập tự giãn cao tối đa sáu dòng trước khi cuộn.
+
+- **Tài liệu hiện tại và ngữ cảnh (đề cập `@`):** thẻ phía trên ô nhập cho biết thẻ tài liệu đang mở (*thẻ hiện tại*). Agent đọc thẻ đó cùng mọi ngữ cảnh được đính kèm, và sẽ hỏi nếu cần đính kèm thêm thẻ đang mở khác. Nhấp **Thêm ngữ cảnh (@)**, gõ `@`, hoặc kéo-thả / dán ảnh từ bảng tạm để đính kèm ngữ cảnh (mỗi thẻ hiện ước lượng số token `~N tok`):
+  - `@lines` (**Các dòng**): một khoảng dòng (ví dụ `120-180`)
+  - `@selection` (**Vùng chọn**): các dòng phụ đề đang chọn
+  - `@style` (**Kiểu chữ**): định nghĩa một kiểu chữ ASS
+  - `@hss` (**HSS**): một khối hiệu ứng nút `.hss`
+  - `@frame` (**Khung hình**): khung hình video hiện tại hoặc tại thời điểm chỉ định
+  - `@video` (**Đoạn video**): một đoạn video và âm thanh (tự lùi về khung hình chính khi mô hình không hỗ trợ video gốc: *Dự phòng khung hình chính (mô hình không hỗ trợ video gốc)*)
+  - `@audio` (**Đoạn âm thanh**): một đoạn âm thanh kèm điểm bắt đầu âm
+  - `@glossary` (**Bảng thuật ngữ**): bảng thuật ngữ dịch của dự án
+  - `@skill` (**Kỹ năng**): kích hoạt một `SKILL.md` đã cài
+  - `@thread` (**Luồng**): tham chiếu bản tóm tắt của một luồng trước đó
+  - `@tab` (**Thẻ đang mở**): đính kèm một tài liệu phụ đề đang mở khác
+- **Lệnh gạch chéo:** gõ `/` để dùng `/new` (luồng mới), `/mode` (trình đơn chế độ quyền), `/workflow` (đổi **Chế độ quy trình**), `/run <slug>` (chạy một [quy trình Studio](#studio-workflows) đã lưu), `/workflows` (mở **Quản lý quy trình**), `/compact` ([thu gọn cuộc trò chuyện](#long-conversations)), `/rewind` (mở **Tua lại điểm khôi phục**), `/fork` (rẽ nhánh từ lượt gần nhất), và `/clear-queue` (xoá hàng đợi tin nhắn tiếp theo).
+- **Thanh ngân sách ngữ cảnh:** thanh chia đoạn phía trên khung soạn hiển thị mức dùng token (`đã dùng / cửa sổ (phần trăm%)`, khi di chuột sẽ tách rõ *Hệ thống & công cụ*, *Hội thoại*, *Ngữ cảnh* và *Còn lại*) cạnh nút **Thu gọn**.
+- **Dừng lượt chạy:** nhấn <kbd>Esc</kbd> trong ô nhập hoặc nút **Dừng** để dừng lượt đang chạy sau khi lời gọi công cụ hiện tại kết thúc (*Bạn đã dừng lượt này.*).
+- **Hàng đợi nối tiếp và điều hướng:** trong lúc agent đang chạy, ô nhập hiển thị *Nối tiếp (Enter đưa vào hàng đợi, Ctrl+Enter điều hướng)…*. Nhấn <kbd>Enter</kbd> (hoặc **Đưa vào hàng đợi**) để thêm vào danh sách **Đang chờ (N)** cố định phía trên khung soạn, nơi có thể đổi thứ tự (**Di chuyển lên**, **Di chuyển xuống**), sửa, xoá hoặc **Xoá hàng đợi**; nhấn <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (hoặc **Điều hướng**) để chuyển hướng lượt đang chạy sau bước kế tiếp.
+
+Phía dưới khung soạn là [bộ chọn mô hình](#choosing-a-model) (kèm **Mức độ suy luận** đặt ở **Thấp**, **Trung bình** hoặc **Cao** cho mô hình suy luận), bộ chọn **Chế độ quy trình** (**Hỏi**, **Chỉnh sửa**, **Lập kế hoạch**, **Honya**, **Swarm**, độc lập với chế độ quyền), và nút [chế độ quyền](#modes). Khi thanh bên hẹp, các điều khiển này tự xuống hàng để không bị cắt khuất.
+
+| Chế độ quy trình | Trọng tâm |
+| --- | --- |
+| **Hỏi** | Hỏi đáp và kiểm tra chỉ đọc; không thực hiện chỉnh sửa |
+| **Chỉnh sửa** | Sửa trực tiếp phụ đề, kiểu chữ, canh thời gian và typeset |
+| **Lập kế hoạch** | Tìm hiểu trước và vạch kế hoạch trước khi sửa tệp |
+| **Honya** | Dịch thuật theo bảng thuật ngữ, biên tập TLC và kiểm tra hồ sơ nhân vật |
+| **Swarm** | Điều phối nhóm agent chuyên trách theo từng cảnh và đầu việc |
+
+Các trình đơn `/`, `@` và chế độ đều mở phía trên nút gọi, nằm gọn trong khung bảng.
+
+## Chọn mô hình [#choosing-a-model]
+
+Nhấp nút mô hình để mở bộ chọn mô hình có tìm kiếm. Mô hình hiển thị nhãn năng lực (**Thị giác**, **Video+Âm thanh**, **Suy luận**, **Nhanh**), và mô hình suy luận có thêm bộ chọn **Mức độ suy luận** (**Thấp**, **Trung bình**, **Cao**). Từ trên xuống dưới, danh sách gồm:
+
+- **Gần đây:** năm mô hình chọn gần nhất ở bất kỳ luồng nào (mới nhất lên đầu), kèm tên nhà cung cấp hoặc agent; mô hình đã gỡ sẽ tự biến mất.
+- **Từng [agent trên máy này](#agents-on-this-computer):** Claude Code, Codex rồi các agent ACP, bắt đầu bằng **Mặc định của agent** theo sau là danh sách mô hình của agent đó.
+- **Từng nhà cung cấp** theo thứ tự trong **Tệp › Cài đặt › AI** (hiện mã mô hình cạnh tên nếu khác nhau).
+- **Cài đặt › AI…** ở cuối danh sách, mở thẳng **Tệp › Cài đặt › AI › Mô hình**.
+
+Mô hình đang dùng được đánh dấu trong cả **Gần đây** và nhóm của nó. **Tệp › Cài đặt › AI › Mô hình** dùng chung bộ chọn này cho từng vai trò.
+
+Gõ để lọc theo tên mô hình, mã mô hình, nhà cung cấp hoặc agent (mục **Gần đây** tạm ẩn khi tìm; không khớp sẽ báo *Không có mô hình nào khớp*). Dùng phím <kbd>Up</kbd> và <kbd>Down</kbd> để di chuyển, <kbd>Enter</kbd> để chọn mục đang nổi bật (hoặc kết quả đầu khi đang gõ), và <kbd>Esc</kbd> để đóng. Lựa chọn áp dụng từ tin nhắn kế tiếp.
+
+Nhà cung cấp có khoá bị từ chối hoặc đang đăng xuất hiện một hàng thao tác duy nhất thay cho danh sách mô hình (*Thêm khoá cho* `<name>`, *Đăng nhập OpenRouter…*, hoặc *Đăng nhập ChatGPT…* cho Codex). Nhấp hàng đăng nhập sẽ mở **Agent ngoài**, còn hàng khoá mở **Nhà cung cấp** trong **Tệp › Cài đặt › AI**. Di chuột lên danh sách mô hình lỗi để đọc đầy đủ thông báo lỗi. Thêm, đăng nhập hoặc xoá nhà cung cấp cập nhật danh sách ngay lập tức, kể cả khi bộ chọn đang mở.
+
+## Những gì hiển thị trong luồng [#what-the-thread-shows]
+
+**Dòng thời gian hội thoại** hiển thị từng lượt:
+
+- **Tin nhắn người dùng** kèm dấu thời gian và **Khôi phục điểm lưu**. Nhấn <kbd>Esc</kbd> hai lần hoặc chạy `/rewind` để mở **Tua lại điểm khôi phục** (`Lượt X / Y`, **Lượt trước**, **Lượt sau**) với ba phạm vi: **Phụ đề và hội thoại**, **Chỉ phụ đề**, hoặc **Rẽ nhánh luồng tại đây**: xem [Điểm khôi phục](/vi/docs/ai/review#checkpoints).
+- **Phản hồi của agent** truyền trực tiếp dạng Markdown với khối mã tô màu cú pháp và nút **Sao chép** (*Đã sao chép*).
+- **Thẻ điều hướng:** nhấp mốc thời gian như `04:12.40` (*Tua video tới …*) để nhảy video tới thời điểm đó, và thẻ dòng như `L142` (*Chọn dòng …*) để chọn đúng dòng đó trong Bảng phụ đề.
+- **Mục suy luận thu gọn:** quá trình suy luận gom dưới *Đang suy luận…* / *Đã suy luận trong …* (**Bật/tắt chi tiết suy luận**).
+- **Nhóm lượt đọc/kiểm tra:** các lời gọi công cụ chỉ đọc liên tiếp gộp thành một hàng (*Đang kiểm tra N mục…* / *Đã kiểm tra N mục*), nhấp mở rộng để xem tham số và kết quả từng lệnh.
+- **Thẻ diff trực tiếp, QA hình ảnh và chỉnh sửa mã hàng loạt:**
+  - Chỉnh sửa phụ đề hiện diff tới từng từ kèm nút **Giữ** (*Đã giữ*) và **Hoàn tác** (*Đã hoàn tác*) theo phạm vi ngay cạnh nút **Duyệt thay đổi** (chỉnh sửa chế độ Tự động được mô hình thẩm định duyệt sẽ hiện nhãn *đã thẩm định*).
+  - Thẻ **So sánh khung hình** đối chiếu **Trước**, **Sau** và thanh **Chia đôi** kéo chỉnh được (**Thu hẹp** / **Mở rộng**) ngay trên dòng thời gian.
+  - Thẻ **Clip xem trước ghép cứng** phát trực tiếp các clip nháp (`hikari://clips/<id>`) với **Phát** / **Tạm dừng**, **Mở xem trước** và **Về đầu clip**.
+  - Thẻ **Chỉnh sửa mã hàng loạt** (**Tập lệnh**, **Bản vá HSS**, **Sửa hàng loạt**, *Chạy thử*) tóm tắt số dòng, kiểu chữ và khối bị ảnh hưởng kèm mục mở rộng **Xem trước tập lệnh**, **Xem trước diff** và **Hoàn tác nguyên khối**.
+- **Theo dõi AI** (*Đang theo dõi AI* / *Đang theo dõi `<worker>`*): bám theo đối tượng agent đang kiểm tra hoặc sửa trên các bảng Video, Bảng phụ đề, Âm thanh, Trình chỉnh sửa nút và Kiểu chữ (cập nhật tối đa 4 Hz mà không chiếm tiêu điểm, tự tạm dừng khi có tương tác thủ công, kèm nút **Đã tạm dừng — tiếp tục theo dõi AI** và **Dừng theo dõi AI**).
+- **Kế hoạch tác vụ** tự đánh dấu hoàn thành theo từng bước công việc.
+- **Khay thao tác chờ xử lý:** câu hỏi, đề xuất, hộp thoại tập lệnh Lua và yêu cầu duyệt từ agent con (*Từ `<worker>`*, **Mở `<worker>`**) ghim cố định vào dải **Thao tác chờ xử lý** có phân trang phía trên ô soạn (*1 / N*, **Thao tác chờ trước**, **Thao tác chờ sau**) để không bị cuộn khuất.
+- **Thông báo** như *Lượt chạy thất bại* kèm nguyên nhân và nút **Thử lại lượt này**.
+- **Tìm kiếm web**, trích dẫn và nguồn khi agent [tìm trên web](#searching-the-web).
+
+## Kỹ năng [#skills]
+
+Kỹ năng là các hướng dẫn dạng văn bản mà agent nạp khi yêu cầu khớp với mô tả của chúng. HikariSub tích hợp sẵn chín kỹ năng: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** và **video-cut-mux-burn**. Có thể thêm kỹ năng cá nhân trong thư mục người dùng và kỹ năng Dự án trong `.hikari/skills`. Kỹ năng không cấp thêm quyền hạn nào: xem [Kỹ năng](/vi/docs/ai/skills) để biết cách viết kỹ năng, thứ tự ưu tiên, kỹ năng MCP SEP-2640 và mục **Tệp › Cài đặt › AI › Kỹ năng**.
+
+## Hướng dẫn AGENTS.md [#agentsmd-instructions]
+
+Agent tuân theo các chỉ dẫn viết trong `AGENTS.md`:
+
+- `AGENTS.md` trong [thư mục người dùng](/vi/docs/automation/user-folder#whats-in-it) áp dụng cho mọi luồng.
+- `AGENTS.md` ở thư mục gốc của một [Dự án](/vi/docs/basics/files-and-formats#projects) đang mở áp dụng cho các luồng tạo trong cửa sổ đó (giữ nguyên kể cả khi mở lại luồng ở cửa sổ khác).
+
+Các chỉ dẫn nạp theo thứ tự: của HikariSub, cá nhân rồi đến Dự án. Mỗi tệp đọc tối đa 32 KiB; tệp trống hoặc không tồn tại được bỏ qua. `AGENTS.md` của Dự án luôn được nạp bất kể trạng thái tin cậy thư mục vì nó chỉ là văn bản thuần và không cấp quyền. Claude Code, Codex và [các agent ACP](#acp-agents) cũng nhận đúng bộ chỉ dẫn này thay cho tệp chỉ dẫn riêng của chúng; Claude Code và Codex nạp lại khi tiếp tục phiên, còn agent ACP nhận trước tin nhắn đầu tiên và khi mở phiên mới.
+
+Khi Dự án của luồng hiện tại có tệp `AGENTS.md` khác trống, phía trên luồng sẽ hiện thanh *Đang áp dụng hướng dẫn AGENTS.md của dự án này* kèm nút **Mở**.
+
+## Tệp dự án [#project-files]
+
+Trong cửa sổ đang mở [Dự án](/vi/docs/basics/files-and-formats#projects), agent có thể đọc, sửa và tạo tệp bên trong thư mục Dự án. Mọi thay đổi ghi tệp đều chờ trong [bảng Duyệt thay đổi](/vi/docs/ai/review#project-files) và chỉ ghi xuống đĩa khi nhấn **Giữ**, bất kể thư mục có được tin cậy hay không; trước lúc đó, agent sẽ đọc phiên bản đang chờ duyệt của chính nó. Tệp đang mở trong thẻ tài liệu sẽ được sửa qua các thao tác phụ đề.
+
+Tệp bị loại trừ trong cài đặt cá nhân hoặc bất kỳ Dự án bao ngoài nào đều bị ẩn khỏi agent. Nếu `project.toml` hoặc `project.local.toml` của Dự án tồn tại nhưng không đọc được, toàn bộ tệp trong Dự án đó bị ẩn khỏi AI, và phản hồi báo *Không thể đọc tệp cài đặt của Dự án này nên các tệp của nó không được gửi tới AI:* kèm đường dẫn.
+
+Mọi thao tác ghi bên trong `.hikari` đều hỏi xác nhận ở mọi chế độ: xem [Danh sách luôn hỏi xác nhận](#the-always-ask-list). Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai) để biết các tệp không bao giờ gửi tới AI.
+
+## Typeset biển chữ [#typesetting-signs]
+
+Khi nhận yêu cầu typeset biển chữ, agent theo kỹ năng tích hợp sẵn **typesetting**. Nó xem khung hình video sạch chưa gắn phụ đề, lấy mẫu màu của biển chữ, xác định bốn góc và giao việc sinh thẻ định vị cho các [công cụ trực quan](/vi/docs/typesetting/visual-tools) của HikariSub:
+
+- **Phối cảnh** khớp dòng chữ vào bốn góc biển bằng `\pos`, `\org`, xoay, `\fax` và tỷ lệ.
+- Công cụ cắt vùng và vẽ sinh vùng cắt hình chữ nhật, cắt vectơ hoặc hình dạng.
+- **Dịch chuyển vị trí** di chuyển đồng bộ toạ độ vị trí, điểm `\move`, vùng cắt và `\org` cho biển chữ chuyển động.
+- **Hydra** đặt, cộng, nhân hoặc nội suy một thẻ qua nhiều dòng.
+
+Agent tự viết các thẻ định dạng như phông chữ, màu sắc và đường viền.
+
+Trước khi áp dụng, HikariSub chạy kiểm tra kết xuất riêng từng dòng trên khung hình và so vùng mực kết xuất với biển chữ mục tiêu. Một dòng đạt chuẩn khi mọi cạnh nằm trong sai số 4 pixel video. Agent có thể đặt tối đa 100 dòng cùng lúc và chỉ áp dụng khi mọi dòng đều đạt (nếu không sẽ không áp dụng dòng nào và báo lại những dòng lệch). Các dòng đạt chuẩn đi vào như một bước hoàn tác và chờ trong [Duyệt thay đổi](/vi/docs/ai/review).
+
+Thao tác đặt dòng tuân theo [chế độ](#modes) của luồng: ở chế độ Thủ công nó hỏi dưới dạng [câu hỏi xác nhận](#questions) thay vì đề xuất, còn ở chế độ Tự động mô hình thẩm định sẽ duyệt. Typeset yêu cầu đang mở video.
+
+## Canh thời gian karaoke [#timing-karaoke]
+
+Khi nhận yêu cầu canh thời gian karaoke hoặc áp dụng mẫu, agent theo kỹ năng **karaoke-templater** dùng trực tiếp các hàm karaoke nội bộ của HikariSub:
+
+- **Tách âm tiết:** [tách](/vi/docs/karaoke/split-and-join) dòng thành các âm tiết theo quy tắc ngôn ngữ đang đặt, khớp với chế độ karaoke của bảng Âm thanh.
+- **Canh thời gian:** đặt thời lượng âm tiết và [bám dính](/vi/docs/karaoke/onset-snap) ranh giới bên trong vào điểm bắt đầu giọng hát gần nhất trong phạm vi 100 ms, giữ mỗi âm tiết tối thiểu 10 ms.
+- **[Công cụ canh kanji](/vi/docs/karaoke/kanji-timer):** sao chép âm tiết romaji đã canh sang các dòng kanji tương ứng.
+- **Kiểm tra:** tra [từ điển cách đọc](/vi/docs/karaoke/furigana#the-reading-dictionary) và chạy [Kiểm tra karaoke](/vi/docs/karaoke/karaoke-check).
+
+Các bước này chỉ trả văn bản về cho agent chứ chưa sửa tệp; bước ghi văn bản vào dòng mới hỏi xác nhận tuỳ theo [chế độ](#modes) của luồng.
+
+Với một [mẫu karaoke](/vi/docs/karaoke/templater), agent xem trước kết quả từ một dòng mà không sửa tệp, sau đó chạy trình xử lý mẫu karaoke trên toàn bộ dòng karaoke hoặc các dòng chỉ định. Kết quả thay thế đầu ra mẫu trước đó trong một bước hoàn tác chờ tại [Duyệt thay đổi](/vi/docs/ai/review), tuân theo chế độ của luồng.
+
+Trong tệp `.hss`, mẫu karaoke và sơ đồ nút là các khối `[template]` và `[graph]` riêng thay vì dòng Comment. Hiện chưa có công cụ AI nào ghi khối `[template]`: nếu ghi mẫu ASS hoặc sơ đồ thành dòng Comment trong `.hss`, chúng sẽ nằm im như ghi chú thường và được `document.apply` báo trong `idleTemplates`. Với khối sơ đồ nút, agent dùng `effects.save`.
+
+### WhisperX và Montreal Forced Aligner [#whisperx-and-the-montreal-forced-aligner]
+
+Nếu máy đã cài `whisperx` hoặc `mfa` trên `PATH`, agent có thể gọi để căn khớp lời hát. HikariSub không đóng gói sẵn hai công cụ này; nếu thiếu, agent sẽ được báo là chưa cài.
+
+Mỗi lần chạy đều hỏi xác nhận ở mọi chế độ, kể cả Toàn quyền, tương tự [danh sách luôn hỏi xác nhận](#the-always-ask-list). HikariSub ghi âm thanh của dòng và lời hát ra thư mục tạm, chạy bộ căn khớp cục bộ, đọc mốc thời gian từng từ rồi xoá thư mục tạm. Âm thanh không bao giờ được tải lên, agent chỉ nhận các mốc thời gian, còn bước ghi thời gian vào dòng tuân theo quy tắc chỉnh sửa bình thường.
+
+## Tạo hiệu ứng nút [#building-node-effects]
+
+Agent có thể xem sơ đồ sẵn có và các nút khả dụng, dựng hoặc sửa [hiệu ứng nút](/vi/docs/karaoke/node-effects) từng bước, và xem trước các dòng tạo tự động mà không sửa tệp. Sau đó nó lưu sơ đồ hoặc áp dụng (tương đương nút **Áp dụng** trên thanh chế độ), mỗi thao tác thành một bước hoàn tác tuân theo chế độ luồng (hỏi ở Thủ công, mô hình thẩm định duyệt ở Tự động, áp dụng thẳng ở Toàn quyền).
+
+Sơ đồ có chứa nút Lua không bao giờ chạy qua agent; cả xem trước lẫn Áp dụng đều không ghi gì. Hãy mở chúng trong [hiệu ứng nút](/vi/docs/karaoke/node-effects#lua-nodes) để chạy cùng hộp thoại tin cậy Lua thông thường.
+
+Agent kết nối qua MCP chỉ đọc và xem trước được sơ đồ, không thể lưu hay áp dụng.
+
+## Phông chữ [#fonts]
+
+Agent kiểm tra, rà soát và quản lý phông chữ của tài liệu qua sáu công cụ phông tích hợp sẵn (cộng thêm tài nguyên `hikari://fonts/active`):
+
+- `fonts.list`, `fonts.search`: liệt kê và tìm phông trong hệ thống, thư mục dự án và tệp đính kèm, gồm đặc tính kiểu, hỗ trợ chữ viết và trục phông biến thiên (SFNT `fvar`).
+- `fonts.audit`, `fonts.check_coverage`: kiểm tra kiểu chữ và dòng để phát hiện thiếu họ phông, thiếu glyph (kèm mã dòng bị ảnh hưởng), lệch in đậm/in nghiêng giả, và phông đính kèm không dùng.
+- `fonts.collect`, `fonts.attach`: thu thập các tệp phông cần thiết hoặc đính kèm vào tài liệu trong một bước nguyên tử chờ tại [bảng Duyệt thay đổi](/vi/docs/ai/review).
+
+## Chỉnh sửa mã hàng loạt và vá .hss [#bulk-code-edits-and-hss-patching]
+
+- **`document_script` trong hộp cát:** khi cần sửa hàng loạt (như biến đổi trên 5 dòng cùng lúc), agent có thể chạy tập lệnh JavaScript hoặc TypeScript trong hộp cát cô lập không có quyền truy cập hệ thống tệp hay mạng (không `import` hay `require`; giới hạn 256 KB mã nguồn, thời gian chạy 2.000 ms, 50.000 thay đổi, 200.000 dòng, 10.000 kiểu chữ) dùng các bộ trợ giúp `doc`, `tags`, `time` và `log`. Công cụ hỗ trợ xem trước `dry_run` và áp dụng thành một bước hoàn tác nguyên tử trong [Duyệt thay đổi](/vi/docs/ai/review).
+- **Kiểm tra và vá `.hss` (`hss.check`, `hss.patch`):** kiểm tra hợp lệ mã nguồn `.hss` và áp dụng bản vá cấp khối (giới hạn trong tài liệu hoặc thư mục dự án) vào Duyệt thay đổi.
+
+## Video, âm thanh, clip và đóng gói MKV [#video-audio-clips-and-muxing]
+
+Agent có thể kiểm tra phương tiện, trích đoạn âm thanh ngắn, kết xuất clip xem trước, và lập kế hoạch hoặc chạy cắt và đóng gói MKV:
+
+- **Kiểm tra và trích xuất (`media.inspect`, `media.extract_audio`):** đọc siêu dữ liệu thùng chứa, video, âm thanh, phụ đề và khung hình chính, hoặc trích đoạn WAV, MP3 hay Opus vào **ClipStore** tạm cô lập (`hikari://clips/<id>`, quản lý qua `clips.list`, `clips.read` và `clips.delete`).
+- **Ghép cứng clip kiểm chứng (`media.burn_clip`):** kết xuất clip ngắn gắn phụ đề cứng bằng FFmpeg `libass` nhanh hoặc đường ống BGRA khớp khung nhìn với `libass` hay `VSFilterMod`.
+- **Cắt và đóng gói (`mux.plan`, `mux.cut`, `mux.run`):** lập cấu hình đóng gói, cắt clip hoặc chạy đóng gói MKV bất đồng bộ qua MCP Tasks.
+- **Truyền tải video và âm thanh đa phương thức:** cách gửi `@video` và `@audio` tự thích ứng theo mô hình: `gpt-6.3-astra` xem clip qua `video_read` trên HA1; Google Gemini (2.5 / 3.x / 4.x) nhận video và âm thanh gốc (`inlineData` dưới 20 MiB, hoặc truyền File API qua bộ chuyển tiếp cô lập của HikariSub); OpenRouter tuân theo `input_modalities` khai báo của từng mô hình; còn Claude và các mô hình không đọc video nhận dải khung hình PNG có dấu thời gian giới hạn dung lượng kèm `audio_peaks`.
+
+## Bộ công cụ đầy đủ (canh thời gian, QC, typeset trực quan và không gian làm việc) [#full-studio-tools-timing-qc-visual-typesetting-and-workspace]
+
+Qua 170 thao tác HA1, agent xử lý thêm các tác vụ canh thời gian, QC, typeset trực quan và không gian làm việc:
+
+- **Canh thời gian, âm thanh và căn khớp cưỡng bức:** `audio.silence_segments`, `video.keyframes` mở rộng (`includeDetails`) và `audio.peaks` (`includeDb`), `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead` và `align.run`.
+- **QC, chính tả, ngữ pháp, tiếng Nhật và so sánh:** `qc.audit` tất định (CPS, CPL, số dòng tối đa, nháy ngắn, chồng thời gian, thẻ lỗi cú pháp, thiếu kiểu chữ, toạ độ ngoài khung hình và dòng trùng), `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab) và `document.compare`.
+- **Typeset trực quan và đồ nét ảnh:** `visual.sample_frame_color` (chấm màu trên khung hình), `visual.measure_text_bbox`, `visual.solve_perspective` (giải phối cảnh 4 điểm), `motion.inspect`, `motion.apply_tracking` và `node.trace_image` (đồ nét vectơ từ ảnh điểm).
+- **Không gian làm việc, lấy mẫu lại, xuất tệp và VCS ngữ nghĩa ASS:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` (đa định dạng, kể cả `lineIds` của `.hss`), cùng `vcs.status`, `vcs.diff`, `vcs.stage` và `vcs.commit` trong phạm vi cô lập.
+
+## Khung hình chính và macro [#keyframes-and-macros]
+
+Agent có thể thay khung hình chính của video giống **Video › Mở khung hình chính…**, hỏi xác nhận theo [chế độ](#modes) của luồng. Nó liệt kê được các macro Tự động hoá đã tải nhưng không thể chạy chúng (chỉ plugin mới chạy được). Các [tập lệnh Lua](#lua-scripts) do chính agent viết luôn hỏi xác nhận mỗi lần chạy ở mọi chế độ.
+
+Dấu đánh dấu hàng trong bảng phụ đề và lô khung hình video thô chỉ dành cho [plugin](/vi/docs/plugins/write-your-first-plugin#grid-row-marks); agent kiểm tra video qua ảnh khung hình.
+
+## Git và yêu cầu kéo [#git-and-pull-requests]
+
+Trong thư mục đã tin cậy, agent đọc được trạng thái kho lưu trữ, diff theo dòng, commit, lịch sử dòng và yêu cầu kéo. Các tệp bị loại trừ trong cài đặt cá nhân hoặc Dự án bao ngoài sẽ bị bỏ qua (kể cả qua các lần đổi tên trong lịch sử dòng), và tệp `project.toml` hoặc `project.local.toml` không đọc được sẽ ẩn toàn bộ tệp của Dự án đó khỏi AI.
+
+Agent cũng có thể đưa vào vùng chờ (stage), gỡ khỏi vùng chờ (unstage), huỷ bỏ thay đổi, commit, quản lý nhánh và stash, giải quyết xung đột, tải về (fetch), kéo mã (pull), đẩy mã (push), sao chép kho, mở yêu cầu kéo, đăng bình luận và đánh giá, đánh dấu giải quyết hoặc mở lại chuỗi nhận xét, gộp yêu cầu kéo và chạy lại các bước kiểm tra lỗi:
+
+- **Phần lớn thao tác ghi luôn hỏi xác nhận:** mọi thay đổi kho lưu trữ ngoài stage/unstage thông thường, cùng toàn bộ thao tác ghi lên máy chủ Git, đều nằm trong [danh sách luôn hỏi xác nhận](#the-always-ask-list) ở mọi chế độ. Mỗi thẻ hỏi rõ bằng ngôn ngữ trực diện (như *Xoá một nhánh?*, *Xoá thay đổi trong stash?*, *Sao chép kho lưu trữ?*, *Giải quyết xung đột?*, *Gửi bình luận?*, *Gửi đánh giá?*, *Đổi trạng thái chuỗi nhận xét?*, *Gộp yêu cầu kéo?* và *Chạy lại các kiểm tra lỗi?*) và liệt kê đúng đối tượng trước khi duyệt (**Kho lưu trữ**, **Nhánh**, **Nhánh mới**, **Thông điệp**, **Địa chỉ**, **Tệp**, **Mất phiên bản đã stage của**, **Đánh dấu xung đột đã giải quyết ở**, **Thay thế commit đã có trên**, **Chuyển vào thùng rác theo trạng thái hiện tại**, **Commit cuối trên đó**, **Stash**, **Vào nhánh**, **Dạng nháp, vào nhánh**, **Tiêu đề**, **Nội dung**, **Dòng văn bản** và **Chuỗi nhận xét**). Nếu commit, nhánh, tệp hoặc đích thay đổi sau khi bấm duyệt, thao tác sẽ bị từ chối.
+- **Stage và unstage** tuân theo [chế độ](#modes) của luồng, ngoại trừ khi tệp đã có thay đổi stage kèm chỉnh sửa mới hơn chồng lên, hoặc khi stage đánh dấu một xung đột đã giải quyết: cả hai trường hợp đều luôn hỏi ở mọi chế độ.
+
+Agent [kết nối qua MCP](/vi/docs/ai/connect-an-agent) đọc được kho lưu trữ (trừ các tệp giữ lại khỏi AI), nhưng không thể thay đổi kho hay mở yêu cầu kéo.
+
+## Tìm kiếm web [#searching-the-web]
+
+Các luồng áp dụng tuỳ chọn **Tệp › Cài đặt › AI › Tìm kiếm web › Cho phép AI tìm kiếm trên web** từ tin nhắn tiếp theo mỗi khi bật hoặc tắt.
+
+- **Hàng tìm kiếm:** lượt tìm hiện dạng *Đã tìm trên web*, *Đã tìm bằng Google* hoặc *Đã tìm bằng* `<dịch vụ>` (như *Đã tìm bằng Brave Search*) kèm truy vấn; trang đã tải hiện dạng *Đã đọc* kèm tên trang. Mở rộng hàng để xem URL đầy đủ.
+- **Trích dẫn:** các thẻ đánh số nằm ngay sau nhận định có nguồn. Di chuột lên thẻ để xem tiêu đề trang, tên trang, đoạn trích (nếu có) và nút **Mở trong trình duyệt**.
+- **Nguồn:** liệt kê bên dưới các phản hồi có trích dẫn; nếu quá năm nguồn sẽ thu gọn dưới **Hiện thêm 2 nguồn**.
+- **Gợi ý của Google:** phản hồi Gemini có tìm kiếm sẽ kèm các thẻ gợi ý tìm kiếm của Google, nhấp để mở trong trình duyệt.
+- **Lỗi dịch vụ:** hết hạn mức hoặc khoá bị từ chối sẽ báo lỗi ngay trong luồng (như *Brave Search đã hết lượt tìm* hoặc *Brave Search từ chối khoá của HikariSub*, tiếp theo là *Dịch vụ tìm kiếm trả về 429. Câu trả lời tiếp tục mà không tìm kiếm web.*) kèm nút **Mở Cài đặt › AI**.
+
+Chỉ các liên kết `http` và `https` mới được mở, luôn mở trong trình duyệt mặc định. Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai) để biết dữ liệu nào được gửi và lưu khi tìm kiếm.
+
+## Máy chủ MCP [#mcp-servers]
+
+Thêm máy chủ MCP bên ngoài trong **Tệp › Cài đặt › AI › MCP › Máy chủ MCP** để cấp thêm công cụ cho agent của HikariSub. Cơ chế này ngược chiều với [kết nối agent ngoài](/vi/docs/ai/connect-an-agent) (nơi agent ngoài gọi vào HikariSub). Chỉ luồng chạy trên nhà cung cấp API mới dùng các máy chủ này; Claude Code, Codex, agent ACP và ứng dụng khách MCP bên ngoài không dùng.
+
+Khi chưa có máy chủ nào, danh sách hiện *Chưa có máy chủ MCP nào. Hãy thêm một máy chủ để cấp công cụ cho agent.* Nhấn **Thêm máy chủ…** để thiết lập:
+
+- **Tên**
+- **Chạy dưới dạng:** *Một lệnh trên máy tính này* hoặc *Một URL (streamable HTTP)*
+- Với lệnh: **Lệnh** (tách từ theo quy tắc shell) và **Biến môi trường** (mỗi dòng một cặp `NAME=value`)
+- Với URL: **URL** (`http` hoặc `https`) và **Mã Bearer** tuỳ chọn (chỉ gửi qua `http` thuần tới localhost hoặc nút ngang hàng Tailscale)
+- **Tin tưởng khai báo công cụ của máy chủ này** (tắt theo mặc định: xem [Khi nào cần hỏi xác nhận](#what-asks))
+
+Biến môi trường và mã thông báo được lưu vào chuỗi khoá hệ thống, không bao giờ ghi vào `settings.toml`, và không hiển thị lại. Để trống khi chỉnh sửa để giữ giá trị đang lưu; **Xoá** gỡ cả máy chủ lẫn bí mật của nó. Thay đổi áp dụng ngay.
+
+Máy chủ chạy bằng lệnh thực thi dưới quyền người dùng hệ điều hành bên ngoài hộp cát AI, trong thư mục chính của người dùng với biến môi trường hiện tại, và dừng khi thành phần AI dừng.
+
+Máy chủ chỉ khởi động khi có luồng cần đến. Mỗi hàng hiện lệnh hoặc URL cùng trạng thái (*Khởi động khi agent cần*, *Đang khởi động…*, *Đã kết nối · 3 công cụ*, hoặc *Thất bại:* kèm nguyên nhân). Luồng chờ tối đa 5 giây lúc khởi động; máy chủ khởi động chậm hơn sẽ gắn vào khi sẵn sàng, còn máy chủ lỗi sẽ thử lại ở luồng kế tiếp.
+
+Luồng không nạp trước toàn bộ công cụ của mọi máy chủ: agent chỉ thấy tên từng máy chủ (40 ký tự đầu) và tự khám phá công cụ theo nhu cầu qua `search_tools`.
+
+### Máy chủ MCP từ plugin [#mcp-servers-from-plugins]
+
+Các [plugin](/vi/docs/plugins/using-plugins) đang bật có thể đóng gói sẵn máy chủ MCP. Chúng xuất hiện trong **Máy chủ MCP** gắn nhãn tên plugin trong ngoặc cùng *Từ plugin, trong hộp cát riêng*, dùng công tắc bật/tắt thay cho **Sửa** và **Xoá**:
+
+- Mặc định tắt cho tới khi bật công tắc; khi bật sẽ hiện trạng thái, ô tin cậy và danh sách công cụ giống máy chủ người dùng thêm.
+- Máy chủ MCP từ plugin chạy bên trong hộp cát chương trình của plugin với chỉ môi trường của plugin, không bao giờ chạy dưới quyền người dùng hệ điều hành, và từ chối chạy nếu không áp dụng được hộp cát đầy đủ (hoặc nếu chương trình chưa tải về, báo *Thất bại:* kèm lý do).
+- Tắt plugin sẽ gỡ máy chủ của nó khỏi các luồng; gỡ cài đặt plugin sẽ xoá trạng thái bật/tắt.
+
+### Khi nào cần hỏi xác nhận [#what-asks]
+
+Việc duyệt công cụ dựa trên gợi ý chỉ đọc và phá huỷ mà máy chủ khai báo, nhưng HikariSub chỉ tôn trọng chúng khi đã chọn **Tin tưởng khai báo công cụ của máy chủ này**. Máy chủ chưa tin cậy sẽ hỏi trước mọi lời gọi công cụ ở mọi chế độ.
+
+| Công cụ | Xử lý |
+| --- | --- |
+| Chỉ đọc | Chạy không cần hỏi |
+| Có thể phá huỷ dữ liệu, hoặc máy chủ không khai báo gợi ý | Hỏi ở mọi chế độ kể cả Toàn quyền, chỉ có **Cho phép một lần** và **Từ chối** |
+| Thay đổi dữ liệu nhưng không phá huỷ | Tuân theo [chế độ](#modes) của luồng; **Cho phép trong luồng này** áp dụng cho công cụ đó |
+| Như trên, kèm bật **Chạy … không cần hỏi** trong hàng của máy chủ | Chạy không cần hỏi |
+
+Sau khi máy chủ kết nối, hàng của nó liệt kê các công cụ kèm ô kiểm **Chạy … không cần hỏi** cho các công cụ ghi không phá huỷ, cùng nhãn *chỉ đọc, không bao giờ hỏi* hoặc *hỏi mỗi lần* cho các công cụ còn lại. Thẻ phê duyệt nêu rõ tên máy chủ và công cụ; công cụ luôn hỏi sẽ ghi thêm *Máy chủ MCP của công cụ này không cam kết rằng nó chỉ đọc hoặc không gây thay đổi không thể hoàn tác.* Sau khi dừng lượt chạy, chỉ các công cụ chỉ đọc mới được chạy tiếp.
+
+Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai) để biết dữ liệu máy chủ MCP bên ngoài nhận được.
+
+## Các agent trên máy tính này [#agents-on-this-computer]
+
+Thay vì nhà cung cấp API, các luồng có thể chạy trên agent cài sẵn trên máy: Claude Code, hoặc (trên Linux và các môi trường hỗ trợ hộp cát) Codex và [agent ACP](#acp-agents). Khi `claude` có trong `PATH`, [bộ chọn mô hình](#choosing-a-model) xếp **Claude Code** đầu tiên, kế đến là **Codex** (khi `codex` có trong `PATH`) và các agent ACP. Không cần thiết lập nhà cung cấp API.
+
+Mỗi agent có một nhóm riêng trong bộ chọn mô hình bắt đầu bằng **Mặc định của agent**, theo sau là các mô hình của chính nó. HikariSub tải danh sách mô hình ở lần đầu mở bộ chọn (*Đang tải danh sách mô hình…*) và lưu đệm qua các phiên. Nếu lỗi, ứng dụng giữ danh sách đệm cũ và báo *Không thể tải danh sách mô hình* kèm lý do (như *Quá thời gian chờ 30 giây.*) và nút **Thử lại**. Có thể đổi mô hình ngay trong cùng một agent giữa chừng luồng.
+
+Agent ngoài nhận đầy đủ hướng dẫn [AGENTS.md](#agentsmd-instructions) và hướng dẫn Dự án (kể cả khi tiếp tục luồng). Các công cụ tệp tích hợp sẵn của chúng bị tắt để mọi thao tác đọc và sửa tệp đều đi qua HikariSub.
+
+Nếu `claude` hay `codex` trên `PATH` là một shim của mise hoặc asdf, HikariSub sẽ phân giải vượt qua shim để tìm tệp thực thi thật phía sau trong `PATH` hoặc do mise/asdf cung cấp. Nếu không phân giải được, agent được coi là chưa cài và **Tệp › Cài đặt › AI › Agent ngoài** sẽ báo nguyên nhân (ví dụ *Tìm thấy shim mise nhưng mise không phân giải được:* kèm đường dẫn shim).
+
+### Claude Code [#claude-code]
+
+Luồng Claude Code chạy bằng tệp thực thi `claude` cục bộ, dùng sẵn phiên đăng nhập và mô hình mặc định của nó:
+
+- Các công cụ riêng của Claude Code (lệnh shell, sửa tệp, agent con), cài đặt và máy chủ MCP của nó đều tắt; nó chỉ dùng công cụ của HikariSub.
+- Mọi chỉnh sửa chờ trong [bảng Duyệt thay đổi](/vi/docs/ai/review) như bình thường.
+- Chi phí lượt chạy báo về được tính vào [hạn mức chi phí](#cost-caps) theo luồng và theo ngày.
+- Lượt thất bại nối thêm đầu ra của `claude` sau dòng *Claude phản hồi:*.
+
+Ở lần dùng đầu tiên, HikariSub tải xuống Claude Agent SDK để giao tiếp với `claude`: xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai).
+
+### Codex [#codex]
+
+Luồng Codex chạy bằng tệp thực thi `codex` cục bộ sử dụng đăng nhập ChatGPT riêng của HikariSub (**Đăng nhập ChatGPT…** trong **Tệp › Cài đặt › AI › Agent ngoài**), tách biệt với `~/.codex` để bên này không làm đăng xuất bên kia. Codex sẽ không chạy nếu thiếu bước đăng nhập này. Trên Windows nó chạy ở quyền thấp ([Trên Windows](#on-windows)), và chỉ hiển thị trên hệ thống có hộp cát giới hạn được phạm vi ghi ([Khi một agent không khả dụng](#when-an-agent-isnt-offered)):
+
+- Codex chỉ dùng công cụ của HikariSub; lệnh riêng, ghi tệp trực tiếp, hộp thoại quyền, agent con và cài đặt `~/.codex` của nó đều tắt.
+- Mọi chỉnh sửa chờ trong [Duyệt thay đổi](/vi/docs/ai/review).
+- Codex chỉ báo số token chứ không báo chi phí tiền tệ, nên luồng hiện *không báo chi phí* và bỏ qua [hạn mức chi phí](#cost-caps); giới hạn gói ChatGPT của người dùng sẽ áp dụng thay thế.
+
+### Các agent ACP [#acp-agents]
+
+Luồng có thể chạy trên bất kỳ agent nào hỗ trợ giao thức Agent Client Protocol (ACP), quản lý tại **Tệp › Cài đặt › AI › Agent ngoài**:
+
+- **OpenCode:** tự nhận diện khi `opencode` có trong `PATH` (chạy `opencode acp`).
+- **Antigravity:** tự nhận diện khi `agy` bản 1.5.0 trở lên có trong `PATH` (chạy `agy acp`; bản cũ hơn hiện lệnh cập nhật `agy update`).
+- **Agent ACP tuỳ chỉnh:** nhấn **Thêm agent** cho bất kỳ agent ACP chạy qua stdio nào, nhập **Tên**, **Lệnh** và **Tham số**. Mỗi hàng hiện đường dẫn lệnh đã phân giải kèm nút **Sửa** và **Xoá**.
+
+Agent ACP hoạt động giống Claude Code và Codex: chỉ nhận công cụ của HikariSub (không có tệp hay terminal), và chỉnh sửa đi vào [Duyệt thay đổi](/vi/docs/ai/review). Mỗi agent có quyền truy cập mạng nhưng chỉ được ghi vào thư mục riêng của mình (các thư mục `opencode` trong thư mục chính với OpenCode; `ai/agents` trong thư mục người dùng với Antigravity và agent tuỳ chỉnh). Trên Linux có Landlock, quyền đọc cũng giới hạn trong thư mục riêng và thư viện hệ thống để chúng chỉ tiếp cận tệp của bạn qua công cụ HikariSub. Trên Windows chúng đọc được tệp trên máy ([Trên Windows](#on-windows)); nơi không có hộp cát sẽ không hiển thị ([Khi một agent không khả dụng](#when-an-agent-isnt-offered)).
+
+Nếu chưa thiết lập Claude Code, Codex hay nhà cung cấp API nào, luồng mới tự chọn agent ACP khả dụng đầu tiên.
+
+#### Đăng nhập Antigravity [#signing-in-to-antigravity]
+
+Antigravity cần đăng nhập Google. Nhấn **Đăng nhập bằng Google…** trên hàng của nó, hoàn tất đăng nhập trên trình duyệt, dán mã vào ô **Mã từ trang Google** rồi nhấn **Tiếp tục** (*Đang kiểm tra mã…*, sau đó *Đã đăng nhập bằng Google*). Nút **Đăng xuất** xoá phiên đăng nhập này.
+
+HikariSub lưu thông tin đăng nhập này trong chuỗi khoá của bạn và không bao giờ đọc `~/.gemini`, giữ nguyên mọi phiên đăng nhập Antigravity bên ngoài.
+
+Nếu muốn kết nối ngược một phiên Claude Code hoặc Codex chạy độc lập vào HikariSub, xem [Kết nối Claude Code hoặc Codex](/vi/docs/ai/connect-an-agent).
+
+### Trên Windows [#on-windows]
+
+Trên Windows, Codex và các agent ACP (OpenCode, Antigravity và agent tuỳ chỉnh) chạy với quyền thấp thay vì trong app container. Chúng có thể đọc tệp của người dùng và mật khẩu đã lưu của các ứng dụng khác, nhưng chỉ ghi được vào thư mục riêng, không đọc được khoá của HikariSub và chỉ sửa phụ đề qua công cụ của HikariSub. Nhiều agent quyền thấp chạy song song có thể truy cập thư mục của nhau. **Tệp › Cài đặt › AI › Agent ngoài** cảnh báo ngay trên hàng của chúng: *Trên Windows, agent này chạy với quyền thấp. Nó có thể đọc tệp của bạn và mật khẩu đã lưu của ứng dụng khác, nhưng không đọc được khoá của HikariSub.*
+
+Claude Code vẫn chạy bên trong app container nên không có cảnh báo này.
+
+Nếu thư mục người dùng nằm ngoài hồ sơ người dùng Windows (như bản di động đặt ở `D:\Tools`), các agent ngoài như Codex sẽ không khởi chạy được, và bảng Agent sẽ giải thích lý do. Bản cài đặt tiêu chuẩn hoạt động bình thường.
+
+Trên Windows, HikariSub lưu khoá AI và phiên đăng nhập trong một thư mục riêng tư thay vì Windows Credential Manager: xem [Khoá trên Windows](/vi/docs/ai/settings#keys-on-windows).
+
+### Khi một agent không khả dụng [#when-an-agent-isnt-offered]
+
+Codex và agent ACP đòi hỏi hộp cát cấp hệ điều hành để cô lập thư mục của chúng. Trên hệ thống thiếu hỗ trợ này (chẳng hạn nhân Linux không bật Landlock), chúng bị ẩn khỏi bộ chọn mô hình và mục **Agent ngoài** báo *Không khả dụng: hệ thống này không thể giới hạn agent trong thư mục riêng của nó.* Nếu HikariSub không mở được kênh công cụ riêng, hàng sẽ báo *Không khả dụng: HikariSub không thể mở kênh công cụ riêng cho agent này trên hệ thống.* Claude Code vẫn khả dụng vì toàn bộ công cụ nội bộ của nó đã bị tắt.
+
+Các luồng cũ gắn với agent không khả dụng sẽ báo lỗi *Agent này không thể khởi chạy tại đây* kèm nút **Mở Cài đặt › AI**.
+
+Agent ACP tuỳ chỉnh có tệp thực thi nằm bên trong một Dự án đang mở cũng bị chặn (*Không khả dụng: lệnh nằm bên trong một dự án đang mở mà nó có thể đọc.*).
+
+## Các chế độ quyền [#modes]
+
+Chế độ quyền của từng luồng quyết định những gì agent được phép thay đổi mà không cần hỏi. Đọc dữ liệu, chọn dòng và mở, đóng hay chuyển tiêu điểm bảng điều khiển không bao giờ cần hỏi.
+
+| Chế độ | Những gì cần hỏi |
+| --- | --- |
+| **Thủ công** | Duyệt mọi [chỉnh sửa phụ đề](#proposals) trước khi áp dụng, cùng mọi thay đổi khác. Đọc không bao giờ hỏi |
+| **Tự động** | Mô hình thẩm định duyệt từng thay đổi, hoặc chuyển lại cho bạn hỏi kèm lý do |
+| **Toàn quyền** | Không hỏi gì, trừ [danh sách luôn hỏi xác nhận](#the-always-ask-list), [tập lệnh Lua](#lua-scripts) và [cài đặt plugin](#plugins) |
+
+Luồng mới mặc định chạy ở **Tự động**. Chuyển chế độ qua nút chế độ hoặc `/mode`. Mục **Tệp › Cài đặt › AI › Agent › Chế độ cho luồng mới** (cũng mở được từ **Mặc định cho luồng mới** ở cuối trình đơn chế độ) đặt chế độ mặc định.
+
+**Toàn quyền** hiển thị màu đỏ và gắn nhãn *Toàn quyền* lên tiêu đề luồng. Lần đầu chọn, HikariSub hiện hộp thoại *Bật chế độ Toàn quyền?* liệt kê các mục vẫn phải hỏi, kèm ô **Không cảnh báo lại**.
+
+### Mô hình thẩm định (Judge) [#the-judge]
+
+Ở chế độ Tự động, mô hình **Thẩm định (Judge)** trong **Tệp › Cài đặt › AI › Mô hình** kiểm tra từng thay đổi đề xuất trước khi thực thi. Nó chỉ thấy yêu cầu thay đổi (gồm văn bản sắp ghi) và tin nhắn của người dùng, không thấy nội dung tệp hay đầu ra công cụ agent đã đọc, nên nội dung không đáng tin không thể dụ nó phê duyệt. Nếu mô hình thẩm định từ chối hoặc không phản hồi, HikariSub hỏi trực tiếp người dùng và hiện lý do sau mục *Lý do:*. Chi phí của mô hình thẩm định được tính chung vào chi phí luồng.
+
+### Câu hỏi xác nhận [#questions]
+
+Khi cần duyệt, một thẻ xuất hiện mô tả thao tác bằng câu rõ ràng (*Sửa phụ đề?*, *Dùng plugin?*, *Dùng* `<công cụ MCP>`, hoặc *Cho phép thao tác này?*). Sửa một dòng hiện sẵn văn bản mới (*Đổi dòng 1 thành “Ngắn hơn.”*); sửa nhiều dòng sẽ liệt kê từng dòng. Thay đổi cài đặt hiển thị bằng nhãn trong **Tệp › Cài đặt** (*Tắt “Kiểm tra chính tả”*), hoặc dạng *Đổi cài đặt* kèm mã và giá trị (`audio.autoScroll → false`). Mục **Chi tiết** hiện yêu cầu gốc đầy đủ.
+
+Thẻ do mô hình thẩm định chuyển lên có thêm lý do sau dòng *Lý do:*.
+
+- **Cho phép một lần** (hoặc **Cho phép** trên thẻ thẩm định) duyệt duy nhất thao tác này.
+- **Cho phép trong luồng này** duyệt cùng thao tác (hoặc lệnh) cho phần còn lại của luồng.
+- **Từ chối** bác bỏ và nhắc agent không thử lại.
+- **Nhắn lại cho agent…** mở ô *Agent nên làm gì thay thế?* (<kbd>Enter</kbd> hoặc **Từ chối** để gửi phản hồi; <kbd>Esc</kbd> quay lại các nút). Không có trên thẻ thuộc [danh sách luôn hỏi](#the-always-ask-list).
+
+Thẻ lưu lại lựa chọn đã bấm, hoặc đổi thành *Không còn cần thiết* nếu lượt chạy dừng trước đó.
+
+### Đề xuất chỉnh sửa [#proposals]
+
+Ở chế độ Thủ công, chỉnh sửa phụ đề hiện thành thẻ đề xuất (*Đề xuất:* `<tên>`). Chưa có gì ghi vào tệp cho đến khi nhấn **Áp dụng**. Cơ chế này áp dụng cho cả luồng Claude Code và Codex; đề xuất chờ tối đa một ngày trong lúc agent tạm dừng đợi phản hồi.
+
+Mỗi hàng đặt văn bản cũ gạch ngang cạnh văn bản mới, hoặc hiện *Đã chèn*, *Đã xoá*, *Đã chuyển*. Ban đầu hiện năm hàng, kèm nút **Hiện tất cả** cho phần còn lại. Nhấp một hàng sẽ chọn đúng dòng đó mà chưa áp dụng gì.
+
+- **Áp dụng** ghi toàn bộ đề xuất như một bước hoàn tác vào [Duyệt thay đổi](/vi/docs/ai/review), nơi vẫn có thể giữ hoặc hoàn tác.
+- **Từ chối** không ghi gì và báo agent không đề xuất lại trừ khi được yêu cầu. **Nhắn lại cho agent…** từ chối kèm chỉ dẫn, tương tự trên [câu hỏi xác nhận](#questions).
+
+Đề xuất được áp dụng hoặc từ chối nguyên gói và không có **Cho phép trong luồng này**.
+
+Nếu phụ đề thay đổi trong lúc đề xuất đang chờ, thẻ chuyển sang *đã lỗi thời* (*Phụ đề đã thay đổi sau khi agent đọc.*) và vô hiệu hoá **Áp dụng**; nhấn **Yêu cầu lại** để đọc lại và đề xuất mới, hoặc **Từ chối**.
+
+Đề xuất mới chỉ đặt tiêu điểm lên nút **Áp dụng** khi tiêu điểm đang nằm trong bảng Agent bên ngoài ô nhập liệu, tránh bấm nhầm <kbd>Enter</kbd> khi đang gõ chữ. Dừng lượt chạy, chạm [hạn mức chi phí](#cost-caps) hoặc xoá luồng sẽ huỷ các đề xuất đang chờ.
+
+Agent [kết nối qua MCP](/vi/docs/ai/connect-an-agent), plugin và thao tác AI trực tiếp bỏ qua bước đề xuất và ghi thẳng vào Duyệt thay đổi.
+
+### Danh sách luôn hỏi xác nhận [#the-always-ask-list]
+
+Các thao tác sau luôn hỏi xác nhận ở mọi chế độ, kể cả Toàn quyền. Thẻ viền đỏ của chúng ghi *hỏi ở mọi chế độ* và chỉ có hai nút **Cho phép một lần** và **Từ chối**:
+
+- Xoá hoặc ghi đè tệp bên ngoài thư mục phụ đề, thư mục Dự án đang mở và [thư mục người dùng](/vi/docs/automation/user-folder) (như dọn tệp tạm).
+- Chỉnh sửa thư mục `.hikari` của Dự án (thao tác ghi vẫn chờ nhấn **Giữ** trong [Duyệt thay đổi](/vi/docs/ai/review#project-files)).
+- Chạy chương trình bên ngoài: nạp hoặc chạy lại tập lệnh Tự động hoá, lệnh plugin, cài đặt trình soạn tập lệnh, cài cập nhật, và [WhisperX hoặc Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
+- Cài đặt hoặc tin cậy plugin, và đổi cài đặt cập nhật plugin, quyền truy cập mạng của plugin hay thư mục tin cậy.
+- Đổi cài đặt quyền riêng tư (báo cáo sự cố, dữ liệu sử dụng) hoặc nội dung trạng thái Discord.
+- Thay đổi kho Git hoặc trao đổi commit với máy chủ từ xa: commit, huỷ bỏ, tạo nhánh, xoá nhánh, chuyển nhánh, stash, xoá stash, giải quyết xung đột, fetch, pull, push, sao chép kho, và tạo, bình luận, đánh giá, gộp hay chạy lại kiểm tra trên yêu cầu kéo (cùng stage/unstage khi thao tác đó ghi đè bản stage cũ hoặc đánh dấu xung đột đã giải quyết): xem [Git và yêu cầu kéo](#git-and-pull-requests).
+- Đổi cài đặt AI như quyền hạn, khoá và ngân sách.
+
+Các lệnh mở hộp thoại chọn tệp (lưu, xuất, v.v.) không nằm trong danh sách này vì người dùng trực tiếp chọn tệp.
+
+Agent hoàn toàn không thể đặt trạng thái Discord; chỉ [plugin được cấp phép](/vi/docs/plugins/using-plugins#discord-status) mới làm được.
+
+### Tập lệnh Lua [#lua-scripts]
+
+Agent có thể viết một tập lệnh [Tự động hoá](/vi/docs/automation/running-scripts) bằng Lua và chạy như macro. Mọi lần chạy đều hỏi ở mọi chế độ (kể cả Toàn quyền) trên thẻ viền đỏ (*Chạy tập lệnh Lua này?*, *hỏi ở mọi chế độ*) hiển thị:
+
+- tên tập lệnh, macro mục tiêu (nếu chỉ định) và thẻ tài liệu mục tiêu;
+- mã nguồn đánh số dòng (12 dòng đầu, kèm **Hiện tất cả … dòng** cho phần còn lại);
+- các mô-đun [DependencyControl](/vi/docs/automation/dependencycontrol) cần thiết và phiên bản đã cài (mô-đun thiếu cảnh báo *… chưa được cài đặt, nên tập lệnh sẽ dừng khi tải.*).
+
+Chọn **Chạy**, **Không chạy**, hoặc **Nhắn lại cho agent…** (không có **Cho phép trong luồng này**; chạy lại cùng tập lệnh vẫn hỏi lại).
+
+Tập lệnh được duyệt chạy trên vùng chọn của thẻ hiện tại như một bước hoàn tác (*Tự động hoá:* `<macro>`), có nút **Dừng cưỡng bức** trong khi chạy. Tập lệnh không khởi chạy nếu đang có macro khác chạy hoặc không có tệp nào đang mở.
+
+HikariSub lưu tập lệnh vào `ai/scripts` trong [thư mục người dùng](/vi/docs/automation/user-folder) (ghi đè tệp cũ cùng tên) kèm nút **Mở** trên thẻ. Tập lệnh không bao giờ đặt vào `autoload`.
+
+### Plugin [#plugins]
+
+Agent chưa thể viết plugin mới ở phiên bản này vì plugin biên dịch sang WebAssembly và HikariSub không đóng gói trình biên dịch. Nó có thể liệt kê plugin đã cài, xem tệp kê khai (manifest) và đề nghị cài một tệp `.hikariplugin` do người dùng cung cấp.
+
+Mọi thao tác cài đặt đều hỏi ở mọi chế độ (kể cả Toàn quyền; mô hình thẩm định không bao giờ tự quyết). Thẻ xác nhận (*Cài đặt plugin này?*, *hỏi ở mọi chế độ*) hiện đầy đủ thông tin giống khi [cài từ tệp](/vi/docs/plugins/using-plugins#from-a-file):
+
+- cấp độ tin cậy (*Hạn chế: chạy trong hộp cát.* hoặc *Tin cậy hoàn toàn: có thể hiển thị bảng web riêng trong HikariSub.*);
+- trạng thái chữ ký ([Chưa xác minh](/vi/docs/plugins/using-plugins#trust) và khoá ký nếu có);
+- quyền yêu cầu và các lệnh được thêm;
+- danh sách xem trước tệp trong gói kèm **Hiện tất cả … tệp**.
+
+Chọn **Cài đặt**, **Không cài đặt**, hoặc **Nhắn lại cho agent…**. Gói tin cậy hoàn toàn làm thẻ chuyển đỏ (*Cài đặt với quyền tin cậy hoàn toàn?*) kèm nút **Cài đặt với quyền tin cậy hoàn toàn** không đặt làm mặc định. Nếu khoá lệch so với bản đã cài trước đó, thẻ hiện cảnh báo kèm **Tin cậy và cài đặt**.
+
+Nếu gói thay đổi sau khi thẻ hiện lên, quá trình cài đặt sẽ huỷ. Agent chỉ được cài tệp `.hikariplugin` do bạn đưa vào (không cài từ kho plugin và không quá 1 MiB). Plugin vừa cài được bật ngay và có thể tắt hoặc gỡ trong **Tự động hoá › Plugin**; luồng ghi nhật ký *Đã cài đặt … · hạn chế* kèm nút **Mở trong Plugin**, hoặc *Không cài đặt …* kèm ghi chú. Chạy lệnh plugin ngoài mục công cụ AI thuộc [danh sách luôn hỏi xác nhận](#the-always-ask-list).
+
+#### Công cụ AI từ plugin [#ai-tools-from-plugins]
+
+[Plugin](/vi/docs/plugins/using-plugins#ai-tools) đang bật có thể cung cấp các lệnh làm công cụ AI cho agent thông qua cổng phê duyệt riêng:
+
+- Mỗi plugin khai báo công cụ là chỉ đọc hay có ghi dữ liệu. Trước khi bật **Tin tưởng nhãn công cụ từ …** trong chi tiết plugin, mọi công cụ plugin đều hỏi hoặc đi theo [chế độ](#modes) luồng giống thao tác ghi. Khi đã tin cậy, công cụ chỉ đọc chạy không cần hỏi trong khi HikariSub chặn mọi ghi dữ liệu, yêu cầu mạng, ghi tệp và sửa cài đặt trong lúc thực thi.
+- **Cho phép trong luồng này** có hiệu lực cho tới khi xoá luồng.
+- HikariSub kiểm tra tham số theo lược đồ đầu vào trước khi hỏi và kiểm tra kết quả theo lược đồ đầu ra sau đó. Công cụ chỉ chạy trong giới hạn quyền của riêng plugin.
+- Agent con chỉ được gọi công cụ chỉ đọc từ những plugin đã tin cậy nhãn công cụ.
+
+Agent [kết nối qua MCP](/vi/docs/ai/connect-an-agent) không thể cài plugin, chạy lệnh plugin hay gọi công cụ ghi của plugin; chúng chỉ thấy các công cụ chỉ đọc từ plugin đã tin cậy.
+
+## Các luồng và bố cục thích ứng [#threads]
+
+Bảng Agent tự điều chỉnh theo chiều rộng qua ba mức bố cục:
+
+| Mức | Chiều rộng | Bố cục |
+| --- | --- | --- |
+| **Gọn** | Dưới 480 px | Hội thoại và khung soạn, thanh danh sách luồng dạng ngăn trượt nổi (**Bật/tắt thanh luồng** / **Đóng danh sách luồng**) |
+| **Chia đôi** | 480–839 px | Thanh danh sách luồng thu gọn được đặt cạnh phần hội thoại |
+| **Studio** | Từ 840 px trở lên | Bố cục 3 cột: thanh luồng thu gọn được, dòng thời gian hội thoại, và thanh kiểm tra **Ngữ cảnh** bật/tắt được (**Bật/tắt thanh kiểm tra ngữ cảnh**) hiển thị **Tài liệu hiện tại**, **Tệp đính kèm** và **Chi tiết luồng** (gồm *Rẽ nhánh từ lượt N* với luồng nhánh) |
+
+**Thanh luồng** (**Tất cả luồng** hoặc *Dự án này*) sắp xếp và tìm kiếm các cuộc hội thoại:
+
+- **Bộ lọc và phân loại:** lọc theo **Tất cả**, **Đang chạy**, **Cần chú ý**, **Đã ghim** hoặc **Đã lưu trữ**, kèm nhãn loại luồng (**Trò chuyện**, **Honya**, **Typeset**, **Swarm**), *đang chạy*, *chạm hạn mức* hoặc *Toàn quyền*.
+- **Tìm kiếm toàn văn:** **Tìm luồng** tìm theo tiêu đề, tên tệp và nội dung tin nhắn hỗ trợ Unicode, CJK, tiếng Thái, tiếng Hàn và chữ Latin (*Không có luồng nào khớp* khi trống). Nhấn <kbd>Esc</kbd> để xoá từ khoá hoặc rời danh sách.
+- **Thao tác luồng:** nhấp chuột phải một luồng (hoặc mở **⋯** cạnh nút **+**) để **Ghim luồng** / **Bỏ ghim luồng**, **Lưu trữ luồng** / **Bỏ lưu trữ luồng**, **Rẽ nhánh luồng** (tách nhánh từ một lượt mà không ảnh hưởng luồng gốc), gán **Nhóm** (**Không nhóm**, **Nhóm mới…**, **Tự động gom nhóm theo tập**), **Đổi tên luồng…**, **Xuất dạng Markdown…**, **Thu gọn luồng**, **Tạo luồng mới từ tóm tắt**, hoặc **Xoá luồng…** (*Tin nhắn của luồng sẽ bị xoá. Các thay đổi nó đã tạo vẫn giữ nguyên trong phụ đề và bảng Duyệt thay đổi.*). Các luồng xếp nhóm theo **Đã ghim**, nhóm tự tạo hoặc theo tập, **Cất gọn** và **Đã lưu trữ**.
+
+Nhấp chuột phải lên bất kỳ phản hồi nào để **Sao chép** hoặc **Chọn tất cả**.
+
+Các luồng lưu trong `ai/threads` thuộc thư mục người dùng (định dạng Thread Store v2), giữ nguyên chế độ quyền, chế độ quy trình, mô hình, chi phí, nhóm, hàng đợi và các quyền đã cấp trong luồng qua các lần khởi động lại. Ảnh agent đã xem không được lưu lại.
+
+## Thao tác AI nhanh [#quick-ai-actions]
+
+Nhấn <kbd>Ctrl</kbd>+<kbd>K</kbd> trong Bảng phụ đề hoặc Trình chỉnh sửa dòng, hoặc chọn **Hỏi AI về vùng chọn…** từ trình đơn chuột phải Bảng phụ đề để mở khung nổi **Thao tác AI nhanh** ngay tại chỗ. Khung hiện số dòng đang chọn (*Đã chọn N dòng*) và *Vị trí phát `<mã thời gian>`*, tự động đính kèm `@selection` và vị trí phát video hiện tại.
+
+Dùng <kbd>Up</kbd> và <kbd>Down</kbd> để chọn tác vụ, <kbd>Enter</kbd> để gửi vào **Luồng hiện tại**, <kbd>Shift</kbd>+<kbd>Enter</kbd> (hoặc nút chuyển đích) để mở **Luồng phụ mới**, và <kbd>Esc</kbd> để đóng.
+
+Sáu cấu hình sẵn được tích hợp:
+
+- **Dịch vùng chọn**: *Dịch các dòng đã chọn trong khi giữ nguyên thẻ ASS và canh thời gian*
+- **Chuốt lời bằng Honya**: *Chuốt hội thoại theo bảng thuật ngữ và quy tắc giọng điệu của dự án*
+- **Sửa canh thời gian và CPS**: *Xử lý chồng thời gian, bám dính khung hình chính và tốc độ đọc cao*
+- **Typeset biển chữ tại vị trí phát**: *Xem khung hình tại vị trí phát và typeset biển chữ hiện trên màn hình*
+- **Kiểm tra và giải thích thẻ**: *Giải thích thẻ ASS và hiệu ứng kiểu chữ mà không sửa dòng*
+- **Yêu cầu tuỳ chỉnh…**: *Gửi chỉ dẫn riêng kèm vùng chọn này*
+
+## Quy trình Studio [#studio-workflows]
+
+Khi luồng đang trống, bảng Agent hiển thị **Quy trình Studio** — các mẫu tác vụ dùng lại được, có thể gọi nhanh qua `/run <slug>` hoặc sửa bằng `/workflows` (**Quản lý quy trình**).
+
+Năm mẫu có sẵn:
+
+| Mẫu | Slug | Chức năng |
+| --- | --- | --- |
+| **Swarm dịch Honya và typeset trọn tập** | `full-episode-honya-typeset-swarm` | Điều phối dịch Honya, biên tập TLC, typeset biển chữ và QC cuối qua các cảnh (nối với `episode-swarm`) |
+| **QC và sửa CPS cùng chồng thời gian** | `qc-fix-cps-overlaps` | Rà soát CPS cao, chồng thời gian và dòng nháy ngắn, sau đó rút gọn các dòng bị gắn cờ |
+| **Typeset biển chữ trong cảnh hiện tại** | `typeset-signs-active-scene` | Xem các khung hình quanh vị trí phát và typeset các biển chữ xuất hiện trên màn hình |
+| **Kiểm tra và xử lý thiếu phông chữ** | `audit-fix-missing-fonts` | Đối chiếu phông trong kiểu chữ và thẻ lệnh với phông đã cài và phông đính kèm |
+| **Cắt và ghép cứng clip xem trước 15 giây** | `cut-burn-15s-preview-clip` | Kết xuất clip xem trước 15 giây gắn phụ đề cứng quanh vị trí phát hiện tại |
+
+Mở **Quản lý quy trình** (hoặc **Quy trình mới**) để **Chạy**, **Sửa**, **Nhân bản** hoặc **Xoá** mẫu ở ba phạm vi: **Tích hợp sẵn**, **Người dùng đồng bộ** (`presets/ai-workflows/<slug>.json` trong thư mục người dùng) và **Dự án** (`.hikari/workflows/<slug>.json`). Mỗi mẫu định nghĩa **Tên**, **Mô tả**, **Phạm vi lưu trữ**, **Chế độ quy trình**, **Mô hình ưu tiên (tuỳ chọn)**, **Kỹ năng tham chiếu (phân cách bằng dấu phẩy)**, **Cấu hình Swarm sẵn (tuỳ chọn)** và **Mẫu lời nhắc**.
+
+Mẫu **Người dùng đồng bộ** tự đồng bộ giữa các máy dưới mục **Cấu hình sẵn karaoke và mẫu** (`ai-workflows`, tối đa 128 mẫu / tổng 64 KB) khi bật [Tài khoản và đồng bộ](/vi/docs/customize/accounts), được kiểm tra chặt theo lược đồ cho phép và lọc sạch bí mật, mã thông báo cùng đường dẫn cục bộ trước khi tải lên.
+
+## Swarm và giao diện Swarm [#swarms-and-the-swarm-view]
+
+Với khối lượng công việc nhiều công đoạn cho cả tập phim, chuyển **Chế độ quy trình** sang **Swarm** (hoặc gọi kỹ năng tích hợp **`episode-swarm`**) để chạy một `$swarm` điều phối các worker chuyên trách (`glossary-bible`, `honya-translator` chia đoạn, `tlc-editor`, `typesetter` chia đoạn, `karaoke-kfx`, `qc-verifier` chỉ đọc, `muxer` và `monitor`).
+
+- **Điều phối:** các worker trao đổi trên bảng tin chung `#seq`, ngủ ở chi phí bằng 0 khi rảnh cho tới khi được gọi bằng `@mention`, hỗ trợ đổi mô hình từng worker ngay trong khi chạy, giữ khoá ghi `SwarmScope` định kiểu (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) kèm tự động rebase bản vá không trùng nhau, và có bộ giám sát chống treo.
+- **Chuyển giao diện Swarm (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** khi swarm đang chạy trong luồng, chuyển qua lại giữa **Luồng**, **Tổng quan** và **Bảng tin**:
+  - **Tổng quan (*Tổng quan Swarm*):** hiện dải mục tiêu (tiến độ công việc, worker đang chạy, hạn mức token/chi phí, **Tạm dừng tất cả**, **Tiếp tục tất cả**, **Dừng khẩn cấp tất cả**), **Nhóm việc** theo công đoạn (**Dịch thuật**, **TLC**, **Typeset**, **Canh thời gian**, **QC**, **Đóng gói MKV**) kèm thao tác cho từng worker (**Tạm dừng**, **Tiếp tục**, **Điều hướng**, **Mô hình**, **Xem**, **Kết thúc**), ngăn **Hồ sơ Honya** bật/tắt được (**Tất cả**, **Xung đột**, **Thuật ngữ**, **Nhân vật**, kèm chính sách **Khoá cố định** / **Ưu tiên** / **Cấm dùng** / **Giữ nguyên** và nút **Khoá** một chạm cho xung đột), và **Dòng thời gian QA hình ảnh** (**Ảnh chụp** / **Clip**, bộ lọc **Tất cả** / **Chờ duyệt** / **Đã duyệt** / **Yêu cầu sửa**, nút **Nhảy tới**, **Duyệt**, **Yêu cầu sửa** › **Gửi yêu cầu sửa**).
+  - **Bảng tin (*Bảng tin chung*):** bảng tin nhắn `#seq` có bộ lọc kênh và worker, nơi có thể đăng tin hoặc `@mention` một worker để điều hướng.
+
+Nếu thành phần AI dừng giữa lượt, luồng hiện *Thành phần AI đã dừng*. Các chỉnh sửa đã hoàn tất vẫn giữ trong Duyệt thay đổi, và lượt chạy không tự thử lại; dùng **Thử lại lượt này** hoặc **Xem nhật ký**.
+
+## Agent con [#sub-agents]
+
+Một luồng có thể giao từng phần việc cho các agent con; mỗi agent con chạy luồng riêng trên mô hình trò chuyện của nhà cung cấp, Claude Code, Codex hoặc agent ACP (mặc định dùng mô hình/agent của luồng cha nếu không chỉ định).
+
+- **Phạm vi sửa giới hạn:** agent con chỉ sửa các dòng được giao (và các dòng nó chèn thêm) trong tài liệu hiện tại hoặc tài liệu đính kèm, không đụng vào kiểu chữ hay Script Info. Các agent con chạy song song không bao giờ chồng lấn dòng của nhau.
+- **Duyệt thay đổi:** chỉnh sửa chờ trong [Duyệt thay đổi](/vi/docs/ai/review) dưới lượt của luồng cha, gom theo từng agent con dạng *Agent con* `<tiêu đề>` (dùng cùng tên trong Lịch sử, Hoàn tác và chú giải nhãn thẻ).
+- **Phê duyệt:** câu hỏi, đề xuất và yêu cầu chạy tập lệnh Lua của agent con hiện trong dòng thời gian luồng cha dạng *… hỏi bạn* (*Chỉ bạn mới trả lời được; agent cha không thể trả lời thay.*).
+- **Chế độ quyền:** agent con kế thừa chế độ của luồng cha hoặc chặt hơn, không bao giờ rộng hơn. Thu hẹp chế độ luồng cha sẽ thu hẹp ngay các agent con đang chạy.
+- **Giới hạn:** agent con không thể tự sinh thêm agent con. Tối đa 4 agent con chạy đồng thời mỗi luồng; yêu cầu vượt quá sẽ bị từ chối chứ không xếp hàng.
+- **Chi phí:** chi phí của agent con và mô hình thẩm định cộng vào đồng hồ luồng cha và tính vào cả hạn mức luồng cha lẫn hạn mức ngày. Chạm hạn mức sẽ dừng luồng cha và toàn bộ agent con.
+
+Thẻ trên dòng thời gian luồng cha dạng *3 agent con · 2 đang chạy · 1 chờ bạn* có nút **Dừng tất cả** cùng trạng thái, nút **Mở** và **Dừng** cho từng agent con. **Mở** xem agent con ở chế độ chỉ đọc (*Agent con của* `<luồng cha>`, *Chỉ đọc; hãy trao đổi với nó qua luồng cha.*), kèm thanh chân trang hiện chế độ (*bị giới hạn bởi luồng cha*), phạm vi dòng và nút **Dừng**. Nhấn <kbd>Esc</kbd> hoặc **Quay lại luồng cha** để thoát.
+
+Trước khi một lượt khởi chạy agent con thứ ba, HikariSub hiện ước tính một lần (*Ước tính cho 3 agent con*) kèm lượng token và chi phí dự kiến. Nhấn **Chạy** để tiếp tục, hoặc **Huỷ** để chặn thêm agent con trong lượt đó (*Đã huỷ. Sẽ không khởi chạy thêm agent con trong lượt này.*).
+
+Agent con chạy xong sẽ trả kết quả về luồng cha. Agent con được lưu cùng luồng cha (không liệt kê riêng trong **Các luồng**) và xoá cùng với nó. Agent con đang chạy khi thoát HikariSub sẽ mở lại ở trạng thái bị gián đoạn, giữ nguyên các chỉnh sửa đã xong trong Duyệt thay đổi.
+
+## Hạn mức chi phí [#cost-caps]
+
+Mỗi luồng mặc định có hạn mức chi phí $2.00, và mỗi ngày có hạn mức $10.00 tính theo chi phí nhà cung cấp báo về. Chạm một trong hai hạn mức sẽ dừng lượt chạy sau bước hiện tại và đóng các hộp thoại đang mở:
+
+- **Hạn mức luồng** (*Luồng này đã chạm hạn mức $2.00*): nhấn **Tăng lên $4.00 và tiếp tục** để cộng thêm một mức mặc định của luồng và chạy tiếp.
+- **Hạn mức ngày** (*Đã chạm hạn mức $10.00 hôm nay*): mọi luồng tạm dừng cho đến ngày hôm sau hoặc cho đến khi tăng hạn mức trong **Tệp › Cài đặt › AI › Agent**.
+
+Agent không bao giờ tự tăng được hạn mức. Mô hình không báo chi phí hoặc bảng giá hiện *không báo chi phí* và không tính vào hạn mức.
+
+Đồng hồ phía trên khung soạn theo dõi mức dùng ngữ cảnh (như *12.4K / 200K token*, chuyển màu hổ phách kèm biểu tượng cảnh báo khi đạt 90%) và chi tiêu so với hạn mức luồng (như *$0.42 / $2.00*, chuyển đỏ khi chạm trần).
+
+## Cuộc trò chuyện dài [#long-conversations]
+
+Bảng Agent tự thu gọn các luồng dài để cuộc hội thoại vượt được giới hạn cửa sổ ngữ cảnh của mô hình. Khi chạm 90% cửa sổ trước yêu cầu tiếp theo, HikariSub xoá bớt đầu ra công cụ cũ trước (agent có thể gọi lại công cụ nếu cần). Nếu vẫn chật, mô hình của luồng sẽ tóm tắt các lượt cũ nhưng giữ nguyên văn tin nhắn đầu tiên, hai tin nhắn gần nhất và toàn bộ phần sau chúng. Khi một lượt đang chạy vượt 90%, đồng hồ ghi *sẽ thu gọn ở lời gọi công cụ tiếp theo*.
+
+Mỗi lần thu gọn chèn một đường ngăn cách như *Đã thu gọn ngữ cảnh 313K → 21.2K token*; mở rộng để đọc bản tóm tắt trong khi lịch sử đầy đủ vẫn xem lại được ở phía trên.
+
+- **Thu gọn thủ công:** chạy `/compact` (có thể kèm chỉ dẫn trọng tâm) hoặc chọn **Thu gọn luồng** trong trình đơn luồng. Nếu lượt đang chạy, thao tác thu gọn chờ lượt đó xong.
+- **Tạo luồng mới từ tóm tắt** (trong trình đơn luồng) mở một luồng mới giữ nguyên tiêu đề, chế độ và mô hình, khởi đầu bằng bản tóm tắt cả cuộc trò chuyện (*Tiếp nối từ bản tóm tắt của* `<tiêu đề>`).
+- **Khi lỗi:** bước tóm tắt lỗi sẽ tự thử lại một lần, rồi báo *Không thể thu gọn cuộc trò chuyện* kèm nút **Thử lại** và **Tạo luồng mới từ tóm tắt** mà không mất tin nhắn; lỗi khi thu gọn tự động cũng dừng lượt chạy.
+
+Yêu cầu tóm tắt tính phí như lượt bình thường và cộng vào hạn mức luồng cũng như hạn mức ngày. Claude Code và Codex tự xử lý thu gọn riêng nên các nút này không áp dụng cho chúng.
+
+Tắt **Tự động thu gọn cuộc trò chuyện dài** sẽ ngắt thu gọn tự động; khi chạm 97% dung lượng, bảng báo *Cuộc trò chuyện này sắp đầy* kèm nút **Thu gọn luồng** và **Tạo luồng mới từ tóm tắt**.
+
+## Cài đặt [#settings]
+
+**Tệp › Cài đặt › AI › Agent**:
+
+| Hàng | Mặc định | Tác dụng |
+| --- | --- | --- |
+| **Chế độ cho luồng mới** | Tự động | Thủ công, Tự động hoặc Toàn quyền |
+| **Hạn mức chi phí mỗi luồng** | $2.00 | Hạn mức cho luồng mới theo bước $0.50 (`0` = *Không giới hạn*) |
+| **Hạn mức chi phí mỗi ngày** | $10.00 | Hạn mức ngày dùng chung mọi luồng (`0` = *Không giới hạn*) |
+| **Hiển thị đồng hồ chi phí** | Bật | Hiện đồng hồ ngữ cảnh và chi tiêu phía trên khung nhập |
+| **Tự động thu gọn cuộc trò chuyện dài** | Bật | Thu gọn luồng ở mức 90% cửa sổ ngữ cảnh: xem [Cuộc trò chuyện dài](#long-conversations) |
+
+Thay đổi hạn mức không ảnh hưởng các luồng sẵn có, trừ hạn mức ngày áp dụng chung cho toàn bộ luồng.
+
+Danh sách máy chủ MCP bên ngoài nằm tại **Tệp › Cài đặt › AI › MCP › Máy chủ MCP**: xem [Máy chủ MCP](#mcp-servers). Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai) để biết dữ liệu HikariSub gửi tới nhà cung cấp.

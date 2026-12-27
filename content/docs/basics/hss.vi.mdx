@@ -1,0 +1,196 @@
+---
+title: "Tệp nguồn HikariSub (.hss)"
+description: "Làm việc với Tệp nguồn HikariSub (.hss), bao gồm dòng tạo tự động trực tiếp, nhúng tệp, diff và gộp trên Git, tệp .ass đi kèm và xuất ra ASS."
+---
+
+Tệp nguồn HikariSub (`.hss`, phiên bản 1) là định dạng phụ đề văn bản thuần UTF-8 của riêng HikariSub, tổ chức theo từng khối để diff và gộp trên Git gọn gàng mà không lẫn trạng thái giao diện. Trình phát video và Aegisub không mở được `.hss`, nên hãy bật [Luôn ghi kèm tệp .ass khi lưu .hss](#also-write-an-ass) hoặc dùng [Xuất thành…](/vi/docs/basics/export) khi cần tệp `.ass`.
+
+## Tài liệu mới và mặc định [#new-documents-and-defaults]
+
+Tài liệu mới mặc định lưu dưới dạng `.hss`. Có thể đổi thiết lập này trong **Tệp › Cài đặt › Chung › Lưu tệp › Tài liệu mới lưu dưới dạng**:
+
+- **Tệp nguồn HikariSub (*.hss)** (mặc định)
+- **Phụ đề ASS (*.ass)**
+
+Tệp đã có sẵn luôn giữ nguyên định dạng gốc khi lưu, bất kể cài đặt này đặt thế nào.
+
+Ở lần lưu đầu tiên của một tài liệu mới chưa lưu, đuôi tệp nhập vào quyết định định dạng: đặt đuôi `.hss` sẽ lưu Tệp nguồn HikariSub, còn `.ass` sẽ lưu tệp ASS. Trong [bảng Trình duyệt tệp của dự án](/vi/docs/basics/projects), lệnh **Tệp phụ đề mới** và **Tệp phụ đề mới tại đây** gợi ý `untitled.hss` khi cài đặt là **Tệp nguồn HikariSub (*.hss)**, hoặc `untitled.ass` khi là **Phụ đề ASS (*.ass)**.
+
+Khi mở một video có cả tệp `.hss` lẫn `.ass` cùng tên nằm cạnh, HikariSub ưu tiên chọn tệp `.hss`.
+
+## Mở và lưu tệp `.ass` [#opening-and-saving-ass-files]
+
+Các tệp `.ass` sẵn có vẫn mở và lưu lại ở định dạng `.ass`; HikariSub không bao giờ tự ý chuyển đổi mà không hỏi.
+
+Lần đầu mở một tệp `.ass` không phải xuất ra từ `.hss`, một thanh thông báo đề nghị chuyển đổi: *Tệp nguồn HikariSub (.hss) giữ nguyên karaoke, hiệu ứng, ghi chú và nhóm dòng, đồng thời làm việc tốt với Git.* kèm nút **Chuyển sang .hss…** và **Để sau**. Có thể chuyển đổi tệp `.ass` đang mở bất kỳ lúc nào qua **Tệp › Chuyển sang .hss…**, hoặc chọn **Tệp nguồn HikariSub (*.hss)** trong **Tệp › Lưu thành…**.
+
+Cửa sổ **Chuyển sang .hss** ghi tên tệp `.hss` sắp tạo (kèm **Chọn tên khác…** nếu muốn đổi vị trí), cho biết hình ảnh phụ đề có giữ nguyên hay không (*Phụ đề hiển thị giống hệt.*, hoặc *Phụ đề hiển thị giống hệt, trừ các cách đọc bên dưới.* khi cách đọc karaoke hoặc dấu tô sáng thay đổi), và liệt kê:
+
+- **Những gì thay đổi:** ghi chú QC chuyển thành khối ghi chú riêng, nhóm dòng có vị trí cấu trúc riêng trong tệp, và các dòng karaoke có dấu cách đọc (`|`) hay dấu tô sáng (`#`) sẽ không còn hiện ký tự đó lên video.
+- **Những gì không chuyển sang được** (hoặc *Tất cả đều được chuyển sang.*): chẳng hạn kiểu chữ cũ bị kiểu chữ trùng tên phía sau ghi đè, tệp đính kèm không đọc được, đường dẫn tuyệt đối mà `.hss` không lưu, đường dẫn nằm ngoài tầm của thư mục `.hss`, dữ liệu phụ Aegisub không dùng, mục không xác định, khoá dự án hoặc mục của HikariSub cũ.
+- **Các tập lệnh có thể nạp khi mở lại tệp .hss**, kèm lưu ý rằng HikariSub luôn hỏi trước khi chạy trừ khi bạn đã cấp phép.
+
+Hai ô chọn tuỳ chọn xuất hiện trước nút **Chuyển đổi**:
+
+- **Xoá `{ass}` sau khi chuyển** đưa tệp `.ass` vào thùng rác sau khi xác nhận tệp `.hss` đã ghi an toàn, và chỉ khi tệp `.ass` chưa bị sửa so với bản HikariSub vừa đọc. Nếu tệp đã thay đổi trong lúc đó hoặc không đưa vào thùng rác được, tệp `.ass` vẫn được giữ lại.
+- **Commit cả hai thay đổi cùng nhau: “Convert `{ass}` to `{hss}`”** hiện ra khi tệp nằm trong kho Git đã được tin cậy. Chỉ hai tệp này được commit; mọi thay đổi khác giữ nguyên.
+
+Khi tệp đã lưu thành `.hss`, **Tệp › Lưu thành…** chỉ cho lưu dưới dạng `.hss`. Để xuất sang `.ass` hoặc định dạng khác, dùng [Tệp › Xuất thành…](#exporting-ass-from-hss).
+
+## Luôn ghi kèm tệp `.ass` [#also-write-an-ass]
+
+HikariSub có thể tự động cập nhật một bản `.ass` nằm ngay cạnh tệp `.hss` cho trình phát video và phần mềm khác dùng.
+
+Lần đầu lưu một tệp `.hss` mới (chỉ hiện một lần duy nhất khi tuỳ chọn đang tắt), thông báo **Đã lưu `{file}`** / *Trình phát không mở được tệp .hss.* hiện hai nút:
+
+- **Xuất thành…** mở hộp thoại [Xuất thành](/vi/docs/basics/export).
+- **Luôn ghi kèm tệp .ass** bật tuỳ chọn ghi bản `.ass` đi kèm.
+
+Cũng có thể bật/tắt bất cứ lúc nào tại **Tệp › Cài đặt › Chung › Lưu tệp › Luôn ghi kèm tệp .ass khi lưu .hss** (*Dành cho trình phát và phần mềm khác. Tệp .ass được ghi cạnh tệp .hss.*). Mặc định tắt.
+
+Khi đang bật:
+
+- Mỗi lần lưu đều ghi `<name>.ass` cạnh `<name>.hss`, đánh dấu `HikariSub Source:` để HikariSub nhận biết đây là tệp sinh tự động.
+- Các dòng tạo tự động được biên dịch trong lúc ghi `.ass` (hiện *Đang tạo `{count}` dòng…* kèm nút **Huỷ**).
+- Nếu đã có sẵn tệp `<name>.ass` nhưng không phải do `.hss` tạo ra, HikariSub giữ nguyên tệp đó và cảnh báo: *`{ass}` không được tạo từ tệp .hss nên được giữ nguyên. Hãy đổi tên hoặc di chuyển nó để ghi tệp .ass tại đây.*
+- Nếu bản `.ass` đi kèm bị chỉnh sửa bằng phần mềm khác sau lần lưu gần nhất, HikariSub giữ nguyên tệp đó và cảnh báo: *`{ass}` đã bị sửa trong phần mềm khác nên được giữ nguyên.* Khi mở lại tệp `.hss`, thanh thông báo báo *`{ass}` đã bị sửa trong phần mềm khác. Tạo lại các dòng của nó sẽ làm mất những thay đổi đó.* kèm nút **Cố định các chỉnh sửa** (khi `.hss` vẫn khớp với bản đã tạo `.ass`) và **Tạo lại…** (hỏi lại *Tạo lại các dòng?* / *Các thay đổi trong `{ass}` sẽ bị mất.*). Sau khi xử lý xong và HikariSub ghi đè tệp, phiên bản cũ được giữ trong thư mục Khôi phục (mở qua **Tệp › Mở bản tự động lưu…**).
+- Nếu tệp `.hss` gặp lỗi không thể biên dịch (như mã Lua chưa được phép, thiếu tệp nhúng hoặc thiếu video để tính khung hình), bản `.ass` không được cập nhật và thông báo nêu rõ dòng, tệp, nguyên nhân cùng nút **Hiện sự cố**.
+
+## Xuất ASS từ `.hss` [#exporting-ass-from-hss]
+
+Dùng **Tệp › Xuất thành…** để xuất bản sao của tệp `.hss` đang mở sang **ASS** hoặc bất kỳ định dạng xuất nào khác (SRT, WebVTT, TTML, DFXP, văn bản hẹn giờ YouTube…). HikariSub biên dịch bản `.hss` đang mở (gồm cả chỉnh sửa chưa lưu và dòng tạo tự động) trước khi chạy các bước xuất rồi ghi tệp.
+
+- **ASS** có mặt trong danh sách **Định dạng** cho cả `.hss` và `.ass`. Khi chọn **ASS**, có sẵn các tuỳ chọn **Nhúng phông chữ và hình ảnh** (bật sẵn), **Giữ phần karaoke cho Aegisub** (tắt sẵn) và **Đóng gói vào video** (*Mở Đóng gói MKV với tệp vừa xuất.*).
+- Trong mục **Phiên bản**, có thể xuất **Tất cả**, **Chỉ dòng bắt buộc**, **Không có mô tả âm thanh**, hoặc xuất nhiều phiên bản cùng lúc.
+- Tệp xuất **không được kết thúc bằng `.hss`**: *Tệp xuất không thể kết thúc bằng .hss vì đó là phần mở rộng dành riêng cho tệp nguồn của HikariSub. Hãy chọn tên khác.*
+- Lệnh xuất không cho ghi đè lên chính tệp đang mở; hãy dùng **Tệp › Lưu**.
+- Với **Văn bản hẹn giờ YouTube (srv3)**, các tuỳ chọn kiểu chữ vừa sửa được lưu ngược vào tệp `.hss`, trừ các kiểu chữ từ tệp nhúng (giữ nguyên tuỳ chọn của tệp nguồn).
+- Nếu tệp không thể biên dịch hoặc xuất, không tệp nào được ghi và cửa sổ giải thích lý do (dòng và tệp gặp sự cố kèm nút **Hiện sự cố**, thiếu tệp nhúng, tệp chỉ đọc hoặc thay đổi không lưu được). Khi đo kích thước chữ trong lúc biên dịch, HikariSub cũng sử dụng phông chữ đính kèm trong video của tệp `.hss`. Nếu mẫu hoặc sơ đồ chứa mã Lua chưa cấp phép, HikariSub sẽ hỏi trước khi chạy.
+
+Xem [Xuất tệp](/vi/docs/basics/export) để biết đủ mọi định dạng, phiên bản, tuỳ chọn và báo cáo.
+
+## Dòng tạo tự động [#generated-lines]
+
+Trong tệp `.hss`, các khối `[template]`, `[graph]`, `[effect]` và `[motion]` tự tạo dòng phụ đề trực tiếp ngay khi gõ, mà không ghi đè các dòng nguồn sinh ra chúng.
+
+### Chuyển giữa dòng tạo tự động và dòng nguồn [#switching-between-generated-and-source-lines]
+
+Mỗi thẻ tài liệu có công tắc **Hiện dòng tạo tự động** trên tiêu đề bảng phụ đề (cũng nằm tại **Phụ đề › Dòng tạo tự động › Hiện dòng tạo tự động**, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>). Khi bật, cả khung video lẫn bảng phụ đề hiển thị các dòng đã tạo; khi tắt, cả hai hiển thị các dòng nguồn. Nhấn hoặc giữ phím <kbd>\\</kbd> trong bảng Video hoặc bảng Sơ đồ nút để **So sánh với dòng nguồn**. Lựa chọn này được lưu riêng theo từng thẻ trong phiên làm việc.
+
+Ở cuối ô **Văn bản** của dòng nguồn có một nhãn ghi số dòng được tạo ra và nguồn tạo (ví dụ `▸ 52 · template syl`, `graph`, `gradient`, `layers`, `frames` hoặc `motion`). Nhấp vào nhãn để mở rộng hoặc thu gọn các dòng tạo tự động của dòng đó trong bảng phụ đề. Nhấp biểu tượng con mắt bên cạnh để ẩn/hiện các dòng tạo tự động của nguồn đó trên khung xem trước video; khi xuất tệp chúng vẫn được giữ (*Ẩn trong xem trước; vẫn có khi xuất*). Trong lúc khối đang chạy, nhãn hiện *Đang tạo…*; nếu bị dừng hiện *Đã dừng*; nếu lỗi hiện `!` kèm nguyên nhân.
+
+### Sửa hoặc bỏ qua một dòng tạo tự động [#changing-or-leaving-out-one-generated-line]
+
+Khi chọn một dòng tạo tự động, thanh thông báo ghi rõ nguồn tạo (*Dòng này được tạo từ dòng `{line}`.*) kèm các nút **Sửa dòng `{line}`**, **Chỉ sửa dòng này** (hoặc **Chỉ bỏ qua dòng này** sau khi nhấn Delete) và **Cố định thành dòng thường**.
+
+Nhấp chuột phải vào một dòng tạo tự động và chọn **Chỉ sửa dòng này…** (<kbd>F2</kbd>) để ghi đè **Văn bản**, **Bắt đầu**, **Kết thúc**, **Lớp** hoặc **Kiểu chữ**, hoặc chọn **Bỏ qua dòng này** để loại trừ riêng dòng đó. Các chỉnh sửa riêng này gắn với dòng nguồn và tự giữ lại khi dòng nguồn được sửa và tạo lại dòng. Dòng đã chỉnh sửa có lệnh **Hoàn tác chỉnh sửa này**, còn trình đơn của dòng nguồn có **Hoàn tác chỉnh sửa trong các dòng tạo tự động của dòng này**.
+
+### Sao chép hiệu ứng, tạo ngẫu nhiên lại và mẫu karaoke [#copying-effects-rerolling-and-karaoke-templates]
+
+- **Sao chép hiệu ứng** và **Dán hiệu ứng** sao chép hiệu ứng hoặc chuyển động của dòng hiện tại (hoặc kiểu chữ kèm mẫu và sơ đồ của dòng karaoke) rồi áp lên các dòng đang chọn, thay thế hiệu ứng cũ nếu có.
+- **Tạo ngẫu nhiên lại** chọn bộ số ngẫu nhiên mới cho dòng nguồn có dùng yếu tố ngẫu nhiên. **Tạo ngẫu nhiên lại…** mở sáu bản xem trước động (*Thử 1*–*Thử 6*) kèm nút **Sáu mẫu nữa** để thử lượt khác; hộp thoại ghi chú nếu có dòng khác dùng chung hiệu ứng hoặc nếu số ngẫu nhiên không làm dòng đó thay đổi. **Tạo ngẫu nhiên lại tất cả** chạy lại cho mọi dòng tạo tự động dùng số ngẫu nhiên trong tệp.
+- **Mẫu karaoke…** (trong trình đơn chuột phải của dòng karaoke) mở thư viện mẫu phân nhóm theo **Trong tệp này**, **Mẫu của bạn**, **Từ HikariSub** và **Từ plugin**, xem trước ngay trên chính dòng karaoke của bạn với nút **Lặp lại dòng**. **Áp dụng** gán các mẫu đó cho kiểu chữ của dòng (cho biết mẫu nào bị thay thế hay giữ lại). **Lưu vào mẫu của bạn…** và **Xoá…** quản lý bộ mẫu cá nhân. Mẫu chứa mã Lua từ người khác sẽ chờ sau nút **Chạy và xem…** cho đến khi xác nhận.
+
+### Dòng phát chậm [#slow-to-play-lines]
+
+Khi các dòng tạo tự động của một nguồn quá nặng để phát mượt ở tốc độ thực, biểu tượng đồng hồ đánh dấu nguồn đó (*Phát chậm: `{count}` dòng*) và gợi ý các tuỳ chỉnh nhẹ hơn (như dải rộng hơn, khoảng cách mặt nạ thưa hơn, ít lớp phát sáng hơn, ít bước bóng hơn, ít vòng lặp hơn hoặc ít bản sao nút hơn). Chọn một gợi ý sẽ xem trước hiệu quả ngay trên thanh thông báo (*Xem trước: `{change}`. Mỗi khung hình tốn `{ms}` ms thay vì `{before}` ms.*) với nút **Áp dụng** hoặc **Không cảnh báo dòng này nữa**.
+
+### Cố định dòng và cập nhật quy tắc [#baking-and-updating-rules]
+
+- **Cố định dòng** (trên dòng nguồn hoặc từ thanh thông báo dòng tạo tự động) biến các dòng tạo tự động thành dòng phụ đề thường để chỉnh sửa tự do và ngưng tạo tự động từ nguồn đó. **Cố định tất cả** áp dụng cho toàn tệp. Dòng từ tệp nhúng vẫn giữ trạng thái tạo tự động cho tới khi cố định trong chính tệp nhúng đó.
+- **Cập nhật quy tắc…** (cũng nằm trong **Phụ đề › Thuộc tính kịch bản…** mục **Dòng tạo tự động**, nơi hiển thị phiên bản quy tắc tệp đang dùng) nâng cấp các dòng tạo tự động của tệp lên quy tắc của phiên bản hiện tại (*Cập nhật quy tắc?* / *Các dòng tạo tự động có thể trông hơi khác một chút. Có thể hoàn tác thao tác này.*).
+
+### Trình đơn, tin cậy Lua, bộ nhớ đệm và sự cố [#menu-lua-trust-caching-and-problems]
+
+**Phụ đề › Dòng tạo tự động** gom các lệnh toàn tệp và cho dòng hiện tại:
+
+- **Hiện dòng tạo tự động**
+- **Sao chép hiệu ứng** và **Dán hiệu ứng**
+- **Cố định tất cả**, **Tạo ngẫu nhiên lại tất cả**, **Cập nhật quy tắc…** và **Chạy mẫu**
+
+**Tin cậy mã Lua.** Mã Lua trong các khối `[template]` hoặc `[graph]` của tệp `.hss` không tự chạy cho đến khi được cấp phép. Một thanh cảnh báo hiện nút **Chạy mẫu** (hoặc **Chạy sơ đồ**, **Chạy mẫu và sơ đồ**) để cho phép đoạn mã Lua hiện tại (nếu mã đổi, HikariSub hỏi lại) và **Tin cậy thư mục…** để thêm thư mục chứa tệp vào **Tệp › Cài đặt › Chung › Thư mục tin cậy**. Thao tác xuất hoặc biên dịch cũng hỏi trước khi chạy mã Lua chưa được phép.
+
+**Tái sử dụng dòng đã biên dịch.** Trong **Tệp › Cài đặt › Chung › Lưu tệp › Dòng tạo tự động** (*Cách xử lý khi đã có sẵn tệp .ass hoàn chỉnh với cùng các dòng đó.*), chọn **Dùng lại các dòng đã hoàn chỉnh** (mặc định) hoặc **Luôn tạo lại**.
+
+**Sự cố và nhóm bị tách.** Bảng **Sự cố** chỉ rõ từng khối và dòng bị lỗi (kèm nút sửa nếu có). Khi các dòng trong một nhóm dòng không còn nằm liền kề nhau, bảng Sự cố báo *`“{name}”` bị tách rời.* kèm nút **Gom lại gần nhau**.
+
+**Công cụ AI.** Các công cụ AI hiện chưa thể ghi khối `[template]`.
+
+## Bố cục văn bản dễ đọc cho Git [#readable-text-layout-for-git]
+
+Tệp `.hss` dùng bảng mã UTF-8 không có BOM và ký tự xuống dòng LF. HikariSub vẫn đọc được tệp dùng CRLF hoặc có BOM ở đầu, rồi ghi lại thành LF không BOM ở lần lưu tiếp theo.
+
+Khác với ASS — nơi mỗi dòng là một chuỗi cách nhau bằng dấu phẩy và trạng thái giao diện thay đổi mỗi lần lưu — `.hss` tách từng mục thành một khối riêng mang mã định danh base32 ngẫu nhiên cố định (mặc định 8 ký tự):
+
+```text
+HikariSub Source 1
+seed: q4m7d2xa
+title: Episode 4
+playres: 1920 1080
+video: ep04.mkv
+include: ../shared/styles.hss
+
+[style Default]
+font: 72 Gandhi Sans
+colours: &H00FFFFFF &H000000FF &H00201010 &H80000000
+margins: 120 120 60
+
+[group g4h2k7ma] Cold open
+
+@k3m5x2qa 1:02.35 1:04.8
+style: Default
+group: g4h2k7ma
+> Where are you going?
+
+[note n7c4k2pd]
+line: k3m5x2qa
+kind: review
+> Check this wording against the script.
+```
+
+Những thành phần nằm trong tệp `.hss`:
+
+- **Phần đầu tệp:** phiên bản định dạng (`HikariSub Source 1`), `seed:`, thuộc tính kịch bản (`title:`, `playres:`, `layoutres:`, `wrap:`, `ycbcr:`, thông tin nhóm làm phụ đề, giới hạn đọc), đường dẫn media (`video:`, `audio:`, `keyframes:`, `timecodes:`), mục `include:` và tham chiếu băm tới phông chữ, đồ hoạ bên ngoài.
+- **Kiểu chữ:** các khối `[style <name>]` chứa phông chữ, màu sắc, lề, căn lề, hướng chữ và tuỳ chọn `srv3` (nếu có).
+- **Dòng và nhóm:** các khối `@<id> <start> <end>` cho dòng hội thoại và ghi chú, cùng tiêu đề `[group <id>]`. Thứ tự xuất hiện trong tệp chính là thứ tự dòng.
+- **Karaoke:** các khối `[karaoke <id>] <start> <end>` lưu thời gian âm tiết, tô sáng và ghép cặp kanji có cấu trúc thay vì chỉ chuỗi thẻ `\k` thô.
+- **Ghi chú:** các khối `[note <id>]` gắn với dòng theo mã định danh (như ghi chú duyệt).
+- **Chương và dữ liệu đóng gói MKV:** các khối `[edition <id>]`, `[chapter <id>]`, `[mux]`, `[mux-track]` và `[mux-attachment]`. Xem [Đóng gói MKV và chương](/vi/docs/basics/muxing-and-chapters).
+- **Nguồn cho dòng tạo tự động:** các khối `[template <id>]`, `[graph <id>]`, `[effect <id>]` và `[motion <id>]`.
+- **Phần mở rộng và trường tương lai:** khoá `x-`, khối `[plugin ...]` và mọi trường hay loại khối chưa biết đều được bảo toàn nguyên vẹn khi mở và lưu lại.
+
+Trạng thái khung nhìn (dòng đang chọn, vị trí cuộn, độ phóng video, bố cục bảng) không bao giờ được ghi vào `.hss`, nên mở rồi lưu tệp không gây nhiễu diff trên Git.
+
+Trong bảng phụ đề và các bảng điều khiển, tệp `.hss` bổ sung:
+
+- Hàng hiển thị dòng hội thoại, dòng ghi chú, khối karaoke (kèm các hàng thành phần như bản dịch), dòng nhúng và dòng tạo tự động thu gọn bên dưới dòng nguồn.
+- Dải thời gian âm tiết trực tiếp trên hàng khối karaoke, tự cập nhật khi gõ.
+- Trình đơn con **Chi tiết dòng** khi nhấp chuột phải gồm **Người nói…**, **Trạng thái** (*Bản nháp*, *Đã dịch*, *Đã biên tập*, *Đã kiểm tra*, *Hoàn tất*), **Bắt buộc** và **Mô tả âm thanh**, cùng hai cột **Người nói** và **Trạng thái** lọc được trong bảng phụ đề.
+- Dấu lề cho các khối `[note]` đang mở, được đếm trong bảng **Sự cố**.
+- Biểu tượng khoá và trạng thái: dòng nhúng và hàng khối karaoke luôn bị khoá; dòng nguồn có trình tạo đi kèm hiện biểu tượng công cụ cạnh số dòng; tệp `.hss` chỉ đọc hiện thanh cảnh báo với **Hiện sự cố** (hoặc **Kiểm tra cập nhật**) và **Lưu bản sao…**.
+
+### Nhúng tệp (`include:`) [#includes]
+
+Phần đầu tệp có thể nhúng các tệp `.hss` khác bằng đường dẫn tương đối:
+
+```text
+include: ../shared/styles.hss
+include: songs/op.hss 1:30.2
+```
+
+- Đường dẫn bắt buộc phải là đường dẫn tương đối và nằm gọn trong thư mục [Dự án](/vi/docs/basics/projects) của tệp (hoặc thư mục chứa tệp `.hss` nếu không mở dự án).
+- Hỗ trợ lồng tối đa 16 cấp, tối đa 256 tệp nhúng với tổng dung lượng 256 MiB.
+- Dòng và kiểu chữ từ tệp nhúng xuất hiện trực tiếp trong tài liệu, và các thẻ đang mở tự làm mới khi tệp nhúng được lưu ở thẻ khác hoặc sửa trên đĩa. Dòng nhúng ở chế độ chỉ đọc trong tệp chủ; nhấp chuột phải vào dòng trong bảng phụ đề có lệnh **Mở `<file>`** để sửa tại tệp gốc, còn khi sửa kiểu chữ nhúng, HikariSub hỏi áp dụng **Chỉ trong tệp này** hay **Trong `<file>`**.
+- Nếu tệp nhúng bị thiếu hoặc không dùng được, thanh cảnh báo hiện *Không tìm thấy `{file}` nên các dòng và kiểu chữ của nó bị thiếu tại đây.* hoặc *Không thể dùng `{file}` nên các dòng và kiểu chữ của nó bị thiếu tại đây. `{why}`* kèm nút **Tìm tệp…** (cập nhật đường dẫn `include:` tương đối theo thư mục `.hss` trong một bước hoàn tác) và **Gỡ khỏi tệp này** (gỡ bỏ trong một bước hoàn tác). Hai nút này cũng xuất hiện trong bảng **Sự cố**.
+
+### Trình gộp và diff Git [#git-merge-and-diff-drivers]
+
+Vì mỗi khối mang một ID cố định và chỉnh sửa gói gọn trong khối đó, các thay đổi thông thường ở những dòng hay kiểu chữ khác nhau thường tự gộp sạch không xung đột. Khi có xung đột tại cùng vùng, HikariSub cung cấp trình gộp và diff Git (`--git-merge-driver` và `--git-diff-driver`) khớp các khối `.hss` theo ID. Xem [Quản lý mã nguồn](/vi/docs/basics/source-control) để thiết lập và làm việc với Git ngay trong ứng dụng.
+
+## Di chuyển tệp, dòng bị khoá và giới hạn [#moving-files-locked-lines-and-limitations]
+
+- **Dòng và kiểu chữ bị khoá.** Dòng thuộc tệp nhúng hoặc khối karaoke luôn bị khoá: chỉnh sửa sẽ bị bỏ qua kèm cảnh báo (*Một tệp nhúng hoặc khối karaoke đang quản lý các dòng này nên chúng được giữ nguyên:*). Không thể xoá kiểu chữ đến từ tệp nhúng khỏi tệp chủ.
+- **Từ chối lưu.** Nếu có thay đổi mà `.hss` không thể biểu diễn (như di chuyển dòng nhúng, sửa dòng khoá, xoá kiểu chữ nhúng, dấu nhóm không hỗ trợ, phông/đồ hoạ đính kèm không giữ được, hoặc thuộc tính/mục kịch bản ngoài phạm vi định dạng), quá trình lưu sẽ dừng với thông báo *Chưa lưu: tệp .hss không thể lưu hết mọi thứ trong tài liệu này. Tệp trên đĩa vẫn giữ nguyên.* và liệt kê phần sẽ bị mất.
+- **Chuyển sang thư mục khác.** Lưu tệp `.hss` vào thư mục mới sẽ cảnh báo nếu tệp nhúng hoặc đường dẫn tương đối nào không còn truy cập được từ vị trí mới (*Từ thư mục mới, tệp .hss không thể trỏ tới các tệp sau nên nội dung của chúng sẽ thiếu khi mở lại:*).
+- **Đường dẫn cục bộ.** Đường dẫn tuyệt đối không lưu an toàn được trong `.hss` sẽ bị bỏ qua khi lưu kèm cảnh báo (*Các đường dẫn này không thể ghi vào tệp .hss nên người khác sẽ không nhận được:*).
+- **Tệp chỉ đọc.** Tệp `.hss` mở ở chế độ chỉ đọc nếu dùng phiên bản định dạng mới hơn, mức `engine:` cao hơn, tính năng `requires:` chưa biết, định dạng văn bản không hỗ trợ, có lỗi cú pháp hoặc còn dấu xung đột Git. Lưu tệp `.hss` chỉ đọc bị từ chối (*Chưa lưu: tệp này ở chế độ chỉ đọc. Tệp trên đĩa vẫn giữ nguyên.*).

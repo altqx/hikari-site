@@ -1,0 +1,397 @@
+---
+title: "Dữ liệu được gửi"
+description: "Chi tiết mọi sự kiện và thuộc tính HikariSub gửi đi, những gì không bao giờ rời khỏi máy và cách tắt."
+---
+
+import updatesLight from './images/settings-updates-light.webp';
+import updatesDark from './images/settings-updates-dark.webp';
+
+HikariSub gửi **dữ liệu sử dụng ẩn danh** (tính năng được dùng, lỗi và sự cố, cùng tốc độ mở tệp) để ưu tiên phát triển những phần mọi người dùng nhiều, sửa những chỗ hay hỏng và cải thiện chỗ chạy chậm. Ứng dụng không bao giờ gửi tệp, tên tệp hay nội dung phụ đề của bạn.
+
+Tính năng này **bật theo mặc định**, kể cả sau khi cập nhật từ bản cũ hơn hoặc nhập cài đặt từ phiên bản cũ. Trang này áp dụng cho ứng dụng HikariSub; trang web dùng Cloudflare Web Analytics không cookie.
+
+[Trạng thái Discord](#discord-presence) và [Tài khoản HikariSub và đồng bộ](#hikarisub-accounts-and-sync) hoàn toàn tách biệt và luôn tắt cho tới khi bạn tự bật hoặc đăng nhập.
+
+## Cách tắt [#turning-it-off]
+
+Dùng một trong các cách sau để tắt dữ liệu sử dụng:
+
+- **Tệp › Cài đặt › Cập nhật và quyền riêng tư › Quyền riêng tư › Gửi dữ liệu sử dụng ẩn danh** (có hiệu lực ngay).
+- **Gửi dữ liệu sử dụng ẩn danh** ở bước Cập nhật và quyền riêng tư trong [cửa sổ Bắt đầu nhanh](/vi/docs/get-started/getting-started-window#updates-and-privacy) (lưu khi bấm **Hoàn tất**).
+- Đặt biến môi trường `DO_NOT_TRACK` thành bất kỳ giá trị nào khác `0` để tắt gửi cho phiên chạy đó. Trên Linux, chạy `DO_NOT_TRACK=1 hikarisub` hoặc export trong hồ sơ shell; trên Windows, thêm biến môi trường người dùng tên `DO_NOT_TRACK` với giá trị `1`. Nút gạt trong Cài đặt vẫn giữ nguyên lựa chọn đã lưu của bạn.
+
+<figure>
+  <ThemedImage
+    light={updatesLight}
+    dark={updatesDark}
+    alt="Cửa sổ Cài đặt ở trang Cập nhật và quyền riêng tư: mục Kiểm tra với Tự động kiểm tra cập nhật và Chỉ bản ổn định đều tắt; mục Cài đặt ghi bản sao này không tự cài cập nhật; mục Plugin với Kiểm tra cập nhật plugin và Tự động cài đặt cập nhật đều bật; mục Quyền riêng tư với Gửi dữ liệu sử dụng ẩn danh đang bật kèm chú thích và liên kết Dữ liệu được gửi, Luôn gửi báo cáo sự cố đang tắt, Cho phép plugin kết nối internet đang bật, và mục Discord"
+    width={960}
+    height={1000}
+    className="rounded-lg border"
+  />
+  <figcaption>Tệp › Cài đặt › Cập nhật và quyền riêng tư, trên một bản dựng không tự cài đặt cập nhật.</figcaption>
+</figure>
+
+Cả hai nút gạt đều điều khiển cùng một cài đặt, và cả hai đều có liên kết **Dữ liệu được gửi** dẫn tới trang này.
+
+Chỉ các bản phát hành chính thức mới gửi dữ liệu sử dụng. Mọi gói chính thức (trình cài đặt, bản di động zip, AppImage, Flatpak, deb, rpm và tar.gz) đều nhúng khoá dự án và gửi khi nút gạt đang bật. Bản tự biên dịch từ mã nguồn, bản nhánh và bản thử nghiệm không kèm khoá này, nên không xếp hàng hay gửi gì đi dù nút gạt vẫn hiển thị.
+
+Bấm **Đặt lại trang…** ở **Cập nhật và quyền riêng tư** hoặc **Đặt lại tất cả…** sẽ bật lại dữ liệu sử dụng vì bật là trạng thái mặc định.
+
+### Chuyện gì xảy ra khi tắt [#what-turning-it-off-does]
+
+Tắt tuỳ chọn có hiệu lực ngay lập tức:
+
+- Không có thêm sự kiện nào được xếp hàng hay gửi đi, và mọi lượt tải lên đang chạy bị huỷ ngay.
+- Các sự kiện đang chờ trong bộ nhớ và thư mục bộ nhớ đệm đều bị xoá.
+- [Mã ẩn danh](#the-anonymous-id) bị xoá.
+
+Dữ liệu đã gửi trước đó không bị xoá. [Báo cáo sự cố và treo ứng dụng](#crash-and-freeze-reports) không bị ảnh hưởng: chúng chỉ gửi khi bạn bấm **Gửi báo cáo** hoặc bật **Luôn gửi báo cáo sự cố**.
+
+Lần tải lên đầu tiên đợi 60 giây sau khi khởi động. Nếu tắt trước mốc đó (chẳng hạn ngay trong cửa sổ Bắt đầu nhanh ở lần chạy đầu), chưa có bất kỳ dữ liệu nào được gửi đi.
+
+Khi đặt `DO_NOT_TRACK`, các sự kiện còn tồn từ phiên trước bị xoá ngay lúc khởi động, còn mã ẩn danh vẫn được giữ lại.
+
+Bật gửi lại sẽ tạo một mã ẩn danh mới tinh. Thời lượng phiên và số khung hình trong `app_closed` bắt đầu đếm lại từ thời điểm đó.
+
+## Dữ liệu đi về đâu [#where-it-goes]
+
+Các sự kiện gửi tới PostHog Cloud EU qua máy chủ proxy Cloudflare của chính HikariSub tại `https://i.hikarisub.org`. Proxy chuyển tiếp yêu cầu mà không ghi nhật ký và lược bỏ các header chứa IP máy khách, nên PostHog chỉ thấy địa chỉ của proxy chứ không thấy IP của bạn. Không có cơ chế dự phòng: nếu không kết nối được proxy, dữ liệu không chuyển thẳng sang máy chủ PostHog mà chỉ đợi lần thử sau.
+
+Các bản `0.1.0-beta.3` trở về trước gửi thẳng tới `https://eu.i.posthog.com`, nơi PostHog nhận IP máy khách như thông thường rồi dự án HikariSub loại bỏ nó.
+
+- Mọi sự kiện đều tắt định vị IP (`$geoip_disable`) và hồ sơ người dùng (`$process_person_profile`).
+- Mỗi yêu cầu mang khoá dự án dùng chung của HikariSub và chuỗi user agent `HikariSub/<version>`.
+
+## Mã ẩn danh [#the-anonymous-id]
+
+Các sự kiện dùng một UUID ngẫu nhiên được sinh ra lần đầu tiên HikariSub xếp hàng một sự kiện. Mã này không suy ra từ phần cứng hay danh tính của bạn và không liên kết với bất kỳ hệ thống nào khác.
+
+Mã được lưu trong `state.json` bên trong [thư mục người dùng](/vi/docs/automation/user-folder#settings-files) dưới khoá `privacy.usageDataId`. Tắt rồi bật lại **Gửi dữ liệu sử dụng ẩn danh** (hoặc chạy **Đặt lại tất cả…**) sẽ đổi sang mã mới.
+
+Mỗi lần khởi chạy cũng tạo thêm một mã phiên ngẫu nhiên tạm thời, không bao giờ lưu vào tệp cài đặt.
+
+## Thời điểm gửi [#when-it-is-sent]
+
+- Sự kiện xếp hàng trong bộ nhớ và lưu vào `analytics-queue.json` trong thư mục bộ nhớ đệm (`%LOCALAPPDATA%\HikariSub\cache` trên Windows, `~/.cache/hikarisub` trên Linux, kể cả bản di động).
+- Hàng đợi giới hạn ở 1.000 sự kiện hoặc 1 MB; vượt quá sẽ bỏ sự kiện cũ nhất.
+- HikariSub tải lên tối đa 100 sự kiện mỗi đợt: sau 60 giây từ lúc mở, rồi định kỳ mỗi 5 phút.
+- Khi thoát, sau khi đóng cửa sổ, HikariSub thử gửi đợt cuối với giới hạn chờ 2 giây.
+- Quá trình gửi không bao giờ làm khựng giao diện và nếu lỗi cũng không hiện thông báo. Sự kiện phát sinh lúc ngoại tuyến vẫn nằm chờ cho phiên chạy sau.
+- Nếu PostHog từ chối một lô, các sự kiện trong lô đó bị bỏ đi thay vì thử gửi lại.
+- Lúc khởi động, HikariSub kiểm tra lại mọi sự kiện trong hàng đợi theo danh sách cho phép bên dưới và loại bỏ mọi mục không khớp.
+
+## Những gì không bao giờ được gửi [#what-is-never-sent]
+
+- Tên tệp và đường dẫn (phụ đề, video, âm thanh, tập lệnh hoặc bất kỳ tệp nào khác)
+- Nội dung phụ đề, nội dung tập lệnh hay bất cứ thứ gì bạn gõ
+- Tên kiểu chữ và tên phông chữ
+- Tên tập lệnh ngoại trừ các tập lệnh đóng gói sẵn cùng HikariSub
+- Tên bố cục bạn tự lưu
+- Giá trị cụ thể bạn chọn trong Bắt đầu nhanh
+- Phím tắt của macro Tự động hoá
+
+Mọi thuộc tính đều bị ràng buộc vào một tập mã cho phép cố định, khoảng giá trị, giá trị đúng/sai, số phiên bản hoặc số đếm. Trước khi xếp hàng bất kỳ sự kiện nào, HikariSub đối chiếu với các danh sách dưới đây và loại bỏ mọi thứ nằm ngoài danh sách.
+
+## Chi tiết từng sự kiện [#every-event]
+
+### Trên mọi sự kiện [#on-every-event]
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| `distinct_id` | [Mã ẩn danh](#the-anonymous-id) |
+| `$process_person_profile` | `false`: PostHog không tạo hồ sơ cá nhân |
+| `$geoip_disable` | `true`: PostHog không tra cứu vị trí địa lý |
+| `$session_id` | Mã phiên ngẫu nhiên của lần chạy hiện tại |
+| `$lib` | `hikarisub` |
+| `$lib_version` | Phiên bản ứng dụng, ví dụ `0.1.0-beta.1` |
+
+Mỗi sự kiện cũng mang tên sự kiện và mốc thời gian UTC chính xác đến từng giây.
+
+### Khởi động và thoát [#start-and-quit]
+
+| Sự kiện | Thời điểm gửi | Thuộc tính |
+| --- | --- | --- |
+| `app_started` | Khi cửa sổ chính hiện lên lần đầu | Xem bên dưới |
+| `app_closed` | Khi thoát ứng dụng | `session_length` và số khung hình bên dưới |
+
+Các thuộc tính của `app_started`:
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| `version` | Phiên bản ứng dụng |
+| `channel` | `stable` hoặc `prerelease` |
+| `$os` | `windows`, `linux` hoặc `other` |
+| `$os_version` | Phiên bản hệ điều hành, ví dụ `11` hoặc `24.04` (`other` nếu dài hơn 24 ký tự hoặc chứa ký tự ngoài chữ cái, chữ số, `.`, `_` và `-`) |
+| `arch` | `x86_64`, `arm64` hoặc `other` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (khi các gói AUR ra mắt) hoặc `build_tree` |
+| `qt_version` | Phiên bản khung giao diện (như `0.3.0`), giữ nguyên tên khoá `qt_version` từ các bản beta trước |
+| `language` | Ngôn ngữ giao diện: `en`, `ko_KR`, `pl`, `ta` hoặc `th_TH` |
+| `theme` | `light`, `dark`, `high_contrast_white` hoặc `high_contrast_black` |
+| `theme_follows_system` | `true` hoặc `false` |
+| `layout` | Bố cục lúc mở: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (bố cục tự lưu, không bao giờ gửi tên) hoặc `custom` |
+| `screens` | `1`, `2` hoặc `3+` |
+| `scale` | Tỷ lệ hiển thị cửa sổ: `1x`, `1.25x`, `1.5x`, `2x` hoặc `3x+` |
+| `startup_time` | Thời gian chờ tới khi hiện cửa sổ, theo khoảng giá trị |
+| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Chỉ kèm khi AI bật và đã cài [thành phần AI](#ai): phiên bản thành phần AI, runtime Bun, cùng các thư viện Anthropic, OpenAI và Google Gen AI |
+
+Các thuộc tính của `app_closed`:
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h` hoặc `3h+`, tính từ lúc khởi động hoặc từ lúc bật gửi dữ liệu |
+| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | Số khung hình phụ đề đã vẽ trong từng khoảng thời gian kết xuất suốt phiên chạy khi đang bật gửi dữ liệu (dưới 8 ms cho tới 200 ms+) |
+
+Các khoảng thời gian dùng cho `startup_time` và `open_time`: `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s` và `60s+`.
+
+### Tính năng đã dùng [#features-used]
+
+| Sự kiện | Thời điểm gửi | Thuộc tính |
+| --- | --- | --- |
+| `command_used` | Khi chạy một lệnh | `command`, `via` |
+| `panel_opened` | Khi hiện một bảng từ trình đơn Xem, trình đơn bảng hoặc nút | `panel` |
+| `dialog_opened` | Khi mở một hộp thoại hoặc cửa sổ | `dialog` |
+| `layout_changed` | Khi chuyển bố cục | `layout` |
+| `getting_started_finished` | Khi bấm **Hoàn tất** trong Bắt đầu nhanh | `pages_changed` |
+| `getting_started_skipped` | Khi thoát Bắt đầu nhanh bằng **Bỏ qua thiết lập**, <kbd>Esc</kbd> hoặc đóng cửa sổ | Không có |
+| `star_prompt_shown` | Khi [gợi ý gắn sao GitHub](#star-on-github-suggestion) xuất hiện (tối đa hai lần trong suốt quá trình dùng) | Không có |
+| `star_prompt_clicked` | Khi bấm **Gắn sao trên GitHub** | Không có |
+
+- `command`: mã lệnh tích hợp trong danh sách phím tắt (như `GLOBAL_SAVE_SUBS` hoặc `AUDIO_PLAY`). Không bao giờ gửi macro Tự động hoá.
+- `via`: `key` nếu dùng phím tắt, hoặc `pointer` nếu bấm trình đơn, thanh công cụ hay nút trên bảng.
+- `panel`: `video`, `audio`, `editor`, `grid`, `reference`, `timing`, `search`, `automation`, `original`, `log`, `styles`, `template` hoặc `spellchecker`.
+- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails` hoặc `whatsNew`. Mọi hộp thoại của tập lệnh chỉ báo là `automation_script`.
+- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke` hoặc `saved` (không bao giờ gửi tên bố cục tự lưu).
+- `pages_changed`: danh sách trang Bắt đầu nhanh mà nút **Hoàn tất** đã thay đổi (`language`, `import`, `look`, `layout`, `media`, `editing`, `ai`, `updates`), không bao giờ kèm giá trị đã chọn. Không gửi nếu bạn tắt gửi dữ liệu ở bước Cập nhật và quyền riêng tư.
+
+Giới hạn tần suất mỗi phiên chạy: `command_used` gửi một lần cho mỗi cặp `(command, via)`; `panel_opened` và `dialog_opened` gửi một lần cho mỗi bảng hoặc hộp thoại; `layout_changed` gửi tối đa 20 lần.
+
+### Lỗi và sự cố [#errors-and-crashes]
+
+| Sự kiện | Thời điểm gửi | Thuộc tính |
+| --- | --- | --- |
+| `automation_error` | Khi một macro lỗi, tiến trình tập lệnh chết hoặc bị buộc dừng, hoặc tập lệnh không nạp được | `kind`, `script` |
+| `$exception` | Ở lần khởi động tiếp theo sau sự cố sập hoặc buộc đóng lúc treo, và khi phục hồi sau treo | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
+| `ai_component_rolled_back` | Khi thành phần AI mới không khởi chạy được hoặc sập hai lần trong 10 phút và phải lùi bản | `ai_failed_version`, `ai_failure`, cùng các phiên bản thành phần AI đang chạy (như trong `app_started`) |
+
+- `kind`: `failed`, `lost`, `stopped` hoặc `load_failed`.
+- `script`: tên tệp của tập lệnh tích hợp (khoảng trắng thay bằng `_`, ví dụ `strip-tags.lua` hoặc `skew_gradient.lua`), chỉ khi nội dung tệp vẫn khớp bản đi kèm. Mọi tập lệnh khác báo là `user script` không kèm tên. Macro từ chối chạy do điều kiện kiểm tra không tính là lỗi và không gửi gì.
+- `$exception_list`: một mục ghi loại sự cố, cơ chế bắt lỗi và khung ngăn xếp. Báo cáo treo bổ sung thêm mục thứ hai (`APP_HANG_RENDER_THREAD`) chứa khung ngăn xếp của luồng kết xuất nếu có:
+  - loại: tín hiệu Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), tên ngoại lệ Windows (`EXCEPTION_ACCESS_VIOLATION`) hoặc mã hex (`0x…`), `APP_HANG` cho treo ứng dụng, hoặc `APP_SLOW_START` cho [khởi động chậm](/vi/docs/help/reporting-problems#freezes);
+  - cơ chế bắt: `signal`, `seh` hoặc `watchdog` (chưa xử lý);
+  - tối đa 32 khung ngăn xếp, mỗi khung gồm tên mô-đun và độ lệch hex. Chỉ tệp của HikariSub và thư viện hệ thống (`/usr`, `/lib`, thư mục Windows) mới giữ tên; phần còn lại là `other`;
+  - từ `0.1.0-beta.2`, các khung có tên mô-đun còn kèm `image_addr` (địa chỉ nạp mô-đun) và `instruction_addr` (địa chỉ nạp cộng độ lệch). Khung `other` bỏ qua cả hai.
+- `$debug_images` (từ `0.1.0-beta.2`): với mỗi mô-đun có tên, ghi tên tệp (`code_file`), địa chỉ nạp (`image_addr`) và mã gỡ lỗi bản dựng (GNU build-id trên Linux hoặc PDB GUID và age trên Windows) để PostHog ánh xạ ký hiệu cho bản phát hành. Mã này chỉ định danh bản biên dịch, không định danh máy của bạn.
+- `$exception_level`: `fatal`, hoặc `error` cho lần treo đã phục hồi.
+- `crashed_version`: phiên bản bị sập hoặc treo.
+- `report_id`: UUID ngẫu nhiên khớp với [`crash_report`](#crash-and-freeze-reports) tương ứng.
+- `freeze_seconds`: số giây cửa sổ không phản hồi.
+- `freeze_phase`: `startup` (trước khi cửa sổ chính hiện lần đầu) hoặc `running`.
+- Chỉ số hệ thống khi treo (chỉ gồm con số; bỏ qua nếu hệ điều hành không cung cấp):
+  - `freeze_cpu_ms`: số mili-giây CPU mà luồng bị treo sử dụng trong lúc treo;
+  - `freeze_load` (Linux): tải trung bình 1 phút chia cho số nhân CPU;
+  - `freeze_memory_stall_ms` (Linux, nơi hỗ trợ PSI): số mili-giây các tác vụ bị nghẽn do bộ nhớ;
+  - `freeze_memory_load` (Windows): phần trăm bộ nhớ đang sử dụng;
+  - `freeze_diagnosis`: `busy` (luồng chạy ít nhất một nửa thời gian treo), `starved` (chạy dưới 1/5 trong lúc CPU hoặc bộ nhớ quá tải) hoặc `blocked` (đang chờ thứ khác); bỏ qua nếu không có `freeze_cpu_ms`;
+  - `$exception_fingerprint`: gom nhóm các lần treo giống nhau theo loại, pha, chẩn đoán và (trừ khi `starved`) khung ngăn xếp đầu tiên thuộc HikariSub, ví dụ `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` và `longest_skipped_seconds`: số lần treo bị bỏ qua và thời gian treo lâu nhất kể từ báo cáo trước; xem [Mỗi lần một báo cáo treo](#one-freeze-report-at-a-time).
+- `ai_failed_version` và `ai_failure`: phiên bản thành phần AI phải lùi lại và nguyên nhân lỗi ở `initialize` hay `crashed`.
+
+### Mở video và âm thanh [#opening-video-and-audio]
+
+| Sự kiện | Thời điểm gửi | Thuộc tính |
+| --- | --- | --- |
+| `video_opened` | Khi hoàn tất mở video | `open_time`, `outcome`, `kind` |
+| `audio_opened` | Khi nạp xong âm thanh hoặc bị lỗi | `open_time`, `outcome`, `kind` |
+
+- `open_time`: khoảng thời gian.
+- `outcome`: `ready` hoặc `failed`.
+- `kind`: `file` hoặc `dummy` với video; `file`, `from_video` hoặc `dummy` với âm thanh.
+
+Đóng hoặc đổi tệp âm thanh trước khi nạp xong sẽ không gửi sự kiện nào.
+
+## Báo cáo sự cố và treo ứng dụng [#crash-and-freeze-reports]
+
+Khi HikariSub bị sập hoặc ngừng phản hồi 10 giây, ứng dụng ghi một bản ghi ngắn vào thư mục bộ nhớ đệm (phiên bản, loại sự cố hoặc thời gian treo, khung ngăn xếp, cộng thêm khung luồng kết xuất và chỉ số treo) bất kể dữ liệu sử dụng đang bật hay tắt. Đây không phải bản kết xuất bộ nhớ và không chứa tên tệp hay nội dung chữ. Ở lần mở kế tiếp, hoặc sau khi hết treo, HikariSub chuyển bản ghi đó thành báo cáo và hỏi bạn muốn làm gì; xem [Báo cáo sự cố và treo ứng dụng](/vi/docs/help/reporting-problems#crash-and-freeze-reports).
+
+Báo cáo chỉ gửi một lần duy nhất, khi bạn bấm **Gửi báo cáo** hoặc bật **Luôn gửi báo cáo sự cố**, kể cả khi tắt dữ liệu sử dụng:
+
+- **Khi bật dữ liệu sử dụng:** bản ghi thô đã xếp hàng sẵn dưới dạng `$exception`, nên **Gửi báo cáo** chỉ gửi thêm `crash_report` (ghi chú của bạn, các dòng Nhật ký đã lọc và tóm tắt cài đặt), nối với nhau bằng `report_id`. Nếu bạn tắt dữ liệu sử dụng sau khi bản ghi đã xếp hàng, **Gửi báo cáo** sẽ gửi lại kèm `$exception`.
+- **Khi tắt dữ liệu sử dụng hoặc đặt `DO_NOT_TRACK`:** **Gửi báo cáo** gửi cả `$exception` và `crash_report` dưới một mã ngẫu nhiên dùng một lần không bao giờ lưu lại, không kèm [mã ẩn danh](#the-anonymous-id) hay mã phiên.
+
+Báo cáo được tải lên ngay lập tức qua cùng proxy, khoá dự án và user agent mà không qua hàng đợi. Chỉ có trên bản phát hành chính thức.
+
+Các thuộc tính của `crash_report`:
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| `report_id` | Cùng UUID ngẫu nhiên với `$exception` tương ứng |
+| `kind` | `crash`, `freeze` hoặc `ai_component` (cho [thành phần AI bị lùi bản](#ai-component-reports)) |
+| `note` | Ghi chú tuỳ chọn của bạn (tối đa 4.000 ký tự); bỏ qua nếu trống |
+| `log` | 200 dòng Nhật ký gần nhất đã thay thế tên tệp, chữ trong ngoặc kép, tên phông và đường dẫn |
+| `settings` | Danh sách cho phép cố định các giá trị cài đặt cơ bản; không bao giờ chứa thư mục, phông hay tên |
+| `windows` | Các cửa sổ đang mở theo thứ tự tạo, gồm số thẻ không phải Trang chủ và cờ đang kích hoạt (ví dụ `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`), không bao giờ chứa tên tệp, đường dẫn, tiêu đề hay nội dung |
+| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, phiên bản AI | Giống `app_started` |
+| `ai_failed_version`, `ai_failure` | Giống `ai_component_rolled_back` (chỉ có trên báo cáo `ai_component`) |
+
+Xem [Một báo cáo chứa những gì](/vi/docs/help/reporting-problems#what-a-report-holds) để xem đủ danh sách cài đặt và quy tắc lọc Nhật ký, và [Sau khi ứng dụng bị sập](/vi/docs/help/troubleshooting#after-a-crash) cho cách khôi phục phiên.
+
+### Mỗi lần một báo cáo treo [#one-freeze-report-at-a-time]
+
+Trong một phiên làm việc, lần treo đầu tiên phục hồi được sẽ gửi `$exception`, sau đó tối đa mỗi 30 phút gửi một lần (kèm `freezes_skipped` và `longest_skipped_seconds` cho các lần bỏ qua ở giữa). Các lần treo bị bỏ qua chỉ gửi `crash_report` nếu bạn chủ động gửi hoặc bật **Luôn gửi báo cáo sự cố**. Mọi lần treo vẫn hiện thanh thông báo, và khởi động chậm không bị giới hạn tần suất.
+
+### Báo cáo thành phần AI [#ai-component-reports]
+
+Khi một thành phần AI mới không khởi chạy được hoặc sập hai lần trong 10 phút, HikariSub tự lùi về phiên bản trước. Nếu **Luôn gửi báo cáo sự cố** đang bật, ứng dụng tự gửi một `crash_report` loại `ai_component` (gồm thông tin hệ thống, tóm tắt cài đặt, danh sách cửa sổ, các phiên bản AI đang chạy, `ai_failed_version` và `ai_failure`, không kèm dòng Nhật ký, ghi chú hay hộp thoại), và mục **Tệp › Cài đặt › AI › Thành phần AI** ghi chú *Đã gửi báo cáo sự cố.* Nếu tắt tuỳ chọn này, không có gì được gửi.
+
+## Trạng thái Discord [#discord-presence]
+
+HikariSub có thể hiển thị hoạt động của bạn trên Discord. Tính năng này **tắt theo mặc định**; bật trong **Tệp › Cài đặt › Cập nhật và quyền riêng tư › Discord › Hiển thị trạng thái trên Discord**. Khung xem trước bên cạnh minh hoạ gần đúng cách trạng thái và nút hiển thị.
+
+HikariSub chỉ giao tiếp với ứng dụng Discord cục bộ, không bao giờ gửi qua máy chủ HikariSub. Nếu Discord chưa mở, HikariSub kiểm tra lại mỗi 20 giây và gửi tối đa một cập nhật trạng thái mỗi 4 giây.
+
+### Nội dung hiển thị [#what-it-shows]
+
+| Phần hiển thị | Giá trị | Mục cài đặt |
+| --- | --- | --- |
+| Dòng đầu tiên | "Editing subtitles", hoặc dòng **Chi tiết** bạn tự viết | **Văn bản** |
+| Dòng thứ hai | Các mục đã bật trong chế độ, tên tệp và tên Dự án nối bằng " · ", hoặc dòng **Trạng thái** bạn tự viết | **Hiển thị gì**, **Văn bản** |
+| Thời gian | Thời gian trôi qua từ lúc mở ứng dụng, từ lúc mở tệp hiện tại, hoặc không hiện | **Thời gian hiển thị** |
+| Hình ảnh | Biểu tượng HikariSub và biểu tượng chế độ | **Biểu tượng chế độ** |
+| Nút bấm | **Tải HikariSub** ([hikarisub.org](https://hikarisub.org)) kèm tối đa một liên kết tuỳ chọn của riêng bạn | **Nút bấm** |
+
+Dưới **Hiển thị gì**, **Chế độ** và **Biểu tượng chế độ** bật sẵn, còn **Tên dự án** và **Tên tệp** tắt sẵn. Chỉ tên cơ bản của tệp được gửi, không bao giờ gửi thư mục chứa nó. Chuỗi hiển thị theo ngôn ngữ giao diện của HikariSub.
+
+**Chế độ** bám theo bố cục hiện tại (Chỉnh sửa, Canh thời gian, Dịch, Typeset hoặc Karaoke; bố cục tự lưu báo theo bố cục gốc của nó). Khi thực hiện tác vụ cụ thể, chế độ chuyển sang mục khớp đầu tiên theo thứ tự sau: Đang xem, Hiệu ứng, Kiểu chữ, Kiểm tra chính tả, Đang duyệt, Đang xuất, Đang dùng AI agent (bỏ chọn bất kỳ hoạt động nào để giữ nguyên tên bố cục; Đang dùng AI agent mặc định bỏ chọn). Khi không mở thẻ nào, trạng thái hiện "In HikariSub" và "Home".
+
+### Văn bản tự viết [#your-own-text]
+
+**Văn bản › Tự viết** cho phép tự nhập chuỗi **Chi tiết (dòng đầu)** và **Trạng thái (dòng hai)** (tối đa 128 ký tự mỗi dòng) với các biến thay thế sau:
+
+| Biến thay thế | Giá trị thay vào |
+| --- | --- |
+| `{mode}` | Chế độ hiện tại (khi bật **Chế độ**) |
+| `{file}` | Tên tệp của thẻ đang mở (khi bật **Tên tệp**) |
+| `{project}` | Tên thư mục Dự án (khi bật **Tên dự án**) |
+| `{show}` | **Tên bộ phim** của Dự án, hoặc tiêu đề trong Script Info của tệp |
+| `{episode}` | Số tập trích từ tên tệp (ví dụ `- 03`, `E03`, `S01E03`), khi bật **Tên tệp** |
+| `{title}` | Tiêu đề trong Script Info của tệp |
+| `{plugin}` | Chuỗi do plugin bạn chọn trong **Văn bản từ plugin** cung cấp |
+
+Các dòng ngắn hơn 2 ký tự sẽ không gửi. Một plugin chỉ cung cấp được chuỗi trạng thái nếu được cấp quyền lúc cài đặt, và chuỗi đó chỉ hiện tại vị trí có `{plugin}` cho đúng một plugin bạn đã chọn.
+
+### Rảnh và vắng mặt [#idle-and-away]
+
+Sau 10 phút không có thao tác trong HikariSub (**Số phút không thao tác**, từ 1 đến 120), mục **Khi rảnh** có thể hiện "Rảnh", xoá trạng thái hoặc giữ nguyên. Tuỳ chọn **Áp dụng cả khi HikariSub chạy nền** (tắt mặc định) tính cả thời gian rảnh khi không có cửa sổ HikariSub nào đang mở phía trước.
+
+### Trong một Dự án [#in-a-project]
+
+Trên [thẻ Dự án](/vi/docs/basics/files-and-formats#the-project-tab), mục **Cập nhật và quyền riêng tư › Discord › Trong dự án này** có thể ẩn trạng thái khi thẻ thuộc Dự án đó đang mở (áp dụng ngay lập tức), hoặc dùng **Tên bộ phim**, dòng Chi tiết và Trạng thái của Dự án (cần tin cậy thư mục trước). Quyền kiểm soát mục **Hiển thị gì** vẫn thuộc về bạn: Dự án không thể ép hiển thị tên tệp hay tên Dự án.
+
+Trạng thái Discord không bao giờ gửi đường dẫn, nội dung phụ đề, tên video hay âm thanh, số dòng hay tiến độ. Tắt tính năng hoặc thoát HikariSub sẽ xoá ngay trạng thái của bạn.
+
+## Gợi ý gắn sao trên GitHub [#star-on-github-suggestion]
+
+Sau một thời gian sử dụng đều đặn, một thông báo ngắn có thể gợi ý gắn sao cho HikariSub trên GitHub: **Bạn thấy HikariSub hữu ích?** "Một ngôi sao trên GitHub giúp nhiều người biết tới dự án hơn." Nút **Gắn sao trên GitHub** mở [HikariSub trên GitHub](https://github.com/altqx/hikari); **Để sau** đóng thông báo. Thông báo không bao giờ hỏi đánh giá, đăng nhập hay email.
+
+Gợi ý này chỉ xuất hiện tối đa hai lần trong suốt quá trình dùng, và không bao giờ hiện lại sau khi bấm **Gắn sao trên GitHub**:
+
+- chỉ sau khi HikariSub được mở ít nhất 5 ngày khác nhau, với tối thiểu 3 giờ hoạt động có mở tệp, và ít nhất 10 phút trong phiên hiện tại;
+- không bao giờ hiện ở lần chạy đầu tiên hoặc lần chạy đầu ngay sau khi cập nhật;
+- không bao giờ hiện khi đang phát video/âm thanh, ở chế độ toàn màn hình, đang mở hộp thoại hoặc trong vòng 10 giây sau lần bấm phím gần nhất;
+- cách lần hiện trước ít nhất 30 ngày, bất kể bạn đóng nó theo cách nào.
+
+Không có tuỳ chọn tắt riêng vì gợi ý chỉ xuất hiện tối đa hai lần. Bộ đếm lưu trong `state.json` ở [thư mục người dùng](/vi/docs/automation/user-folder#settings-files); không có gì được gửi trừ khi bạn bật dữ liệu sử dụng, lúc đó chỉ ghi nhận [`star_prompt_shown` và `star_prompt_clicked`](#features-used) không kèm thuộc tính nào.
+
+## AI [#ai]
+
+HikariSub không gửi gì tới bất kỳ nhà cung cấp AI nào cho tới khi bạn tự cấu hình trong **Tệp › Cài đặt › AI**. AI mặc định tắt khi cài mới (chỉ giữ bật nếu bản cài trước đó đã có nhà cung cấp hoặc thành phần AI). Khi đánh dấu **Tắt toàn bộ tính năng AI**, HikariSub không đọc khoá, không tải xuống và không khởi chạy bất kỳ tiến trình AI nào. Xem [Bật AI](/vi/docs/ai/settings#turning-ai-on).
+
+- **Thành phần AI:** bật AI sẽ tải thành phần AI từ trang phát hành GitHub của HikariSub nếu chưa cài (nếu lỗi, việc kiểm tra/thêm nhà cung cấp, bật MCP hoặc bấm **Cài đặt** / **Thử lại** trong **Tệp › Cài đặt › AI › Thành phần AI** sẽ kích hoạt tải xuống; dung lượng luôn hiện trước).
+  - **Kiểm tra cập nhật:** khi AI bật, HikariSub kiểm tra cập nhật lúc khởi động và mỗi giờ một lần, chỉ tải một tệp nhỏ có chữ ký với user agent `HikariSub-AI` và ETag hiện tại, không kèm thông tin về bạn, nhà cung cấp hay phụ đề.
+  - **Cập nhật:** bản mới tải ở nền, chuyển sang dùng sau 2 phút không hoạt động AI, và tự lùi về bản cũ nếu không khởi chạy được hoặc sập hai lần trong 10 phút.
+  - **Chữ ký:** xác minh bằng khoá phát hành của HikariSub giống bản cập nhật ứng dụng (xem [Kiểm tra gói tải xuống](/vi/docs/get-started/install#checking-a-download)).
+  - **Tắt tự động cập nhật:** bỏ chọn **Tệp › Cài đặt › AI › Thành phần AI › Tự động cập nhật thành phần AI** (bật mặc định). Quản trị viên có thể tắt trên toàn máy qua `HIKARI_AI_AUTO_UPDATE=0`, `ai_auto_update: false` trong `/etc/hikarisub/policy.json` (Linux) hoặc `AiAutoUpdate=0` dưới `HKLM\SOFTWARE\Policies\HikariSub` (Windows). Khi đó HikariSub chỉ kiểm tra và tải khi bạn bấm **Cập nhật ngay**; **Tắt toàn bộ tính năng AI** cũng dừng hoàn toàn việc kiểm tra.
+- **Kiểm tra nhà cung cấp:** các nút **Kiểm tra kết nối**, **Thêm** và **Làm mới danh sách mô hình** gửi khoá API tới nhà cung cấp để lấy danh sách mô hình, không kèm dữ liệu phụ đề.
+- **Đăng nhập:** **Đăng nhập bằng ChatGPT…** (Codex) và **Đăng nhập bằng OpenRouter…** chỉ trao đổi trực tiếp với `auth.openai.com` và `openrouter.ai` qua HTTPS không cookie hay bộ nhớ đệm, do chính HikariSub xử lý chứ không qua thành phần AI. Trình duyệt gọi về một cổng nghe cục bộ dùng một lần trên `127.0.0.1` và cổng này đóng ngay sau khi nhận phản hồi. HikariSub tự làm mới phiên đăng nhập Codex đã hết hạn với `auth.openai.com` khi bạn mở **Tệp › Cài đặt › AI**. Mục **Nhập từ ~/.codex (chỉ đọc)** chỉ đọc thông tin đăng nhập cục bộ, không tạo lưu lượng mạng và không sửa `~/.codex`.
+- **Khoá và phiên đăng nhập:** lưu trong keychain hệ điều hành trên Linux. Trên Windows, chúng nằm trong `ai/secrets` thuộc thư mục người dùng, mỗi tệp được mã hoá riêng cho tài khoản Windows của bạn để các agent mức đặc quyền thấp không thể đọc hay liệt kê (không lưu nếu hệ thống tệp không giới hạn quyền được, như FAT32 hay exFAT). Ngoại trừ các tệp runtime tạm cho Codex/Antigravity (nêu bên dưới) và khoá Dự án trong `.hikari/credentials.toml`, khoá không ghi ra bất kỳ đâu khác. Khoá chỉ gửi thẳng tới đúng nhà cung cấp qua HTTPS (hoặc HTTP thường nếu là localhost hay ngang hàng Tailscale cho điểm cuối tuỳ chỉnh). **Đăng xuất** xoá thông tin đăng nhập cục bộ; riêng khoá OpenRouter tạo lúc đăng nhập vẫn tồn tại trong tài khoản OpenRouter cho đến khi bạn thu hồi ở đó.
+- **[Khoá AI của Dự án](/vi/docs/basics/files-and-formats#project-ai-keys):** do chính HikariSub chèn vào header yêu cầu gửi ra nhà cung cấp nên thành phần AI chỉ thấy một giá trị giữ chỗ còn mô hình không bao giờ nhìn thấy khoá. `.hikari/credentials.toml` không bao giờ được Hikari AI đọc hay gửi đi, và các biến môi trường dùng làm khoá chỉ gửi tới đúng nhà cung cấp của chúng.
+- **Máy chủ MCP:** tuỳ chọn **Cho phép agent ngoài HikariSub chỉnh sửa qua MCP** mặc định tắt. Khi bật, HikariSub chỉ lắng nghe cục bộ (một socket cục bộ chỉ người dùng hiện tại truy cập được, thêm `http://127.0.0.1` kèm bearer token nếu bật **Đồng thời lắng nghe trên http://127.0.0.1**) và không tự tạo kết nối ra ngoài. Dữ liệu mà agent bên ngoài gửi tới nhà cung cấp của nó tuân theo chính sách của agent đó và tài khoản của bạn. Token và cổng lưu trong `ai/mcp.json` (chỉ người dùng hiện tại đọc được) bên trong [thư mục người dùng](/vi/docs/automation/user-folder).
+- **Bộ nhớ đệm prompt:** **Dùng bộ nhớ đệm prompt** (trong **Quyền riêng tư**, bật mặc định) yêu cầu nhà cung cấp giữ tạm phần đầu cuộc hội thoại từ vài phút đến một giờ để giảm chi phí token cho các lượt sau. Không có gì lưu thêm trên máy. Tắt mục này khiến HikariSub ngừng gửi yêu cầu lưu đệm, dù OpenAI và Google Gemini vẫn tự động lưu đệm phía máy chủ của họ.
+- **Agent:** không có gì gửi tới nhà cung cấp cho đến khi bạn gửi tin nhắn trong [bảng Agent](/vi/docs/ai/agent). Mỗi lượt sẽ gửi đoạn hội thoại hiện tại, chỉ dẫn của HikariSub, tệp [AGENTS.md](/vi/docs/ai/agent#agentsmd-instructions) của bạn và của Dự án, định nghĩa công cụ và kết quả công cụ tới nhà cung cấp của mô hình luồng đó:
+  - **Phụ đề:** chỉ thẻ đang mở và các thẻ bạn chủ động đính kèm: tiêu đề, đường dẫn đầy đủ trên máy, các dòng, kiểu chữ, Script Info và vùng chọn. Các thẻ đang mở khác không bị lộ.
+  - **Video và âm thanh (thẻ hiện tại):** kích thước, số khung hình, mốc thời gian, khung hình chính, ảnh khung hình đã kết xuất (tất cả, một dòng hoặc không có dòng nào), vùng mực kết xuất và màu lấy mẫu; thời lượng âm thanh, tần số lấy mẫu, số kênh và độ lớn âm lượng trong khoảng chọn.
+  - **Cài đặt:** các giá trị cài đặt như thư mục cấu hình, loại trừ tệp/Dự án gần đây, cài đặt quyền riêng tư (như `usageDataId`), khoá API và thông tin đăng nhập.
+  - **Lệnh và bảng điều khiển:** tên, trạng thái bật/tắt và phím tắt.
+  - **Karaoke:** phân tách âm tiết của trình xử lý mẫu, mốc điểm bắt đầu giọng hát, lỗi Kiểm tra karaoke, gợi ý từ điển cách đọc, đầu ra mẫu và sơ đồ hiệu ứng nút kèm lỗi và dòng tạo tự động. Với [WhisperX hoặc Montreal Forced Aligner](/vi/docs/ai/agent#whisperx-and-the-montreal-forced-aligner), chỉ mốc thời gian từng từ được trả về; âm thanh ở nguyên trên máy.
+  - **Tập lệnh Lua bạn cho chạy:** với [tập lệnh do agent viết](/vi/docs/ai/agent#lua-scripts), chỉ gửi tên tệp, mã thoát và nhật ký đầu ra của macro. Tập lệnh bạn từ chối chạy chỉ gửi lại quyết định từ chối.
+  - **Plugin:** siêu dữ liệu của plugin đã cài (tên, phiên bản, mô tả, nguồn gốc, chữ ký, trạng thái bật/toàn quyền/thu hồi, các lệnh) và tệp `hikari-plugin.json` khi được đọc. Từ `0.1.0-beta.8`, AI không thể tự viết plugin mới mà chỉ đề nghị cài tệp plugin do bạn đưa (nhận lại quyết định cài đặt và lời nhắn tuỳ chọn).
+  - **Tệp dự án:** khi mở một [Dự án](/vi/docs/basics/files-and-formats#projects), agent có thể liệt kê và đọc các tệp trong thư mục Dự án dung lượng tối đa 16 MiB mỗi tệp mà không cần hỏi, kể cả trong Dự án chưa tin cậy. Thao tác ghi không bao giờ chạm tới ổ đĩa cho đến khi bạn bấm **Giữ lại** trong [bảng Duyệt thay đổi](/vi/docs/ai/review#project-files), và mọi chỉnh sửa bên trong `.hikari` luôn hỏi trước. Agent không bao giờ thấy `.hikari/credentials.toml`, `.env`, `*.key`, `.git`, `.hikari/project.local.toml`, hay đường dẫn liệt kê trong `[ai] exclude` (danh sách của Dự án chỉ có thể thêm ngoại lệ, không thể bỏ bớt). Tệp video/âm thanh không đọc được dưới dạng tệp thô, và các symlink trỏ ra ngoài thư mục đều bị chặn. Agent MCP bên ngoài và cửa sổ không mở Dự án không có quyền truy cập tệp.
+- **Agent phụ (sub-agent):** mỗi [agent phụ](/vi/docs/ai/agent#sub-agents) chạy như một luồng riêng, gửi prompt và kết quả công cụ tới mô hình hoặc agent ngoài đã cấu hình. Khi đánh giá chỉnh sửa của agent phụ, mô hình thẩm định chỉ thấy tin nhắn ở luồng cha và yêu cầu giao cho agent phụ, không bao giờ thấy các tệp đã đọc hay đầu ra công cụ thô.
+- **Kỹ năng (skill):** mọi yêu cầu từ bảng Agent đều kèm tên và mô tả của các [kỹ năng](/vi/docs/ai/skills) sẵn có (vượt quá ~20.000 ký tự, các kỹ năng còn lại chỉ gửi tên); Claude Code, Codex và các agent ACP nhận danh sách này trong chỉ dẫn, còn agent MCP chỉ nhận khi bật **Cài đặt › AI › MCP › Cho phép đọc kỹ năng của bạn**. Một khi agent đọc một kỹ năng (từ `.hikari/skills`, thư mục kỹ năng người dùng hoặc kỹ năng tích hợp), tệp `SKILL.md` và các tệp nó yêu cầu trở thành một phần của luồng hội thoại. Khi đánh dấu **Tắt toàn bộ tính năng AI**, không có gì được đọc hay gửi đi.
+- **Claude Code:** chạy tệp thực thi `claude` cục bộ bằng tài khoản Claude của bạn và chỉ dùng công cụ của HikariSub (công cụ riêng, cài đặt, máy chủ MCP và dữ liệu đo từ xa không thiết yếu của Claude Code đều tắt). Lưu lượng tới Anthropic tuân theo `claude` và tài khoản Claude của bạn.
+- **Codex:** chạy tệp thực thi `codex` cục bộ bằng tài khoản ChatGPT đã đăng nhập trong HikariSub và thư mục gốc cô lập (`ai/agents/codex/home` thay vì `~/.codex`), tắt lệnh và quyền ghi tệp riêng của Codex. Codex gọi công cụ HikariSub qua một token theo phiên trên `127.0.0.1` (Linux) hoặc đường ống riêng (Windows). Trên Windows, Codex chạy ở mức toàn vẹn thấp (low integrity) thay vì AppContainer: nó có thể đọc tệp của bạn và mật khẩu lưu của ứng dụng khác, nhưng chỉ ghi vào thư mục riêng của nó, không đọc được `ai/secrets` của HikariSub và chỉ sửa phụ đề qua công cụ HikariSub. Các agent mức toàn vẹn thấp chạy đồng thời có thể truy cập thư mục của nhau, bao gồm tệp đăng nhập runtime tạm của Codex; khi tiến trình Codex cuối cùng thoát, HikariSub lưu lại token mới (nếu có) vào keychain và xoá tệp tạm đó. Codex báo số lượng token mà không có chi phí tiền tệ (*không báo chi phí*, không tính vào hạn mức chi phí; áp dụng giới hạn gói ChatGPT của bạn).
+- **Agent ACP:** các [agent ACP](/vi/docs/ai/agent#acp-agents) (như OpenCode hoặc Antigravity) chạy dưới tài khoản riêng của chúng bằng công cụ của HikariSub và chỉ ghi được vào thư mục riêng của chúng. Trên Linux có Landlock, quyền đọc cũng bị giới hạn trong thư mục riêng và thư viện hệ thống (không áp dụng trên hệ thống thiếu Landlock). Trên Windows, chúng chạy ở mức toàn vẹn thấp với ranh giới cô lập giống Codex nêu trên. Với Antigravity, HikariSub lưu thông tin đăng nhập Google trong keychain, ghi ra một tệp chỉ người dùng hiện tại đọc được trong `ai/agents` lúc đang chạy (các agent mức toàn vẹn thấp chạy song song trên Windows có thể đọc), và xoá đi khi tiến trình Antigravity cuối cùng kết thúc.
+- **Claude Agent SDK:** lần đầu dùng Claude Code, HikariSub tải Claude Agent SDK từ `registry.npmjs.org` (không kèm khoá hay dữ liệu cá nhân), xác minh chuỗi băm nhúng sẵn, lưu trong `ai/vendor`, và chỉ cập nhật khi bản cập nhật thành phần AI nâng số phiên bản.
+- **Phiên bản agent:** khi mở **Tệp › Cài đặt**, ứng dụng kiểm tra phiên bản Claude Code và Codex cài trên máy với nguồn phát hành (`registry.npmjs.org`, `formulae.brew.sh` hoặc `downloads.claude.ai`) tối đa một lần mỗi ngày với user agent `HikariSub` (không khoá hay dữ liệu cá nhân), lưu đệm kết quả trong `ai/agent-versions.json` cho mục **Tệp › Cài đặt › AI › Agent bên ngoài**. Bị dừng khi bật **Tắt toàn bộ tính năng AI**.
+- **Nén ngữ cảnh:** thao tác [nén ngữ cảnh](/vi/docs/ai/agent#long-conversations) tự động hay thủ công, hoặc **Tạo luồng mới từ tóm tắt**, gửi các lượt cũ hơn (hoặc toàn bộ luồng) kèm chỉ dẫn tóm tắt tới nhà cung cấp của mô hình luồng đó.
+- **Mô hình thẩm định (Judge):** trong chế độ Tự động, từng chỉnh sửa đề xuất và tin nhắn của bạn được gửi tới nhà cung cấp của mô hình **Thẩm định**, không bao giờ gửi tệp đã đọc hay đầu ra công cụ thô.
+- **Thao tác trực tiếp:** không gửi gì cho tới khi bạn chạy một mục trong **Thao tác AI** ở trình đơn Bảng phụ đề hoặc Trình chỉnh sửa dòng. Mỗi dòng được chọn gửi tới mô hình tương ứng (**Dịch thuật** cho Dịch, **Rà soát** cho Sửa chính tả và ngữ pháp, **Trò chuyện** cho các mục khác) kèm chỉ dẫn của HikariSub, prompt của thao tác, nội dung dòng (các thẻ ASS được thay bằng dấu đánh số, kèm thời gian, kiểu chữ, nhân vật) và tối đa hai dòng liền kề (**Số dòng ngữ cảnh**, đặt `0` để tắt). Tên tệp, đường dẫn, các dòng khác, kiểu chữ, Script Info, video và âm thanh không được gửi; các dòng ghi chú, trống, chỉ chứa thẻ, nét vẽ và karaoke bị bỏ qua; không chạy công cụ hay tìm kiếm web. Riêng **Dịch** gom theo lô gửi tới **Dịch thuật** và **Rà soát** không kèm Số dòng ngữ cảnh, bổ sung tên nhân vật, mục thuật ngữ/nhân vật có xuất hiện, ghi chú văn phong/tóm tắt từ tệp bảng thuật ngữ, năm câu dịch liền trước (khi ở Chế độ dịch), và ngôn ngữ nguồn của Dự án nếu đặt trong **Tệp › Cài đặt › Dự án › Dịch thuật**.
+- **Tìm kiếm web:** khi bật **Cho phép AI tìm kiếm web**, mô hình gửi truy vấn tìm kiếm hoặc URL trang qua công cụ tìm kiếm của nhà cung cấp hoặc **Dịch vụ tìm kiếm** bạn cấu hình (không bao giờ gửi tệp). Tắt mục này sẽ dừng cả hai từ tin nhắn tiếp theo. Sau mỗi lượt, kết quả thô từ dịch vụ tìm kiếm bị lược bỏ khỏi luồng lưu trữ, chỉ giữ truy vấn, URL, trích dẫn và gợi ý tìm kiếm Google (kết quả tìm kiếm đã mã hoá của Anthropic được giữ lại để trích dẫn vẫn hợp lệ). Hiển thị trích dẫn không phát sinh yêu cầu mạng; chỉ khi bấm vào mới mở liên kết `http`/`https` trong trình duyệt.
+- **Máy chủ MCP ngoài:** các máy chủ MCP bên ngoài bạn cấu hình sẽ nhận lệnh gọi công cụ và tham số từ agent, và phản hồi của chúng đi vào cuộc hội thoại với nhà cung cấp AI. `search_tools` chỉ lộ 40 ký tự đầu của tên mỗi máy chủ; công cụ của từng máy chủ chỉ được nạp khi `search_tools` khớp trúng. Token và biến môi trường của máy chủ nằm trong keychain của bạn, và token chỉ gửi tới đúng URL máy chủ đã cấu hình.
+
+## Plugin [#plugins]
+
+Plugin kết nối internet theo hai hướng: **Kho plugin** trong [trình quản lý plugin](/vi/docs/plugins/using-plugins) tải danh mục, và plugin đã cài có thể tự gửi yêu cầu mạng cho tính năng của nó (như gọi API dịch thuật).
+
+### Kho plugin và cập nhật plugin [#the-marketplace-and-plugin-updates]
+
+Mọi lượt tải từ Kho plugin dùng yêu cầu HTTPS GET thuần tới `https://marketplace.hikarisub.org` không chuỗi truy vấn, không cookie, không chuyển hướng và dùng user agent `HikariSub/<version>` (máy chủ thấy IP của bạn như thông thường). HikariSub tải toàn bộ `index.json` cùng chữ ký `index.json.minisig`, rồi tự kiểm tra danh sách và bản cập nhật ngay trên máy nên máy chủ không bao giờ biết bạn đã cài những plugin nào.
+
+- **Thời điểm tải `index.json`:** lúc khởi động và mỗi ngày một lần khi bật **Kiểm tra cập nhật plugin** (bật mặc định), khi bạn bấm **Kiểm tra cập nhật** hoặc **Thử lại**, khi mở **Kho plugin** mà chưa có bản lưu đệm trong phiên, và mỗi khi một liên kết **Cài trong HikariSub** mở ứng dụng.
+- **Danh sách đã dịch:** khi giao diện không phải tiếng Anh, HikariSub tải `index-i18n.json` và `index-i18n.json.minisig` một lần cho mỗi chỉ mục mới, và chỉ sử dụng nếu chữ ký khớp với chỉ mục đó.
+- **Tìm kiếm và danh mục:** chạy hoàn toàn cục bộ trên chỉ mục đã tải về; từ khoá tìm kiếm không bao giờ gửi đi.
+- **Cài đặt và cập nhật:** bấm **Cài đặt**, **Cập nhật lên** hoặc **Chuyển sang kho plugin**, hoặc để **Tự động cài đặt cập nhật** cập nhật plugin từ kho, chỉ tải đúng gói của plugin đó.
+- **Biểu tượng và ảnh chụp:** chỉ tải theo nhu cầu khi đang xem **Kho plugin** (không bao giờ lấy từ máy chủ khác, không tải trong thẻ **Đã cài**), được kiểm tra hợp lệ và chỉ giữ trong bộ nhớ.
+- **Tắt kiểm tra:** bỏ chọn **Kiểm tra cập nhật plugin** trong trình quản lý plugin (**Cập nhật plugin**) hoặc **Tệp › Cài đặt › Cập nhật và quyền riêng tư › Plugin**. Liên kết ngoài trong Kho plugin (như kho mã nguồn của plugin) chỉ mở trong trình duyệt khi bạn bấm vào.
+
+Dữ liệu sử dụng không ghi nhận bất kỳ sự kiện nào của Kho plugin.
+
+### Plugin kết nối internet [#plugins-connecting-to-the-internet]
+
+Tuỳ chọn **Tệp › Cài đặt › Cập nhật và quyền riêng tư › Quyền riêng tư › Cho phép plugin kết nối internet** **bật theo mặc định**. Tắt nó sẽ chặn toàn bộ yêu cầu mạng của plugin mà không ảnh hưởng tới Kho plugin.
+
+Plugin thường (không có [toàn quyền](#full-trust-plugins)) không truy cập mạng trực tiếp; HikariSub làm proxy chuyển tiếp yêu cầu trong khi hộp cát của hệ điều hành cô lập plugin trên Linux và Windows. Trên hệ thống không có Landlock hay seccomp, HikariSub vẫn áp đúng các quy tắc proxy đó và ghi chú trong chi tiết plugin: *HikariSub giới hạn plugin trong các quyền này, nhưng hệ thống hiện tại không hỗ trợ hộp cát.*
+
+- **Điểm đến:** chỉ những máy chủ mà plugin khai báo (hiển thị lúc cài đặt và trong trình quản lý plugin); chặn mọi chuyển hướng sang máy chủ khác.
+- **Giao thức:** chỉ HTTPS trên cổng 443.
+- **Nội dung gửi:** chỉ payload của plugin, kèm user agent `HikariSub/<version>` và không cookie.
+- **Lưu trữ:** không lưu đệm phản hồi; yêu cầu hết hạn sau 30 giây hoặc ngay khi plugin dừng.
+
+Dữ liệu sử dụng không ghi nhận hoạt động mạng hay lệnh của plugin (mở trình quản lý plugin chỉ tính là lệnh tích hợp **Plugin**).
+
+### Chương trình do plugin tải xuống [#programs-that-plugins-download]
+
+Khi một plugin khởi chạy và khai báo chương trình bên ngoài chưa có trên đĩa, HikariSub tải chương trình đó qua HTTPS (không cookie) từ URL trong gói đã ký, rồi kiểm tra kích thước và mã SHA-256 (tên máy chủ và dung lượng hiện rõ trong hộp thoại cài đặt). Không có gì được tải khi **Cho phép plugin kết nối internet** đang tắt.
+
+Chương trình khai báo có ghi *Kết nối internet* lúc cài đặt có thể tự kết nối tới máy chủ bất kỳ từ bên trong hộp cát của nó, và sẽ khởi chạy không có mạng khi **Cho phép plugin kết nối internet** đang tắt. Trên Windows, chương trình ghi *Có thể đọc tệp của bạn* sẽ không khởi chạy được khi nút gạt này tắt.
+
+### Plugin toàn quyền [#full-trust-plugins]
+
+Plugin gắn nhãn **Toàn quyền** sẽ hỏi **Cài đặt với toàn quyền truy cập** và chạy ngoài hộp cát với quyền ngang bằng chính HikariSub, nên chúng vẫn truy cập được internet ngay cả khi tắt **Cho phép plugin kết nối internet**. Chỉ cài các plugin loại này từ tác giả bạn tin tưởng.
+
+## Quản lý mã nguồn [#source-control]
+
+**Quản lý mã nguồn** và **Yêu cầu kéo** chỉ kết nối tới GitHub, GitLab, Forgejo hoặc Git remote khi bạn kết nối máy chủ, đăng nhập hoặc thực hiện fetch, pull hay push. Ngoài ra HikariSub không liên hệ với máy chủ Git nào. Dữ liệu sử dụng không có sự kiện Quản lý mã nguồn và không bao giờ gửi tên kho lưu trữ, nhánh, nội dung commit hay URL remote.
+
+## Tài khoản HikariSub và đồng bộ [#hikarisub-accounts-and-sync]
+
+[Tài khoản HikariSub](/vi/docs/customize/accounts) hoàn toàn tuỳ chọn; HikariSub không gửi yêu cầu nào tới `https://accounts.hikarisub.org` cho tới khi bạn đăng nhập.
+
+- **Đăng nhập:** dùng GitHub OAuth (chỉ xin quyền `read:user`) qua địa chỉ hồi tiếp `127.0.0.1` với PKCE `S256`. Máy chủ chỉ đọc ID GitHub, tên tài khoản, tên hiển thị và URL ảnh đại diện rồi huỷ ngay token OAuth của GitHub.
+- **Lưu phiên:** access token và refresh token nằm trong kho thông tin xác thực cục bộ không đồng bộ (kho cục bộ của Windows hoặc keyring cục bộ trên Linux), không bao giờ ghi ra tệp văn bản thuần hay nhật ký.
+- **Mã hoá do máy chủ quản lý:** các bản đồng bộ (cài đặt, phím tắt, bố cục, thư viện đoạn mã/nút, cấu hình sẵn, danh mục kiểu chữ và danh sách/cài đặt không bí mật của plugin mà bạn chọn đồng bộ) cùng Kiểu chữ đám mây được mã hoá khi lưu trên `accounts.hikarisub.org` bằng mã hoá phong bì `AES-256-GCM` riêng từng tài khoản với khoá do HikariSub quản lý, và chỉ giải mã trong bộ nhớ lúc phục vụ yêu cầu đã xác thực của bạn. **Đây không phải mã hoá đầu cuối (end-to-end).**
+- **Những gì không bao giờ đồng bộ:** khoá API, token đăng nhập, bí mật của plugin, tài khoản máy chủ Git, thư mục và tập lệnh tin cậy, cài đặt và luồng hội thoại AI, đường dẫn tệp cục bộ, lựa chọn thiết bị, tệp gần đây và phiên đang mở không bao giờ rời máy qua tính năng đồng bộ. Kiểu chữ đám mây chỉ lưu tên phông chữ, không bao giờ tải tệp phông chữ lên.
+- **Sao chép kho GitHub:** kết nối kho riêng tư trong **Tệp › Cài đặt › Tài khoản › Sao chép kho GitHub** sẽ cài đặt GitHub App chỉ đọc **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token ngắn hạn của nó chỉ cấp cho Git qua HTTPS tới `https://github.com`, không bao giờ chuyển cho plugin hay công cụ AI.
+- **Không liên kết với dữ liệu sử dụng hay báo cáo sự cố:** yêu cầu gửi tới `accounts.hikarisub.org` không bao giờ mang `privacy.usageDataId`, mã máy hay mã sự cố; ngược lại, dữ liệu sử dụng và báo cáo sự cố không bao giờ mang mã tài khoản hay tên tài khoản GitHub của bạn. Bộ lọc báo cáo sự cố tự động xoá các tiền tố token tài khoản và GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) trước khi gửi.
+- **Xuất và xoá dữ liệu:** **Tải xuống dữ liệu của tôi…** và **Xoá tài khoản của tôi…** trong **Tệp › Cài đặt › Tài khoản** cho phép xuất toàn bộ dữ liệu tài khoản dạng JSON hoặc xoá vĩnh viễn tài khoản, bản đồng bộ và Kiểu chữ đám mây khỏi máy chủ mà không động vào các tệp trên máy bạn.

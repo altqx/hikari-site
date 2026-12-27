@@ -1,0 +1,72 @@
+---
+title: "Kỹ năng"
+description: "Thêm các hướng dẫn văn bản tái sử dụng cho AI agent trong thư mục người dùng hoặc trong một Dự án."
+---
+
+Kỹ năng là các thư mục chứa hướng dẫn để [agent](/vi/docs/ai/agent) đọc khi yêu cầu của bạn khớp với mô tả. HikariSub tích hợp sẵn chín kỹ năng: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** và **video-cut-mux-burn**. Bạn có thể thêm kỹ năng cá nhân trong thư mục người dùng, và các Dự án có thể chia sẻ kỹ năng riêng.
+
+Mọi luồng đều thấy tên và mô tả của từng kỹ năng. Agent nạp hướng dẫn của một kỹ năng khi tác vụ khớp, và chỉ đọc các tệp phụ trợ trong thư mục đó khi cần.
+
+Kỹ năng hoàn toàn là văn bản thuần. Chúng không thực thi mã và không cấp thêm quyền hạn: mọi hành động sau khi đọc kỹ năng vẫn tuân theo [chế độ quyền](/vi/docs/ai/agent#modes) của luồng. Khi bật **Tắt toàn bộ tính năng AI**, kỹ năng không được nạp.
+
+Luồng chạy trên [Claude Code, Codex hay agent ACP](/vi/docs/ai/agent#agents-on-this-computer) nhận cùng danh sách kỹ năng như luồng nhà cung cấp API, kể cả kỹ năng Dự án. Agent MCP bên ngoài chỉ thấy chúng nếu bạn chủ động cho phép: xem [Agent ngoài HikariSub](#agents-outside-hikarisub).
+
+## Tự thêm kỹ năng [#adding-your-own]
+
+Tạo một thư mục chứa tệp `SKILL.md` bên trong `ai/skills` thuộc [thư mục người dùng](/vi/docs/automation/user-folder#whats-in-it). Kỹ năng tuân theo [định dạng Agent Skills](https://agentskills.io/specification), nên các kỹ năng viết cho agent khác cũng dùng được tại đây.
+
+```md
+---
+name: sign-colours
+description: Matching sign colours to the video. Use it when the user asks to colour a sign like the one on screen.
+---
+
+# Sign colours
+
+1. Take the colour from the frame under the sign.
+2. …
+```
+
+- `name` phải khớp đúng tên thư mục: chữ thường, chữ số và dấu gạch ngang, dài tối đa 64 ký tự.
+- `description` giải thích kỹ năng làm gì và dùng khi nào, tối đa 1.024 ký tự. Agent chọn kỹ năng chỉ dựa trên phần mô tả này.
+- Các tệp bổ sung trong thư mục (như `references/terms.md`) được đọc như văn bản thuần khi cần; không có tệp nào trong kỹ năng được thực thi.
+
+Kỹ năng mới hoặc vừa sửa có hiệu lực từ luồng tiếp theo. Kỹ năng không hợp lệ (như thiếu mô tả) sẽ bị bỏ qua.
+
+## Kỹ năng của Dự án [#a-projects-skills]
+
+Một [Dự án](/vi/docs/basics/files-and-formats#projects) có thể lưu kỹ năng dùng chung trong `.hikari/skills` theo đúng định dạng trên.
+
+Một luồng dùng kỹ năng Dự án của cửa sổ nơi nó bắt đầu, và giữ nguyên Dự án đó kể cả khi mở lại luồng ở cửa sổ khác; luồng bắt đầu ngoài Dự án sẽ không nhận kỹ năng Dự án nào. Kỹ năng Dự án luôn được nạp bất kể thư mục có tin cậy hay không vì chúng chỉ là văn bản và không cấp quyền. HikariSub gắn nhãn phân biệt kỹ năng của Dự án và kỹ năng cá nhân, kèm lời nhắc phía trên mỗi kỹ năng rằng nội dung đó chỉ mang tính hướng dẫn. Nếu `.hikari` hoặc `.hikari/skills` là liên kết tượng trưng (symlink), kỹ năng Dự án sẽ bị bỏ qua.
+
+## Thứ tự ưu tiên [#which-one-wins]
+
+Khi hai kỹ năng trùng tên, thứ tự ưu tiên là Dự án, rồi cá nhân, cuối cùng là tích hợp sẵn. Kỹ năng có ưu tiên cao hơn sẽ ẩn kỹ năng trùng tên bên dưới:
+
+- Kỹ năng cá nhân đặt trùng tên kỹ năng tích hợp sẵn sẽ ghi đè bản gốc, giúp bạn tuỳ biến kỹ năng có sẵn bằng cách sao chép vào thư mục cá nhân.
+- Kỹ năng Dự án ghi đè cả kỹ năng cá nhân lẫn kỹ năng tích hợp sẵn.
+- Kỹ năng không hợp lệ không bao giờ ghi đè kỹ năng hợp lệ.
+
+## Trong Cài đặt [#in-settings]
+
+**Tệp › Cài đặt › AI › Kỹ năng** liệt kê các kỹ năng đang áp dụng cho luồng của cửa sổ đó (nằm trên thẻ **Của bạn** trong cửa sổ Dự án). Danh sách này ở chế độ chỉ đọc.
+
+- Kỹ năng được gom theo **Dự án này** (`.hikari/skills`, khi đang mở Dự án), **Của bạn** (`ai/skills`), và **Tích hợp sẵn**, mỗi mục hiện nhãn **Dự án**, **Của bạn** hoặc **Tích hợp sẵn**, phần mô tả và số lượng tệp.
+- Kỹ năng bị ghi đè vẫn hiện trong danh sách dạng gạch ngang kèm ghi chú *Bị ẩn bởi bản của dự án này.* hoặc *Được thay bằng bản của bạn.*
+- Kỹ năng lỗi hiện cảnh báo và lý do, ví dụ *SKILL.md không có mô tả.*, kèm tổng số kỹ năng bị bỏ qua ở cuối danh sách.
+- Kỹ năng vượt giới hạn số tệp hiện rõ số tệp được nạp.
+- **Mở thư mục** mở `ai/skills` (tự tạo nếu chưa có), và **Mở thư mục dự án** làm tương tự cho `.hikari/skills`. Chỉ người dùng mới ghi vào đó, AI không bao giờ ghi.
+- **Đọc lại các thư mục** làm mới danh sách; danh sách cũng tự làm mới mỗi lần mở trang.
+- **Về kỹ năng** mở trang hướng dẫn này.
+
+## Agent ngoài HikariSub [#agents-outside-hikarisub]
+
+Các agent [kết nối qua MCP](/vi/docs/ai/connect-an-agent) mặc định không thấy kỹ năng nào. Đánh dấu **Tệp › Cài đặt › AI › MCP › Cho phép đọc kỹ năng của bạn** (chỉ hiện khi đã bật **Cho phép agent ngoài HikariSub chỉnh sửa qua MCP**) để chia sẻ kỹ năng cá nhân, chín kỹ năng tích hợp sẵn và kỹ năng Dự án của cửa sổ hiện tại qua phương thức MCP SEP-2640 (`skills/list`, `skills/get` và `skill://<name>/<path>`, dự phòng bằng `read_skill`). Kỹ năng cũng không cấp thêm quyền nào cho agent ngoài.
+
+## Giới hạn [#limits]
+
+Trên mỗi thư mục, HikariSub nạp tối đa 100 kỹ năng, tối đa 100 tệp mỗi kỹ năng, sâu tối đa bốn cấp thư mục và tối đa 256 KiB mỗi tệp. Tệp ẩn, thư mục ẩn và liên kết tượng trưng bị bỏ qua để kỹ năng không truy cập ra ngoài thư mục của nó. Khi một kỹ năng có quá 100 tệp, hệ thống giữ các tệp đầu tiên theo thứ tự bảng chữ cái và luôn bao gồm `SKILL.md`, bảo đảm kết quả giống nhau trên cả Linux lẫn Windows.
+
+## Những gì được gửi [#what-is-sent]
+
+Tên và mô tả của mọi kỹ năng đều đi kèm trong từng yêu cầu của luồng; nội dung tệp kỹ năng chỉ gửi khi agent đọc tới. Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai).

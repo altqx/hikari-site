@@ -1,0 +1,97 @@
+---
+title: "Cài đặt AI"
+description: "Bật hoặc tắt AI, thêm nhà cung cấp và khoá API, gán mô hình cho từng vai trò và cập nhật thành phần AI."
+---
+
+**Tệp › Cài đặt › AI** (nằm giữa **Phím tắt** và **Cập nhật và quyền riêng tư**) quản lý nhà cung cấp, khoá API, vai trò mô hình, agent ngoài, MCP và thành phần AI. Mọi thay đổi áp dụng ngay lập tức.
+
+Trang này gồm các mục:
+
+- **Tính năng AI**: [Bật AI](#turning-ai-on) và [Tắt AI](#turning-ai-off)
+- **Nhà cung cấp** và **Mô hình**: [Nhà cung cấp](#providers) và [Mô hình](#models)
+- **Tìm kiếm web**: [Tìm kiếm web](/vi/docs/ai/agent#searching-the-web)
+- **Agent ngoài**: [Các agent trên máy tính này](/vi/docs/ai/agent#agents-on-this-computer) và [Cập nhật Claude Code và Codex](#updating-claude-code-and-codex)
+- **MCP**: [Kết nối agent ngoài](/vi/docs/ai/connect-an-agent), [Máy chủ MCP](/vi/docs/ai/agent#mcp-servers) và **Cho phép đọc kỹ năng của bạn** (mặc định tắt: xem [Agent ngoài HikariSub](/vi/docs/ai/skills#agents-outside-hikarisub))
+- **Agent**, **Kỹ năng** và **Thao tác trực tiếp**: [Cài đặt Agent](/vi/docs/ai/agent#settings), [Kỹ năng trong Cài đặt](/vi/docs/ai/skills#in-settings) và [Cài đặt thao tác trực tiếp](/vi/docs/ai/inline-actions#settings)
+- **Thành phần AI**: [Thành phần AI](#ai-components)
+- **Quyền riêng tư**: **Không bao giờ gửi tới AI** (liệt kê đường dẫn loại trừ, kèm nút **Mở tệp cài đặt** để sửa), **Dùng bộ nhớ đệm lời nhắc**, và **Những gì gửi tới nhà cung cấp** ([Những gì được gửi](/vi/docs/help/what-is-sent#ai)). Nếu `project.toml` hoặc `project.local.toml` của một Dự án tồn tại nhưng không đọc được, toàn bộ tệp của Dự án đó cũng được giữ lại khỏi AI.
+
+## Bật AI [#turning-ai-on]
+
+Trên bản cài mới, AI mặc định tắt; không có thành phần AI nào được tải về hay chạy cho tới khi người dùng bật. Bản nâng cấp đã có sẵn nhà cung cấp hoặc thành phần AI sẽ giữ nguyên trạng thái bật.
+
+Bật AI bằng nút **Bật AI** trong [bảng Agent](/vi/docs/ai/agent#opening-the-panel) (mở qua **Chỉnh sửa › Bật AI…**), hoặc bỏ chọn **Tắt toàn bộ tính năng AI** trong **Tệp › Cài đặt › AI**.
+
+AI kích hoạt không cần khởi động lại. Nếu [thành phần AI](#ai-components) chưa cài, HikariSub tự tải ngay bất kể tuỳ chọn **Tự động cập nhật thành phần AI**, hiển thị tiến trình trong mục **Thành phần AI** và trên thanh đầu bảng Agent. Nếu tải lỗi, thanh hiện *Không thể tải xuống thành phần AI. Hãy kiểm tra kết nối và thử lại.* kèm nút **Thử lại** ở cả hai nơi.
+
+## Nhà cung cấp [#providers]
+
+HikariSub không liên hệ nhà cung cấp nào cho tới khi bạn thêm. **Thêm nhà cung cấp** hỗ trợ **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter** và **Điểm cuối tuỳ chỉnh…**:
+
+- **Tên**: nhãn hiển thị trong danh sách mô hình.
+- **Id**: mã định danh cố định có thể sao chép (`openrouter`, `openai`, `anthropic`, `gemini` hoặc `custom`, thêm `-2`, `-3`, v.v. cho các mục tiếp theo cùng loại). Các Dự án tham chiếu nhà cung cấp bằng mã này cho [mô hình dịch thuật và đánh giá](/vi/docs/ai/inline-actions#a-projects-models) và [khoá AI](/vi/docs/basics/files-and-formats#project-ai-keys).
+- **Khoá**: ẩn khi nhập, kèm nút **Hiện khoá**. **Google Gemini** nhận **Gemini API key** (kèm liên kết **Lấy khoá tại Google AI Studio**); không hỗ trợ đăng nhập Vertex AI hay Google Cloud.
+- **Đăng nhập bằng OpenRouter…**: mở `openrouter.ai` trong trình duyệt để tạo khoá cho HikariSub, lưu vào chuỗi khoá rồi tự thêm và kiểm tra kết nối ngay.
+- **URL cơ sở** và **API** (**Chat Completions** hoặc **Responses**): dùng cho điểm cuối tuỳ chỉnh. Khoá không bắt buộc với máy chủ cục bộ như Ollama hoặc LM Studio; khoá chỉ được gửi qua HTTPS, tới localhost hoặc nút ngang hàng Tailscale.
+- **Kiểm tra kết nối** tải danh sách mô hình của nhà cung cấp mà chưa lưu; **Thêm** lưu nhà cung cấp.
+
+Nếu [thành phần AI](#ai-components) vẫn thiếu, thêm nhà cung cấp đầu tiên sẽ tải nó về (báo dung lượng trước). Nhà cung cấp chỉ được lưu sau khi khoá đã lưu thành công vào chuỗi khoá; nếu máy không có chuỗi khoá hoặc bị từ chối quyền truy cập, HikariSub báo *Không có chuỗi khoá hệ thống khả dụng* hoặc *Quyền truy cập chuỗi khoá bị từ chối*.
+
+Mỗi hàng nhà cung cấp hiện kết quả kiểm tra gần nhất (như *Đã kết nối*), số lượng mô hình và trạng thái chuỗi khoá, kèm các nút **Kiểm tra kết nối**, **Sửa** và **Xoá**:
+
+- **Sửa** để trống ô khoá để giữ khoá đã lưu; nhập khoá mới sẽ thay thế. Khoá đã lưu không bao giờ hiển thị lại. Nếu nhà cung cấp từ chối khoá, hàng sẽ nhắc *Thay khoá bằng nút Sửa*.
+- **Đăng xuất** (trong biểu mẫu **Sửa** của nhà cung cấp OpenRouter) xoá khoá khỏi máy này; nếu cần, hãy xoá khoá đó trên OpenRouter riêng.
+- **Xoá** hỏi xác nhận trước, xoá khoá khỏi chuỗi khoá và đặt lại các vai trò dùng mô hình của nó về mô hình Trò chuyện.
+
+### Khoá trên Windows [#keys-on-windows]
+
+Trên Windows, HikariSub lưu khoá AI và thông tin đăng nhập trong thư mục riêng tư `ai/secrets` thuộc thư mục người dùng thay vì Windows Credential Manager. Mỗi khoá là một tệp riêng mã hoá cho tài khoản Windows của bạn, các agent ngoài chạy quyền thấp không thể đọc. Nếu không thể giới hạn quyền thư mục cho riêng tài khoản (ví dụ trên ổ đĩa FAT32 hoặc exFAT), không gì được lưu và Cài đặt báo *Chưa lưu được vì thư mục khoá của HikariSub không thể đặt riêng tư cho bạn, chẳng hạn trên ổ FAT32 hoặc exFAT.* Trên Linux, khoá lưu trong chuỗi khoá hệ thống.
+
+## Mô hình [#models]
+
+Mục **Mô hình** gán một mô hình từ các nhà cung cấp cho từng vai trò:
+
+| Vai trò | Dùng cho |
+| --- | --- |
+| **Trò chuyện (Chat)** | [Bảng Agent](/vi/docs/ai/agent) và [thao tác trực tiếp](/vi/docs/ai/inline-actions) ngoài Dịch và Sửa chính tả và ngữ pháp |
+| **Dịch thuật (Translator)** | Dịch thuật |
+| **Đánh giá (Reviewer)** | Sửa chính tả và ngữ pháp |
+| **Thị giác (Vision)** | Mô hình đọc hình ảnh (chỉ lọc các mô hình hỗ trợ thị giác) |
+| **Thẩm định (Judge)** | [Mô hình thẩm định](/vi/docs/ai/agent#the-judge) kiểm duyệt chỉnh sửa của agent ở chế độ Tự động |
+
+Mỗi nút vai trò mở cùng [bộ chọn mô hình](/vi/docs/ai/agent#choosing-a-model) có tìm kiếm như bảng Agent, chỉ hiển thị mô hình của các nhà cung cấp gom theo từng nhà cung cấp (không có nhóm **Gần đây** hay agent ngoài). Tìm kiếm theo tên mô hình, mã hoặc tên nhà cung cấp.
+
+Mọi vai trò trừ **Trò chuyện** đều đặt được thành **Giống mô hình trò chuyện** (hàng đầu tiên), và bất kỳ vai trò nào chưa đặt sẽ tự dùng mô hình Trò chuyện. **Làm mới mô hình** tải lại danh sách mô hình từ mọi nhà cung cấp. Nhà cung cấp đầu tiên tự điền cho **Trò chuyện** nếu ô đang trống, và thêm hay đăng nhập nhà cung cấp sẽ cập nhật danh sách ngay tại đây lẫn trong bảng Agent.
+
+## Thành phần AI [#ai-components]
+
+Thành phần AI đảm nhận giao tiếp với các nhà cung cấp. Nó không đóng gói sẵn trong bộ cài HikariSub mà được tải xuống khi [bật AI](#turning-ai-on). Mục **Thành phần AI** hiển thị:
+
+- Phiên bản **Thành phần AI**, **Chạy trên** (phiên bản Bun) và **Thư viện nhà cung cấp** (phiên bản SDK của Anthropic, OpenAI và Google Gen AI)
+- **Trạng thái**: *Chưa cài đặt* (kèm **Cài đặt**), *Đang tải thành phần AI* (kèm tiến trình và **Huỷ**), nguyên nhân lỗi (kèm **Thử lại**), hoặc sau khi cài: *Đã cài đặt*, *Đã mới nhất* (kèm thời điểm kiểm tra gần nhất), *Đang kiểm tra…*, bản cập nhật sẵn có (kèm dung lượng và **Cập nhật ngay**), tiến trình tải (kèm **Huỷ**), hoặc *đã sẵn sàng · sẽ áp dụng khi AI rảnh đủ 2 phút*
+- **Kiểm tra ngay** (sau khi đã cài) và **Có gì mới** (ghi chú phát hành)
+
+Kiểm tra lỗi báo *Không thể kiểm tra: không có kết nối* (kèm thời điểm kiểm tra thành công gần nhất) hoặc *Không thể kiểm tra: chữ ký không hợp lệ*, và giữ nguyên phiên bản đang cài. Dòng *Bản mới nhất mà bản HikariSub này chạy được* kèm *Hãy cập nhật HikariSub để có tính năng AI mới hơn.* có nghĩa bản thành phần mới hơn cần HikariSub mới hơn.
+
+**Tự động cập nhật thành phần AI** bật theo mặc định. Khi AI đang bật, HikariSub kiểm tra mỗi giờ, tải bản cập nhật dưới nền và chuyển sang bản mới sau khi AI rảnh đủ 2 phút. Tắt tuỳ chọn này vẫn giữ lịch kiểm tra mỗi giờ nhưng chờ bấm **Cập nhật ngay**. Nếu quản trị viên đã tắt cập nhật tự động, mục sẽ ghi *Quản trị viên đã tắt cập nhật tự động trên máy tính này.*, còn **Kiểm tra ngay** và **Cập nhật ngay** vẫn dùng được. Xem [Những gì được gửi](/vi/docs/help/what-is-sent#ai).
+
+Nếu phiên bản mới chạy lỗi, HikariSub tự quay về phiên bản cũ và chặn phiên bản lỗi đó (ví dụ *Thành phần AI 1.5.0 ngừng hoạt động, nên HikariSub đã quay về 1.4.0 và sẽ không cài lại 1.5.0.*). Khi bật **Luôn gửi báo cáo sự cố**, thông báo nối thêm *Đã gửi báo cáo sự cố.* Thanh thông báo giữ nguyên cho tới khi nhấn **Đóng**.
+
+## Cập nhật Claude Code và Codex [#updating-claude-code-and-codex]
+
+Trong mục **Agent ngoài**, Claude Code và Codex hiển thị phiên bản trên `PATH`, phiên bản mới nhất, cách cài đặt và nhãn trạng thái: **Đã mới nhất**, **Có bản cập nhật**, **Phiên bản không hỗ trợ** hoặc **Phiên bản đã biết có lỗi**. HikariSub kiểm tra phiên bản mới nhất tối đa mỗi ngày một lần khi trang này đang mở.
+
+- Nút **Cập nhật ngay** hiện mỗi khi nhãn khác **Đã mới nhất**, chạy đúng trình cập nhật chính thức theo cách đã cài agent (như `claude update`, `codex update` hoặc trình quản lý gói tương ứng). Các luồng đang chạy vẫn giữ phiên bản cũ, và hàng ghi *Cập nhật ngay sẽ chờ đến khi luồng kết thúc*.
+- *Cập nhật không thay đổi phiên bản* xuất hiện nếu phiên bản vẫn như cũ, kèm lệnh terminal để kiểm tra chẩn đoán.
+- Với các trình quản lý gói HikariSub không tự gọi (như WinGet hoặc Chocolatey), một lệnh sao chép được sẽ thay cho nút **Cập nhật ngay**. Cách cài đặt không xác định sẽ nhắc tự cập nhật theo đúng cách đã cài.
+
+## Tắt AI [#turning-ai-off]
+
+Đánh dấu **Tắt toàn bộ tính năng AI**. AI tắt ngay không cần khởi động lại và thu gọn phần còn lại của trang, tóm tắt rõ những gì giữ lại và những gì bị ẩn:
+
+- **Giữ lại:** nhà cung cấp, khoá trong chuỗi khoá, các luồng agent và thành phần AI đã tải.
+- **Ẩn đi:** thao tác AI trực tiếp, mục trình đơn AI, lệnh AI trong tìm kiếm lệnh (cùng phím tắt và nút thanh công cụ), và các bước AI trong Bắt đầu nhanh và Có gì mới. Bảng Agent chỉ hiện nút **Bật AI**, và máy chủ MCP ngừng lắng nghe.
+
+Khi AI đang tắt, không gì liên quan tới AI tải về, chạy hay đọc chuỗi khoá. Bỏ chọn ô này để bật AI lại: xem [Bật AI](#turning-ai-on).
+
+**Đặt lại trang…** trên trang này và **Đặt lại tất cả…** cũng tắt AI vì tắt là trạng thái mặc định. Ở lần khởi động kế tiếp, AI tự bật lại nếu vẫn còn nhà cung cấp đã cấu hình hoặc thành phần AI đã cài.

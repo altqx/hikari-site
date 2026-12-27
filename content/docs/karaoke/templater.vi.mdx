@@ -1,0 +1,382 @@
+---
+title: "Trình xử lý mẫu karaoke"
+description: "Tạo hiệu ứng karaoke từ các dòng mẫu và dòng mã bằng Trình xử lý mẫu karaoke tích hợp, hỗ trợ karaOK và ln.kara."
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+Trình xử lý mẫu karaoke tạo hiệu ứng từ các dòng karaoke dựa trên **mẫu**: những dòng ghi chú có Hiệu ứng bắt đầu bằng `template`, chứa thẻ định dạng, biến như `$start` và biểu thức Lua. Khi áp dụng, mỗi dòng karaoke được bung thành các dòng hiệu ứng mới theo từng âm tiết hoặc từng dòng.
+
+HikariSub tích hợp sẵn Karaoke Templater 2.1.7 (từ Aegisub 3.2.2) bằng mã gốc, chỉ gọi Lua cho các dòng `code` và `!biểu thức!`. Đầu ra khớp từng byte với Aegisub 3.2.2 ngoại trừ [mẫu `char`](#characters), [thứ tự mẫu dòng có đặt tên](#named-line-templates) và dấu đánh nguồn theo dòng ([bên dưới](#applying-to-selected-lines)), nên các mẫu cũ chạy nguyên vẹn không cần sửa. Công cụ đồng thời hỗ trợ [mẫu karaOK](#karaok-templates) và tích hợp sẵn thư viện `ke4` của Kara Effector ở `_G.ke4`.
+
+Dùng [Trình chỉnh sửa mẫu](/vi/docs/karaoke/template-editor) để xem trước trực tiếp hoặc chèn [cấu hình mẫu sẵn có](/vi/docs/karaoke/presets). Trong [Tệp nguồn HikariSub (`.hss`)](/vi/docs/basics/hss), mẫu nằm trong các khối `[template]` và cập nhật trực tiếp các dòng tạo tự động khi gõ, đi kèm **Mẫu karaoke…** để duyệt hiệu ứng trên chính dòng của tệp, **Hiện dòng tạo tự động** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), **Sao chép hiệu ứng** / **Dán hiệu ứng**, **Gieo lại…** (sáu bản xem trước động), **Cố định dòng** và thanh tin cậy Lua ở đầu tài liệu. Trong tệp `.ass`, mẫu vẫn là dòng ghi chú và chạy khi nhấn áp dụng.
+
+## Chạy trình xử lý mẫu [#running-it]
+
+Trình xử lý mẫu bổ sung hai macro vào **Tự động hoá**:
+
+- **Áp dụng mẫu karaoke** chạy trên toàn bộ các dòng karaoke.
+- **Áp dụng mẫu karaoke cho các dòng đã chọn** chỉ sinh lại các dòng karaoke đang chọn (xem [Áp dụng cho các dòng đã chọn](#applying-to-selected-lines)).
+
+Nút **Áp dụng** trong Trình chỉnh sửa mẫu cũng gọi đúng hai macro này. Trong [bảng Tự động hoá](/vi/docs/automation/automation-panel#script-rows), trình này hiện tên **Karaoke Templater** (**Tích hợp sẵn**). Mọi tập lệnh tự động tải đăng ký trùng tên hai macro trên (chẳng hạn một bản sao `kara-templater.lua`) sẽ bị bỏ qua với ghi chú *Không nạp: các macro … trùng với Karaoke Templater tích hợp sẵn, nên dùng bản tích hợp thay thế.* **Tự động hoá › Chạy lại macro gần nhất** và **Chạy lại lần gần nhất** chạy lại trình xử lý mẫu. Cả hai macro chưa có phím tắt mặc định; <kbd>Shift</kbd>+nhấp vào mục trình đơn để gán.
+
+Tệp phải có ít nhất một dòng `template` (chỉ có dòng `code` là chưa đủ); nếu không, lượt chạy dừng lại với thông báo *Kiểm tra điều kiện không cho phép chạy; không có gì thay đổi.*
+
+Nếu tệp chưa có độ phân giải kịch bản, HikariSub hiện hộp thoại **Độ phân giải kịch bản** trước khi đo kích thước chữ, gợi ý 384 × 288 (mức dự phòng chuẩn của trình phát) hoặc độ phân giải video khi chưa có dòng hội thoại nào. **Đặt** ghi độ phân giải cùng các dòng sinh ra trong một bước hoàn tác; **Huỷ** dừng lại mà không đổi gì. Bật **Tự đặt độ phân giải kịch bản còn thiếu từ video mà không hỏi** trong **Tệp › Cài đặt › Video** để bỏ qua hộp thoại này.
+
+Mỗi lượt chạy tạo một bước hoàn tác *Tự động hoá: áp dụng mẫu karaoke*.
+
+## Phân loại dòng [#which-lines-are-which]
+
+| Loại | Định nghĩa |
+| --- | --- |
+| Dòng mẫu | Dòng ghi chú có Hiệu ứng bắt đầu bằng `template` |
+| Dòng mã | Dòng ghi chú có Hiệu ứng bắt đầu bằng `code` |
+| Dòng karaoke | Dòng thường có Hiệu ứng trống, hoặc bất kỳ dòng nào có Hiệu ứng chứa `karaoke` hay `Karaoke` |
+| Dòng tạo tự động | Dòng thường có Hiệu ứng chính xác là `fx` |
+
+Mỗi mẫu nhắm tới các dòng karaoke dùng cùng kiểu chữ với nó, hoặc mọi kiểu chữ nếu có `all`. Dòng karaoke không có thẻ `\k` được tính là âm tiết 0.
+
+Một lượt chạy đầy đủ sẽ:
+
+1. Xoá toàn bộ dòng tạo tự động (giữ nguyên các dòng ghi chú có Hiệu ứng `fx`).
+2. Chạy các mẫu và nối các dòng tạo ra vào cuối tệp với Hiệu ứng `fx`, lớp của mẫu, cùng kiểu chữ và thời gian của dòng karaoke trừ khi bị đổi trong mẫu.
+3. Chuyển từng dòng karaoke đã xử lý thành ghi chú với Hiệu ứng `karaoke` (để vẫn đủ điều kiện cho các lượt chạy sau).
+
+Có thể [thu gọn dòng tạo tự động](/vi/docs/basics/grid#folding-generated-lines) trong bảng phụ đề cho gọn mắt.
+
+Mỗi lượt chạy cũng bảo đảm có sẵn kiểu chữ furigana cho mọi kiểu chữ (chẳng hạn *Default-furigana* với cỡ chữ, viền và bóng giảm một nửa, chèn trước kiểu chữ đầu tiên).
+
+## Trường Hiệu ứng [#the-effect]
+
+Hiệu ứng của một mẫu gồm `template` theo sau là lớp chạy và các từ bổ trợ theo bất kỳ thứ tự nào, chẳng hạn `template syl noblank`.
+
+| Từ khoá | Mẫu chạy |
+| --- | --- |
+| `syl` | Một lần cho mỗi âm tiết (mặc định khi bỏ trống) |
+| `line` | Một lần cho mỗi dòng karaoke; nội dung ghép vào trước từng âm tiết trong cùng một dòng xuất (dùng văn bản gốc nếu để trống) |
+| `pre-line` | Một lần cho mỗi dòng karaoke ở đầu một mẫu `line`, trước các âm tiết |
+| `char` | Một lần cho mỗi ký tự, mỗi ký tự có vị trí riêng |
+| `furi` | Một lần cho mỗi phần furigana |
+
+| Từ bổ trợ | Tác dụng |
+| --- | --- |
+| `all` | Khớp mọi kiểu chữ thay vì chỉ kiểu chữ của mẫu |
+| `noblank` | Bỏ qua âm tiết có thời lượng bằng 0 hoặc chỉ chứa dấu cách |
+| `keeptags` | Giữ nguyên các thẻ định dạng gốc của âm tiết |
+| `notext` | Bỏ phần chữ của âm tiết (chỉ xuất thẻ hoặc nét vẽ) |
+| `loop N` hoặc `repeat N` | Lặp N lần, với biến `j` chạy từ 1 đến N |
+| `multi` | Chạy một lần cho mỗi nhịp đánh dấu của âm tiết `#` |
+| `fx name` | Chỉ khớp các âm tiết được gắn thẻ `{\-name}` |
+| `fxgroup name` | Chỉ chạy khi `fxgroup.name` khác `false` |
+
+### Mẫu dòng đặt tên [#named-line-templates]
+
+Nhiều dòng `template line name` và `template pre-line name` cùng tên gộp thành một mẫu theo thứ tự trong tệp (`name` không được trùng các từ khoá ở trên).
+
+Các mẫu dòng không đặt tên chạy trước theo thứ tự trong tệp, tiếp theo là các mẫu dòng đặt tên theo thứ tự tên xuất hiện lần đầu. (Aegisub 3.2.2 chạy các mẫu dòng đặt tên theo thứ tự không xác định.)
+
+Hiệu ứng của dòng mã gồm `code` cộng thời điểm chạy (`all`, `noblank` và `loop N` cũng dùng được trên dòng mã):
+
+| Từ khoá | Thời điểm chạy |
+| --- | --- |
+| `once` | Một lần trước dòng karaoke đầu tiên (mặc định) |
+| `line` | Một lần cho mỗi dòng karaoke khớp, chung lượt với mẫu dòng |
+| `syl` | Một lần cho mỗi âm tiết, chung lượt với mẫu âm tiết |
+| `furi` | Một lần cho mỗi phần furigana |
+
+Thứ tự thực thi: mã `once` trước; tiếp theo, với từng dòng karaoke theo thứ tự tệp, chạy mã dòng và mẫu dòng không đặt tên, rồi [mẫu dòng đặt tên](#named-line-templates), tiếp đến chạy từng âm tiết qua toàn bộ mẫu âm tiết, cuối cùng là từng phần furigana.
+
+### Ký tự [#characters]
+
+`char` tách theo cụm ký tự hiển thị (grapheme cluster) thay vì theo mã điểm thô, giữ nguyên âm và dấu thanh tiếng Thái gắn chặt vào chữ gốc (`กิน` tách thành `กิ` và `น`; `น้ำ` giữ nguyên một ký tự) cũng như dấu kết hợp và chuỗi biểu tượng cảm xúc nối nhau. Hỗ trợ tiếng Thái do Jibrill đóng góp.
+
+Để dùng cách tách theo mã điểm như Aegisub, đặt `graphemes = false` trong một dòng `code once`:
+
+```
+code once      graphemes = false
+```
+
+Văn bản không có dấu kết hợp hoặc biểu tượng cảm xúc nối nhau sẽ tách giống hệt ở cả hai chế độ.
+
+## Mẫu karaOK [#karaok-templates]
+
+HikariSub cũng chạy được karaOK, phiên bản mở rộng của Karaoke Templater bổ sung thêm lớp chạy và biến. Tệp kích hoạt karaOK khi `[Script Info]` có dòng `Karaoke Templater: karaOK` (`Karaoke Templater: Aegisub 3.2.2` khoá về chế độ 3.2.2). Cả mục [Ngôn ngữ mẫu](/vi/docs/karaoke/template-editor#the-template-language) trong Trình chỉnh sửa mẫu lẫn tính năng xuất hiệu ứng nút thành [mẫu karaOK](/vi/docs/karaoke/node-effects#exporting-as-template-lines) đều tự ghi tiêu đề này.
+
+Khi chưa có tiêu đề, tệp tự chuyển sang karaOK nếu có bất kỳ dòng mẫu hay dòng mã nào dùng tính năng riêng của karaOK:
+
+- `lsyl`, `lword`, `lchar`, `word` hoặc `furichar` trong Hiệu ứng mẫu;
+- `code word`, `code char` hoặc `code furichar`;
+- `k_retime(`;
+- `$ci`, `$slen`, `$llen` hoặc `$len`;
+- `tenv.word`, `tenv.char`, `tenv.syll` hoặc `tenv.basechar`.
+
+Riêng `template char` và `style` không tự kích hoạt karaOK.
+
+Tài liệu mới tạo bằng **Tệp › Mới** khởi đầu ở chế độ karaOK (kể cả cho hiệu ứng nút), ghi `Karaoke Templater: karaOK` cùng bước hoàn tác với mẫu đầu tiên chèn qua Trình chỉnh sửa mẫu. Lưu tệp chưa có mẫu không ghi thêm gì, còn tệp cũ không có mẫu và không có tiêu đề vẫn giữ ở chế độ 3.2.2.
+
+Các bổ sung của karaOK:
+
+| Từ khoá | Mẫu chạy |
+| --- | --- |
+| `lsyl` | Một lần cho mỗi dòng karaoke, ghép văn bản trước mỗi âm tiết (giống `line` của 3.2.2) |
+| `lword` | Một lần cho mỗi dòng karaoke, ghép văn bản trước mỗi từ |
+| `lchar` | Một lần cho mỗi dòng karaoke, ghép văn bản trước mỗi ký tự |
+| `word` | Một lần cho mỗi từ |
+| `furichar` | Một lần cho mỗi ký tự furigana |
+
+| Từ bổ trợ | Tác dụng |
+| --- | --- |
+| `style X` | Khớp các dòng karaoke có tên kiểu chữ chứa chuỗi X |
+
+Ngay cả ở chế độ Aegisub 3.2.2, các bổ sung sau của karaOK vẫn chạy được thay vì báo lỗi như 3.2.2 gốc: `style`, `lsyl`, `lword`, `lchar`, `word`, `furichar`, `code word`, `code char`, `code furichar`, `k_retime`, cùng các hàm Lua `table`, `pairs`, `ipairs`, `tonumber`, `tostring` và `type`. Chỉ còn `$ci`, `$slen`, `$llen` và `$len` là riêng cho karaOK (trong chế độ 3.2.2 chúng giữ nguyên dạng chữ và ghi lỗi *Unknown variable name*).
+
+`code word`, `code char` và `code furichar` chạy theo từng từ, từng ký tự hoặc từng ký tự furigana. `$ci` là chỉ số ký tự bắt đầu của âm tiết hoặc ký tự hiện tại trong dòng; `$slen` và `$llen` trả về số ký tự của âm tiết và của dòng; `$len` trả về độ dài âm tiết (hoặc độ dài dòng trong mẫu dòng). `k_retime` canh lại thời gian dòng như `retime` đồng thời dịch ngược thời gian âm tiết sao cho âm tiết vẫn bật đúng thời điểm cũ.
+
+Toạ độ làm tròn tới 0.1 px thay vì pixel nguyên, vòng lặp dừng xuất ngay khi `j` vượt `maxloop`, và `furigana_styles = false` trong `code once` tắt việc tự tạo kiểu chữ `*-furigana`.
+
+### Khác biệt so với karaOK gốc [#where-it-differs-from-karaok]
+
+Đầu ra khớp từng byte với karaOK, trừ các bản sửa lỗi sau:
+
+- **Từ trong mọi hệ chữ:** quét từ đếm theo ký tự thay vì theo byte, tránh gán nhầm ký tự với văn bản ngoài ASCII.
+- **`template syl char` chạy như `char`:** karaOK gốc chạy nó cả theo âm tiết lẫn theo ký tự. Các cặp lớp xung đột khác giữ lớp đầu và báo *Unable to combine … class templates with the … class this template has*.
+- **Mẫu dòng đặt tên giữ nguyên lớp:** `template lsyl X` đi kèm `template line X` giữ nguyên phần theo âm tiết thay vì làm rơi văn bản; lớp không khớp phía sau (như `lword` sau `lsyl`) báo cùng lỗi trên và bị bỏ qua.
+- **`k_retime` chỉ tác dụng trong vòng lặp hiện tại:** các vòng lặp và mẫu sau đó trên cùng âm tiết không còn nhận thời gian đã bị dịch.
+- **`style X` khớp chuỗi thuần:** các ký tự `.`, `-` và `(` được coi là ký tự thường thay vì mẫu regex Lua.
+- **Thẻ theo từng âm tiết trên `furichar`:** với `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ`, mẫu `furichar` có `keeptags` xuất ra `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん` và `{\b1}じ` thay vì chỉ chép thẻ đầu dòng lên ký tự đầu.
+- **`furichar` nằm phía trên kanji:** `$top`, `$middle`, `$bottom` và `$y` tính từ cạnh trên của dòng (khớp `furi`) thay vì đè lên trên kanji.
+- **Không rò rỉ biến toàn cục `textbuffer` hay `w`.**
+- **Nhận diện cụm ký tự hiển thị:** `char`, `lchar`, `$ci`, `$slen`, `$llen` và `$len` tôn trọng cụm ký tự hiển thị (gồm cả dấu tiếng Thái, do Jibrill đóng góp); đặt `graphemes = false` trong `code once` nếu cần đếm theo mã điểm thô.
+
+Cả hai chế độ dùng chung hai macro tích hợp **Áp dụng mẫu karaoke** và **Áp dụng mẫu karaoke cho các dòng đã chọn**, không tạo thêm macro karaOK riêng.
+
+## Thư viện ln.kara [#the-lnkara-library]
+
+HikariSub tích hợp sẵn `ln.kara` (tác giả logarithm cùng petzku). Nạp thư viện trong một dòng `code once`:
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+Thư viện chạy được ở cả chế độ karaOK lẫn Aegisub 3.2.2, trừ `ln.tag.kanjipos` đòi hỏi chế độ karaOK. `require "ln.kara"` luôn nạp bản tích hợp của HikariSub kể cả khi có bản ngoài nằm trong `automation/include` của [thư mục người dùng](/vi/docs/automation/user-folder). Bản gốc không nêu giấy phép; các chỉnh sửa của HikariSub theo giấy phép MIT.
+
+`ln.init(tenv)` đăng ký các hàm viết tắt sau và đặt lại trạng thái ngẫu nhiên cùng bộ nhớ đệm đoạn mở đầu của thư viện:
+
+| Viết tắt | Tương đương |
+| --- | --- |
+| `st(p)`, `sd(p)` | `ln.syltime(p)`, `ln.syldur(p)` |
+| `gc(n)`, `ga(n)` | `ln.line.c(n)`, `ln.line.a(n)` |
+| `rgb`, `hsl`, `hsy` | `ln.color.byRGB`, `ln.color.byHSL`, `ln.color.lumaHSL` |
+| `rnd`, `rset`, `clamp`, `fl` | `ln.math.random`, `ln.randomize`, `ln.math.clamp`, `math.floor` |
+| `set(name, value)` | Gán một biến mẫu và không trả về gì |
+
+Ví dụ trong một mẫu `syl`: `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
+
+### Tham chiếu ln.kara [#lnkara-reference]
+
+| Hàm | Trả về / Tác dụng |
+| --- | --- |
+| `ln.syltime(p)` | Thời điểm đầu đơn vị cộng `p` lần thời lượng của nó tính từ đầu dòng theo ms (`p` mặc định 0) |
+| `ln.syldur(p)` | `p` lần thời lượng đơn vị tính bằng ms (`p` mặc định 1) |
+| `ln.randomize(name, min, max, override)` | Gán biến mẫu `name` bằng số nguyên ngẫu nhiên trong `[min, max]` trừ khi đã đặt mà `override` là false; không trả về gì |
+| `ln.line.tag(tags, defaults)` | Lần xuất hiện đầu tiên của từng thẻ nêu tên trên dòng karaoke (tên hoặc danh sách không có `\`); `defaults` nhận chuỗi (như `ln.line.tag("bord", "\\bord3")`) hoặc bảng theo tên/chỉ số |
+| `ln.line.tags(tags, defaults, as_list)` | Mọi lần xuất hiện của từng thẻ nối lại, hoặc trả về danh sách khi `as_list` là true |
+| `ln.line.c(n)`, `ln.line.a(n)` | `\Nc` hoặc `\Na` của dòng karaoke, lấy từ màu hoặc alpha thứ N của kiểu chữ nếu dòng không đặt |
+| `ln.line.style_c(n)`, `ln.line.style_a(n)` | Màu hoặc alpha thứ N của kiểu chữ |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | Độ dài mở đầu và kéo đuôi tính bằng ms lấy từ `\fad` hoặc âm tiết đầu/cuối rỗng, chặn dưới bởi các giá trị tối thiểu |
+| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | Số ký tự của dòng karaoke khi bỏ thẻ, khi có thẻ và dạng nguyên bản |
+| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | Giống `ln.line.*` nhưng trên đơn vị hiện tại |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` tại điểm neo của đơn vị (hoặc dòng) dịch thêm `dx, dy` (`an` và `anchor` mặc định theo căn lề kiểu chữ; `once` chỉ ghi ở lần gọi đầu mỗi dòng xuất; cũng nhận bảng với `alignment`, `anchorpoint`, `offset_x`, `offset_y`, `line_kara_mode`) |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` theo độ lệch từ điểm neo, kèm `t0`/`t1` khi truyền đủ cả hai (độ lệch bỏ trống mặc định 0, nên `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` xuất phát tại điểm neo; cũng nhận bảng với `x0`/`x_start`, `y0`, `x1`, `y1`, `t0`/`time_start`, `t1`, `alignment`, `anchorpoint`, `lsyl_mode`) |
+| `ln.tag.kanjipos(dx, dy, once)` | Kanji đứng thẳng cho chữ viết dọc (`\fn@font\frz-90\an5\pos(x,y)`); chỉ hỗ trợ karaOK |
+| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` với mốc thời gian nguyên theo ms; cũng nhận `(tags)`, `(accel, tags)` và `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | Phân tích thẻ `\t` hoặc `\move` thành bảng |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | Chỉnh các thành phần của `\t` bằng `"+N"`, `"-N"`, `"=N"` và thẻ bằng `"+tags"`, `"-tags"`, `"=tags"` |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | Tạo sóng (`sine`, `square`, `triangle`, `sawtooth` hoặc `noise`) với `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant` và `getValue(t)` (`noise` đặt lại hạt giống RNG của Lua) |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | Tạo các bước `\t` mỗi `framestep` khung hình ở 23.976 fps bám theo `wave` |
+| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | Định dạng `&HBBGGRR&` từ `0`–`255` (`lumaHSL` giữ nguyên độ chói Rec. 709); `ln.color.rgb.get`/`add` và `ln.color.hsl.get`/`add` đọc và dịch màu |
+| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | Các hàm toán học đúng như tên gọi |
+| `ln.math.sgn(n)` | `-1` khi `n` âm, ngược lại `1` |
+| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | Làm tròn `n` (nửa về chẵn) |
+| `ln.math.random()`, `random(max)`, `random(min, max)` | Số ngẫu nhiên 4 chữ số thập phân trong `[0, 1]`, `[0, max]` hoặc `[min, max]` |
+| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | Nội suy số, màu `&H…&` hoặc alpha (`xerp` luỹ thừa `t` với `accel` trước) |
+| `ln.shapes.shift(drawing, x, y)` | Tịnh tiến một nét vẽ |
+| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | Nét vẽ hình dạng `\p1` (`segments` âm đảo chiều vẽ hình tròn) |
+| `ln.shapes.star`, `heart`, `twinkle1` đến `twinkle3`, `snowflake`, `stolengleam` | Các nét vẽ mẫu có sẵn |
+| `ln.debug.prog(p)` | Đặt thanh tiến độ tới `p` (`0`–`1`); không trả về gì |
+
+[Trình chỉnh sửa mẫu](/vi/docs/karaoke/template-editor#editing-a-template) tự gợi ý các mô-đun và hàm của `ln.` khi gõ.
+
+### Những lỗi bản tích hợp của HikariSub đã sửa [#what-hikarisubs-copy-fixes]
+
+Bản `ln.kara` đóng gói trong HikariSub sửa tám lỗi của bản gốc:
+
+- `gc`, `ga`, `ln.line.tags` và `ln.syl.tags` đọc đúng các thẻ thực tế của dòng thay vì luôn rơi về mặc định hoặc màu kiểu chữ.
+- Giá trị mặc định dạng chuỗi trong `ln.line.tag("bord", "\\bord3")` chạy được thay vì báo lỗi.
+- Dạng truyền tham số bảng của `ln.tag.pos` và `ln.tag.kanjipos` chạy được thay vì báo lỗi.
+- `ln.tag.move` khi bỏ trống độ lệch bắt đầu sẽ xuất phát từ điểm neo thay vì báo lỗi.
+- `ln.syldur()` và `sd()` khi không truyền đối số trả về trọn thời lượng âm tiết thay vì 0.
+- `ln.shapes.shift` và `ln.shapes.circle` xuất toạ độ nguyên thay vì số thập phân hai chữ số.
+- `ln.math.lerp` và `xerp` từ chối đối số lẫn chuỗi/số với lỗi *lerp between mismatched variable types* thay vì ép kiểu chuỗi số.
+- `ln.tag.kanjipos` trong chế độ Aegisub 3.2.2 báo lỗi *ln.tag.kanjipos works only in karaOK mode* ngay tại dòng mẫu thay vì làm sập lượt chạy.
+
+## Dòng karaoke [#karaoke-lines]
+
+Âm tiết được tách từ các thẻ `\k`, `\kf`, `\ko` và `\K`. **Âm tiết 0** là phần văn bản đứng trước thẻ đầu tiên (thường rỗng và dài bằng 0); các mẫu `syl` vẫn xuất âm tiết này trừ khi có `noblank`.
+
+- **Âm tiết `#`:** âm tiết có văn bản là `#` hoặc `＃` tạo thêm một nhịp đánh dấu cho âm tiết ngay trước (cộng gộp thời lượng vào âm tiết gốc, còn mẫu `multi` duyệt qua từng nhịp). Do [Công cụ canh kanji](/vi/docs/karaoke/kanji-timer#multi-highlight-) tạo ra.
+- **Furigana:** `漢字|かんじ` gắn phiên âm かんじ cho các mẫu `furi` (`|` hoặc `｜`). Sau dấu gạch đứng, `!` mở nhóm furigana mới, `<` cho phép tràn sang trái, và `#|ら` nối tiếp furigana qua nhịp `#` (xem [Furigana](/vi/docs/karaoke/furigana)).
+- **Hiệu ứng nội tuyến:** `{\-name}` gắn nhãn cho âm tiết đó và mọi âm tiết theo sau cho tới thẻ `\-` kế tiếp; mẫu `fx name` chỉ khớp các âm tiết mang nhãn đó.
+
+## Biến [#variables]
+
+`$name` (chữ cái và dấu gạch dưới, không phân biệt hoa thường) được thay thế trước khi biểu thức Lua chạy, nên `!$start+200!` hợp lệ còn biến chuỗi cần đặt trong ngoặc kép (`!"$style"!`).
+
+| Biến | Giá trị |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | Thời điểm đầu, cuối, thời lượng và điểm giữa dòng theo ms |
+| `$sstart` `$send` `$sdur` `$smid` | Thời điểm đầu, cuối, thời lượng và điểm giữa âm tiết theo ms tính từ đầu dòng |
+| `$skdur` | Thời lượng âm tiết theo phần trăm giây (cs) |
+| `$start` `$end` `$dur` `$kdur` `$mid` | Giá trị âm tiết khi ở trong âm tiết, ngược lại là giá trị dòng |
+| `$si` `$syln` `$li` | Chỉ số âm tiết (0 trước thẻ đầu tiên), số âm tiết và chỉ số dòng trong tệp |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | Biên ngang của dòng theo pixel |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | Biên dọc của dòng |
+| `$lx` `$ly` | Toạ độ `\pos` của dòng theo căn lề của nó |
+| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | Biên màn hình của âm tiết |
+| `$sx` `$sy` | Toạ độ `\pos` của âm tiết |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | Giá trị âm tiết khi ở trong âm tiết, ngược lại là giá trị dòng |
+| `$layer` `$style` `$actor` | Lớp, kiểu chữ và nhân vật của dòng karaoke |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | Lề của dòng, rơi về lề của kiểu chữ khi bằng 0 |
+
+Trong `template line`, các biến rút gọn (`$start`, `$end`, `$kdur`, v.v.) chỉ trỏ vào cả dòng bên trong văn bản `pre-line`, còn trong phần `line` chúng trỏ vào từng âm tiết:
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+Biến không tồn tại sẽ ghi sự cố và để nguyên chuỗi `$name` trong đầu ra.
+
+## Biểu thức và dòng mã [#expressions-and-code]
+
+`!…!` tính một biểu thức Lua và chèn kết quả vào dòng (`{\pos(!$x+10!,$y)}`). Biểu thức không được chứa ký tự `!`. Nếu kết quả là `nil` hoặc `false`, chuỗi `!…!` được giữ nguyên, đó là lý do các hàm trợ giúp bên dưới trả về chuỗi rỗng.
+
+Dòng mã chạy trong cùng môi trường nên hàm và biến khai báo ở đó dùng được cho các mẫu phía sau:
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+Các biến toàn cục sẵn có:
+
+| Tên | Ý nghĩa |
+| --- | --- |
+| `line` | Dòng xuất đang được dựng (hoặc dòng karaoke bên trong `code`) |
+| `orgline` | Dòng karaoke nguồn |
+| `syl` | Âm tiết hiện tại (hoặc phần furigana trong `furi`, ký tự trong `char`, nhịp đánh dấu trong `multi`) |
+| `basesyl` | Âm tiết gốc của một phần furigana |
+| `meta` | Thuộc tính kịch bản (`res_x`, `res_y`, v.v.) |
+| `j`, `maxj` | Lượt lặp hiện tại và tổng số lượt lặp |
+| `fxgroup` | Các cờ điều khiển mẫu `fxgroup` (như `fxgroup.funky = line.actor == "funky"` trong `code line`) |
+| `string`, `math`, `_G` | Các thư viện chuẩn và không gian toàn cục của Lua |
+
+| Hàm | Tác dụng |
+| --- | --- |
+| `retime(mode, a, b)` | Đặt thời gian bắt đầu và kết thúc cho dòng xuất |
+| `relayer(n)` | Đặt lớp cho dòng xuất |
+| `restyle(name)` | Đặt kiểu chữ cho dòng xuất |
+| `maxloop(n)` | Đổi tổng số lượt lặp giữa chừng |
+| `loopctl(j, maxj)` | Đặt bộ đếm vòng lặp hiện tại và tổng số lượt |
+| `remember(name, value)` | Lưu và trả về `value` (`remember_line`, `remember_syl` và `remember_basesyl` giới hạn phạm vi trong dòng, âm tiết hoặc âm tiết gốc hiện tại) |
+| `remember_if(name, value, condition)` | Chỉ lưu `value` khi `condition` đúng |
+| `recall(name, default)` hoặc `recall.name` | Lấy giá trị đã lưu hoặc `default` |
+
+Các độ lệch `a` (bắt đầu) và `b` (kết thúc) của `retime` tính bằng mili giây (chế độ không hợp lệ giữ nguyên thời gian dòng):
+
+| Chế độ | Bắt đầu | Kết thúc |
+| --- | --- | --- |
+| `syl` | Đầu âm tiết + a | Cuối âm tiết + b |
+| `presyl` | Đầu âm tiết + a | Đầu âm tiết + b |
+| `postsyl` | Cuối âm tiết + a | Cuối âm tiết + b |
+| `line` | Đầu dòng + a | Cuối dòng + b |
+| `preline` | Đầu dòng + a | Đầu dòng + b |
+| `postline` | Cuối dòng + a | Cuối dòng + b |
+| `start2syl` | Đầu dòng + a | Đầu âm tiết + b |
+| `syl2end` | Cuối âm tiết + a | Cuối dòng + b |
+| `sylpct` | Đầu âm tiết + a% âm tiết | Đầu âm tiết + b% âm tiết |
+| `set` hoặc `abs` | a | b |
+
+## Sự cố [#problems]
+
+Lỗi không làm huỷ lượt chạy: trình xử lý mẫu ghi nhận lỗi, tiếp tục chạy và giữ nguyên `!biểu thức!` bị lỗi ở đầu ra. Thông báo ghi số dòng trong bảng phụ đề sau lượt chạy:
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+Sau lượt chạy có lỗi, các dòng mẫu và dòng mã liên quan được tự động chọn (dòng đầu tiên làm dòng hiện tại), thẻ lượt chạy giữ mở ở góc với tiêu đề *Áp dụng mẫu karaoke có sự cố*, và chi tiết đầy đủ ghi trong **Hiển thị › Nhật ký**.
+
+Các lỗi hay gặp gồm lỗi chạy Lua, biến không tồn tại, từ bổ trợ sai (`template syl wobble`), số lần `loop` không phải số, `fx` thiếu tên và xung đột lớp (`template line syl`).
+
+Thông báo hiển thị ở **Mức ghi dấu Lua** mặc định là 3 trong **Tệp › Cài đặt › Tự động hoá**; mức thấp hơn sẽ ẩn bớt một số thông báo.
+
+## Áp dụng cho các dòng đã chọn [#applying-to-selected-lines]
+
+**Áp dụng mẫu karaoke cho các dòng đã chọn** chỉ sinh lại đầu ra cho những dòng karaoke đang chọn (chọn dòng tạo tự động sẽ tự nhắm về dòng karaoke nguồn của nó).
+
+Công cụ vẫn chạy đánh giá mọi dòng karaoke từ đầu cho đến dòng được chọn cuối cùng để biến đếm và trạng thái `remember` khớp với lượt chạy đầy đủ, sau đó chỉ thay thế đúng đầu ra cũ của các dòng đã chọn tại chỗ (dòng chưa có đầu ra cũ được nối ở cuối). Lỗi phát sinh ở những dòng không chọn bị ẩn đi.
+
+Mỗi lượt chạy gắn dấu chỉ nguồn karaoke cho các dòng tạo ra trong `[Aegisub Extradata]` (được Aegisub 3.4+ giữ lại, không có tuỳ chọn tắt), giúp sinh lại cục bộ chính xác sau khi mở lại tệp.
+
+Với tệp thiếu dấu này (lưu từ HikariSub cũ hoặc trình biên tập khác), HikariSub đối chiếu các dòng `fx` sẵn có với kết quả mẫu sinh ra cho những dòng không chọn. Nếu mẫu, dòng hoặc giá trị ngẫu nhiên khiến đối chiếu thất bại, tệp giữ nguyên và HikariSub nhắc chạy áp dụng đầy đủ một lần để đánh dấu toàn bộ dòng.
+
+## Thời gian thực thi [#how-long-it-took]
+
+Sau mỗi lượt chạy, thanh trạng thái hiển thị tóm tắt trong 10 giây:
+
+*Mẫu karaoke: đã tạo 30 dòng từ 2 dòng karaoke trong 1.50 s. 1 sự cố mẫu: xem nhật ký.*
+
+**Hiển thị › Nhật ký** lưu bản tóm tắt này kèm thời gian đo chữ và thời gian riêng của từng mẫu, xếp từ chậm nhất trở xuống (lượt chạy cho dòng đã chọn chỉ báo phần việc của nó):
+
+```
+Measuring the karaoke lines: 250 ms
+Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
+Code line 1 (code once, Default): 0.4 ms
+```
+
+## Chi phí kết xuất [#render-cost]
+
+Hiệu ứng nặng có thể gây rớt khung hình khi phát. **Video › Chi phí kết xuất** (cũng có trong trình đơn chuột phải video, yêu cầu mở sẵn video, chưa có phím tắt mặc định) phủ thời gian kết xuất khung hình ở góc trên trái. Với libass, lớp phủ còn đếm số dòng đã vẽ, số bitmap, tổng megapixel và số dòng dùng làm mờ hoặc cắt vectơ.
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="Góc trên khung video hiện hai dòng chữ trắng: Subtitles drawn in 1.2 ms, và 1 event(s), 3 bitmap(s), 0.18 Mpx"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>Phụ đề: Jibrill.</figcaption>
+</figure>
+
+Khung hình trống hiển thị *Không có phụ đề trên khung hình này*. Chi phí đếm không bị tính vào thời gian kết xuất báo cáo.
+
+Trong [tệp `.hss`](/vi/docs/basics/hss), dòng nguồn nào có đầu ra vượt ngân sách khung hình sẽ hiện biểu tượng đồng hồ ở cuối ô Văn bản. Nhấp vào đó mở **Phát chậm** để xem số ms so với ngân sách khung, xem trước các cấu hình nhẹ hơn và áp dụng bằng **Dùng mức này** (hoặc tắt cảnh báo bằng **Không cảnh báo dòng này nữa**).
+
+## Không có trong HikariSub [#not-in-hikarisub]
+
+Bộ lọc xuất *Karaoke template* nằm dưới dạng bước **Áp dụng mẫu karaoke** trong [Trước khi xuất](/vi/docs/basics/export#before-export), chỉ áp dụng mẫu lên bản xuất ra. Để sửa trực tiếp tài liệu đang mở, hãy chạy macro hoặc dùng Trình chỉnh sửa mẫu.
+
+Các khác biệt so với trình xử lý mẫu của Aegisub 3.2.2:
+
+- **Không có biến toàn cục `f` hay `err`:** đánh giá `!biểu thức!` không còn lộ hàm đã biên dịch hoặc lỗi gần nhất ra phạm vi toàn cục.
+- **Không tràn nhật ký mức 5:** các dòng dấu vết từng âm tiết (*Applying template to one syllable with text: …*) bị lược bỏ ngay cả ở **Mức ghi dấu Lua** 5 (sự cố vẫn ghi bình thường).
+- **Văn bản không đo được có chiều rộng 0:** ghi nhật ký *could not measure text in the Style …* rồi chạy tiếp thay vì dừng với lỗi Lua.
+- **Chốt kiểu chữ lúc bắt đầu chạy:** sửa `line.styleref`, `styles` hay `aegisub.text_extents` trong dòng `code` không làm lệch phép đo âm tiết phía sau (mẫu `char` vẫn đo ký tự qua `aegisub.text_extents`).
