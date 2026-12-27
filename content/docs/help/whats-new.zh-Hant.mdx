@@ -5,6 +5,23 @@ description: "HikariSub 0.1 版本發行歷程，由新到舊排列。"
 
 版本由新到舊排列。最新安裝檔請參閱[安裝](/zh-Hant/docs/get-started/install)。
 
+## 0.1.0-rc.4 [#010-rc4]
+
+發布於 2026-12-27。[版本資訊](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
+
+### 0.1.0-rc.4 新增功能 [#new-in-010-rc4]
+
+#### 流暢的 120 fps 播放與解除背景節流 [#smooth-120-fps-playback-and-no-background-throttling]
+
+- **解除失焦與背景節流：**清除主視窗與全螢幕視窗的 `inactive_frame_interval`、`low_power_frame_interval` 與 `thermal_frame_interval`，讓焦點切換至其他視窗或系統處於低耗電與溫控提示下時，播放依然維持流暢。Wayland 高影格率（`> 55 fps`）的垂直同步節拍現會持續推進，不再退回 60 Hz 重試計時器。
+- **微秒級 PTS 與流暢的 120 fps 同步：**逐格採用精確的微秒級 PTS 追蹤，避免高更新率下因毫秒四捨五入造成的掉格。音訊主時鐘追蹤現改以微秒運行並支援平滑時鐘微調（`2 ms` 至 `15 ms` 的偏差每拍最多平滑調整 `1.5 ms`，僅超過 `15 ms` 時才直接跳齊）；小幅音訊回退（`<= 250 ms`）不再清空預讀解碼器；預讀略過範圍由 `48` 格擴大至 `120` 格，並加快緩衝區借用重試速度。
+- **降低重繪開銷：**已上傳至 GPU 的影格不再進入 CPU 影像回收池；當目前影格或取整後的游標像素未移動時，影片與音訊面板會略過多餘的重繪。
+
+#### 精確區間音訊截斷與低延遲 Linux 音訊 [#exact-span-audio-cutoffs-and-low-latency-linux-audio]
+
+- **精確的有界區間截斷：**如**播放字幕列**與**播放選取範圍**等有界播放會將區間結尾直接傳遞給音訊播放模組，並以微秒精度檢查播放時鐘，使音訊在區間邊界俐落停止，不再拖出字幕列結尾。
+- **低延遲 Linux ALSA 輸出：**ALSA 音訊串流（包含 PipeWire 與 PulseAudio 的 ALSA 外掛程式）會協商約 10 ms 的目標緩衝區（`(rate / 100).clamp(128, 1024)` 格），並在裝置不支援時平穩退回預設緩衝區大小。
+
 ## 0.1.0-rc.3 [#010-rc3]
 
 發布於 2026-12-27。[版本資訊](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.3)
