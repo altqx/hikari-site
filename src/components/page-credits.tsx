@@ -1,3 +1,6 @@
+import { useParams } from '@tanstack/react-router';
+import { getMessages } from '@/lib/site-i18n';
+
 /** Where the Commons English track of Sprite Fright comes from (CC BY-SA 4.0). */
 export const commonsTrackUrl =
   'https://commons.wikimedia.org/wiki/TimedText:Sprite_Fright_-_Blender_Open_Movie-full_movie.webm.en.srt';
@@ -8,20 +11,27 @@ export const commonsTrackUrl =
  * lines, and "Subtitles: Jibrill" for a Ray MV karaoke picture, naming it.
  */
 export function PageCredits({ commons = false, jibrill }: { commons?: boolean; jibrill?: string }) {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).docs;
   return (
     <p className="text-xs text-fd-muted-foreground" data-testid="page-credits">
       Sprite Fright, © Blender Foundation | studio.blender.org
       {commons && (
         <>
           {' '}
-          · Subtitles:{' '}
+          · {m.subtitles}:{' '}
           <a href={commonsTrackUrl} className="underline underline-offset-2 hover:text-fd-foreground">
-            Wikimedia Commons TimedText contributors
+            {m.wikimediaContributors}
           </a>
           , CC BY-SA 4.0
         </>
       )}
-      {jibrill && <> · Subtitles: Jibrill ({jibrill})</>}
+      {jibrill && (
+        <>
+          {' '}
+          · {m.subtitles}: Jibrill ({jibrill})
+        </>
+      )}
     </p>
   );
 }

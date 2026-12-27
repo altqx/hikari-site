@@ -1,3 +1,4 @@
+import { localeMeta, locales } from './i18n';
 import { appName, siteUrl } from './shared';
 
 export const siteDescription =
@@ -18,17 +19,46 @@ export function canonicalUrl(path: string): string {
   return `${siteUrl}${trimmed === '/' ? '' : trimmed}`;
 }
 
-// The canonical link and the page's own Open Graph tags. The site-wide ones are in __root.tsx.
+/** Strips the leading `/<locale>` prefix to get the locale-neutral path suffix ('' or '/docs/...'). */
+export function stripLocalePrefix(path: string): string | undefined {
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  for (const code of locales) {
+    if (clean === `/${code}`) return '';
+    if (clean.startsWith(`/${code}/`)) return clean.slice(code.length + 1);
+  }
+  return undefined;
+}
+
+// The canonical link, hreflang alternates for localized routes, and Open Graph tags.
 export function pageHead({
   path,
   title,
   description,
+  alternates = false,
 }: {
   path: string;
   title: string;
   description?: string;
+  alternates?: boolean;
 }) {
   const url = canonicalUrl(path);
+  const suffix = alternates ? stripLocalePrefix(path) : undefined;
+  const alternateLinks =
+    suffix !== undefined
+      ? [
+          ...locales.map((code) => ({
+            rel: 'alternate',
+            hrefLang: localeMeta[code].hreflang,
+            href: canonicalUrl(`/${code}${suffix}`),
+          })),
+          {
+            rel: 'alternate',
+            hrefLang: 'x-default',
+            href: canonicalUrl(`/en${suffix}`),
+          },
+        ]
+      : [];
+
   return {
     meta: [
       { title },
@@ -37,7 +67,7 @@ export function pageHead({
       ...(description ? [{ property: 'og:description', content: description }] : []),
       { property: 'og:url', content: url },
     ],
-    links: [{ rel: 'canonical', href: url }],
+    links: [{ rel: 'canonical', href: url }, ...alternateLinks],
   };
 }
 

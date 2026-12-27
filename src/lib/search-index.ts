@@ -1,8 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
-import { createFromSource } from 'fumadocs-core/search/server';
+import { createSearchAPI } from 'fumadocs-core/search/server';
 import { referenceSearchRows } from '@/lib/docs-export';
 import { docsExport } from '@/lib/docs-export-data';
+import { type Locale, normalizeLocale } from '@/lib/i18n';
 import { source } from '@/lib/source';
 
 type Page = ReturnType<typeof source.getPages>[number];
@@ -12,9 +12,7 @@ const references: Record<string, 'hotkeys' | 'settings'> = {
   'reference/settings': 'settings',
 };
 
-// The page's text, as Fumadocs indexes it by default. The Hotkeys and Settings reference
-// build their tables from the docs export, so their rows are added under their section.
-async function buildIndex(page: Page) {
+async function buildPageIndex(page: Page) {
   let structuredData: StructuredData = await page.data.structuredData();
   const reference = references[page.slugs.join('/')];
   if (reference) {
@@ -35,13 +33,17 @@ async function buildIndex(page: Page) {
   };
 }
 
-// Static Orama index, built at build time and searched in the browser.
-const server = createFromSource(source, { buildIndex });
+const servers = new Map<Locale, ReturnType<typeof createSearchAPI>>();
 
-export const Route = createFileRoute('/api/search')({
-  server: {
-    handlers: {
-      GET: () => server.staticGET(),
-    },
-  },
-});
+/** Per-locale static search server so each locale stays well under Cloudflare's 25 MiB asset cap. */
+export function searchServerFor(lang?: string) {
+  const locale = normalizeLocale(lang);
+  let server = servers.get(locale);
+  if (!server) {
+    server = createSearchAPI('advanced', {
+      indexes: () => Promise.all(source.getPages(locale).map(buildPageIndex)),
+    });
+    servers.set(locale, server);
+  }
+  return server;
+}

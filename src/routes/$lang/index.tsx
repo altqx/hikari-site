@@ -37,169 +37,124 @@ import { GuideLink } from '@/components/guide-link';
 import { PageCredits } from '@/components/page-credits';
 import { ThemedImage } from '@/components/themed-image';
 import { baseOptions } from '@/lib/layout.shared';
-import { pageHead, siteDescription } from '@/lib/seo';
+import { pageHead } from '@/lib/seo';
 import { appName, appRepoUrl, gitConfig } from '@/lib/shared';
+import { formatMessage, getMessages } from '@/lib/site-i18n';
 
 export const Route = createFileRoute('/$lang/')({
   component: Home,
-  head: ({ params }) => pageHead({ path: `/${params.lang}`, title: appName, description: siteDescription }),
+  head: ({ params }) => {
+    const m = getMessages(params.lang);
+    return pageHead({
+      path: `/${params.lang}`,
+      title: appName,
+      description: m.siteDescription,
+      alternates: true,
+    });
+  },
 });
 
-const pitch =
-  'A subtitle editor for Windows and Linux, built in Rust. Everything you do in Aegisub, plus .hss files, Source control, MKV muxing, Node effects, several windows and optional AI.';
-
-interface Tile {
-  title: string;
-  text: string;
-  guide: string;
-}
-
-const aegisubTiles: (Tile & { icon: LucideIcon })[] = [
-  {
-    icon: AudioWaveform,
-    title: 'Timing and audio',
-    text: 'Waveform and spectrum, Keyframe snapping, Time shift and the Timing postprocessor.',
-    guide: 'basics/timing',
-  },
-  {
-    icon: Move,
-    title: 'Visual tools',
-    text: 'Move, rotate, scale, clip and draw on the video with exact values beside them.',
-    guide: 'typesetting/visual-tools',
-  },
-  {
-    icon: Type,
-    title: 'Styles and fonts',
-    text: 'Style manager with local Style catalogues and optional Cloud styles, Font collector and resampling.',
-    guide: 'basics/styles',
-  },
-  {
-    icon: Music,
-    title: 'Karaoke',
-    text: 'Split, join, Kanji timer and the native Karaoke Templater with its Template editor.',
-    guide: 'karaoke/split-and-join',
-  },
-  {
-    icon: Languages,
-    title: 'Translation',
-    text: 'Translation mode keeps Original text beside Translated text. Thai marks stay on their letters in splits, karaoke and templates.',
-    guide: 'translation/translation-mode',
-  },
-  {
-    icon: CheckCheck,
-    title: 'Checking',
-    text: 'Spell check, find and replace, and select Lines by any field.',
-    guide: 'checking/spelling',
-  },
-  {
-    icon: Code,
-    title: 'Automation',
-    text: 'Runs Lua and MoonScript macros, including DependencyControl.',
-    guide: 'automation/running-scripts',
-  },
-  {
-    icon: FileText,
-    title: 'Files and formats',
-    text: 'ASS, SSA, SRT, MicroDVD, plain text and .hss, plus MKV muxing and Chapters.',
-    guide: 'basics/files-and-formats',
-  },
+const aegisubTileMeta: { icon: LucideIcon; guide: string }[] = [
+  { icon: AudioWaveform, guide: 'basics/timing' },
+  { icon: Move, guide: 'typesetting/visual-tools' },
+  { icon: Type, guide: 'basics/styles' },
+  { icon: Music, guide: 'karaoke/split-and-join' },
+  { icon: Languages, guide: 'translation/translation-mode' },
+  { icon: CheckCheck, guide: 'checking/spelling' },
+  { icon: Code, guide: 'automation/running-scripts' },
+  { icon: FileText, guide: 'basics/files-and-formats' },
 ];
 
-const plusTiles: (Tile & { image: { light: string; dark: string; alt: string } })[] = [
+const plusTileMeta: {
+  guide: string;
+  image: { light: string; dark: string; alt: string };
+}[] = [
   {
-    title: 'Projects, .hss and Source control',
-    text: 'Open a folder as a Project with its own catalogues, fonts and scripts. Save Git-friendly .hss files and work with GitHub, GitLab or Forgejo in Source control.',
+    guide: 'basics/projects',
     image: {
       light: projectsLight,
       dark: projectsDark,
       alt: "The Explorer beside the Grid on a Sprite Fright frame: the Project's settings, its fonts folder and two subtitle files, with Sprite Fright.ass open to show its video and keyframes.",
     },
-    guide: 'basics/projects',
   },
   {
-    title: 'Several windows',
-    text: 'Drag a Document tab into another window or out into a new one, and move panels between windows. Each window plays its own video.',
+    guide: 'customize/windows',
     image: {
       light: windowsLight,
       dark: windowsDark,
       alt: 'Two HikariSub windows on one desktop: Sprite Fright.ass in the Editing layout, and Sprite Fright signs.ass in the Typesetting layout with its sign "Brambleden Woods", each on its own frame of the video.',
     },
-    guide: 'customize/windows',
   },
   {
-    title: 'Hikari AI',
-    text: 'Every edit from the Agent or inline actions waits in Review until you keep or undo it. One checkbox turns all AI off.',
+    guide: 'ai/agent',
     image: {
       light: aiReviewLight,
       dark: aiReviewDark,
       alt: "An Agent thread asked to shorten the long lines around 1:15: line 3's edit is kept, line 4's is undone, and line 5's still waits in the Review panel.",
     },
-    guide: 'ai/agent',
   },
   {
-    title: 'Node effects',
-    text: 'Build karaoke and typesetting effects as a graph of nodes with procedural textures and image tracing. Live preview in .hss, or export to .ass templates.',
+    guide: 'karaoke/node-effects',
     image: {
       light: nodeEffectsLight,
       dark: nodeEffectsDark,
       alt: 'Node effects on the sign line Brambleden Woods: a graph of 7 nodes and 7 wires, its Several tags node open in the Node panel, the preview on the video, and the tags it writes on line 2 below.',
     },
-    guide: 'karaoke/node-effects',
   },
   {
-    title: 'Motion and perspective tracking',
-    text: 'Apply motion data and Power-Pin tracks so signs follow moving objects.',
+    guide: 'typesetting/motion-tracking',
     image: {
       light: motionTrackingLight,
       dark: motionTrackingDark,
       alt: 'A Sprite Fright frame with the sign "Sporeling" placed above a walking mushroom, with the visual typesetting tools down the left.',
     },
-    guide: 'typesetting/motion-tracking',
   },
   {
-    title: 'Typesetting tools',
-    text: 'Perspective, Gradient and Text on path on the video, plus blur and glow layers.',
+    guide: 'typesetting/visual-tools',
     image: {
       light: typesettingLight,
       dark: typesettingDark,
       alt: 'The Perspective tool on a Sprite Fright frame: the sign line "Brambleden Woods" turned in 3D inside the tool\'s quad, with its Plane, Origin and Rotation options below the video.',
     },
-    guide: 'typesetting/visual-tools',
   },
   {
-    title: 'Checking',
-    text: 'Grammar checking, multiple spell-check dictionaries at once, and QC notes stored in the file.',
+    guide: 'checking/grammar',
     image: {
       light: checkingLight,
       dark: checkingDark,
       alt: 'The Spellchecker panel on its Grammar tab, at line 4 of 8 with 6 found so far: it says to use "have" rather than "of" in "We should of brought more marshmallows.", with "should have" to replace it.',
     },
-    guide: 'checking/grammar',
   },
   {
-    title: 'Plugins',
-    text: 'Signed WebAssembly commands, panels, themes and nodes from the Plugin marketplace or a local file. Plugins ask before reading folders or using the network.',
+    guide: 'plugins/using-plugins',
     image: {
       light: pluginsLight,
       dark: pluginsDark,
       alt: 'HikariSub on a Sprite Fright frame with the Plugins panel docked in the right side bar on its Marketplace view: Installed, Marketplace, Updates and Disabled views, Search plugins, All categories, official plugins (ASS tags selected, Git line marks, Glossary, Keyframe generator), and ASS tags 2.0.0 details with Install.',
     },
-    guide: 'plugins/using-plugins',
   },
 ];
 
 const tileClass =
   'flex h-full flex-col gap-1.5 rounded-xl border bg-fd-card p-5 text-fd-card-foreground transition-colors';
 
-function More({ published }: { published: boolean }) {
+function More({
+  published,
+  guideLabel,
+  comingSoonLabel,
+}: {
+  published: boolean;
+  guideLabel: string;
+  comingSoonLabel: string;
+}) {
   return (
     <span className="mt-auto pt-2 text-sm text-fd-primary">
       {published ? (
         <>
-          Guide <ArrowRight className="inline size-3.5" />
+          {guideLabel} <ArrowRight className="inline size-3.5" />
         </>
       ) : (
-        <span className="text-fd-muted-foreground">Coming soon</span>
+        <span className="text-fd-muted-foreground">{comingSoonLabel}</span>
       )}
     </span>
   );
@@ -208,14 +163,15 @@ function More({ published }: { published: boolean }) {
 function Home() {
   const { lang } = Route.useParams();
   const { checked, notYet } = parityCounts();
+  const m = getMessages(lang).home;
 
   return (
     <HomeLayout {...baseOptions(lang)}>
       <main className="mx-auto w-full max-w-[1120px] px-6">
         <section className="flex flex-col gap-10 pt-16 pb-14 md:pt-20" id="download">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight md:text-[2.5rem]">HikariSub</h1>
-            <p className="mt-3.5 max-w-[680px] text-lg text-fd-muted-foreground">{pitch}</p>
+            <h1 className="text-4xl font-semibold tracking-tight md:text-[2.5rem]">{appName}</h1>
+            <p className="mt-3.5 max-w-[680px] text-lg text-fd-muted-foreground">{m.pitch}</p>
             <div className="mt-7">
               <DownloadButton />
             </div>
@@ -227,7 +183,7 @@ function Home() {
               {(published) =>
                 published && (
                   <>
-                    What's new <ArrowRight className="inline size-3.5" />
+                    {m.whatsNew} <ArrowRight className="inline size-3.5" />
                   </>
                 )
               }
@@ -246,25 +202,28 @@ function Home() {
         </section>
 
         <section>
-          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">Everything you do in Aegisub</h2>
+          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">{m.aegisubHeading}</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {aegisubTiles.map((tile) => (
-              <GuideLink
-                key={tile.title}
-                lang={lang}
-                guide={tile.guide}
-                className="group [&>div]:hover:border-fd-primary"
-              >
-                {(published) => (
-                  <div className={tileClass}>
-                    <tile.icon className="size-5 text-fd-primary" />
-                    <h3 className="font-semibold">{tile.title}</h3>
-                    <p className="text-sm text-fd-muted-foreground">{tile.text}</p>
-                    <More published={published} />
-                  </div>
-                )}
-              </GuideLink>
-            ))}
+            {aegisubTileMeta.map((meta, i) => {
+              const copy = m.aegisubTiles[i];
+              return (
+                <GuideLink
+                  key={meta.guide}
+                  lang={lang}
+                  guide={meta.guide}
+                  className="group [&>div]:hover:border-fd-primary"
+                >
+                  {(published) => (
+                    <div className={tileClass}>
+                      <meta.icon className="size-5 text-fd-primary" />
+                      <h3 className="font-semibold">{copy.title}</h3>
+                      <p className="text-sm text-fd-muted-foreground">{copy.text}</p>
+                      <More published={published} guideLabel={m.guide} comingSoonLabel={m.comingSoon} />
+                    </div>
+                  )}
+                </GuideLink>
+              );
+            })}
           </div>
           <GuideLink
             lang={lang}
@@ -274,11 +233,10 @@ function Home() {
             {(published) => (
               <>
                 <span className="text-fd-muted-foreground">
-                  <strong className="font-semibold text-fd-foreground">Coming from Aegisub:</strong> what
-                  matches, what’s better, and what’s still missing
+                  <strong className="font-semibold text-fd-foreground">{m.parityLead}</strong> {m.paritySub}
                 </span>
                 <span className="font-medium text-fd-primary" data-testid="parity-band">
-                  {checked} features checked · {notYet} not yet
+                  {formatMessage(m.parityBand, { checked, notYet })}
                   {published && <ArrowRight className="ms-1 inline size-3.5" />}
                 </span>
               </>
@@ -287,44 +245,45 @@ function Home() {
         </section>
 
         <section className="mt-14">
-          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">What Aegisub doesn't have</h2>
+          <h2 className="mb-6 text-[1.375rem] font-semibold tracking-tight">{m.plusHeading}</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {plusTiles.map((tile) => (
-              <GuideLink
-                key={tile.title}
-                lang={lang}
-                guide={tile.guide}
-                className="group [&>div]:hover:border-fd-primary"
-              >
-                {(published) => (
-                  <div className={tileClass}>
-                    <div className="-mx-1.5 -mt-1.5 mb-1 overflow-hidden rounded-md">
-                      <ThemedImage
-                        light={tile.image.light}
-                        dark={tile.image.dark}
-                        alt={tile.image.alt}
-                        width={1200}
-                        height={502}
-                        loading="lazy"
-                        className="aspect-[1200/502] w-full object-cover"
-                      />
+            {plusTileMeta.map((meta, i) => {
+              const copy = m.plusTiles[i];
+              return (
+                <GuideLink
+                  key={meta.guide}
+                  lang={lang}
+                  guide={meta.guide}
+                  className="group [&>div]:hover:border-fd-primary"
+                >
+                  {(published) => (
+                    <div className={tileClass}>
+                      <div className="-mx-1.5 -mt-1.5 mb-1 overflow-hidden rounded-md">
+                        <ThemedImage
+                          light={meta.image.light}
+                          dark={meta.image.dark}
+                          alt={meta.image.alt}
+                          width={1200}
+                          height={502}
+                          loading="lazy"
+                          className="aspect-[1200/502] w-full object-cover"
+                        />
+                      </div>
+                      <h3 className="font-semibold">{copy.title}</h3>
+                      <p className="text-sm text-fd-muted-foreground">{copy.text}</p>
+                      <More published={published} guideLabel={m.guide} comingSoonLabel={m.comingSoon} />
                     </div>
-                    <h3 className="font-semibold">{tile.title}</h3>
-                    <p className="text-sm text-fd-muted-foreground">{tile.text}</p>
-                    <More published={published} />
-                  </div>
-                )}
-              </GuideLink>
-            ))}
+                  )}
+                </GuideLink>
+              );
+            })}
           </div>
         </section>
 
         <section className="mt-14 grid items-start gap-6 md:grid-cols-[1fr_1.4fr]">
           <div>
-            <h2 className="text-[1.375rem] font-semibold tracking-tight">Try a line</h2>
-            <p className="mt-1.5 text-fd-muted-foreground">
-              Rendered live with libass in the browser. Edit the tags or text to preview changes.
-            </p>
+            <h2 className="text-[1.375rem] font-semibold tracking-tight">{m.tryLineHeading}</h2>
+            <p className="mt-1.5 text-fd-muted-foreground">{m.tryLineText}</p>
           </div>
           <AssPreview
             line="{\an5\pos(640,360)\t(0,1500,\frz-6\fscx115\fscy115)}Ready when you are"
@@ -334,25 +293,24 @@ function Home() {
         </section>
 
         <section className="my-14 flex flex-col gap-3 rounded-xl border px-6 py-5">
-          <h2 className="text-[1.375rem] font-semibold tracking-tight">Free and open</h2>
+          <h2 className="text-[1.375rem] font-semibold tracking-tight">{m.freeOpenHeading}</h2>
           <p className="text-fd-muted-foreground">
-            Licensed under GNU GPL v3. Everything works offline without an account. Optional GitHub sign-in
-            adds settings sync, Cloud styles and GitHub cloning.{' '}
-            <strong className="font-semibold text-fd-foreground">Turn off all AI features</strong> disables AI
-            across the app in one click.
+            {m.freeOpenBefore}
+            <strong className="font-semibold text-fd-foreground">{m.freeOpenSetting}</strong>
+            {m.freeOpenAfter}
           </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <GuideLink lang={lang} guide="get-started/install" className="text-fd-primary">
-              {() => 'Install'}
+              {() => m.freeOpenLinks.install}
             </GuideLink>
             <GuideLink lang={lang} guide="customize/accounts" className="text-fd-primary">
-              {() => 'Accounts and sync'}
+              {() => m.freeOpenLinks.accounts}
             </GuideLink>
             <GuideLink lang={lang} guide="reference/settings#updates-and-privacy" className="text-fd-primary">
-              {() => 'Updates and privacy'}
+              {() => m.freeOpenLinks.updatesPrivacy}
             </GuideLink>
             <a href={appRepoUrl} className="text-fd-primary">
-              Source on GitHub
+              {m.freeOpenLinks.sourceOnGithub}
             </a>
           </div>
         </section>
@@ -361,16 +319,16 @@ function Home() {
       <footer className="mx-auto flex w-full max-w-[1120px] flex-col gap-2 border-t px-6 py-6 text-sm text-fd-muted-foreground">
         <PageCredits commons />
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <span>GNU GPL v3</span>
+          <span>{m.footer.license}</span>
           <span className="flex-1" />
           <a href={`${appRepoUrl}/issues/new`} className="hover:text-fd-foreground">
-            Report a problem
+            {m.footer.reportProblem}
           </a>
           <a
             href={`https://github.com/${gitConfig.user}/${gitConfig.repo}`}
             className="hover:text-fd-foreground"
           >
-            Site source
+            {m.footer.siteSource}
           </a>
         </div>
       </footer>

@@ -12,8 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LangRouteRouteImport } from './routes/$lang/route'
 import { Route as LangIndexRouteImport } from './routes/$lang/index'
-import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as LangDocsSplatRouteImport } from './routes/$lang/docs/$'
+import { Route as ApiSearchLangRouteImport } from './routes/api/search.$lang'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,50 +30,56 @@ const LangIndexRoute = LangIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LangRouteRoute,
 } as any)
-const ApiSearchRoute = ApiSearchRouteImport.update({
-  id: '/api/search',
-  path: '/api/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LangDocsSplatRoute = LangDocsSplatRouteImport.update({
   id: '/docs/$',
   path: '/docs/$',
   getParentRoute: () => LangRouteRoute,
 } as any)
+const ApiSearchLangRoute = ApiSearchLangRouteImport.update({
+  id: '/api/search/$lang',
+  path: '/api/search/$lang',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$lang': typeof LangRouteRouteWithChildren
-  '/api/search': typeof ApiSearchRoute
   '/$lang/': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/api/search/$lang': typeof ApiSearchLangRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/search': typeof ApiSearchRoute
   '/$lang': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/api/search/$lang': typeof ApiSearchLangRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$lang': typeof LangRouteRouteWithChildren
-  '/api/search': typeof ApiSearchRoute
   '/$lang/': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/api/search/$lang': typeof ApiSearchLangRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$lang' | '/api/search' | '/$lang/' | '/$lang/docs/$'
+  fullPaths: '/' | '/$lang' | '/$lang/' | '/$lang/docs/$' | '/api/search/$lang'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/search' | '/$lang' | '/$lang/docs/$'
-  id: '__root__' | '/' | '/$lang' | '/api/search' | '/$lang/' | '/$lang/docs/$'
+  to: '/' | '/$lang' | '/$lang/docs/$' | '/api/search/$lang'
+  id:
+    | '__root__'
+    | '/'
+    | '/$lang'
+    | '/$lang/'
+    | '/$lang/docs/$'
+    | '/api/search/$lang'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LangRouteRoute: typeof LangRouteRouteWithChildren
-  ApiSearchRoute: typeof ApiSearchRoute
+  ApiSearchLangRoute: typeof ApiSearchLangRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,19 +105,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LangIndexRouteImport
       parentRoute: typeof LangRouteRoute
     }
-    '/api/search': {
-      id: '/api/search'
-      path: '/api/search'
-      fullPath: '/api/search'
-      preLoaderRoute: typeof ApiSearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/$lang/docs/$': {
       id: '/$lang/docs/$'
       path: '/docs/$'
       fullPath: '/$lang/docs/$'
       preLoaderRoute: typeof LangDocsSplatRouteImport
       parentRoute: typeof LangRouteRoute
+    }
+    '/api/search/$lang': {
+      id: '/api/search/$lang'
+      path: '/api/search/$lang'
+      fullPath: '/api/search/$lang'
+      preLoaderRoute: typeof ApiSearchLangRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -133,7 +139,7 @@ const LangRouteRouteWithChildren = LangRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LangRouteRoute: LangRouteRouteWithChildren,
-  ApiSearchRoute: ApiSearchRoute,
+  ApiSearchLangRoute: ApiSearchLangRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

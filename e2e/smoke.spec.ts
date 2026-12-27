@@ -19,6 +19,16 @@ test('the root redirects to the English homepage', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
+test('localized homepage and docs landing render with matching lang and alternates', async ({ page }) => {
+  await page.goto('/th-TH');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th-TH');
+  await expect(page.getByRole('heading', { level: 1, name: 'HikariSub' })).toBeVisible();
+  await expect(page.locator('link[rel="alternate"][hreflang="ko-KR"]')).toHaveCount(1);
+  await page.goto('/ko-KR/docs');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko-KR');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
 test('a guide renders with its page actions', async ({ page }) => {
   await page.goto('/en/docs');
   await expect(page.getByRole('heading', { level: 1, name: 'HikariSub guides' })).toBeVisible();

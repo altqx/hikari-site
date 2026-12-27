@@ -12,11 +12,13 @@ import {
   type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
+import { normalizeLocale } from '@/lib/i18n';
 
 export default function DefaultSearchDialog(props: SharedProps) {
-  const { locale } = useI18n(); // (optional) for i18n
+  const { locale } = useI18n();
+  const active = normalizeLocale(locale);
   const search = useStaticSearch({
-    locale,
+    from: `/api/search/${active}`,
   });
 
   return (
