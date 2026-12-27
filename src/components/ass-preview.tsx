@@ -1,3 +1,4 @@
+import { useParams } from '@tanstack/react-router';
 import { Check, Copy, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -12,6 +13,7 @@ import {
   stillName,
   stillTime,
 } from '@/lib/ass-preview';
+import { getMessages } from '@/lib/site-i18n';
 
 type AkariSub = import('akarisub').default;
 
@@ -48,6 +50,8 @@ export function AssPreview({
   time,
   frame = 'bridge',
 }: AssPreviewProps) {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).preview;
   const id = useId();
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -242,7 +246,7 @@ export function AssPreview({
             className="grid size-7 place-items-center rounded-md border disabled:opacity-50"
             onClick={() => setPlaying((value) => !value)}
             disabled={state !== 'live'}
-            aria-label={playing ? 'Pause' : 'Play'}
+            aria-label={playing ? m.pause : m.play}
           >
             {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
           </button>
@@ -255,7 +259,7 @@ export function AssPreview({
             onChange={(event) => seek(Number(event.target.value))}
             disabled={state !== 'live'}
             className="flex-1 accent-fd-primary"
-            aria-label="Time"
+            aria-label={m.time}
           />
           <span className="font-mono tabular-nums">{formatAssTime(now)}</span>
         </div>
@@ -263,7 +267,7 @@ export function AssPreview({
 
       <div className="flex items-stretch border-t">
         <label htmlFor={id} className="sr-only">
-          ASS line
+          {m.assLine}
         </label>
         <textarea
           id={id}
@@ -278,16 +282,17 @@ export function AssPreview({
           type="button"
           onClick={copy}
           className="inline-flex items-center gap-1.5 border-l px-3.5 text-sm font-medium"
-          title="Copies the whole Dialogue line"
+          title={m.copyTitle}
         >
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          {copied ? 'Copied' : 'Copy line'}
+          {copied ? m.copied : m.copyLine}
         </button>
       </div>
 
       <figcaption className="border-t px-3 py-1.5 text-xs text-fd-muted-foreground">
-        Frame: <i>Sprite Fright</i> ({frames[frame].at}), © Blender Foundation, studio.blender.org, CC BY 4.0
-        {state === 'still' && ' · static preview (needs WebAssembly and motion enabled)'}
+        {m.frameLabel}: <i>Sprite Fright</i> ({frames[frame].at}), © Blender Foundation, studio.blender.org,
+        CC BY 4.0
+        {state === 'still' && ` · ${m.stillNote}`}
       </figcaption>
     </figure>
   );

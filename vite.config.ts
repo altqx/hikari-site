@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { nitro } from 'nitro/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { locales } from './src/lib/i18n';
 
 // Production builds leave draft pages out of the page tree (src/lib/source.ts), but the
 // MDX of every page is still compiled into a chunk. This empties a draft's body before
@@ -67,7 +68,11 @@ export default defineConfig({
       prerender: {
         filter: ({ path }) => !/[?#]/.test(path),
       },
-      pages: [{ path: '/en' }, { path: '/en/docs' }, { path: '/api/search' }],
+      pages: locales.flatMap((lang) => [
+        { path: `/${lang}` },
+        { path: `/${lang}/docs` },
+        { path: `/api/search/${lang}` },
+      ]),
     }),
     react(),
     nitro(),

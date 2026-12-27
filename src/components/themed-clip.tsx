@@ -1,5 +1,7 @@
+import { useParams } from '@tanstack/react-router';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { getMessages } from '@/lib/site-i18n';
 
 /** One theme's clip: an AV1 MP4, its H.264 fallback, and the still shown before it plays. */
 export interface ClipFiles {
@@ -47,6 +49,8 @@ function Clip({
   height,
   className,
 }: ClipFiles & { label: string; width: number; height: number; className: string }) {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).preview;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -115,7 +119,7 @@ function Clip({
           else video?.play().catch(() => {});
           setChoice(playing ? 'pause' : 'play');
         }}
-        aria-label={playing ? 'Pause clip' : 'Play clip'}
+        aria-label={playing ? m.pauseClip : m.playClip}
       >
         {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
       </button>

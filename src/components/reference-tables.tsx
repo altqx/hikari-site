@@ -1,6 +1,8 @@
+import { useParams } from '@tanstack/react-router';
 import { Fragment } from 'react';
 import { commandsIn, formatValue, keyChords, menuPath, type Setting, settingsOn } from '@/lib/docs-export';
 import { docsExport, docsSource } from '@/lib/docs-export-data';
+import { formatMessage, getMessages, type SiteMessages } from '@/lib/site-i18n';
 
 function Keys({ keys }: { keys: string }) {
   // Chords and the keys in a chord are distinct, so they key themselves.
@@ -19,24 +21,24 @@ function Keys({ keys }: { keys: string }) {
 
 /** Where the lists come from: the release, or the development build until a release has them. */
 export function ExportSource() {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).reference;
   const { version, commit } = docsExport.meta;
   if (docsSource.kind === 'release') {
     return (
       <p>
-        Generated from HikariSub {version} (<a href={docsSource.url}>{docsSource.url.split('/').pop()}</a>).
+        {formatMessage(m.generatedFromRelease, { version })} (
+        <a href={docsSource.url}>{docsSource.url.split('/').pop()}</a>).
       </p>
     );
   }
-  return (
-    <p>
-      Generated from a development build of HikariSub ({version}, commit <code>{commit.slice(0, 9)}</code>).
-      From 0.1.0-beta.1 on, these lists follow each release.
-    </p>
-  );
+  return <p>{formatMessage(m.generatedFromDev, { version, commit: commit.slice(0, 9) })}</p>;
 }
 
 /** The commands of one window, with their default keys and where the menus have them. */
 export function HotkeyTable({ context }: { context: string }) {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).reference;
   const commands = commandsIn(docsExport.commands.commands, context);
   return (
     <table data-testid={`hotkeys-${context}`} className="table-fixed">
@@ -47,9 +49,9 @@ export function HotkeyTable({ context }: { context: string }) {
       </colgroup>
       <thead>
         <tr>
-          <th>Command</th>
-          <th>Keys</th>
-          <th>In the menus</th>
+          <th>{m.command}</th>
+          <th>{m.keys}</th>
+          <th>{m.inMenus}</th>
         </tr>
       </thead>
       <tbody>
@@ -81,11 +83,11 @@ export function HotkeyTable({ context }: { context: string }) {
   );
 }
 
-function Allowed({ setting }: { setting: Setting }) {
+function Allowed({ setting, m }: { setting: Setting; m: SiteMessages['reference'] }) {
   if (setting.control === 'number' && setting.min !== undefined && setting.max !== undefined) {
     return (
       <>
-        {setting.min} to {setting.max}
+        {formatMessage(m.range, { min: setting.min, max: setting.max })}
         {setting.unit && ` ${setting.unit}`}
       </>
     );
@@ -98,9 +100,10 @@ function Allowed({ setting }: { setting: Setting }) {
       </Fragment>
     ));
   }
-  if (setting.values && setting.values.length > 12) return <>{setting.values.length} choices</>;
-  if (setting.control === 'choice') return <>What this computer has</>;
-  if (setting.control === 'colour') return <>Any color</>;
+  if (setting.values && setting.values.length > 12)
+    return <>{formatMessage(m.choices, { count: setting.values.length })}</>;
+  if (setting.control === 'choice') return <>{m.whatThisComputerHas}</>;
+  if (setting.control === 'colour') return <>{m.anyColor}</>;
   return null;
 }
 
@@ -122,6 +125,8 @@ function Default({ setting }: { setting: Setting }) {
 
 /** One Settings page: each section's settings, with the value a new profile has. */
 export function SettingsTable({ page }: { page: string }) {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).reference;
   return settingsOn(docsExport.settings.settings, page).map((section) => (
     <Fragment key={section.title}>
       <h3>{section.title}</h3>
@@ -133,9 +138,9 @@ export function SettingsTable({ page }: { page: string }) {
         </colgroup>
         <thead>
           <tr>
-            <th>Setting</th>
-            <th>Default</th>
-            <th>Can be</th>
+            <th>{m.setting}</th>
+            <th>{m.default}</th>
+            <th>{m.canBe}</th>
           </tr>
         </thead>
         <tbody>
@@ -155,7 +160,7 @@ export function SettingsTable({ page }: { page: string }) {
                 <Default setting={setting} />
               </td>
               <td>
-                <Allowed setting={setting} />
+                <Allowed setting={setting} m={m} />
               </td>
             </tr>
           ))}

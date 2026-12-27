@@ -1,3 +1,4 @@
+import { useParams } from '@tanstack/react-router';
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -12,11 +13,11 @@ import {
   type Os,
   type Package,
   packageKinds,
-  prereleaseLabel,
   primaryKind,
   releasesUrl,
 } from '@/lib/downloads';
 import { downloads } from '@/lib/downloads-data';
+import { formatMessage, getMessages, type SiteMessages } from '@/lib/site-i18n';
 
 const osNames: Record<Os, string> = { windows: 'Windows', linux: 'Linux' };
 
@@ -34,21 +35,49 @@ const buttonClass =
   'inline-flex items-center gap-2 rounded-lg bg-fd-primary px-4 py-2.5 text-sm font-medium text-fd-primary-foreground';
 const linkClass = 'underline decoration-fd-border underline-offset-4 hover:text-fd-foreground';
 
-function kindName(pkg: Package, showArch: boolean) {
-  const { arch, label, format } = packageKinds[pkg.kind];
+export function localizedKindLabel(kind: Package['kind'], m: SiteMessages['downloads']): string {
+  switch (kind) {
+    case 'nsis':
+    case 'nsis-windows-arm64':
+      return m.installer;
+    case 'portable-windows':
+    case 'portable-windows-arm64':
+    case 'portable-linux':
+    case 'portable-linux-arm64':
+      return m.portable;
+    case 'deb':
+    case 'deb-linux-arm64':
+      return m.debianUbuntu;
+    case 'rpm':
+    case 'rpm-linux-arm64':
+      return m.fedoraOpenSuse;
+    default:
+      return packageKinds[kind].label;
+  }
+}
+
+function localizedPrerelease(version: string, m: SiteMessages['downloads'], short = false): string {
+  const isRc = /-rc(?:\.|$)/i.test(version);
+  if (short) return isRc ? m.rcShort : m.betaShort;
+  return isRc ? m.releaseCandidate : m.beta;
+}
+
+function kindName(pkg: Package, showArch: boolean, m: SiteMessages['downloads']) {
+  const { arch, format } = packageKinds[pkg.kind];
+  const label = localizedKindLabel(pkg.kind, m);
   const base = label === format ? label : `${label} (${format})`;
   return showArch ? `${base} · ${archNames[arch]}` : base;
 }
 
-function FormatLink({ pkg, showArch }: { pkg: Package; showArch: boolean }) {
+function FormatLink({ pkg, showArch, m }: { pkg: Package; showArch: boolean; m: SiteMessages['downloads'] }) {
   return (
     <a href={pkg.url} className={linkClass} title={`${pkg.name}, ${formatSize(pkg.size)}`}>
-      {kindName(pkg, showArch)}
+      {kindName(pkg, showArch, m)}
     </a>
   );
 }
 
-function Formats({ channel }: { channel: Channel }) {
+function Formats({ channel, m }: { channel: Channel; m: SiteMessages['downloads'] }) {
   const aur = channel.prerelease ? aurPackages.beta : aurPackages.stable;
   const column = (os: Os) => channel.packages.filter((pkg) => packageKinds[pkg.kind].os === os);
 
@@ -61,14 +90,14 @@ function Formats({ channel }: { channel: Channel }) {
           <div key={os} className="flex flex-col gap-1">
             <span className="font-medium text-fd-foreground">{osNames[os]}</span>
             {pkgs.map((pkg) => (
-              <FormatLink key={pkg.kind} pkg={pkg} showArch={showArch} />
+              <FormatLink key={pkg.kind} pkg={pkg} showArch={showArch} m={m} />
             ))}
           </div>
         );
       })}
       {(aurPublished || channel.checksumsUrl) && (
         <div className="flex flex-col gap-1">
-          <span className="font-medium text-fd-foreground">{aurPublished ? 'Arch Linux' : 'Checksums'}</span>
+          <span className="font-medium text-fd-foreground">{aurPublished ? m.archLinux : m.checksums}</span>
           {aurPublished && (
             <a href={aurUrl(aur)} className={linkClass}>
               AUR: {aur}
@@ -76,7 +105,7 @@ function Formats({ channel }: { channel: Channel }) {
           )}
           {channel.checksumsUrl && (
             <a href={channel.checksumsUrl} className={linkClass}>
-              SHA-256 checksums
+              {m.sha256Checksums}
             </a>
           )}
         </div>
@@ -86,6 +115,8 @@ function Formats({ channel }: { channel: Channel }) {
 }
 
 export function DownloadButton() {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).downloads;
   const os = useVisitorOs();
   const channel = mainChannel(downloads);
 
@@ -94,11 +125,9 @@ export function DownloadButton() {
       <div className="flex flex-col items-start gap-2">
         <a href={releasesUrl} className={buttonClass} data-testid="download-button">
           <Download className="size-4" />
-          Coming with 0.1.0-beta.1
+          {m.comingSoonButton}
         </a>
-        <span className="text-sm text-fd-muted-foreground">
-          The first release of the new HikariSub is on its way.
-        </span>
+        <span className="text-sm text-fd-muted-foreground">{m.comingSoonNote}</span>
       </div>
     );
   }
@@ -117,29 +146,29 @@ export function DownloadButton() {
           <Download className="size-4" />
           {primary && os ? (
             <>
-              Download for {osNames[os]}
-              <span className="font-normal opacity-80">{packageKinds[primary.kind].label}</span>
+              {formatMessage(m.downloadFor, { os: osNames[os] })}
+              <span className="font-normal opacity-80">{localizedKindLabel(primary.kind, m)}</span>
             </>
           ) : (
-            'Download'
+            m.download
           )}
         </a>
         <span className="text-sm text-fd-muted-foreground">
           {channel.version}
-          {channel.prerelease && ` · ${prereleaseLabel(channel.version, true)}`} ·{' '}
+          {channel.prerelease && ` · ${localizedPrerelease(channel.version, m, true)}`} ·{' '}
           <a href={channel.notesUrl} className={linkClass}>
-            Release notes
+            {m.releaseNotes}
           </a>
         </span>
       </div>
       <div id="download-formats">
-        <Formats channel={channel} />
+        <Formats channel={channel} m={m} />
       </div>
       {beta && (
         <p className="mt-4 text-sm text-fd-muted-foreground">
-          {prereleaseLabel(beta.version)}: {beta.version} ·{' '}
+          {localizedPrerelease(beta.version, m)}: {beta.version} ·{' '}
           <a href={beta.notesUrl} className={linkClass}>
-            Release notes and downloads
+            {m.releaseNotesAndDownloads}
           </a>
         </p>
       )}

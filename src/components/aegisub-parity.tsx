@@ -1,10 +1,11 @@
 'use client';
 
+import { useParams } from '@tanstack/react-router';
 import { useSyncExternalStore } from 'react';
 import parity from '@/assets/aegisub-parity.json';
+import { normalizeLocale } from '@/lib/i18n';
 import {
   allRows,
-  areaSummary,
   countRows,
   type Inline,
   inlineRuns,
@@ -13,14 +14,11 @@ import {
   type ParityRow,
   type ParityStatus,
   shows,
-  statusLabel,
-  statusMeaning,
   statusOrder,
 } from '@/lib/parity';
+import { formatMessage, getMessages } from '@/lib/site-i18n';
 
 export const parityData = parity as ParityData;
-
-const pluginGuide = '/en/docs/plugins/using-plugins#keyframe-generator';
 
 // One filter for every area table on the page.
 let filter: ParityFilter = 'all';
@@ -41,7 +39,8 @@ function useFilter(): ParityFilter {
   );
 }
 
-function Runs({ cell, plugin }: { cell: string; plugin?: boolean }) {
+function Runs({ cell, plugin, locale }: { cell: string; plugin?: boolean; locale: string }) {
+  const pluginGuide = `/${locale}/docs/plugins/using-plugins#keyframe-generator`;
   return inlineRuns(cell).map((run: Inline, i) => {
     const key = `${i}-${run.text}`;
     if (run.kind === 'code') return <code key={key}>{run.text}</code>;
@@ -57,20 +56,24 @@ function Runs({ cell, plugin }: { cell: string; plugin?: boolean }) {
   });
 }
 
-export function StatusPill({ status }: { status: ParityStatus }) {
-  return <span className={`parity-pill parity-${status}`}>{statusLabel[status]}</span>;
+export function StatusPill({ status, label }: { status: ParityStatus; label?: string }) {
+  const { lang } = useParams({ strict: false });
+  const text = label ?? getMessages(lang).parity.statusLabel[status];
+  return <span className={`parity-pill parity-${status}`}>{text}</span>;
 }
-
-const filters: { id: ParityFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'not-yet', label: 'Not yet only' },
-  { id: 'better', label: 'Better only' },
-];
 
 /** The counts, what each status means, and the filter for the tables below. */
 export function ParitySummary() {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).parity;
   const current = useFilter();
   const counts = countRows(allRows(parityData));
+  const filters: { id: ParityFilter; label: string }[] = [
+    { id: 'all', label: m.all },
+    { id: 'not-yet', label: m.notYetOnly },
+    { id: 'better', label: m.betterOnly },
+  ];
+
   return (
     <div className="not-prose my-6 flex flex-col gap-4" data-testid="parity-summary">
       <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border bg-fd-card px-4 py-3">
@@ -78,7 +81,7 @@ export function ParitySummary() {
           .filter((status) => counts[status] > 0)
           .map((status) => (
             <span key={status} className="inline-flex items-center gap-1.5 text-sm">
-              <StatusPill status={status} />
+              <StatusPill status={status} label={m.statusLabel[status]} />
               <span className="font-semibold">{counts[status]}</span>
             </span>
           ))}
@@ -89,14 +92,14 @@ export function ParitySummary() {
           .map((status) => (
             <div key={status} className="contents">
               <dt>
-                <StatusPill status={status} />
+                <StatusPill status={status} label={m.statusLabel[status]} />
               </dt>
-              <dd className="mb-2 text-fd-muted-foreground sm:mb-0">{statusMeaning[status]}</dd>
+              <dd className="mb-2 text-fd-muted-foreground sm:mb-0">{m.statusMeaning[status]}</dd>
             </div>
           ))}
       </dl>
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">Show</legend>
+        <legend className="sr-only">{m.show}</legend>
         {filters.map((option) => (
           <button
             key={option.id}
@@ -117,23 +120,34 @@ export function ParitySummary() {
   );
 }
 
-function Row({ row }: { row: ParityRow }) {
+function Row({
+  row,
+  locale,
+  whyLabel,
+  statusLabels,
+}: {
+  row: ParityRow;
+  locale: string;
+  whyLabel: string;
+  statusLabels: Record<ParityStatus, string>;
+}) {
   return (
     <tr className={`parity-row-${row.status}`} data-status={row.status}>
       <td className="parity-feature">
-        <Runs cell={row.feature} />
+        <Runs cell={row.feature} locale={locale} />
       </td>
       <td>
-        <StatusPill status={row.status} /> <Runs cell={row.text} plugin={row.plugin} />
+        <StatusPill status={row.status} label={statusLabels[row.status]} />{' '}
+        <Runs cell={row.text} plugin={row.plugin} locale={locale} />
         {row.why && (
           <>
             {' '}
-            <a href={row.why}>Why</a>
+            <a href={row.why}>{whyLabel}</a>
           </>
         )}
       </td>
       <td className={row.where ? 'parity-where' : 'parity-where parity-nowhere'}>
-        {row.where ? <Runs cell={row.where} /> : '—'}
+        {row.where ? <Runs cell={row.where} locale={locale} /> : '—'}
       </td>
     </tr>
   );
@@ -141,13 +155,22 @@ function Row({ row }: { row: ParityRow }) {
 
 /** One area's rows: the Aegisub feature, how HikariSub compares, and where it is. */
 export function ParityTable({ area }: { area: string }) {
+  const { lang } = useParams({ strict: false });
+  const locale = normalizeLocale(lang);
+  const m = getMessages(locale).parity;
   const current = useFilter();
   const found = parityData.areas.find((candidate) => candidate.slug === area);
   if (!found) throw new Error(`No parity area ${area}`);
   const rows = found.rows.filter((row) => shows(current, row));
+  const counts = countRows(found.rows);
+  const summary = statusOrder
+    .filter((status) => counts[status] > 0)
+    .map((status) => `${counts[status]} ${m.statusLabel[status].toLowerCase()}`)
+    .join(' · ');
+
   return (
     <div className="not-prose my-4" data-testid={`parity-${area}`}>
-      <p className="mb-2.5 text-[13px] text-fd-muted-foreground">{areaSummary(found.rows)}</p>
+      <p className="mb-2.5 text-[13px] text-fd-muted-foreground">{summary}</p>
       <table className="parity-table" aria-label={found.name}>
         <colgroup>
           <col className="w-[30%]" />
@@ -156,19 +179,19 @@ export function ParityTable({ area }: { area: string }) {
         </colgroup>
         <thead>
           <tr>
-            <th scope="col">In Aegisub</th>
-            <th scope="col">In HikariSub</th>
-            <th scope="col">Where</th>
+            <th scope="col">{m.inAegisub}</th>
+            <th scope="col">{m.inHikariSub}</th>
+            <th scope="col">{m.where}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <Row key={row.feature} row={row} />
+            <Row key={row.feature} row={row} locale={locale} whyLabel={m.why} statusLabels={m.statusLabel} />
           ))}
           {rows.length === 0 && (
             <tr>
               <td colSpan={3} className="text-fd-muted-foreground">
-                Nothing in this area for this filter.
+                {m.nothingInArea}
               </td>
             </tr>
           )}
@@ -190,15 +213,17 @@ export function ParityNotYet() {
 
 /** What the rows were checked against, and where to report a wrong one. */
 export function ParityCheckedAt() {
+  const { lang } = useParams({ strict: false });
+  const m = getMessages(lang).parity;
   return (
     <p className="text-sm text-fd-muted-foreground">
-      Checked against HikariSub <code>{parityData.checkedAt}</code> and Aegisub 3.5. Spot an error?{' '}
-      <a href="https://github.com/altqx/hikari-site/issues/new">Report it</a>.
+      {formatMessage(m.checkedAgainst, { version: parityData.checkedAt })}{' '}
+      <a href="https://github.com/altqx/hikari-site/issues/new">{m.reportIt}</a>.
     </p>
   );
 }
 
-/** "173 Aegisub features checked · 54 not yet", from the data. */
+/** "174 Aegisub features checked · 5 not yet", from the data. */
 export function parityCounts() {
   const rows = allRows(parityData);
   return { checked: rows.length, notYet: countRows(rows)['not-yet'] };
