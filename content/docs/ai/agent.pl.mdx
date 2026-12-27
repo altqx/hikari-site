@@ -32,7 +32,7 @@ Wpisz wiadomość w polu na dole panelu i naciśnij <kbd>Enter</kbd> lub **Wyśl
   - `@style` (**Styl**): definicja stylu ASS
   - `@hss` (**HSS**): blok efektu węzłowego z pliku `.hss`
   - `@frame` (**Klatka**): bieżąca klatka wideo lub klatka z wybranego czasu
-  - `@video` (**Klip wideo**): wycinek wideo i audio (gdy model nie obsługuje natywnie wideo, przełącza się na klatki kluczowe)
+  - `@video` (**Klip wideo**): wycinek wideo i audio (gdy model nie obsługuje natywnie wideo, przełącza się na klatki kluczowe: *Tylko klatki kluczowe (model nie obsługuje wideo)*)
   - `@audio` (**Wycinek audio**): fragment ścieżki audio i początki dźwięków (onsety)
   - `@glossary` (**Słowniczek**): słowniczek tłumaczeniowy projektu
   - `@skill` (**Umiejętność**): aktywacja zainstalowanego pliku `SKILL.md`
@@ -47,9 +47,9 @@ Pod polem tekstowym znajdują się [selektor modelu](#choosing-a-model) (z ustaw
 
 | Tryb pracy | Zastosowanie |
 | --- | --- |
-| **Pytaj** | Pytania i sprawdzanie wyłącznie do odczytu; bez wprowadzania zmian |
+| **Pytaj** | Pytania i inspekcja tylko do odczytu; bez edycji |
 | **Edytuj** | Bezpośrednia edycja napisów, stylów, timingu i typesettingu |
-| **Plan** | Najpierw analiza i szkic planu przed modyfikacją plików |
+| **Plan** | Zbadaj sprawę i przygotuj plan przed edycją |
 | **Honya** | Tłumaczenie ze słowniczkiem, TLC i przegląd biblii postaci |
 | **Rój** | Koordynacja wyspecjalizowanych agentów w obrębie scen i zadań |
 
@@ -84,7 +84,7 @@ Oś rozmowy wyświetla każdą turę:
   - Karty **porównania klatek** zestawiają widok **Przed**, **Po** i regulowany **Podział** bezpośrednio na osi rozmowy.
   - Karty **wypalonych klipów podglądu** odtwarzają robocze klipy (`hikari://clips/<id>`) w wątku z przyciskami odtwarzania, otwarcia podglądu i skoku na początek.
   - Karty **masowych edycji skryptowych** (skrypt, łatka HSS, edycja wsadowa, przebieg próbny) podsumowują zmienione linijki, style i bloki wraz z rozwijanym podglądem skryptu, podglądem różnic i atomowym cofaniem.
-- **Śledzenie AI:** podąża za tym, co agent właśnie ogląda lub edytuje w panelach Wideo, Lista napisów, Audio, Edytor węzłów i Style (do 4 odświeżeń na sekundę bez zabierania fokusu; automatycznie wstrzymuje się, gdy sam wykonasz akcję, z możliwością wznowienia lub zatrzymania).
+- **Śledzenie AI:** podąża za tym, co agent właśnie ogląda lub edytuje w panelach Wideo, Lista napisów, Audio, Edytor węzłów i Style (do 4 odświeżeń na sekundę bez zabierania fokusu; automatycznie wstrzymuje się, gdy sam wykonasz akcję, z przyciskami **Wstrzymano · wznów śledzenie AI** i **Zatrzymaj śledzenie AI**).
 - **Plany zadań** odhaczane w miarę postępu wieloetapowej pracy.
 - **Pasek oczekujących akcji:** pytania, propozycje, prośby o uruchomienie skryptów Lua i zgody od podagentów przypinają się do stronicowanego paska **Oczekujące akcje** nad polem wpisywania, więc przewinięcie rozmowy nigdy ich nie ukrywa.
 - **Powiadomienia** o nieudanej turze wraz z przyczyną błędu i przyciskiem ponowienia.
@@ -141,7 +141,7 @@ Te operacje zwracają agentowi tekst bez modyfikacji pliku; samo wpisanie wyniku
 
 W przypadku [szablonu](/pl/docs/karaoke/templater) agent najpierw generuje podgląd dla jednej linijki bez zmiany pliku, a potem uruchamia templater karaoke dla wszystkich linijek karaoke lub wskazanych przez Ciebie. Zastępuje to poprzednie wygenerowane linijki w jednym kroku cofania, który czeka w [Przeglądzie](/pl/docs/ai/review).
 
-W plikach `.hss` szablony karaoke i grafy węzłów są osobnymi blokami `[template]` i `[graph]`, a nie linijkami komentarzy. Żadne narzędzie AI nie zapisuje jeszcze bloków `[template]` — wpisanie szablonu lub grafu ASS jako linijki komentarza w `.hss` zostawia go jako nieaktywny komentarz (zgłaszany przez `document.apply` w `idleTemplates`). Do bloków grafu agent używa `effects.save`.
+W plikach `.hss` szablony karaoke i grafy węzłów są osobnymi blokami `[template]` i `[graph]`, a nie linijkami komentarzy. Agent może edytować `[template]` i pozostałe bloki `.hss` przez `hss.patch` (zmiany czekają w Przeglądzie, a nowy lub zmieniony kod Lua nadal wymaga zaufania Lua przed uruchomieniem), a do bloków grafu używa `effects.save`; wpisanie szablonu lub grafu ASS jako linijki komentarza przez `document.apply` zostawia go jako nieaktywny komentarz zgłaszany w `idleTemplates`.
 
 ### WhisperX i Montreal Forced Aligner [#whisperx-and-the-montreal-forced-aligner]
 
@@ -459,12 +459,12 @@ Strzałkami <kbd>Góra</kbd> i <kbd>Dół</kbd> wybierz akcję, <kbd>Enter</kbd>
 
 Wbudowanych jest sześć presetów:
 
-- **Przetłumacz zaznaczenie**: tłumaczy zaznaczone linijki z zachowaniem tagów ASS i timingu
-- **Dopracuj w Honya**: dopracowuje dialogi na podstawie słowniczka projektu i zasad stylu postaci
-- **Popraw timing i CPS**: usuwa nakładanie się linijek, przykleja do klatek kluczowych i obniża wysoki CPS
-- **Zrób typesetting napisu w bieżącej klatce**: sprawdza bieżącą klatkę i robi typesetting widocznego napisu ekranowego
-- **Sprawdź i wyjaśnij tagi**: wyjaśnia tagi ASS i style bez wprowadzania zmian
-- **Własna instrukcja…**: wysyła własne polecenie z dołączonym zaznaczeniem
+- **Przetłumacz zaznaczenie**: *Przetłumacz zaznaczone linijki z zachowaniem tagów ASS i timingu*
+- **Dopracuj w Honya**: *Dopracuj linijki na podstawie słowniczka projektu i zasad stylu postaci*
+- **Popraw timing i CPS**: *Usuń nakładanie się linijek, przyklej do klatek kluczowych i obniż wysoki CPS*
+- **Zrób typesetting napisu w bieżącej klatce**: *Sprawdź bieżącą klatkę i zrób typesetting widocznego napisu ekranowego*
+- **Sprawdź i wyjaśnij tagi**: *Wyjaśnij tagi ASS i style bez wprowadzania zmian*
+- **Własna instrukcja…**: *Uruchom własne polecenie na tym zaznaczeniu*
 
 ## Przepływy pracy studia [#studio-workflows]
 
