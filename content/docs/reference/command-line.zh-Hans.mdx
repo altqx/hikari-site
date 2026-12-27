@@ -1,0 +1,144 @@
+---
+title: "命令行"
+description: "从终端打开文件与项目、传入 CLI 开关，以及无窗口执行 compile 与 mux 子命令。"
+---
+
+可以在终端或脚本中向 HikariSub 传入文件、文件夹及命令行参数。
+
+| 安装包类型 | 命令 |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb、rpm、tar.gz | `hikarisub` |
+| AppImage | `.AppImage` 文件本身 |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## 参数开关 [#switches]
+
+| 开关 | 作用 |
+| --- | --- |
+| `-h`、`--help` | 输出用法摘要后退出，不打开窗口 |
+| `--version` | 输出版本号与安装包类型（如 `0.1.0 (deb)`）后退出，不打开窗口 |
+| `--export-docs <folder>` | 将命令、设置与指南链接以 JSON 格式导出到 `<folder>` 后退出 |
+| `--test-plugin <folder> <tests.jsonl>` | 无窗口运行插件测试后退出。`--document <file.ass>` 先打开测试字幕，`--timeout <ms>` 覆盖 10 秒单步超时，`--json` 输出 JSON 报告，详见[测试插件](/zh-Hans/docs/plugins/write-your-first-plugin#test-it) |
+| `-n`、`--new-window` | 在新窗口中打开指定的文件或文件夹 |
+| `-r`、`--reuse-window` | 在当前窗口中打开文件夹，即使当前窗口正在使用 |
+| `--open-folder` | 弹出**打开文件夹**选择框，将文件夹作为[项目](/zh-Hans/docs/basics/files-and-formats#projects)打开 |
+| `--mcp` | 将 AI 智能体连接到正在运行的 HikariSub MCP 服务器（`2026-07-28`）。可选 `--mcp-profile <progressive\|code-mode\|full>` 与 `--mcp-groups <groups>`（或环境变量 `HIKARI_MCP_PROFILE`、`HIKARI_MCP_GROUPS`）设定初始工具配置档与预激活分组，详见[连接 Claude Code 或 Codex](/zh-Hans/docs/ai/connect-an-agent) |
+| `--` | 结束参数开关解析；其后所有参数一律视为文件或文件夹，即使以 `-` 开头 |
+
+同时传入 `-n` 与 `-r` 时，以靠后的为准。未识别的 `-` 开头参数会被忽略；其余所有参数（及 `--` 之后的一切）均按文件或文件夹打开。
+
+`--version` 报告的安装包类型包括：`nsis-user` 或 `nsis-machine`（Windows 安装程序）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR 包推出后使用），以及 `portable-windows` 与 `portable-linux`（zip 与 tar.gz 便携版）。由于 Windows 上的 `HikariSub.exe` 为图形界面可执行文件，查看输出需先重定向：`HikariSub.exe --version > version.txt`。
+
+`--export-docs`（或 `--export-docs=<folder>`）会生成 `commands.json`、`settings.json`、`guide-links.json`、`api.json`、`api.md`、`hikari.lua`、`hikari.d.ts` 与 `meta.json`，用于生成[快捷键参考](/zh-Hans/docs/reference/hotkeys)、[设置参考](/zh-Hans/docs/reference/settings)、[Hikari API 参考](/zh-Hans/docs/plugins/api-reference)及插件类型定义。该模式无窗口运行并加载干净的英文默认配置，不受本地设置影响。每个正式版本也会将同一份压缩包附带为 `hikarisub-docs-<version>.zip`。
+
+针对 WebAssembly 插件，`hikari-plugin-host` 辅助程序也接受 `--test-plugin <folder> --script <tests.jsonl>`，详见[测试插件](/zh-Hans/docs/plugins/write-your-first-plugin#test-it)。
+
+以 `--hikari-` 开头的参数保留给更新程序使用。
+
+## 子命令 [#commands]
+
+以下两个子命令均以无头模式运行，无需图形显示环境。在子命令后加上 `--help` 可查看完整用法。
+
+### `compile` [#compile]
+
+将 `.hss` 源文件编译为目标字幕文件：
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `-o`、`--output <out>` | 输出文件路径。会覆盖已存在文件，但拒绝覆盖 `.hss` 自身或其引入的文件 |
+| `--format <format>` | 输出格式（`ass`、`srt`、`vtt`、`ttml` 或 `srv3`）；省略时按 `<out>` 扩展名推断 |
+| `--include-sources` | 同时以 Aegisub 格式保留源卡拉OK 行（仅限 ASS） |
+| `--embed-fonts` | 嵌入 `.hss` 引用的字体与图像附件（仅限 ASS） |
+| `--trust` | 允许直接运行 `.hss` 中的 Lua 块，无需文件夹处于受信任列表 |
+
+若任一 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 块生成失败，不会写入任何输出文件。需要帧时间戳的块会读取 `.hss` 头部声明的视频（如 `video: ep01.mkv`）。诊断信息按 `path:line:column: message` 格式输出。
+
+### `mux` [#mux]
+
+调用 MKVToolNix（Windows 版已内置，Linux 版使用系统安装）将字幕、视频、章节与字体封装为 MKV 文件：
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `-o`、`--output <out>` | 输出文件路径（用于单文件封装、`--export-recipe` 与 `--import-mtxcfg`） |
+| `--video <file>` | `.hss` 头部或方案未声明视频时，手动指定源视频 |
+| `--preset <name>` | 套用已保存的封装预设或项目模板 |
+| `--all [<folder>]` | 封装项目目录（或当前目录）中带有封装方案的全部剧集 |
+| `--changed [<folder>]` | 仅重新封装此前已封装过、且方案或输入文件发生变动的剧集 |
+| `--jobs <1-4>` | `--all` 或 `--changed` 的并行封装任务数（1 至 4） |
+| `--force` | 覆盖已存在的输出文件 |
+| `--dry-run` | 仅打印计划执行的封装操作，不写入文件 |
+| `--trust` | 运行 `.hss` 中的 Lua，并允许使用位于项目根目录之外的项目字体目录 |
+| `--export-recipe <file>` | 为指定字幕文件导出 `.mux.hss` 封装方案及 MKVToolNix 选项 JSON |
+| `--import-mtxcfg <file>` | 将 MKVToolNix GUI 的 `.mtxcfg` 文件转换为 `.mux.hss` 封装方案 |
+
+## 文件类型识别 [#files]
+
+HikariSub 按扩展名决定每个路径的打开方式：
+
+| 扩展名 | 打开方式 |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | 字幕文件 |
+| `.lrc` `.ttml` `.krc` `.qrc` | [歌词](/zh-Hans/docs/basics/files-and-formats#opening)，作为新建 ASS 打开（KRC 与 QRC 须先解码为文本） |
+| `.ytt` `.srv3` | [YouTube 定时文本](/zh-Hans/docs/basics/export#opening-srv3-files)，作为新建 ASS 打开 |
+| `.lua` `.moon` | 自动化脚本（自动加载） |
+| `.pass` `.stats` `.log` 或以 `_keyframes.txt` 结尾 | 关键帧文件（仅单独传入时生效） |
+| `.hksession` `.kls` | [会话](/zh-Hans/docs/basics/files-and-formats#sessions)，效果等同**从文件加载会话…**（仅单独传入时生效，与其他文件混传时拒绝） |
+| `.exe` `.zip` `.rar` `.7z` | 拒绝打开 |
+| 文件夹 | [项目](/zh-Hans/docs/basics/files-and-formats#projects) |
+| 其他扩展名 | 视频（连同其音轨） |
+
+相对路径基于当前工作目录解析。拖入窗口的文件遵循相同规则：
+
+- 单个字幕文件在首个标签页打开；若其引用了匹配的视频或音频文件，HikariSub 会询问是否一并打开。
+- 单个视频在独立标签页打开；若已勾选**文件 › 设置 › 视频 › 从右键菜单打开视频时进入全屏**，则直接全屏显示。
+- 多个文件按文件名排序并两两配对：第 1 个字幕与第 1 个视频共用标签页，第 2 个字幕与第 2 个视频共用标签页，其余文件各自在新标签页中打开。
+
+## 文件夹 [#folders]
+
+传入文件夹会将其作为[项目](/zh-Hans/docs/basics/files-and-formats#projects)打开：
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+若当前窗口为空，文件夹会在当前窗口打开；否则新建窗口（`-n` 强制新建窗口，`-r` 强制复用当前窗口）。若该文件夹已在某窗口中打开，则直接聚焦该窗口。随文件夹一同传入的文件会在该项目窗口中打开。
+
+带文件参数启动时会跳过自动恢复上次会话；如果存在上次会话，标签栏下方会弹出横条供按需恢复。
+
+## HikariSub 已在运行时 [#when-hikarisub-is-already-running]
+
+同一用户与桌面会话下只运行一个 HikariSub 实例。再次启动时，会把传入的文件、文件夹以及 `-n`、`-r`、`--open-folder` 参数转发给已有实例后自行退出：
+
+- 文件会在新标签页打开，不会替换现有工作内容。
+- 短时间内连续触发的多次启动（如在文件管理器中一次选中多个文件打开）会自动合并处理。
+- 已有实例若正弹出模态对话框，新传入的文件会等待对话框关闭后再打开。
+
+不带任何参数再次启动会将已有窗口置顶。
+
+在 Windows 上，以管理员身份运行的 HikariSub 与普通权限实例互相独立，彼此不转发文件。
+
+## 退出码 [#exit-codes]
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 正常退出、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile` 或 `mux` 无警告完成、`--test-plugin` 所有步骤通过，或已将参数转发给运行中的实例 |
+| 1 | `compile` 或 `mux` 完成但存在警告、`--export-docs` 无法写入文件（会打印原因），或 `--test-plugin` 中有步骤失败 |
+| 2 | `compile` 或 `mux` 失败、`--export-docs` 未传入目录、窗口创建失败，或 `--test-plugin` 无法执行测试 |

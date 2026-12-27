@@ -1,0 +1,826 @@
+---
+title: "编写你的第一个插件"
+description: "用 Rust 构建 HikariSub WebAssembly 插件，原地调试与测试，配置清单与权限，并完成签名与发布。"
+---
+
+完整接口规范请参阅 [docs/plugins.md](https://github.com/altqx/hikari/blob/main/docs/plugins.md)、位于 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的 WebAssembly Component Model 接口定义（`hikari:plugin@1.0.0`）、[Hikari API 参考](/zh-Hans/docs/plugins/api-reference)，以及 [`plugin-sdk/examples/`](https://github.com/altqx/hikari/tree/main/plugin-sdk/examples) 中的完整示例插件。
+
+## 开始之前 [#before-you-start]
+
+代码插件是面向 `hikari:plugin@1.0.0` WIT world、运行于 Wasmtime 48 LTS 之上的 WebAssembly 组件（`wasm32-wasip2`）。LuaJIT 已不再作为插件宿主运行时（旧版 Lua 插件无法运行），独立的“程序即插件”打包格式也已退役。Lua 仍用于[自动化脚本](/zh-Hans/docs/automation/running-scripts)以及 `contributes.nodes` [节点特效节点](/zh-Hans/docs/karaoke/node-effects#nodes-from-plugins)；插件则可通过 `contributes.programs` 捆绑外部程序、语言服务器与 MCP 服务器。
+
+开发环境需要 HikariSub、安装了 `wasm32-wasip2` 目标的 Rust 工具链（`rustup target add wasm32-wasip2`）以及 zip 打包工具。仅包含静态内容或语言服务器的插件包无需编写 WebAssembly 代码。
+
+一个代码插件文件夹至少包含两个文件：`hikari-plugin.json`（清单文件）以及 `"wasm"` 指定的已编译 `.wasm` 组件（例如 `plugin.wasm`）。将文件夹内容压缩为 `.hikariplugin` 归档文件即可安装。
+
+## 第 1 步：编写命令 [#step-1-a-command]
+
+创建 `first-plugin` 文件夹并写入以下清单文件：
+
+```json title="first-plugin/hikari-plugin.json"
+{
+  "$schema": "https://raw.githubusercontent.com/altqx/hikari/main/docs/schemas/hikari-plugin.schema.json",
+  "id": "com.example.first-plugin",
+  "name": "First plugin",
+  "version": "0.1.0",
+  "api": 1,
+  "wasm": "plugin.wasm",
+  "authors": ["Your name"],
+  "license": "MIT",
+  "contributes": {
+    "commands": [{"id": "count", "title": "Count lines"}]
+  }
+}
+```
+
+- **`id`**：小写反向域名格式，同时作为插件数据存储目录名，发布后切勿更改。
+- **`api`**：声明所需的最低 Hikari API 版本（`1`）。旧版 HikariSub 遇到不兼容版本会拒绝安装并同时报出两个版本号。
+- **`hikari`**（可选）：在保持 `"api": 1` 的前提下声明所需的最低稳定版 HikariSub（如 `">=0.1.0"`，不可带预发布后缀）。
+- **`wasm`**：指向包内已编译的 `wasm32-wasip2` 组件路径。
+- **`$schema`**：便于编辑器对照[已发布 Schema](https://github.com/altqx/hikari/blob/main/docs/schemas/hikari-plugin.schema.json) 实时校验（可改为本地路径或省略）。
+- **`contributes.commands`**：声明插件添加的命令。
+
+在一旁创建 Rust 库 crate，引入 [`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 中的 [`hikari-plugin-api`](https://github.com/altqx/hikari/tree/main/plugin-sdk/crates/hikari-plugin-api)：
+
+```toml title="Cargo.toml"
+[package]
+name = "first-plugin"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikari-plugin-api = { path = "../hikari/plugin-sdk/crates/hikari-plugin-api" }
+```
+
+在 `src/lib.rs` 中实现 `HikariPlugin`：
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, export_plugin, json, notify_info,
+};
+
+pub struct FirstPlugin;
+
+impl HikariPlugin for FirstPlugin {
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn run_command(id: &str, _args: Value, _context: Value) -> Result<Value, String> {
+        if id != "count" {
+            return Err(format!("unknown command {id}"));
+        }
+        let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+        let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+        let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+        notify_info(true, &format!("{title} has {count} lines."));
+        Ok(json!({ "lineCount": count }))
+    }
+}
+
+export_plugin!(FirstPlugin);
+```
+
+- **`init`**：插件启动时运行，用于订阅事件并返回插件处理的命令 ID 列表。
+- **`call`**：调用已冻结的 Hikari API v1 任意操作（此处为 [`documents.get`](/zh-Hans/docs/plugins/api-reference#documentsget)），返回包含 `code`、`message` 与可选 `data_json` 的 `Result<Value, ApiError>`。
+- **`notify_info`**（另有 `notify_warning` 与 `notify_error`）：当 `toast` 为 `true` 时弹出通知条，同时按插件名写入日志面板。
+- **`export_plugin!`**：生成 `hikari:plugin@1.0.0` 所需的 WebAssembly Component Model 导出。
+
+编译组件并复制到 `first-plugin/plugin.wasm`：
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --target wasm32-wasip2 --release
+cp target/wasm32-wasip2/release/first_plugin.wasm first-plugin/plugin.wasm
+```
+
+1. 打包文件夹**内部**文件（不要套外层文件夹）。在 Linux 上：
+
+   ```sh
+   cd first-plugin && zip -r ../first-plugin.hikariplugin .
+   ```
+
+   在 Windows 上进入 `first-plugin` 目录执行：
+
+   ```powershell
+   tar --format zip -cf ..\first-plugin.hikariplugin *
+   ```
+
+2. 在 HikariSub 中打开**自动化 › 插件**，选择 **⋯ › 从文件安装…** 并选取刚生成的归档文件。
+3. 打开一份字幕文件，运行**自动化 › First plugin › Count lines**。
+
+修改代码后，可重新构建 `plugin.wasm`、递增 `version` 并用**从文件更新…**升级，或者跳过打包直接[原地开发调试](#work-on-it-in-place)。启动错误会显示在插件详情中。
+
+## 第 2 步：添加面板 [#step-2-a-panel]
+
+插件面板通过扁平索引的声明式控件树在 GPUI 中原生渲染（`ui::WidgetTree`，上限 2,000 个节点、深度 24、20,000 条列表/树行以及 10,000 次画布绘制操作，采用 HikariSub 的 9 种主题色角色）。先在 `hikari-plugin.json` 中声明面板，可选填 `icon`（内置图标角色或 `own:<id>`，省略时依次回退到插件自身的 `icon` 与 `"plugins"`）：
+
+```json title="first-plugin/hikari-plugin.json"
+    "commands": [{"id": "count", "title": "Count lines"}],
+    "panels": [{"id": "summary", "title": "Summary", "area": "right"}]
+```
+
+在 `init` 中订阅 `document.changed` 与 `panel.changed`，通过 `ui::panel_render` 推送控件树：
+
+```rust title="src/lib.rs"
+use hikari_plugin_api::{
+    HikariPlugin, InitContext, Value, call, events, export_plugin, json,
+    ui::{self, LabelWidget, WidgetKind, WidgetNode, WidgetTree},
+};
+
+const PANEL: &str = "summary";
+
+fn draw_panel() -> Result<(), String> {
+    let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+    let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+    let tree = WidgetTree {
+        nodes: vec![
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Column(vec![1]),
+            },
+            WidgetNode {
+                id: None,
+                name: None,
+                tooltip: None,
+                disabled: false,
+                grow: false,
+                kind: WidgetKind::Label(LabelWidget {
+                    text: format!("{count} lines"),
+                    style: Some("heading".to_owned()),
+                    wrap: false,
+                }),
+            },
+        ],
+        root: 0,
+        menu: Vec::new(),
+        drop: false,
+    };
+    ui::panel_render(PANEL, &tree)
+}
+```
+
+```rust title="src/lib.rs"
+    fn init(_ctx: InitContext) -> Result<Vec<String>, String> {
+        events::subscribe("document.changed")?;
+        events::subscribe("panel.changed")?;
+        Ok(vec!["count".to_owned()])
+    }
+
+    fn on_event(name: &str, _data: Value) -> Result<(), String> {
+        if name == "document.changed" || name == "panel.changed" {
+            draw_panel()?;
+        }
+        Ok(())
+    }
+```
+
+`events::subscribe` 订阅的 Hikari API 事件会派发至 `HikariPlugin::on_event`；[`document.changed`](/zh-Hans/docs/plugins/api-reference#documentchanged) 在每次编辑、撤销和重做后触发。每当面板打开或文档变更时，`ui::panel_render` 都会推送最新的控件树。
+
+合法的事件名包括 `document.changed`、[`document.saved`](/zh-Hans/docs/plugins/api-reference#documentsaved)、`selection.changed`、`documents.changed`、`panel.changed`、`command.ran`、`project.changed` 与 [`macro.ran`](/zh-Hans/docs/plugins/api-reference#macroran)，未知事件名会被拒绝。
+
+`document.saved`（自 API 版本 1 起支持）仅在保存、另存为、全部保存或保存译文完成写入后触发，携带写入路径与修订号；取消或失败的保存不会触发该事件。由于 `command.ran` 只报告命令触发而非结果（例如取消保存对话框时仍会触发），响应保存事件请务必使用 `document.saved`。
+
+插件面板初始保持关闭，从**视图 › 面板**首次打开时停靠在清单 `area` 指定的位置（`left` 或 `right` 侧边栏，或 `bottom` 底部停靠区），之后行为与内置面板完全相同。全部控件类型参见 [Widgets](https://github.com/altqx/hikari/blob/main/docs/plugins.md#widgets) 及 [`hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 中的 `interface ui`。
+
+## 第 3 步：修改字幕 [#step-3-an-edit]
+
+接下来添加一个命令和面板按钮，用于去掉已选行中的 `\N` 换行符。先在 `hikari-plugin.json` 中声明命令：
+
+```json title="first-plugin/hikari-plugin.json"
+      {"id": "unbreak", "title": "Join line breaks in the selected lines"}
+```
+
+读取当前选区和字幕行，收集更新操作，再通过 `document.apply` 原子提交：
+
+```rust title="src/lib.rs"
+use std::collections::HashSet;
+
+fn unbreak() -> Result<usize, String> {
+    let sel = call("selection.get", json!({})).map_err(|e| e.message)?;
+    let chosen: HashSet<u64> = sel
+        .get("selected")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect();
+
+    let listed = call("lines.list", json!({})).map_err(|e| e.message)?;
+    let revision = listed.get("revision").and_then(Value::as_u64).unwrap_or(1);
+    let lines = listed
+        .get("lines")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut ops = Vec::new();
+    for line in &lines {
+        let Some(id) = line.get("id").and_then(Value::as_u64) else {
+            continue;
+        };
+        let text = line.get("text").and_then(Value::as_str).unwrap_or("");
+        if chosen.contains(&id) && text.contains("\\N") {
+            ops.push(json!({
+                "op": "update",
+                "line": id,
+                "fields": { "text": text.replace("\\N", " ") },
+            }));
+        }
+    }
+
+    let changed = ops.len();
+    if !ops.is_empty() {
+        call(
+            "document.apply",
+            json!({
+                "revision": revision,
+                "undoName": "Join line breaks",
+                "ops": ops,
+            }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    Ok(changed)
+}
+```
+
+`document.apply` 将 `ops` 中的全部操作合并为一次撤销步骤，以插件名加 `undoName` 命名（如“First plugin: Join line breaks”）；如需把多次编辑、宏运行或命令合并为同一撤销步骤，请使用[撤销组](#undo-groups)。字幕行通过稳定的 `id` 而非行号定位。若在 `document.apply` 执行前用户修改了文件，操作不会应用并返回 `stale_revision`；跨多次调用的读写流程可用 `edit_lock::lock()` / `edit_lock::unlock()` 加锁。
+
+在 `run_command` 中处理 `"unbreak"` 并在 `init` 中注册：
+
+```rust title="src/lib.rs"
+        "unbreak" => {
+            let changed = unbreak()?;
+            if changed == 0 {
+                notify_info(true, "The selected lines have no line breaks.");
+            }
+            Ok(json!({ "changed": changed }))
+        }
+```
+
+向面板列中添加一个 `id: Some("unbreak".to_owned())` 的 `ButtonWidget`，再在 `on_event` 中响应点击事件。控件树中每个可交互控件都必须具备唯一 `id`，以便事件准确识别来源。
+
+### 区分卡拉OK 行与引入的行 [#telling-karaoke-and-included-lines-apart]
+
+检查或编辑文本的插件可在 `lines.list`、`lines.get` 和 `lines.find` 中请求 `kind` 与 `includedFrom` 字段，以便跳过卡拉OK 行、生成行以及外部引入的行：
+
+```rust
+let listed = call(
+    "lines.list",
+    json!({ "fields": ["text", "kind", "includedFrom"] }),
+)
+.map_err(|e| e.message)?;
+for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() {
+    let kind = line.get("kind").and_then(Value::as_str).unwrap_or("line");
+    let included = line.get("includedFrom").and_then(Value::as_str);
+    if kind != "line" || included.is_some() {
+        continue;
+    }
+    // 仅检查或编辑属于当前文件的普通对白行。
+}
+```
+
+| `kind` | 含义 |
+| --- | --- |
+| `line` | 普通对白行 |
+| `comment` | 注释行 |
+| `karaoke` | 卡拉OK 行：`.hss` 卡拉OK 块，或带有 `\k` 标签的行 |
+| `karaoke_part` | `.hss` 卡拉OK 块中的汉字行或译文行 |
+| `generated` | 由卡拉OK 模板、节点图或特效生成的行 |
+| `template` | 保存在注释行中的卡拉OK 模板、代码行或节点图 |
+| `group` | 行分组名称 |
+
+`includedFrom` 表示来源 `.hss` 相对当前文件的路径；属于当前文件自身的行则为 `null`。引入行的 `kind` 反映其在源文件中的类型。这两个字段均只读且按调用实时计算（对 `.ass` 文件与未标记的 `.hss` 行，`kind` 遵循 ASS 导入规则）。外部引入的行与 `.hss` 卡拉OK 块不能通过 API 直接编辑。
+
+## 第 4 步：暴露 AI 工具 [#step-4-ai-tools]
+
+在 `contributes.aiTools` 中将命令暴露给 [AI 智能体](/zh-Hans/docs/ai/agent)：
+
+```json title="first-plugin/hikari-plugin.json"
+    "aiTools": [
+      {
+        "command": "count",
+        "description": "Counts the lines of the open subtitle file.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "result": {
+          "type": "object",
+          "properties": {"lineCount": {"type": "integer"}},
+          "required": ["lineCount"]
+        },
+        "mark": "read"
+      },
+      {
+        "command": "unbreak",
+        "description": "Joins the line breaks in the selected lines.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": false},
+        "mark": "write"
+      }
+    ]
+```
+
+- **`command`**：引用 `contributes.commands` 中的命令 ID。AI 看到的工具名为 `p_` 加上由插件 ID 与命令派生的 8 位十六进制串再接命令名（如 `p_…_count`），`description` 前会自动加上插件名。
+- **`parameters`**：带 `additionalProperties: false` 的 JSON Schema 对象；校验后的参数会作为 `args` 传入 `run_command`。
+- **`result`**（可选）：在将 `run_command` 的返回值交给 AI 之前校验其 JSON 结构。
+- **`mark`**：只读工具填 `read`，修改状态的工具填 `write`。
+
+`run_command` 的返回值直接作为工具结果返回。可检查 `context["via"] == "ai"` 以在 AI 调用时抑制界面通知条：
+
+```rust title="src/lib.rs"
+        "count" => {
+            let info = call("documents.get", json!({})).map_err(|e| e.message)?;
+            let title = info.get("title").and_then(Value::as_str).unwrap_or("Untitled");
+            let count = info.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+            if context.get("via").and_then(Value::as_str) != Some("ai") {
+                notify_info(true, &format!("{title} has {count} lines."));
+            }
+            Ok(json!({ "lineCount": count }))
+        }
+```
+
+在用户在插件详情中启用**信任来自 First plugin 的工具标记**（默认关闭）之前，所有工具均遵循写入审批规则。启用信任后，`read` 工具无需确认即可运行，同时 HikariSub 会强制执行只读隔离，遇到编辑、网络请求、文件写入或修改设置时返回 `read_tool` 错误。所有工具仍严格受限于插件本身已获批准的权限。详见 [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)。
+
+## 原地开发调试 [#work-on-it-in-place]
+
+将插件目录作为开发插件直接加载，即可省去每次改动重新打 zip 的麻烦：
+
+1. 打开**自动化 › 插件**，选择 **⋯ › 安装开发插件…** 并选中 `first-plugin` 目录。
+2. 确认*要从文件夹加载“First plugin” 0.1.0 吗？*插件会以未签名形式直接从磁盘运行，并带有 **Dev** 徽章。
+3. 原地重新编译 `plugin.wasm` 或修改清单与内容文件。HikariSub 会在变更 300 ms 后自动重新校验并重启插件。
+
+开发插件跨重载保留独立的数据、设置与记住的文件夹，与同 ID 的正式已装版本相互隔离。加载期间它会覆盖已装版本（*已安装的 0.1.0 已被开发插件覆盖，卸载开发插件后恢复。*）；点击**卸载…**移除开发插件（可选是否删除其数据）不会触碰源码目录，并立即恢复正式版。
+
+若某次修改导致校验失败，HikariSub 会保持上一个正常版本继续运行，并在插件详情和日志面板中记下错误。若清单修改新增了权限，重载会暂停，直至在详情中点击**审核…**确认。热重载覆盖 `.wasm` 组件、清单、补全/悬停提供器、配色主题与图标（从清单删除的主题或图标会同步移除）。`.git` 等点文件与点目录会被忽略，符号链接一律拒绝。
+
+开发插件绝不自动更新，也不会被插件市场管理。详见 [Developer tools](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)。
+
+## 编写与运行测试 [#test-it]
+
+`hikari-plugin-host --test-plugin` 与 `hikarisub --test-plugin` 支持按行读取 `tests.jsonl` 脚本，对指定字幕文件执行无头测试。下例在第一行含 `\N` 的两行测试文件上验证第 3 步的 `unbreak` 命令：
+
+```json title="tests.jsonl"
+{"call": "documents.get", "params": {}, "expect": {"lineCount": 2}}
+{"call": "selection.set", "params": {"selected": [1]}}
+{"run": "unbreak"}
+{"expectDocument": "unbroken.ass"}
+```
+
+使用 `hikari-plugin-host` 直接测试刚编译出的组件：
+
+```sh
+hikari-plugin-host --test-plugin first-plugin \
+  --script tests.jsonl \
+  --document episode.ass \
+  --wasm target/wasm32-wasip2/release/first_plugin.wasm
+```
+
+或通过完整主程序运行：
+
+```sh
+hikarisub --test-plugin first-plugin tests.jsonl --document episode.ass
+```
+
+测试运行器会在临时用户文件夹中以开发插件方式加载目录（退出后自动清理，不触碰本机设置、已装插件与系统钥匙串），免弹窗授予清单声明的全部权限，并在运行前打印出来。
+
+`run` 调用命令（可用 `expect` 校验返回字段，如 `{"run": "greet", "expect": {"hello": "Ana"}}`），`call` 以插件身份调用 [Hikari API](/zh-Hans/docs/plugins/api-reference) 操作，`expectDocument` 将保存后的 ASS 输出与预期夹具文件比对。其他步骤类型还支持测试事件、补全、悬停、导出与用户弹窗：在弹窗前用 `answer` 预先排队回复（如 `{"answer": {"text": "Bo"}}` 或 `{"answer": {"pick": ["blue"]}}`），未应答的弹窗会导致该步失败。
+
+失败步骤会打印 `tests.jsonl` 行号、实际结果与期望结果。退出码 `0` 表示全部通过，`1` 表示步骤失败，`2` 表示测试框架或加载失败；传入 `--json` 可输出机器可读结果。单步默认超时 10 秒（可用 `--timeout <ms>` 调整），超时后会重启插件继续执行后续步骤。全部步骤类型见 [the test harness](https://github.com/altqx/hikari/blob/main/docs/plugins.md#developer-tools)。
+
+### 在 CI 中运行 [#in-your-ci]
+
+测试无需图形界面，可直接在安装了 HikariSub 的 Linux 或 Windows CI 运行器上执行。在 Linux 上直接通过 AppImage 或已安装包运行上述命令即可。
+
+在 Windows 上，使用 `/S /CURRENTUSER` [静默安装 HikariSub](/zh-Hans/docs/get-started/install#setup-recommended)。由于 `HikariSub.exe` 是窗口子系统程序，请通过管道转发输出，使 PowerShell 等待执行结束并保留 `$LASTEXITCODE`：
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HikariSub\HikariSub.exe" --test-plugin first-plugin tests.jsonl --document episode.ass | Write-Output
+exit $LASTEXITCODE
+```
+
+## 清单文件 [#the-manifest]
+
+[清单参考文档](https://github.com/altqx/hikari/blob/main/docs/plugins.md#the-manifest)详述了全部字段。除第 1 步用到的基础字段外，常用扩展如下：
+
+- **`hikari`**（可选）：当依赖 API 版本 1 期间新增的能力时，用 `">=MAJOR.MINOR.PATCH"`（不含预发布标签）指定最低稳定版 HikariSub。
+- **`wasm`**（可选）：包内 `wasm32-wasip2` 组件路径。[纯数据包](#data-only-packages)或纯语言服务器 / MCP 服务器包可省略。
+- **`description`、`homepage`**：显示在**插件**面板中。
+- **`contributes.panels`**：包含 `id`、`title`、可选 `area`（`left`、`right` 或 `bottom`）、可选 `icon`（内置角色或 `own:<id>`，用于侧边栏标签、停靠标签与浮动标题栏）；完全信任插件还可指定 `entry` `.html` 文件以渲染自定义网页视图面板。
+- **`contributes.settings`**：在**文件 › 设置 › 插件**中暴露设置项，代码中通过 `settings::get` 读取。关闭设置窗口时，仍处于聚焦状态的文本、数字、密钥与列表输入框内容也会妥善保存。通过 `api.call` 对 `settings.list` 未列出的应用设置 ID（如已退役的旧版导入键）调用 `settings.get` 或 `settings.set` 会返回 `not_found`。
+  - 支持的类型：`boolean`、`integer`、`number`、`string`（可选 `"multiline": true`）、`choice`、`list`（字符串数组，支持 `default` 且 `maxItems` 至多 256）以及 `secret`。
+  - `choice` 的每个选项为 `{value, title}`：小写 `value` 用于存储并由 `settings::get` 返回，`title` 用于界面本地化显示。
+  - `secret` 没有默认值，保存在操作系统钥匙串中（绝不写入 `plugins.json` 或项目配置）；启动加载完成前返回 `None`（加载后触发 `plugin_settings.changed`），可通过 `settings::set` 写入，对其他 Hikari API 调用方隐藏，卸载时自动删除。
+  - 除非显式声明 `"projectable": false`，受信任项目可在其**项目**标签页中覆盖非密钥设置。
+- **`contributes.commands`**：另接受 `description`、`icon` 与 `when`（需全部满足的条件列表，如 `["selection", "!video"]`）。`run_command` 收到 `(id, args, context)`，其中 `context["via"]` 为 `menu`、`key`、`palette`、`status`、`api` 或 `ai`，详见[菜单、状态栏项目与快捷键](#menus-status-items-and-shortcuts)。
+- **`contributes.nodes`**：为[节点特效](/zh-Hans/docs/karaoke/node-effects#nodes-from-plugins)提供 Lua 节点。每项声明 `file`、`inputs` 和 `outputs`，以插件名归类出现在**添加节点**中，并在无 Hikari API 访问权限的 Lua 节点沙箱中执行。详见 [Nodes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#nodes) 与 [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)。
+- **`contributes.styles`、`karaokePresets`、`graphs`、`snippets`、`dictionaries`、`layouts`**：供 HikariSub 直接读取的静态资源，见[内容包](#content-packs)。
+- **`contributes.providers`**：行编辑器补全与悬停提供器，见[补全、悬停提示与问题报告](#completions-hovers-and-problems)。
+- **`contributes.formats`**：自定义字幕导入/导出格式，见[自定义字幕格式](#formats)。
+- **`contributes.programs`、`languageServers`、`mcpServers`**：外部程序与服务器，见[外部程序](#programs)。
+- **`permissions`**：带用户可见理由的权限声明，见下文。
+- **`summary`、`icon`、`screenshots`**：插件市场展示元数据（根目录的 `README.md` 会作为市场详情页正文）。
+- **多语言翻译**：通过 `i18n/<locale>.json` 配合 `i18n::t` 与清单占位符实现本地化，见[多语言翻译](#translations)。
+
+## 权限与信任层级 [#permissions-and-tiers]
+
+插件只能获得清单中明确声明的权限；用户在安装时以及后续更新请求新增权限时都会进行确认。
+
+- **当前活动文档**：所有插件默认均可读写当前活动的字幕文件。如需访问其他已打开标签页，请声明 `documents.all`。
+- **文件**：插件拥有私有数据目录与缓存目录，以及受信任[项目](/zh-Hans/docs/basics/files-and-formats#projects)对应的 `project` 根（未受信任前返回 `not_found`）。通过 `files::call` 执行文件读写，用 `project.info` 查询 `name` 与 `trusted`，并监听 `project.changed`。插件还可经由不透明句柄（绝非裸路径）访问 `permissions.files` 声明的用户所选或拖放文件与目录。详见 [Files](https://github.com/altqx/hikari/blob/main/docs/plugins.md#files)。
+- **网络**：HikariSub 通过 `net::call` 代理 HTTPS 请求，严格限定在 `permissions.network` 列出的主机内。详见 [Network](https://github.com/altqx/hikari/blob/main/docs/plugins.md#network)。
+- **Git**：`"vcs.read": "<reason>"` 用于读取已打开仓库（状态、差异、分支、标签、提交、行历史、储藏、远程），`"vcs.write": "<reason>"` 用于修改受信任目录中的仓库，`"hosts": "<reason>"` 用于借助用户托管账号读写拉取请求而不接触令牌。详见[Git 集成](#git)。
+- **受限层级（默认）**：作为沙箱化 WebAssembly 组件运行（`wasm32-wasip2`，Wasmtime 48 LTS，2 GB 内存上限，10,000 表元素上限，定时器最小间隔 100 ms），并在支持的系统上运行于操作系统沙箱化的 `hikari-plugin-host` 进程内。内存溢出或 panic 会以单行错误中止当前调用，下次执行命令时重启插件。
+- **后台运行**：`"background": "<reason>"` 使插件随 HikariSub 启动，并开放 `timers::after`、`timers::every` 与 `timers::cancel`（最小间隔钳位至 100 ms），回调派发至 `HikariPlugin::on_timer`（安装提示标签：*在 HikariSub 运行期间于后台工作：*）。未声明该权限时定时器调用返回 `not_granted`。
+- **外部程序**：只要 `contributes.programs` 非空，就必须声明 `"programs": "<reason>"`，详见[外部程序](#programs)。
+- **Discord 状态**：`"presence": "<reason>"` 允许设置简短的 Discord 状态文本，见[Discord 状态文本](#discord-status-text)。
+- **完全信任**：`"tier": "unrestricted"` 在支持的系统上仍处于 WebAssembly 与操作系统沙箱中，但解锁自定义网页视图面板（`contributes.panels` 中的 `entry` `.html`）与更宽的权限。仅在受限层级和原生控件面板确实无法满足需求时申请。
+
+未授权的调用统一返回 `not_granted`，全部错误码参见 [calls, callers and errors](https://github.com/altqx/hikari/blob/main/docs/api.md#calls-callers-and-errors)。
+
+## 长耗时任务 [#long-jobs]
+
+运行时间可能超过 10 秒的命令或面板操作（如扫描视频帧）应调用 `jobs::begin`：
+
+```rust
+use hikari_plugin_api::{call, jobs, json};
+
+let job_id = jobs::begin("Finding keyframes", true)?;
+for frame in (first..=last).step_by(64) {
+    if jobs::cancelled(job_id) {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let fraction = (frame - first) as f64 / (last - first).max(1) as f64;
+    jobs::progress(job_id, fraction, &format!("Frame {frame}"))?;
+    let _batch = call(
+        "video.frames",
+        json!({ "from": frame, "to": (frame + 63).min(last) }),
+    )
+    .map_err(|e| e.message)?;
+}
+```
+
+从调用 `jobs::begin` 到函数返回期间，状态栏上方会显示卡片，包含插件名、任务标题、进度条（传入负数进度即显示不确定进度条）以及**取消**按钮。应频繁检查 `jobs::cancelled(job_id)`；若用户点击**取消** 5 秒后处理函数仍未返回，卡片会提供**停止**按钮，强行终止插件并丢弃未应用的结果。只有命令、后台定时器回调、或面板/对话框点击事件可以发起任务，且每次调用只能发起一次。
+
+任务运行期间，发往同一插件的其他事件与命令会排队等待；多个插件的任务则按最新优先堆叠显示。
+
+插件调用满 10 秒后不会被自动强杀。任何未声明为任务的加载、命令、事件或定时器运行超过 10 秒时，都会显示类似*First plugin 仍在运行*的卡片及**停止**按钮。
+
+## 字幕列表行标记 [#grid-row-marks]
+
+可在字幕列表的行号旁绘制彩色竖条以高亮特定行（例如自某次 Git 提交以来发生变动的行）：
+
+```rust
+call(
+    "marks.set",
+    json!({
+        "marks": [
+            { "line": 12, "colour": "warning", "tooltip": "Changed since v1.0" },
+            { "line": 15, "colour": "danger", "tooltip": "Removed in the next ref" },
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+`colour` 接受主题色角色（`accent`、`warning`、`danger`、`success` 或 `muted`）；`tooltip`（1 至 200 个字符）在悬停时紧接插件名显示，屏幕阅读器会将其朗读为“由该插件标记”后接提示文本。重复标记同一行会替换该插件原有标记，多个插件同时标记同一行时会分栏显示竖条。每个插件在单个文件中最多标记 20,000 行。使用 `marks.clear` 清除标记，`marks.list` 读取现有标记。
+
+行标记为临时状态（不写入磁盘，也不进入撤销历史），在插件停止、停用或文件关闭时自动清除。**插件**面板会按文件列出当前生效的标记（如*在 ep01.ass 中标记了 3 行*）并提供**清除标记**。
+
+## 宏、关键帧与视频帧 [#macros-keyframes-and-frames]
+
+以下操作所有插件均可通过 `call` 直接调用，无需额外权限：
+
+- **`automation.macros` 与 `automation.run_macro`**：列出已加载的自动化宏，并在当前活动标签页的选区上以一次撤销步骤运行指定宏（可先通过 `selection.set` 调整选区）。传入与 [`macro.ran`](/zh-Hans/docs/plugins/api-reference#macroran) 结构一致的 `{key, values, button, controls}` 对象数组作为 `answers`，可免弹窗预填匹配的对话框（除非设置 `show = "prefilled"`；纯按钮确认框及控件结构已变的对话框仍会弹出）。不带 `key` 的答案（如导入预设）会按顺序匹配 `controls` 的类型与名称；两者皆有则以 `key` 为准，避免陈旧 `key` 误匹配。只要插件有权查看目标文件，返回值始终包含本次运行的 `dialogs`，即使多个 `macro.ran` 事件发生了合并。AI 调用方不能运行已安装的宏。
+- **`macro.ran` 中的 `controls`**：按顺序列出每个对话框中携带值的控件（`name`、`kind`、复选框 `label`、`hint`、下拉 `items` 以及数值 `min`、`max`、`step`），足以在插件自己的对话框中完整重建参数表单。
+- **`video.set_keyframes`**：与**视频 › 打开关键帧…**一样替换视频关键帧；若传入可写 `file` 句柄，则会写出并打开一份 Aegisub 关键帧文件。
+- **`video.frames`**：每次最多返回 256 帧（按 `stride` 步长抽帧，长边缩放到 `maxEdge`，范围 16 至 512，默认 64），以 base64 编码的单字节亮度或 BGRA 格式提供。默认不含字幕且在后台并行解码；传入 `subtitles: true` 时按顺序渲染并烧录字幕。
+
+### 撤销组 [#undo-groups]
+
+将多步写入包裹在 `document.group_begin`（例如 `{"name": "Clean up"}`）与 `document.group_end` 之间，期间作用在编辑目标上的所有修改（来自 `document.apply`、`automation.run_macro`、`commands.run` 或其他写入）都会折叠为单次撤销步骤，以插件名加 `name` 命名（如“First plugin: Clean up”）。
+
+处理函数返回、插件停止，或有其他操作者（如用户手动输入或撤销）改动文档时，撤销组会自动闭合，将前后的插件编辑分隔开来。每个插件同一时间只能开启一个撤销组（嵌套调用 `group_begin` 返回 `invalid_params`），另一插件试图对同一文件开启撤销组会收到 `busy`。自 API 版本 1 起对插件可用；AI 智能体与其他调用方不可开启撤销组。
+
+## Git 集成 [#git]
+
+由于插件不能直接调用宿主系统二进制文件，HikariSub 依据三项带理由声明的权限代为运行 `git`：
+
+| 权限 | 向用户展示的说明 | 开放的接口 |
+| --- | --- | --- |
+| `"vcs.read": "<reason>"` | *读取已打开的 git 仓库（文件变更、分支、标签与历史）：* | `vcs.refs`、`vcs.show`、`vcs.repositories`、`vcs.status`、`vcs.diff`、`vcs.log`、`vcs.line_history`、`vcs.stashes`、`vcs.remotes` 以及事件 `vcs.changed`。 |
+| `"vcs.write": "<reason>"` | *修改已打开的 git 仓库（暂存、提交、切换分支、储藏、拉取与推送；在丢弃或发送任何内容前 HikariSub 会先询问）：* | `vcs.stage`、`vcs.unstage`、`vcs.discard`、`vcs.commit`、`vcs.branch_create`、`vcs.branch_delete`、`vcs.switch`、`vcs.stash_push`、`vcs.stash_apply`、`vcs.stash_drop`、`vcs.fetch`、`vcs.pull`、`vcs.push`、`vcs.init`、`vcs.clone`、`vcs.merge_resolve`。 |
+| `"hosts": "<reason>"` | *使用你在 Git 托管平台的账号读取拉取请求，并在你每次同意后执行评论、审阅、创建与合并；插件绝不会获取你的令牌：* | 使用用户托管账号的全部 `hosts.` 操作及事件 `hosts.pull_requests_changed`，插件绝不接触令牌。 |
+
+各项操作的具体参数见 [Hikari API 参考](/zh-Hans/docs/plugins/api-reference)。
+
+- 凡涉及对外发送或丢弃更改的操作（`vcs.push`、`vcs.discard`、`vcs.stash_drop`、`vcs.clone`、`vcs.merge_resolve`、`amend` 提交、`force` 删除分支、暂存冲突文件、覆盖已暂存版本的暂存/取消暂存，以及全部 `hosts.` 写入），都会向用户弹出**允许一次** / **不允许**确认框。拒绝时返回 `refused`（`denied`）。每个插件同时只能打开一个确认框，并发请求返回 `busy`；被拒后 5 秒内重试同样返回 `busy`（连续被拒时退避延长至最高 5 分钟）。插件停止时确认框自动关闭。
+- 若确认框打开期间分支、提交、远程 URL、冲突文件或拉取请求发生变更，调用立即中止并返回 `refused`（`changed_meanwhile`）。
+- 写入操作仅允许在受信任目录中执行（否则返回 `refused` / `untrusted`），绝不强行覆盖远程提交，且在用户正在操作仓库时返回 `busy`（`locked`）。`vcs.merge_resolve` 从双方分支版本出发，并先将手工修改过的文件移入回收站。对 AI 隐藏的文件同样对插件隐藏。
+- `vcs.changed` 与 `hosts.pull_requests_changed` 携带 `{repository}`（繁忙时合并为最新事件）。在 Git 调用中省略 `repository` 时，默认作用于唯一打开的仓库。
+
+```rust
+let refs = call("vcs.refs", json!({ "limit": 20 })).map_err(|e| e.message)?;
+if let Some(tags) = refs.get("tags").and_then(Value::as_array) {
+    for tag in tags {
+        if let Some(name) = tag.get("name").and_then(Value::as_str) {
+            let shown = call("vcs.show", json!({ "ref": name })).map_err(|e| e.message)?;
+            let _text = shown.get("text").and_then(Value::as_str);
+        }
+    }
+}
+```
+
+- **`vcs.refs`**：返回活动文件（或指定 `document`）所在仓库的 `{root, path, head, branches, tags, commits}`，其中 `head` 为 `{ref, commit}`（分离头指针时 `ref` 为 null，首次提交前 `head` 为 null），按最新优先返回最多 500 个分支与 500 个标签，以及自 HEAD 起最多 `limit` 条提交（默认 50，上限 200），格式为 `{commit, summary, author, time}`。未保存文件会回退到项目仓库且 `path` 为 `null`。
+- **`vcs.show`**：返回 `ref` 对应版本的 UTF-8 字幕文件内容 `{ref, commit, path, text}`。`ref` 接受分支、标签、提交或类似 `HEAD~2` 的修订表达式，禁止前导 `-`、`:` 与空格。
+
+执行 `vcs.refs` 和 `vcs.show` 时，HikariSub 从 `PATH` 调用 `git`（Windows 为 Git for Windows），禁用系统配置、分页器、钩子、fsmonitor、签名校验、过滤器、textconv、外部差异工具与网络传输（仅保留用户自身配置中的 `safe.directory`），超时 10 秒，单文件上限 16 MiB。
+
+错误对象携带 `reason` 字段：
+
+- `unavailable`：`no_git`（`PATH` 中找不到 `git`）、`timed_out` 或 `failed`。
+- `not_found`：`no_repository`、`no_ref`、`no_file`（该版本中不存在此文件，如更名前）或 `no_path`（未保存文件）。
+- `refused`：`unsafe_repository`（需加入 `safe.directory`）、`too_large`、`not_text`、`denied`、`changed_meanwhile` 或 `untrusted`。
+- `busy`：`locked`（用户或外部工具正在操作仓库）。
+
+## 菜单、状态栏项目与快捷键 [#menus-status-items-and-shortcuts]
+
+插件可以将命令放入各菜单、添加状态栏项目并建议默认快捷键：
+
+```json
+"contributes": {
+  "commands": [
+    {"id": "greet", "title": "Say hello", "icon": "plugins", "when": ["selection", "!video"]},
+    {"id": "spin", "title": "Spin"}
+  ],
+  "menus": [
+    {"command": "greet", "location": "grid.context", "group": "a"},
+    {"command": "spin", "location": "menuBar"}
+  ],
+  "statusItems": [{"id": "count", "title": "Count", "text": "0", "tooltip": "Lines", "command": "spin"}],
+  "keybindings": [{"command": "greet", "key": "Ctrl+Alt+K"}]
+}
+```
+
+- **`menus`**：`location` 可选 `grid.context`（字幕列表右键菜单）、`lineEditor.context`（行编辑器右键菜单）或 `menuBar`（**自动化**菜单中**插件**下方）。条目保持清单声明顺序，不同分组与插件间自动插入分隔线，同时每个命令也仍保留在插件自身的**自动化**子菜单中。
+- **`when` 条件**：支持 `document`、`selection`、`multipleLines`、`video`、`audio`、`karaoke` 与 `translation`（前缀 `!` 取反）。条件未满足时命令置灰并显示原因（如*需要选中字幕行*），对应快捷键也不生效。
+- **`statusItems`**：每个插件最多在状态栏末尾放置 4 项，支持 `text`、`icon` 或两者并用，可选点击回调 `command`。通过 `status.set` 更新（`{id, text, icon, tooltip, tone, visible}`，其中 `tone` 为 `normal`、`warning` 或 `danger`）。用户可在状态栏右键菜单中按 `title` 控制显隐；插件停止时自动清除。
+- **`keybindings`**：每项声明一个快捷键，修饰键顺序为 `Ctrl`、`Alt`、`Shift`、`Meta`，且必须包含 `Ctrl` 或 `Alt`（或是 `F1`–`F24`）。默认按键在插件运行期间生效，除非用户自行覆盖或清空（清空状态会被保留），或已被其他归属方占用（详情页提示*Ctrl+Alt+K 已被 …… 占用*）。
+
+清单中引用未声明命令、重复绑定同一按键，或将同一命令两次放入同一菜单位置时，安装会直接被拒绝。详见 [Menus, status items and shortcuts](https://github.com/altqx/hikari/blob/main/docs/plugins.md#menus-status-items-and-shortcuts)。
+
+## 快速选择与输入框 [#quick-picks-and-input-boxes]
+
+使用 `ui::quick_pick` 与 `ui::input_box` 呼出与命令面板风格一致的列表与文本弹窗：
+
+```rust
+let spec = json!({
+    "title": "Apply a style",
+    "placeholder": "Style name",
+    "items": [
+        { "id": "main", "label": "Main", "description": "Default dialogue" },
+        { "kind": "separator", "label": "Signs" },
+        { "id": "sign", "label": "Sign", "detail": "Top, 48 px", "icon": "style" },
+    ],
+});
+let reply_json = ui::quick_pick(&spec.to_string())?;
+```
+
+- **`ui::quick_pick(spec_json)`**：阻塞至用户完成选择，以 JSON 返回选中 ID（或取消 / 返回状态）。支持 `many: true` 多选复选框，以及通过 `step: {current, total}` 与 `back: true` 搭建多步向导。
+- **`ui::input_box(spec_json)`**：以 JSON 返回输入文本，支持 `password: true` 掩码输入与实时正则/长度校验 `validation: {pattern, message, min_length, max_length}`。
+
+弹窗仅允许在响应用户主动操作时调用（菜单、快捷键、命令面板或状态栏触发的命令，面板/对话框点击或按钮，以及由上述操作发起的长耗时任务）。从定时器、事件或 `plugins.run` 调用会返回 `refused`（`not_user_initiated`），AI / MCP 调用方则返回 `not_granted`。同一时间只能打开一个弹窗，标题始终包含插件名。详见 [Quick picks and input boxes](https://github.com/altqx/hikari/blob/main/docs/plugins.md#quick-picks-and-input-boxes)。
+
+## 补全、悬停提示与问题报告 [#completions-hovers-and-problems]
+
+插件可在[行编辑器](/zh-Hans/docs/basics/line-editor)的正文与译文输入框中提供补全、悬停提示与问题诊断。
+
+先在 `hikari-plugin.json` 中声明补全与悬停提供器：
+
+```json
+"contributes": {
+  "providers": {
+    "completion": {"triggers": ["\\"], "fields": ["text", "translation"]},
+    "hover": {"fields": ["text"]}
+  }
+}
+```
+
+`triggers` 列出除 <kbd>Ctrl</kbd>+<kbd>Space</kbd>（**触发补全**）外可唤出补全弹窗的字符；`fields` 接受 `text`、`translation` 或两者（默认为 `["text"]`）。在 `HikariPlugin` 上实现 `provide_completion` 与 `provide_hover`：
+
+```rust
+    fn provide_completion(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset, trigger }
+        // 返回至多 200 项：{"items": [...]} 或直接返回数组 [...]
+        // 每项格式：{ label, insert, detail, from, to, snippet }
+        Ok(Some(json!({ "items": [] })))
+    }
+
+    fn provide_hover(request: Value) -> Result<Option<Value>, String> {
+        // request = { document, line, field, text, offset }
+        // 返回 None 或 Some(json!({ "text": "...", "from": 0, "to": 4 }))
+        Ok(None)
+    }
+```
+
+补全项排在内置标签之后，展示 `label`、`detail` 与插件名（最多接受 200 条有效项，支持 `{"items": [...]}` 或裸数组；格式不合法的条目如仅有 `from` 而无 `to` 会被丢弃）。选中后，会用 `insert`（或 `label`）替换 UTF-16 偏移范围 `from`..`to`。设置 `snippet: true` 可像[清单片段](#content-packs)一样启用制表位。
+
+鼠标在文本上悬停满 500 ms 时触发悬停请求，按安装顺序最先返回结果的插件会显示为 *text · 插件名*。补全与悬停处理器均有 1 秒超时，超时响应会被忽略，新请求会覆盖尚未完成的旧请求。
+
+通过调用 `problems.set` 可在问题面板、行编辑器波浪线与字幕列表标记中报告问题：
+
+```rust
+let doc = call("documents.get", json!({})).map_err(|e| e.message)?;
+let revision = doc.get("revision").and_then(Value::as_u64).unwrap_or(1);
+call(
+    "problems.set",
+    json!({
+        "revision": revision,
+        "set": "grammar",
+        "problems": [
+            {
+                "line": line_id,
+                "from": 2,
+                "to": 5,
+                "severity": "error",
+                "message": "Wrong verb",
+                "fixes": [{ "title": "Use “have”", "edits": [{ "from": 2, "to": 5, "insert": "have" }] }],
+            }
+        ]
+    }),
+)
+.map_err(|e| e.message)?;
+```
+
+每条问题包含 `line`、可选 `field`（默认 `text`）、可选 UTF-16 `from`–`to` 区间（省略时标记整行）、`severity`（`error`、`warning`、`info` 或 `hint`）、`message`、可选 `code` 以及最多 8 个快速修复 `fixes`（包含 `title` 与字段 `edits`）。`problems.set` 会替换该插件在该文件下同一 `set` 命名空间内的全部问题（单文件上限 20,000 条），`revision` 不匹配时返回 `stale_revision`。配合 `problems.clear` 清除问题、`problems.list` 查看全部来源、`problems.fix` 以单次撤销步骤应用修复，以及 `problems.changed` 监听变化。
+
+问题既不写入磁盘也不进入撤销历史；编辑某行字段后该行问题立即清空直至重新上报（通常在 `document.changed` 中刷新），插件停止时会清空其全部问题。`problems.set` 与 `problems.clear` 仅供插件调用。详见 [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems) 与 [`problems.set`](/zh-Hans/docs/plugins/api-reference#problemsset)。
+
+## 内容包 [#content-packs]
+
+插件可打包无需代码的只读静态资源，随插件名列在内置项旁，插件停用或卸载时自动移除：
+
+| 清单键 | 条目格式 | 显示位置 |
+| --- | --- | --- |
+| `styles` | `{id, title, path}`，包含 `Style:` 行的 `.sty` 样式库 | 样式管理器*来自插件*分组下，显示为 `<title> (<plugin>)`；**复制到我的样式库**可生成可编辑副本。 |
+| `karaokePresets` | `{id, path}`，含 Title 与 Description 的预设 `.ass` | 模板编辑器**新建 › 从预设**，位于内置预设之后。 |
+| `graphs` | `{id, title, path}`，节点特效图 `.json` | 节点特效**从库加载**中以插件名命名的子菜单。 |
+| `snippets` | 内联于清单的 `{id, title, prefix, insert, description}`（`prefix` 如 `\fad`，`insert` 为带制表位的单行 ASS，可选 `description`） | 行编辑器 `{…}` 内的标签补全列表，位于内置标签之后，显示 `title`、`description` 与插件名。 |
+| `dictionaries` | `{language, title, aff, dic}`，如 `en_US` 的 Hunspell 词典对 | 拼写检查器语言列表，显示为 `<title> (<plugin>)`，排在用户与内置词典之后（不覆盖已有语言）。 |
+| `layouts` | `{id, title, path}`，面板布局 `.json` | **视图 › 布局**、布局切换器与**管理布局**，显示为 `<title> (<plugin>)`（同名用户布局优先）。 |
+
+缺少文件、资源格式无效或片段制表位语法错误的插件包在安装时会被拒绝并指明出错文件。详见 [Content packs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#content-packs)。
+
+当输入的标签匹配 `prefix`（如输入 `\fa` 匹配 `\fad`）时，片段会自动出现在补全列表中：
+
+```json
+"snippets": [
+  {"id": "fade", "title": "Fade in and out", "prefix": "\\fad",
+   "insert": "\\fad(${1:200},${2:200})$0", "description": "Milliseconds in, then out"}
+]
+```
+
+使用 `$1`–`$9` 定义制表位，`${1:200}` 定义默认值（支持 `${1:${2:0},${3:500}}` 嵌套，重复编号自动镜像同步文本），`$0` 指定最终光标落点。插入片段后会自动填入默认值并选中第一个制表位；按 <kbd>Tab</kbd> 与 <kbd>Shift</kbd>+<kbd>Tab</kbd> 依次跳转直至 `$0`（或末尾）。按 <kbd>Esc</kbd>、点击外部或删除片段会退出制表位模式，恢复正常的 <kbd>Tab</kbd> 与 <kbd>Esc</kbd> 行为。
+
+## 自定义字幕格式 [#formats]
+
+在 `contributes.formats` 中以 `{id, title, extensions, import, export}` 声明字幕导入/导出格式（可单独开启 `import`、`export` 或两者并用），并在 `HikariPlugin` 上实现 `export_format` 与 `import_format`：
+
+```rust
+    fn export_format(_id: &str, snapshot: Value, _options: Value) -> Result<Vec<u8>, String> {
+        // snapshot 包含文档的行、样式与脚本信息；返回最终文件字节
+        Ok(snapshot.to_string().into_bytes())
+    }
+
+    fn import_format(_id: &str, _bytes: Vec<u8>, _filename: &str) -> Result<Value, String> {
+        Ok(json!({ "lines": [], "styles": [], "info": {} }))
+    }
+```
+
+- **导出**：以 `<title> (<plugin>)` 显示在**文件 › 导出为…**和**文件 › 另存为…**中。`export_format` 返回原始文件字节由 HikariSub 写出（接收**导出为…**中选定的字幕行）。
+- **导入**：支持**文件 › 打开字幕…**与拖放打开。匹配扩展名的内置格式优先尝试，随后按安装顺序尝试插件格式。返回的字幕行结构需匹配 `document.apply` 的 `insert_line`，样式匹配 `set_style`，Script Info 为字符串键值对；结构不匹配会导致打开失败并报出插件名与 JSON 路径（如 `/lines/3/start`）。
+- **保存与限制**：经由插件打开的文件若支持 `export` 则直接按原格式保存。单向数据上限 48 MiB；格式处理器无超时限制，且允许开启长耗时任务。
+
+在 `formats.list` 与 `documents.list` 的 `format` 字段中，插件格式标识为 `plugin:<plugin id>/<format id>`。详见 [Formats](https://github.com/altqx/hikari/blob/main/docs/plugins.md#formats)。
+
+## 外部程序 [#programs]
+
+在 `contributes.programs` 中声明随包附带或按需下载的外部辅助程序（同时通过 `permissions.programs` 说明理由），供语言服务器、MCP 服务器或 WebAssembly 通过 `programs.run` 调用。每项将目标平台（`linux-x64`、`windows-x64` 等）映射到包内 `path` 或 `download`（含 `url`、`sha256`、`size`，压缩包另可指定 `archive` 与 `entry` 供 zip/tar.gz 解压）。
+
+外部程序在插件首次启动时经由 HTTPS 下载，严格核对 `size`（上限 1 GiB）与 `sha256`，解压时禁止符号链接。关闭“允许插件连接互联网”时不执行下载，并在**插件**面板提供**立即下载**。安装确认框会明示每个下载项的主机与大小；不再被当前版本或回滚版本引用的下载目录会在无进程占用时自动清理。
+
+缺少当前平台映射时，**插件**面板会提示*不适用于此电脑*。插件市场也支持共享同一签名清单的分平台包，无匹配构建时显示*不适用于此电脑*。
+
+即便对于完全信任插件，每个外部程序也都运行在 HikariSub 的操作系统沙箱中，仅可访问自身目录、插件数据/缓存目录及显式传入的文件。联网需声明 `"network": true`。Windows 上默认运行于 AppContainer，仅当某些运行时不兼容时才可申请 `"confinement": "lowIntegrity"`。若无法套用沙箱，程序会拒绝启动。详见 [Programs](https://github.com/altqx/hikari/blob/main/docs/plugins.md#programs)。
+
+### 语言服务器 [#language-servers]
+
+语言服务器通过 stdin/stdout 使用 LSP 3.17 协议通信。先在 `contributes.programs` 中声明程序，再在 `contributes.languageServers` 中引用（纯语言服务器包无需 `"wasm"` 组件）。例如 [Typos](https://marketplace.hikarisub.org/plugins/hikarisub.typos) 针对正文与译文运行 `typos-lsp`：
+
+```json
+"languageServers": [
+  {
+    "id": "typos",
+    "title": "Typos",
+    "program": "typos-lsp",
+    "fields": ["text", "translation"],
+    "tags": "blank"
+  }
+]
+```
+
+仅 `id`、`title` 与 `program` 为必填项，其余默认值为 `fields: ["text"]`、`tags: "blank"`、`scope: "document"` 与 `languageId: "plaintext"`。`initializationOptions` 会原样透传。引用未声明程序或重复服务器 ID 的清单会被拒绝。
+
+HikariSub 在程序沙箱内充当 LSP 客户端：
+
+- `"scope": "document"` 时，每个打开的字幕文件按 `fields` 各映射一份文本文档（第 *n* 行对应第 *n* 条字幕行，注释行置空以保持行号对齐）。`"scope": "line"` 时仅打开行编辑器当前行，在停止输入 250 ms 后发送完整更新。
+- `"tags": "blank"` 会将特效标签块以及 `\N`、`\n`、`\h` 替换为等长空格，保持字符偏移一致并确保快速修复不破坏标签；`"keep"` 则为能理解标签的服务器发送原始文本。
+- 诊断信息以 `title` 显示在[问题](/zh-Hans/docs/checking/qc-notes#problems)面板及行编辑器波浪线下。每条诊断最多在**快速修复**（<kbd>Alt</kbd>+<kbd>Enter</kbd>）中列出 8 个修复项（优先推荐项排前），自动过滤跨行编辑及（在 `"tags": "blank"` 下）触及标签的编辑。
+- 补全建议排在内置与插件补全之后（由触发字符或 <kbd>Ctrl</kbd>+<kbd>Space</kbd> 唤出，超时 1 秒）；悬停提示在无插件响应时回退显示。
+- `workspace/configuration` 返回该插件的设置项；LSP 的 log / showMessage 通知与 stderr 按插件名写入日志面板。
+- 服务器在首个文档打开时启动，随插件停止或停用而关闭，遇更新、设置变更或下载完成后重启；崩溃时在 5 分钟内最多自动重启 3 次，超出后停止并显示*Typos 已停止。*与**重新启动**。
+
+详见 [Language features and problems](https://github.com/altqx/hikari/blob/main/docs/plugins.md#language-features-and-problems)。
+
+### MCP 服务器 [#mcp-servers]
+
+在 `contributes.mcpServers` 中以 `{id, title, description, program}` 声明 MCP 服务器并引用已声明的外部程序。它们会以 `<title> (<plugin>)` 出现在**文件 › 设置 › AI › MCP › MCP 服务器**中，默认关闭待用户手动启用，运行在外部程序沙箱内，环境变量中可通过 `${setting:<id>}` 展开插件设置，其工具默认按未信任处理直至获批。插件更新中新增 MCP 服务器会触发权限审核。详见 [AI tools and MCP servers](https://github.com/altqx/hikari/blob/main/docs/plugins.md#ai-tools-and-mcp-servers)。
+
+## Discord 状态文本 [#discord-status-text]
+
+声明 `permissions.presence` 后，调用 `call("presence.set_text", json!({ "text": "..." }))` 可设置最多 64 个字符的单行纯文本（传入空字符串或 `null` 可清除）。该文本仅会出现在状态模板的 `{plugin}` 位置，且仅当用户在**来自插件的文本**中选中该插件时生效。退出程序或停用插件后文本重置；HikariSub 将状态更新节流至每 4 秒一次，更频繁的调用不会报错。详见 [Discord status text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#discord-status-text)。
+
+## 纯数据包 [#data-only-packages]
+
+既不含 `wasm` 也不含 `programs` 的插件包不会执行任何宿主代码，仅可包含 `styles`、`karaokePresets`、`graphs`、`snippets`、`dictionaries`、`layouts`、`nodes`、`themes`、`iconThemes` 与 `icons`。它不能声明 `"tier": "unrestricted"`、`permissions` 或 `settings`，安装确认框只列出其添加的资源与签名者。代码插件也可以同时附带主题与图标。
+
+- **`contributes.themes`**：配色主题（`{id, title, type, path}`），需符合主题 Schema 并通过 HikariSub 对比度检查，以 `plugin:<plugin id>/<theme id>` 列在**文件 › 设置 › 外观**与**快速入门 › 来自插件**下。
+- **`contributes.iconThemes`**：图标主题（`{id, title, path}`），`path` 目录中必须为 [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) 里的每个图标角色提供 `<role>.svg`（缺失角色将拒绝安装）。启用后会在**文件 › 设置 › 外观**与**快速入门**新增**图标**分组，列出 **HikariSub** 与 `<title> — <plugin>`（如 *Round — Looks*），配置保存在 `appearance.iconTheme`。未来版本新增的图标角色自动回退至内置图标。
+- **`contributes.icons`**：插件专属图标（`{id, path}`），在命令、面板或状态栏项目中以 `own:<id>` 引用，不会与其他插件冲突。
+
+停用、卸载或撤销插件时，配色主题会回退到同类型内置主题，`appearance.iconTheme` 重置为 `hikarisub`，并弹出通知*来自 …… 的“……”已不可用，HikariSub 已改用 …… 替代。* 或 *来自 …… 的图标“……”已不可用，HikariSub 已恢复默认图标。*更新期间主题保持激活。
+
+如需基于当前主题快速生成主题插件骨架，打开**插件 › ⋯ › 另存为主题插件副本…**并选择目标文件夹。系统会创建 `<theme>-copy`（或 `-copy-2` 等），内含 `hikari-plugin.json`（`id` 为 `local.<theme>-copy`，`version` 为 `1.0.0`，主题标题 `<title> copy`，不含 `wasm`）和 `themes/<theme>.json`，并直接以开发插件加载以便[原地开发调试](#work-on-it-in-place)。导出的主题保留解析后的配色，同时省略由强调色派生的键，使其继续跟随用户的强调色选择。
+
+每个图标 SVG 必须使用 `viewBox="0 0 16 16"`、仅用 `currentColor` 绘制、不含 `<style>` 标签、避免符号链接，且单文件不超过 64 KiB、整套图标主题不超过 4 MiB。HikariSub 与插件市场会在安装和加载时强制校验这些规则。详见 [Themes and icons](https://github.com/altqx/hikari/blob/main/docs/plugins.md#themes-and-icons)。
+
+## 多语言翻译 [#translations]
+
+清单中的展示字符串可从 `i18n/<locale>.json` 加载。任何形如 `%key%` 的字符串（如 `"title": "%count.title%"`）都会依次按 `i18n/<locale>.json`、`i18n/<language>.json`、`i18n/en.json` 解析（与 `i18n::t` 一致）；其余字符串按字面显示。
+
+支持翻译的字段包括 `name`、`description`、`summary`、截图说明、权限理由，以及命令、状态栏项目、面板、设置与其他贡献项的标题和描述，详见 [Translated manifest text](https://github.com/altqx/hikari/blob/main/docs/plugins.md#translated-manifest-text)。若 `i18n/en.json` 缺少被引用的键，或存在非 JSON 对象的 `i18n/*.json` 文件，插件包会被拒绝。[AI 工具](#step-4-ai-tools)的描述及插件名前缀始终读取 `i18n/en.json`。
+
+切换 HikariSub 界面语言后，**插件**面板、命令面板、菜单、状态栏、面板与设置会立即刷新，运行中的插件则保留其 `InitContext.locale` 直至重启。插件市场使用 `i18n/en.json` 作为英文展示，并按其他 `i18n/` 文件展示本地化的名称、摘要、描述、说明与权限理由（缺失项回退英文）；翻译不会改变 ID、版本、下载项或权限。
+
+## WIT 接口与 Rust SDK [#wit-interface-and-rust-sdk]
+
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作区提供了 `hikari-plugin-api` crate 以及面向 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 插件示例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 与 `macro-chains`）：
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wasip2 --release --locked
+```
+
+任何具备 WebAssembly Component Model（`wasm32-wasip2`）工具链的语言都可以根据 `hikari-plugin.wit` 生成绑定并面向 `hikari:plugin@1.0.0` world 开发。
+
+## 为插件签名 [#sign-it]
+
+签名用于证明插件包归属，并确保 HikariSub 能核验后续更新来自同一作者：
+
+1. 生成一对 [minisign](https://jedisct1.github.io/minisign/) 密钥并妥善保管私钥（更换密钥需联系插件市场）：
+
+   ```sh
+   minisign -G -p you.pub -s ~/.minisign/you.key
+   ```
+
+2. 将 `you.pub` 中的 base64 公钥行作为 `publicKey` 写入 `hikari-plugin.json`。
+3. 为每个发布的归档文件签名，并将 `<archive>.minisig` 与归档一同分发：
+
+   ```sh
+   minisign -S -s ~/.minisign/you.key -m first-plugin.hikariplugin
+   ```
+
+首次签名安装时，HikariSub 会依据 `publicKey` 验证并固定该公钥；若后续更新改用不同密钥签名，系统会提示用户重新确认信任。
+
+## 发布到插件市场 [#publish-it]
+
+插件市场基于 [altqx/hikari-plugins](https://github.com/altqx/hikari-plugins) 构建索引（完整细则见该仓库 README）：
+
+1. 用 GitHub 用户名作为插件 `id` 前缀，例如 `alice.line-tools`。
+2. 在插件包中包含 `summary`、SPDX `license` 以及根目录 `README.md`。
+3. 提交拉取请求添加包含公钥的 `plugins/<id>.json`；首次上架需经人工审核。
+4. 发布包含 `<id>-<version>.hikariplugin` 及其 `.minisig` 签名的 GitHub Release。索引服务会在 30 分钟内校验并上架，以 Release 说明作为更新日志，并向市场用户推送自动更新。
+5. 请求新增权限的更新会先等待人工审核，已安装用户也会在更新前确认新权限。
+
+## 延伸阅读 [#next]
+
+- [使用插件](/zh-Hans/docs/plugins/using-plugins)：从用户视角介绍如何安装、更新与使用插件。
+- [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md)：详述对话框、事件、文件、网络、面板与插件管理器规范。
+- [Hikari API 参考](/zh-Hans/docs/plugins/api-reference)：从 HikariSub 自动生成的全部 v1 操作、事件与类型 Schema。
+- [Plugin SDK 与示例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 以及完整的 WebAssembly 插件源码（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator`、`macro-chains`）。
+- [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)：演示如何通过插件贡献 Lua 节点特效节点。

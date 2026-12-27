@@ -1,0 +1,115 @@
+---
+title: "连接 Claude Code 或 Codex"
+description: "通过 MCP 将 Claude Code、Codex 或其他外部智能体接入 HikariSub，读写已打开的字幕文件。"
+---
+
+HikariSub 可通过 Model Context Protocol（MCP `2026-07-28`，向下兼容 `2025-11-25`、`2025-06-18`、`2025-03-26` 与 `2024-11-05`），把当前打开的文件开放给 Claude Code、Codex 等外部 AI 智能体。外部智能体读取打开的字幕并提交修改，所有修改都会先停留在[审阅面板](/zh-Hans/docs/ai/review)中，由用户决定保留或撤销。
+
+外部智能体使用其自身的 AI 账号，启用 HikariSub 的 MCP 服务器无需在 HikariSub 内配置任何 AI 服务商。
+
+## 准备工作 [#before-you-start]
+
+- HikariSub 需处于运行状态，并已打开要交由智能体处理的字幕文件。
+- 需开启 AI 功能（全新安装后默认关闭，详见[开启 AI](/zh-Hans/docs/ai/settings#turning-ai-on)）。若在**文件 › 设置 › AI** 中勾选了**关闭所有 AI 功能**，MCP 分组会被隐藏且服务器立即停止。
+- 需已安装 HikariSub 的 AI 组件。开启 AI 时会自动下载；如果仍缺失（例如先前下载失败），勾选开启 MCP 服务器时会提示下载。无需配置任何 AI 服务商。
+
+## 开启 MCP 服务器 [#turning-on-the-mcp-server]
+
+打开**文件 › 设置 › AI**，在 **MCP** 下勾选**允许 HikariSub 外部的智能体通过 MCP 编辑**。该项默认关闭，勾选后 HikariSub 立刻在本机开始监听。
+
+若尚未安装 AI 组件，界面会提示*MCP 需要 AI 组件，仅需下载一次*并显示文件大小；点击**下载**前复选框保持未勾选。点击**取消**则维持关闭（*MCP 保持关闭。它需要 AI 组件。*）；下载失败会在原处显示报错。
+
+启用后，下方会展开四项控制：**同时监听 http://127.0.0.1**、**允许读取你的技能**、**复制配置**与**重置令牌**。其中**允许读取你的技能**默认关闭，勾选后外部智能体即可列出并读取[技能](/zh-Hans/docs/ai/skills#agents-outside-hikarisub)。
+
+同一分组中的 **MCP 服务器**列表方向相反，用于让 HikariSub 内置的智能体面板调用外部 MCP 服务器，详见[MCP 服务器](/zh-Hans/docs/ai/agent#mcp-servers)。
+
+## 连接 Claude Code [#connecting-claude-code]
+
+1. 在 **MCP** 下选择**复制配置 › Claude Code 命令**（*已复制。请在终端中运行。*）。
+2. 在终端运行复制出的命令（指向本机的 HikariSub 可执行文件或 AppImage 路径）：
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. 启动 Claude Code，它会自动拉起 `hikarisub --mcp` 连接到正在运行的 HikariSub 窗口。
+
+## 连接 Codex [#connecting-codex]
+
+1. 选择**复制配置 › Codex config.toml**（*已复制。请粘贴到智能体设置中。*）。
+2. 将配置块粘贴到 Codex 的 `config.toml`：
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. 启动 Codex。
+
+## 其他智能体 [#other-agents]
+
+任何 stdio MCP 客户端只需以 `--mcp` 参数启动 HikariSub 可执行文件即可连接。
+
+若客户端通过 HTTP 连接：
+
+1. 勾选**同时监听 http://127.0.0.1**。界面会显示本地监听地址，如 `http://127.0.0.1:41234`；只要端口未被其他程序占用，重启后仍会复用同一端口。
+2. 选择**复制配置 › 包含地址与令牌的 JSON**（*包含你的令牌，请妥善保管。*，开启 HTTP 监听后可用），将其粘贴到目标智能体设置中。
+
+该 JSON 包含可借由 HikariSub 修改已打开文件的 Bearer 令牌，请勿放入共享文件或公开仓库。该端口只接受来自本机的连接，且必须携带正确令牌。
+
+每个 Streamable HTTP 客户端都会通过 `Mcp-Session-Id` 请求头获得独立会话；携带该请求头发送 `DELETE` 即可关闭会话。
+
+### 工具配置档与工具组 [#tool-profiles-and-groups]
+
+HikariSub 的 MCP 服务器默认采用**渐进式工具披露**（`progressive` 配置档），使初始工具列表控制在 4,500 token 以内。启动时仅加载核心工具（`documents_list`、`lines_find`、`lines_list`、`styles_list`、`info_list`、`document_apply` 与 `document_script`）以及 `search_tools`。当智能体调用 `search_tools` 时，HikariSub 按需激活对应的专职工具组（`typeset`、`visual`、`fonts`、`qc`、`translate`、`karaoke`、`timing`、`automation`、`hss`、`effects`、`plugins`、`git`、`media`、`workspace`、`app`）并推送 `notifications/tools/list_changed`。
+
+可按连接指定配置档或预先激活最多 32 个工具组：
+
+- 通过 `--mcp`（stdio）：传入 `--mcp-profile <progressive|code-mode|full>` 和 `--mcp-groups <逗号分隔的工具组>`，或设置环境变量 `HIKARI_MCP_PROFILE` 与 `HIKARI_MCP_GROUPS`。
+- 通过 Streamable HTTP：在端点 URL 后附加 `?profile=progressive|code-mode|full` 及/或 `?groups=fonts,typeset`。
+
+| 配置档 | 初始加载的工具 |
+| --- | --- |
+| `progressive` *（默认）* | 文档、字幕行、样式、脚本信息等核心工具、`document_script` 与 `search_tools`；专职工具组按需激活 |
+| `code-mode` | 面向脚本化流程的精简工具集（`search_tools`、`documents_list`、`documents_get`、`lines_find`、`blocks_list`、`document_script`、`document_apply`、`hss_patch`、`hss_check`、`video_info`、`audio_info` 与 `files_read`） |
+| `full` | 启动时一次性加载全部可用工具 |
+
+### 令牌泄露时的处理 [#if-the-token-leaks]
+
+点击**复制配置**旁的**重置令牌**。HikariSub 会立即生成新令牌（*新令牌已保存。*），断开所有当前连接的智能体，并作废旧令牌。
+
+- 通过 `hikarisub --mcp` 启动的智能体（如 Claude Code、Codex）在下次启动时会自动读取新令牌。
+- 使用 JSON 配置的 HTTP 智能体将保持断开状态，需重新复制**复制配置 › 包含地址与令牌的 JSON** 并更新其配置。
+
+## 外部智能体的权限范围 [#what-the-agent-can-do]
+
+- **读取**：可读取所有已打开文件（字幕行、样式与脚本属性）、HikariSub 的 [AI 工具](#the-agents-tools)，以及 Git 仓库（状态、按行差异、提交与行历史，自动排除对 AI 隐藏的文件）。
+- **编辑**：仅允许对已打开文件执行字幕编辑，其他所有写入请求（包括 Git 仓库写入与拉取请求）一律拒绝。修改会直接生效并停留在[审阅面板](/zh-Hans/docs/ai/review)，归入以该智能体命名的回合（如 *Claude Code*）下，每个连接各自记录独立回合。
+
+HikariSub 不为已连接的 MCP 智能体另设状态指示灯，在审阅面板中即可看到它们提交的修改。
+
+### 智能体可用的工具、资源、提示词、技能与任务 [#the-agents-tools]
+
+- **带注解与结构化输出的工具**：智能体可调用 HikariSub 全部 170 项 HA1 操作（涵盖字幕行、样式、字体、沙箱 `document_script`、`hss.check`/`hss.patch`、时间轴/音频/关键帧/强制对齐、校对/拼写/语法/MeCab/文档对比、可视化排版/取色/包围盒/透视/运动跟踪/`node.trace_image`、项目/重采样/导出/语义 ASS 版本控制，以及媒体/封装/压制/片段工具），均附带 MCP 工具注解（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）与 `outputSchema` / `structuredContent` 结构化返回。在 `progressive` 配置档下，专职分组经由 `search_tools` 载入。同时会暴露已信任工具标记插件中的只读 [AI 工具](/zh-Hans/docs/plugins/using-plugins#ai-tools)，插件写入工具永不暴露。
+- **实时 `hikari://` 资源：**
+  - 工作区与活动状态：`hikari://document/hss`、`hikari://nodes/catalogue`、`hikari://media/active`、`hikari://fonts/active`、`hikari://app/commands`、`hikari://app/panels`
+  - 已打开文档：`hikari://documents`、`hikari://documents/<id>`，及其 `/lines`、`/styles`、`/info`、`/hss`、`/blocks`、`/diagnostics`、`/selection`
+  - 隔离临时片段：`hikari://clips/<id>`
+  - 内置功能规范（`text/markdown`）：`hikari://spec/hss`、`hikari://spec/node-editor`、`hikari://spec/motion-and-perspective`、`hikari://spec/karaoke-templates`、`hikari://spec/fonts-and-styles`、`hikari://spec/mux-and-burn`
+- **SEP-2640 技能（`skills/list`、`skills/get`、`skill://<name>/<path>`）**：勾选**允许读取你的技能**后，MCP 客户端可通过 SEP-2640 方法和 `skill://` URI（兼容 `read_skill` 回退）列出并读取 HikariSub 的九项内置技能（含 `episode-swarm`）、个人技能和项目技能。技能仅包含文本，不赋予任何权限。
+- **提示词模板（`prompts/list`、`prompts/get`）**：内置四项工作流：`inspect-document`（*检查文档*）、`typeset-sign`（*排版屏幕字*）、`qc-scene`（*质检场景*）与 `translate-lines`（*翻译字幕行*）。
+- **异步任务与富媒体返回**：客户端在 `tools/call` 中传入 `task: {}` 即可发起异步 MCP Tasks（`io.modelcontextprotocol/tasks`），适用于 `media.extract_audio`、`media.burn_clip`、`mux.cut` 与 `mux.run`。工具返回结果除文本与图片外，还支持 `audio` 与 `resource_link` 项。
+
+## 无法连接时的排查 [#if-the-agent-cant-connect]
+
+外部智能体会直接打印 `hikarisub --mcp` 返回的报错信息：
+
+- *HikariSub 未运行或未开启 MCP 服务器。请启动 HikariSub，在“设置 › AI”中开启 MCP 服务器后再重新连接。* 请确认 HikariSub 正在运行、已勾选 MCP 开关，且未勾选**关闭所有 AI 功能**。
+- *未安装 HikariSub 的 AI 辅助组件，请在“设置 › AI”中安装。* 请打开**文件 › 设置 › AI**，在 **AI 组件**下点击**安装**，或取消再重新勾选**允许 HikariSub 外部的智能体通过 MCP 编辑**以触发下载。
+
+## 关闭服务器 [#turning-it-off]
+
+取消勾选**允许 HikariSub 外部的智能体通过 MCP 编辑**，即可立即停止监听并断开所有在线智能体。勾选**关闭所有 AI 功能**同样会停止服务器。
+
+MCP 服务器共享与留在本地的数据范围见[发送的数据内容](/zh-Hans/docs/help/what-is-sent#ai)。

@@ -1,0 +1,382 @@
+---
+title: "模板处理器"
+description: "使用内置卡拉OK 模板处理器、karaOK 扩展与 ln.kara 库，从模板行与代码行生成卡拉OK 特效。"
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+卡拉OK 模板处理器通过**模板**把卡拉OK 行转换成特效行：模板是特效字段以 `template` 开头的注释行，里面可以写 ASS 特效标签、`$start` 等变量以及 Lua 表达式。应用后，每条卡拉OK 行都会展开为按音节或按行生成的新字幕行。
+
+HikariSub 原生内置了 Karaoke Templater 2.1.7（源自 Aegisub 3.2.2），只在遇到 `code` 行和 `!表达式!` 时才调用 Lua。除 [`char` 模板](#characters)、[具名行模板执行顺序](#named-line-templates)以及逐行源行标记（见[下文](#applying-to-selected-lines)）外，输出结果与 Aegisub 3.2.2 逐字节一致，现有模板无需改动即可直接运行。同时还原生支持 [karaOK](#karaok-templates) 模板，并以 `_G.ke4` 内置了 Kara Effector 的 `ke4` 库。
+
+使用[模板编辑器](/zh-Hans/docs/karaoke/template-editor)可获得实时单行预览，也可直接插入内置[预设](/zh-Hans/docs/karaoke/presets)。在 [HikariSub 源文件（`.hss`）](/zh-Hans/docs/basics/hss)中，模板写在 `[template]` 块里，随输入实时更新生成行，并配合**卡拉OK 模板…**（直接用自己的歌词行预览画廊）、**显示生成行**（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>）、**复制特效**/**粘贴特效**、**重新随机…**（六组动态预览）、**烘焙**以及文档顶部的 Lua 信任栏。在 `.ass` 文件中，模板保持注释行形式，点击应用后执行。
+
+## 运行模板处理器 [#running-it]
+
+模板处理器会在**自动化**菜单下注册两个宏：
+
+- **应用卡拉OK 模板**作用于全部卡拉OK 行。
+- **将卡拉OK 模板应用到已选行**仅重新生成选中的卡拉OK 行（见[应用到已选行](#applying-to-selected-lines)）。
+
+模板编辑器的**应用**按钮触发的正是这两个宏。在[自动化面板](/zh-Hans/docs/automation/automation-panel#script-rows)中它显示为 **Karaoke Templater**（**内置**）。自动加载目录中若存在注册同名宏的脚本（例如手动放进去的 `kara-templater.lua`），会被自动跳过并提示*未加载：它的宏……与内置 Karaoke Templater 冲突，将由内置版本执行。***自动化 › 再次运行上一个宏**与**重复上次运行**均可再次执行模板处理器。两个宏均无默认快捷键，在菜单上按住 <kbd>Shift</kbd>+点击即可绑定。
+
+文档中至少要有一条 `template` 行（仅有 `code` 行不够），否则运行会中止并提示*校验未通过，未做任何更改。*
+
+若文件尚未设置脚本分辨率，HikariSub 会在测量文字前弹出**脚本分辨率**对话框，默认建议 384 × 288（播放器标准回退值），或在尚无对白行时建议视频分辨率。点击**设置**会在同一步撤销记录中写入分辨率并生成字幕行；点击**取消**则中止且不改动文件。在**文件 › 设置 › 视频**中启用**自动按视频设置缺失的脚本分辨率且不再询问**可跳过该弹窗。
+
+每次运行计作一步撤销记录*自动化：应用卡拉OK 模板*。
+
+## 各类字幕行的判定 [#which-lines-are-which]
+
+| 类别 | 判定规则 |
+| --- | --- |
+| 模板行 | 特效字段以 `template` 开头的注释行 |
+| 代码行 | 特效字段以 `code` 开头的注释行 |
+| 卡拉OK 行 | 特效字段为空的非注释行，或特效字段包含 `karaoke` / `Karaoke` 的任意行 |
+| 生成行 | 特效字段恰好为 `fx` 的非注释行 |
+
+模板默认作用于同名样式的卡拉OK 行，加上 `all` 则匹配所有样式。不含 `\k` 标签的卡拉OK 行计为第 0 音节。
+
+完整运行依次执行三步：
+
+1. 删除所有非注释的生成行（特效为 `fx` 的注释行不受影响）。
+2. 执行模板，在文件末尾追加生成行，特效字段写为 `fx`，采用模板的图层，除被模板改动外沿用源卡拉OK 行的样式与时间。
+3. 将每条处理过的卡拉OK 行注释掉并把特效设为 `karaoke`（确保后续重跑仍可识别）。
+
+在字幕列表中可以[折叠生成行](/zh-Hans/docs/basics/grid#folding-generated-lines)以免干扰浏览。
+
+每次运行还会确保每个样式都有对应的注音样式（例如插在首个样式之前、字号/边框/阴影减半的 *Default-furigana*）。
+
+## 特效字段语法 [#the-effect]
+
+模板的特效字段由 `template` 加上类别和修饰符组成，顺序不限，例如 `template syl noblank`。
+
+| 类别关键字 | 执行频次 |
+| --- | --- |
+| `syl` | 每个音节执行一次（省略类别时的默认值） |
+| `line` | 每条卡拉OK 行执行一次，将模板正文拼在各音节前合成单行输出（正文为空时沿用原行文本） |
+| `pre-line` | 每条卡拉OK 行执行一次，放在对应 `line` 模板开头、所有音节之前 |
+| `char` | 每个字符执行一次，各带独立坐标 |
+| `furi` | 每个假名注音段执行一次 |
+
+| 修饰符 | 作用 |
+| --- | --- |
+| `all` | 匹配所有样式，不再局限于模板自身样式 |
+| `noblank` | 跳过时长为零或纯空格的音节 |
+| `keeptags` | 保留音节原有的特效标签 |
+| `notext` | 不输出音节文本（只保留标签或矢量绘图） |
+| `loop N` 或 `repeat N` | 重复执行 N 次，循环变量 `j` 从 1 递增至 N |
+| `multi` | 对 `#` 音节的每个高亮段各执行一次 |
+| `fx name` | 仅匹配标有 `{\-name}` 的音节 |
+| `fxgroup name` | 仅当 `fxgroup.name` 不为 `false` 时执行 |
+
+### 具名行模板 [#named-line-templates]
+
+多条 `template line name` 与 `template pre-line name` 会按文件顺序合并为同一条行模板（`name` 不能与上述任何关键字重名）。
+
+未命名行模板按文件顺序优先执行，随后按每个名称首次出现的顺序执行具名行模板。（Aegisub 3.2.2 中具名行模板的执行顺序是不确定的。）
+
+代码行的特效字段由 `code` 加上运行时机组成（`all`、`noblank` 与 `loop N` 同样适用于代码行）：
+
+| 关键字 | 执行时机 |
+| --- | --- |
+| `once` | 在第一条卡拉OK 行之前执行一次（默认值） |
+| `line` | 在行模板阶段，每条匹配的卡拉OK 行执行一次 |
+| `syl` | 在音节模板阶段，每个音节执行一次 |
+| `furi` | 每个假名注音段执行一次 |
+
+整体执行顺序为：先执行 `once` 代码；随后按文件顺序遍历每条卡拉OK 行，依次执行行代码与未命名行模板、[具名行模板](#named-line-templates)、各音节对应的全部音节模板，最后是各个假名注音段。
+
+### 字符拆分 [#characters]
+
+`char` 按实际渲染的字素簇（grapheme cluster）而非原始 Unicode 码位拆分，保证泰文元音和声调符号紧跟基字母（`กิน` 拆成 `กิ` 与 `น`，`น้ำ` 保持为单个字符），同样不会拆散组合重音符号或连接型 emoji。泰文支持由 Jibrill 提供。
+
+若需要兼容 Aegisub 的按码位拆分，在 `code once` 行中设置 `graphemes = false` 即可：
+
+```
+code once      graphemes = false
+```
+
+不含组合附加符号和连接型 emoji 的文本在两种模式下拆分结果完全相同。
+
+## karaOK 模板 [#karaok-templates]
+
+HikariSub 同时支持 karaOK——一种扩展了更多模板类别和变量的卡拉OK 模板处理器。只要 `[Script Info]` 包含 `Karaoke Templater: karaOK`，文件就会启用 karaOK 规则（`Karaoke Templater: Aegisub 3.2.2` 则锁定为 3.2.2 规则）。在模板编辑器切换[模板语言](/zh-Hans/docs/karaoke/template-editor#the-template-language)，或将节点特效导出为 [karaOK 模板](/zh-Hans/docs/karaoke/node-effects#exporting-as-template-lines)，都会自动写入该文件头。
+
+即使没有该文件头，只要文档里任意模板行或代码行用到了以下 karaOK 专属特性，也会自动切换至 karaOK 模式：
+
+- 模板特效字段包含 `lsyl`、`lword`、`lchar`、`word` 或 `furichar`；
+- 存在 `code word`、`code char` 或 `code furichar`；
+- 调用了 `k_retime(`；
+- 使用了 `$ci`、`$slen`、`$llen` 或 `$len`；
+- 访问了 `tenv.word`、`tenv.char`、`tenv.syll` 或 `tenv.basechar`。
+
+单独使用 `template char` 或 `style` 不会触发 karaOK 模式。
+
+通过**文件 › 新建**创建的文档默认进入 karaOK 模式（节点特效亦然），并在通过模板编辑器插入第一条模板的同一步撤销中写入 `Karaoke Templater: karaOK`。未写模板直接保存时不会写入该字段；已有的无模板且无该文件头的老文件保持 3.2.2 模式。
+
+karaOK 新增关键字：
+
+| 类别关键字 | 执行频次 |
+| --- | --- |
+| `lsyl` | 每条卡拉OK 行执行一次，将正文拼在各音节前（等同 3.2.2 的 `line`） |
+| `lword` | 每条卡拉OK 行执行一次，将正文拼在各单词前 |
+| `lchar` | 每条卡拉OK 行执行一次，将正文拼在各字符前 |
+| `word` | 每个单词执行一次 |
+| `furichar` | 每个假名注音字符执行一次 |
+
+| 修饰符 | 作用 |
+| --- | --- |
+| `style X` | 匹配样式名包含 `X` 的卡拉OK 行 |
+
+即便在 Aegisub 3.2.2 模式下，以下 karaOK 扩展在 3.2.2 会报错的场景中也照常可用：`style`、`lsyl`、`lword`、`lchar`、`word`、`furichar`、`code word`、`code char`、`code furichar`、`k_retime`，以及 Lua 的 `table`、`pairs`、`ipairs`、`tonumber`、`tostring` 和 `type`。只有 `$ci`、`$slen`、`$llen` 和 `$len` 严格限定为 karaOK 专属（在 3.2.2 模式下保持原样文本并记录 *Unknown variable name*）。
+
+`code word`、`code char` 和 `code furichar` 分别按单词、字符与注音字符执行。`$ci` 为当前音节或字符在整行中的起始字符索引；`$slen` 和 `$llen` 为音节和整行的字符长度；`$len` 在音节中返回音节长度，在行模板中返回行长度。`k_retime` 像 `retime` 一样重设行起止时间，同时反向补偿音节计时，使音节仍在原时刻触发。
+
+在 karaOK 模式下，坐标保留到 0.1 px 而非取整，循环在 `j` 超过 `maxloop` 后停止输出，且在 `code once` 中设置 `furigana_styles = false` 可关闭自动生成 `*-furigana` 样式。
+
+### 与原版 karaOK 的差异 [#where-it-differs-from-karaok]
+
+除以下缺陷修复外，输出与原版 karaOK 逐字节一致：
+
+- **支持任意文字的单词扫描：**按字符而非字节计数，避免非 ASCII 文本切词错位。
+- **`template syl char` 按 `char` 处理：**原版 karaOK 会同时按音节和按字符跑两遍。其他互相冲突的类别组合会保留第一个，并报错 *Unable to combine … class templates with the … class this template has*。
+- **具名行模板保留类别：**`template lsyl X` 后跟 `template line X` 会保留逐音节部分而不再丢字；后续冲突类别（如 `lsyl` 后跟 `lword`）会报同样错误并被忽略。
+- **`k_retime` 仅作用于当前循环：**同一音节的后续循环与后续模板不再看到被偏移过的时间。
+- **`style X` 按纯文本匹配：**`.`、`-`、`(` 等按字面匹配，不再当作 Lua 模式符。
+- **`furichar` 保留逐音节标签：**遇到 `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ` 时，带 `keeptags` 的 `furichar` 模板会输出 `{\1c&H0000FF&}か`、`{\1c&H0000FF&}ん` 与 `{\b1}じ`，不再只把行首标签复制到第一个字。
+- **`furichar` 正确位于汉字上方：**`$top`、`$middle`、`$bottom` 和 `$y` 基于基础行顶部计算（与 `furi` 一致），不会压到汉字本体上。
+- **不泄漏 `textbuffer` 或 `w` 全局变量。**
+- **按字素簇处理字符：**`char`、`lchar`、`$ci`、`$slen`、`$llen` 和 `$len` 均按字素簇计数（含 Jibrill 贡献的泰文支持）；在 `code once` 中写 `graphemes = false` 可切回按码位计数。
+
+两种模式共用内置的**应用卡拉OK 模板**与**将卡拉OK 模板应用到已选行**两个宏，不再单独列出 karaOK 宏。
+
+## ln.kara 库 [#the-lnkara-library]
+
+HikariSub 内置了 `ln.kara`（由 logarithm 与 petzku 编写）。在 `code once` 行中加载即可：
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+该库在 karaOK 与 Aegisub 3.2.2 模式下均可用（仅 `ln.tag.kanjipos` 需要 karaOK 模式）。即便[用户文件夹](/zh-Hans/docs/automation/user-folder)的 `automation/include` 里放有上游副本，`require "ln.kara"` 也始终加载 HikariSub 内置版本。上游未声明协议；HikariSub 所做的改动采用 MIT 协议。
+
+`ln.init(tenv)` 会注册下列简写，并清空库的随机状态与前置延展缓存：
+
+| 简写 | 等价于 |
+| --- | --- |
+| `st(p)`、`sd(p)` | `ln.syltime(p)`、`ln.syldur(p)` |
+| `gc(n)`、`ga(n)` | `ln.line.c(n)`、`ln.line.a(n)` |
+| `rgb`、`hsl`、`hsy` | `ln.color.byRGB`、`ln.color.byHSL`、`ln.color.lumaHSL` |
+| `rnd`、`rset`、`clamp`、`fl` | `ln.math.random`、`ln.randomize`、`ln.math.clamp`、`math.floor` |
+| `set(name, value)` | 设置模板变量并返回空字符串 |
+
+在 `syl` 模板中的用法示例：`{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`。
+
+### ln.kara 参考 [#lnkara-reference]
+
+| 函数 | 说明 |
+| --- | --- |
+| `ln.syltime(p)` | 相对行开始的毫秒数：单元起点加 `p` 倍单元时长（`p` 默认为 0） |
+| `ln.syldur(p)` | `p` 倍单元时长（毫秒，`p` 默认为 1） |
+| `ln.randomize(name, min, max, override)` | 将模板变量 `name` 设为 `[min, max]` 内的随机整数（若已存在且 `override` 为 false 则保留原值）；无返回值 |
+| `ln.line.tag(tags, defaults)` | 读取卡拉OK 行中指定标签的首次出现（传不带 `\` 的名称或列表）；`defaults` 可传字符串（如 `ln.line.tag("bord", "\\bord3")`）或按名称/索引组织的表 |
+| `ln.line.tags(tags, defaults, as_list)` | 读取指定标签的全部出现并拼接；`as_list` 为 true 时以表返回 |
+| `ln.line.c(n)`、`ln.line.a(n)` | 读取卡拉OK 行的 `\Nc` 或 `\Na`，缺失时回退到样式对应的颜色或透明度 N |
+| `ln.line.style_c(n)`、`ln.line.style_a(n)` | 读取样式的颜色或透明度 N |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | 从 `\fad` 或首尾空音节提取前置/后置延展（毫秒），并不低于给定的最小值 |
+| `ln.line.len_stripped()`、`ln.line.len()`、`ln.line.len_raw()` | 分别返回卡拉OK 行去标签后、带标签与原始文本的字符数 |
+| `ln.syl.tag`、`ln.syl.tags`、`ln.syl.c`、`ln.syl.a`、`ln.syl.len_stripped`、`ln.syl.len` | 作用于当前单元的 `ln.line.*` 对应版本 |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | 在单元（或行）锚点偏移 `dx, dy` 处写入 `\anN\pos(x,y)`（`an` 与 `anchor` 默认取样式对齐；`once` 使每条输出行仅首次调用生效；也接受含 `alignment`、`anchorpoint`、`offset_x`、`offset_y`、`line_kara_mode` 的表） |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | 基于锚点偏移写入 `\anN\move(…)`，同时给出 `t0`/`t1` 时附加时间（省略起点偏移默认为 0，例如 `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` 从锚点出发；也接受含 `x0`/`x_start`、`y0`、`x1`、`y1`、`t0`/`time_start`、`t1`、`alignment`、`anchorpoint`、`lsyl_mode` 的表） |
+| `ln.tag.kanjipos(dx, dy, once)` | 用于竖排文本的正立汉字定位（`\fn@font\frz-90\an5\pos(x,y)`）；仅限 karaOK 模式 |
+| `ln.tag.t(t0, t1, accel, tags)` | 写入毫秒取整的 `\t(…)`；同时支持 `(tags)`、`(accel, tags)` 与 `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`、`ln.tag.parse_move(s)` | 将 `\t` 或 `\move` 标签解析为表 |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | 用 `"+N"`、`"-N"`、`"=N"` 修改 `\t` 时间与加速度，用 `"+tags"`、`"-tags"`、`"=tags"` 修改标签内容 |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | 创建波形对象（`sine`、`square`、`triangle`、`sawtooth` 或 `noise`），提供 `addWave`、`addFunction`、`addConstant`、`clear`、`setWave`、`setFunction`、`setConstant` 与 `getValue(t)`（`noise` 会重置 Lua 随机数种子） |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | 在 23.976 fps 下每隔 `framestep` 帧按 `wave` 曲线生成一段 `\t` |
+| `ln.color.byRGB(r, g, b)`、`ln.color.byHSL(h, s, l)`、`ln.color.lumaHSL(h, s, y)` | 从 `0`–`255` 格式化为 `&HBBGGRR&`（`lumaHSL` 保持 Rec. 709 亮度）；`ln.color.rgb.get`/`add` 与 `ln.color.hsl.get`/`add` 用于读取和偏移颜色 |
+| `ln.math.clamp`、`modloop`、`modbounce`、`log(base, n)` | 常用数学辅助函数 |
+| `ln.math.sgn(n)` | `n` 为负时返回 `-1`，否则返回 `1` |
+| `ln.math.round(n, places)`、`ln.math.round_fast(n)` | 四舍六入五成双取整 |
+| `ln.math.random()`、`random(max)`、`random(min, max)` | 返回保留 4 位小数的随机数，区间依次为 `[0, 1]`、`[0, max]`、`[min, max]` |
+| `ln.math.lerp(t, a, b)`、`ln.math.xerp(t, a, b, accel)` | 对数值、`&H…&` 颜色或透明度插值（`xerp` 先对 `t` 取 `accel` 次幂） |
+| `ln.shapes.shift(drawing, x, y)` | 平移矢量绘图 |
+| `ln.shapes.rectangle`、`roundedRectangle`、`circle(r, segments)`、`triangle`、`polygon(sides, r)`、`gear` | 生成 `\p1` 矢量图形（`circle` 传负 `segments` 可反转绕向） |
+| `ln.shapes.star`、`heart`、`twinkle1` 至 `twinkle3`、`snowflake`、`stolengleam` | 预设矢量图形 |
+| `ln.debug.prog(p)` | 将进度条设为 `p`（`0`–`1`）；无返回值 |
+
+在[模板编辑器](/zh-Hans/docs/karaoke/template-editor#editing-a-template)中输入 `ln.` 会自动补全模块和函数。
+
+### HikariSub 内置版本的修复 [#what-hikarisubs-copy-fixes]
+
+HikariSub 随附的 `ln.kara` 修复了八处上游 bug：
+
+- `gc`、`ga`、`ln.line.tags` 和 `ln.syl.tags` 现在会读取字幕行上的实际标签，不再总是回退到默认值或样式颜色。
+- `ln.line.tag("bord", "\\bord3")` 等字符串默认值可正常生效而不再报错。
+- `ln.tag.pos` 和 `ln.tag.kanjipos` 的表参数写法不再报错。
+- `ln.tag.move` 省略起点偏移时从锚点出发，不再报错。
+- 不传参调用 `ln.syldur()` 和 `sd()` 返回完整音节时长，而非 0。
+- `ln.shapes.shift` 和 `ln.shapes.circle` 输出整数坐标，而非两位小数浮点数。
+- `ln.math.lerp` 和 `xerp` 遇到字符串与数字混传时会报错 *lerp between mismatched variable types*，不再暗中把数字字符串强转。
+- 在 Aegisub 3.2.2 模式下调用 `ln.tag.kanjipos` 会在对应模板行上报错 *ln.tag.kanjipos works only in karaOK mode*，而不会导致整个运行崩溃。
+
+## 卡拉OK 行结构 [#karaoke-lines]
+
+音节从 `\k`、`\kf`、`\ko` 和 `\K` 标签解析而来。**第 0 音节**是第一个标签前的任何文本（通常为空且零时长）；除非模板加了 `noblank`，否则 `syl` 模板也会为它输出。
+
+- **`#` 音节：**文本为 `#` 或 `＃` 的音节会为前一音节追加一个高亮段（基础音节合并两者时长，`multi` 模板则逐段遍历）。由[汉字打轴器](/zh-Hans/docs/karaoke/kanji-timer#multi-highlight-)生成。
+- **假名注音：**`漢字|かんじ` 为 `furi` 模板附上读音 かんじ（支持 `|` 或 `｜`）。竖线后加 `!` 开启新注音分组，加 `<` 允许向左溢出，`#|ら` 在 `#` 高亮上延续注音（见[假名注音](/zh-Hans/docs/karaoke/furigana)）。
+- **行内特效：**`{\-name}` 会标记当前音节及之后直到下一个 `\-` 为止的所有音节；`fx name` 模板只匹配带该标记的音节。
+
+## 变量 [#variables]
+
+`$name`（字母与下划线组成，不区分大小写）会在 Lua 表达式求值前展开，因此 `!$start+200!` 可以直接运算，而字符串变量需要加引号（`!"$style"!`）。
+
+| 变量 | 含义 |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | 整行的开始、结束、持续时间与中点（毫秒） |
+| `$sstart` `$send` `$sdur` `$smid` | 音节相对行开始的起点、终点、时长与中点（毫秒） |
+| `$skdur` | 音节时长（厘秒） |
+| `$start` `$end` `$dur` `$kdur` `$mid` | 在音节内取音节值，其余情况取整行值 |
+| `$si` `$syln` `$li` | 音节序号（首标签前为 0）、音节总数与该行在文件中的序号 |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | 整行水平边界与宽度（像素） |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | 整行垂直边界与高度 |
+| `$lx` `$ly` | 按整行对齐方式算出的 `\pos` 坐标 |
+| `$sleft` `$scenter` `$sright` `$swidth`、`$stop` `$smiddle` `$sbottom` `$sheight` | 音节屏幕边界 |
+| `$sx` `$sy` | 音节 `\pos` 坐标 |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | 在音节内取音节值，其余情况取整行值 |
+| `$layer` `$style` `$actor` | 卡拉OK 行的图层、样式与说话人 |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | 行边距（为 0 时回退至样式边距） |
+
+在 `template line` 中，短变量（`$start`、`$end`、`$kdur` 等）仅在 `pre-line` 正文里指代整行，在 `line` 正文本身则分别指代各个音节：
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+引用未知变量会记录问题并在输出中原样保留 `$name`。
+
+## 表达式与代码行 [#expressions-and-code]
+
+`!…!` 对其中的 Lua 表达式求值并插入结果（`{\pos(!$x+10!,$y)}`）。表达式内不能包含 `!`。如果返回 `nil` 或 `false`，输出中会原样保留 `!…!`，所以下列辅助函数都会返回空字符串。
+
+代码行与模板共享同一个 Lua 环境，代码行里定义的函数和变量可供后续模板直接调用：
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+可用全局变量：
+
+| 名称 | 含义 |
+| --- | --- |
+| `line` | 正在构建的输出行（在 `code` 行中则为源卡拉OK 行） |
+| `orgline` | 源卡拉OK 行 |
+| `syl` | 当前音节（`furi` 中为注音段，`char` 中为字符，`multi` 中为高亮段） |
+| `basesyl` | 注音段所属的父音节 |
+| `meta` | 脚本属性（`res_x`、`res_y` 等） |
+| `j`、`maxj` | 当前循环次数与总循环次数 |
+| `fxgroup` | 控制 `fxgroup` 模板开关的表（例如在 `code line` 里写 `fxgroup.funky = line.actor == "funky"`） |
+| `string`、`math`、`_G` | 标准 Lua 库与全局表 |
+
+| 函数 | 作用 |
+| --- | --- |
+| `retime(mode, a, b)` | 设置输出行的开始与结束时间 |
+| `relayer(n)` | 设置输出行图层 |
+| `restyle(name)` | 设置输出行样式 |
+| `maxloop(n)` | 运行中途修改循环总次数 |
+| `loopctl(j, maxj)` | 设置当前循环计数与总次数 |
+| `remember(name, value)` | 存入并返回 `value`（`remember_line`、`remember_syl`、`remember_basesyl` 分别将作用域限定在当前行、音节或基础音节） |
+| `remember_if(name, value, condition)` | 仅当 `condition` 为真时存入 `value` |
+| `recall(name, default)` 或 `recall.name` | 读取已存值或返回 `default` |
+
+`retime` 的偏移 `a`（开始）与 `b`（结束）单位均为毫秒（传入未知模式时行时间不变）：
+
+| 模式 | 开始时间 | 结束时间 |
+| --- | --- | --- |
+| `syl` | 音节开始 + a | 音节结束 + b |
+| `presyl` | 音节开始 + a | 音节开始 + b |
+| `postsyl` | 音节结束 + a | 音节结束 + b |
+| `line` | 行开始 + a | 行结束 + b |
+| `preline` | 行开始 + a | 行开始 + b |
+| `postline` | 行结束 + a | 行结束 + b |
+| `start2syl` | 行开始 + a | 音节开始 + b |
+| `syl2end` | 音节结束 + a | 行结束 + b |
+| `sylpct` | 音节开始 + 音节时长的 a% | 音节开始 + 音节时长的 b% |
+| `set` 或 `abs` | a | b |
+
+## 问题排查 [#problems]
+
+出错不会中断整次运行：模板处理器会记录错误并继续执行，失败的 `!表达式!` 原样留在输出中。错误信息会报告运行后的字幕列表行号：
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+若运行中出现错误，出错的模板行和代码行会被自动选中（第一条设为当前行），角落的运行通知卡片会保持打开并显示*应用卡拉OK 模板时报告了问题*，完整详情可到**视图 › 日志**查看。
+
+常见错误包括 Lua 运行时错误、未知变量、无效修饰符（如 `template syl wobble`）、非数字的 `loop` 次数、未给名称的 `fx`，以及互相冲突的类别（如 `template line syl`）。
+
+默认在**文件 › 设置 › 自动化**的 **Lua 追踪级别** 3 下即可看到这些信息；调低级别会屏蔽部分提示。
+
+## 应用到已选行 [#applying-to-selected-lines]
+
+**将卡拉OK 模板应用到已选行**只为选中的卡拉OK 行重新生成输出（如果选中的是生成行，则自动定位到它们的源卡拉OK 行）。
+
+为了保证计数器与 `remember` 状态与完整运行完全一致，处理器仍会从头求值到最后一条选中行，但只原地替换所选行先前的生成结果（原本没有生成结果的则追加到文件末尾）。未选中行上的报错会被静默跳过。
+
+每次运行都会在 `[Aegisub Extradata]` 中为生成行打上源卡拉OK 行标记（Aegisub 3.4+ 会原样保留，无关闭开关），从而在重新打开文件后依然能精确局部重算。
+
+如果文件缺少这些标记（例如由旧版 HikariSub 或其他编辑器保存），HikariSub 会把现有 `fx` 行与未选中行重新算出的结果比对匹配。若因模板、源行变动或随机数导致无法匹配，文件不做任何修改，并提示先执行一次完整应用以给所有行打上标记。
+
+## 耗时统计 [#how-long-it-took]
+
+每次运行结束后，状态栏会显示 10 秒钟的耗时摘要：
+
+*卡拉OK 模板：在 1.50 s 内由 2 条卡拉OK 行生成 30 行。1 个模板问题：详见日志。*
+
+**视图 › 日志**会记录同一份摘要，随后列出文字测量耗时和每条模板的耗时，按从慢到快排序（局部重跑只统计所选行的耗时）：
+
+```
+Measuring the karaoke lines: 250 ms
+Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
+Code line 1 (code once, Default): 0.4 ms
+```
+
+## 渲染开销 [#render-cost]
+
+过重的特效会导致播放掉帧。**视频 › 渲染开销**（也可在视频右键菜单中开启，需要打开视频，默认无快捷键）会在画面左上角叠加每帧渲染耗时。使用 libass 时，还会统计绘制事件数、位图数、总像素数（百万像素）以及使用模糊或矢量裁剪的行数。
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="视频顶部两行白色叠加文字：Subtitles drawn in 1.2 ms，以及 1 event(s), 3 bitmap(s), 0.18 Mpx"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>字幕：Jibrill。</figcaption>
+</figure>
+
+无字幕的帧显示*此帧无字幕*。统计本身的开销不计入显示的渲染耗时。
+
+在 [`.hss` 文件](/zh-Hans/docs/basics/hss)中，生成结果超出单帧预算的源行会在正文单元格末尾显示时钟图标。点击即可打开**播放较慢**弹窗，对比实际毫秒耗时与帧预算，预览更轻量的参数方案并点击**使用此方案**应用（或点**不再警告此行**忽略）。
+
+## 与旧版及 Aegisub 的差异 [#not-in-hikarisub]
+
+原来的*卡拉OK 模板*导出筛选器已整合为[导出前步骤](/zh-Hans/docs/basics/export#before-export)中的**应用卡拉OK 模板**，仅作用于导出的副本。如需改动当前打开的文档，请运行宏或使用模板编辑器。
+
+与 Aegisub 3.2.2 模板处理器的差异如下：
+
+- **不再暴露 `f` 和 `err` 全局变量：**求值 `!表达式!` 后不再把上一个表达式的编译函数或错误信息挂到全局。
+- **不再输出 5 级逐音节刷屏日志：**即使把 **Lua 追踪级别** 设为 5，也不再打印逐音节追踪行（*Applying template to one syllable with text: …*），问题报错照常记录。
+- **无法测量的文本宽度按 0 处理：**记录 *could not measure text in the Style …* 并继续运行，不再以 Lua 错误中断。
+- **运行开始时锁定样式快照：**在 `code` 行内修改 `line.styleref`、`styles` 或 `aegisub.text_extents` 不再影响后续音节测量（`char` 模板仍通过 `aegisub.text_extents` 测量字符）。

@@ -1,0 +1,262 @@
+---
+title: "布局"
+description: "自由排列面板、切换内置布局、保存自定义布局，并搭配侧边栏与多窗口工作。"
+---
+
+import layoutsLightAv1 from './images/layouts-light-av1.mp4';
+import layoutsLightH264 from './images/layouts-light-h264.mp4';
+import layoutsDarkAv1 from './images/layouts-dark-av1.mp4';
+import layoutsDarkH264 from './images/layouts-dark-h264.mp4';
+import layoutsStillLight from './images/layouts-still-light.webp';
+import layoutsStillDark from './images/layouts-still-dark.webp';
+import menuLight from './images/layout-menu-light.webp';
+import menuDark from './images/layout-menu-dark.webp';
+import manageLight from './images/manage-layouts-light.webp';
+import karaokeLight from './images/karaoke-layout-light.webp';
+import karaokeDark from './images/karaoke-layout-dark.webp';
+import manageDark from './images/manage-layouts-dark.webp';
+import viewMenuLight from './images/view-menu-light.webp';
+import viewMenuDark from './images/view-menu-dark.webp';
+
+HikariSub 主窗口由多个面板组成，包括视频、音频、行编辑器、字幕列表等。面板可随意移动、叠放为标签页、拖出为独立浮动窗口或关闭。布局即这些面板的排布方案。在主布局之外，窗口左右边缘各设有一个[侧边栏](#side-bars)，用来停靠 AI 与工具面板。
+
+每个文档标签页独立维护自己的布局，正在翻译的文件和正在打轴的文件可以在同一窗口中各自采用不同排布。调整面板绝不会改动字幕内容，也不会产生撤销记录。
+
+打开的标签页直接排在标题栏的菜单与布局按钮之后，省去额外的标签栏高度。窗口变窄时，菜单会优先折叠进**更多菜单**，尽量留出标签页空间。
+
+## 内置布局 [#the-built-in-layouts]
+
+<ThemedClip
+  light={{ av1: layoutsLightAv1, h264: layoutsLightH264, poster: layoutsStillLight }}
+  dark={{ av1: layoutsDarkAv1, h264: layoutsDarkH264, poster: layoutsStillDark }}
+  width={1000}
+  height={600}
+  label="载入《Sprite Fright》画面的同一窗口通过标题栏布局按钮依次切换“编辑”、“时间轴”、“翻译”、“排版”与“卡拉OK”五种内置布局"
+/>
+
+- **编辑**（默认）：视频与音频并排位于上方，行编辑器在音频下方，字幕列表铺在底部。
+- **时间轴**：在“编辑”布局基础上隐藏视频面板。
+- **翻译**：在“编辑”布局基础上隐藏音频面板。切换到该布局时会询问是否为当前文件开启翻译模式。
+- **排版**：大尺寸视频居上，下方为行编辑器与紧凑的字幕列表并排。
+- **卡拉OK**：视频与[模板编辑器](/zh-Hans/docs/karaoke/template-editor)并排，行编辑器作为后方标签页叠放在模板编辑器中；下方音频面板横跨整个窗口宽度，让单行音节占满波形区域；最底端为紧凑字幕列表。切换至此布局会自动开启卡拉OK 模式，并在字幕列表中折叠生成行。
+
+切换布局不会改变窗口尺寸，只作用于当前标签页，且不影响[侧边栏](#side-bars)。[时间轴后处理器](/zh-Hans/docs/basics/timing#timing-postprocessor)与样式面板默认位于工具侧边栏；如果将它们移出侧边栏，切换到“时间轴”时时间轴后处理器会停靠在音频旁，切换到“排版”时样式面板会停靠在视频旁。
+
+### 卡拉OK 模式与折叠 [#karaoke-mode-and-folding]
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="卡拉OK 布局：左上为视频，右侧为模板编辑器且行编辑器位于其后方标签页，中间音频面板以卡拉OK 模式横跨整个宽度并显示当前行各音节，底部为定位在第 36 行的紧凑字幕列表"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>卡拉OK 布局。字幕：Jibrill。</figcaption>
+</figure>
+
+切换到卡拉OK 布局时不弹出询问，也不改动文件内容，仅自动开启音频面板的[卡拉OK 模式](/zh-Hans/docs/karaoke/split-and-join#turning-karaoke-mode-on)和字幕列表的[折叠生成行](/zh-Hans/docs/basics/grid#folding-generated-lines)。基于卡拉OK 布局保存的自定义布局行为相同。
+
+之后切换回其他布局时，只关闭当初由卡拉OK 布局自动打开的开关。若切换前就已开启，或在卡拉OK 布局中手动切换过这两个状态，则保持原状。
+
+**字幕行 | 卡拉OK** 切换按钮与**折叠生成行**在任何布局下均可使用。切换标签页、打开文件或执行**重置当前布局**均不会改变两者的状态。
+
+### 即输即生效 [#typing-applies-itself]
+
+在卡拉OK 布局中，行编辑器输入内容后无需按 <kbd>Enter</kbd> 即可应用：
+
+- 停止按键 300 ms 后自动应用，焦点离开文本框时则立刻应用，确保点击卡拉OK 条或字幕列表时始终以当前可见文本为准。
+- 每次应用都会同步更新字幕列表、卡拉OK 条与视频预览。
+- 连续输入合并为一次撤销步骤。停顿超过约一秒，或切换行、按 <kbd>Enter</kbd>、撤销、保存后，下一次输入会开启新的撤销步骤。在应用前，文本框内按 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 会逐字撤销。
+
+此行为覆盖正文输入框与翻译模式下的译文输入框，在卡拉OK 布局中始终启用且不设开关。其他所有布局都会保留[草稿](/zh-Hans/docs/basics/line-editor#applying-changes)，直到按 <kbd>Enter</kbd> 或切换至另一行才提交。
+
+## 选择布局 [#choosing-a-layout]
+
+标题栏菜单后的布局按钮会显示当前标签页所用布局的名称。点击该按钮，或打开**视图 › 布局**：
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="标题栏布局按钮下展开的布局菜单，按钮显示为“带视频审校”，菜单列出编辑、时间轴、翻译、排版、卡拉OK，以及两个已保存布局“仅字幕”与“带视频审校”（已选中），下方为布局另存为…、重置当前布局、恢复上一个布局、管理布局与锁定布局"
+    width={700}
+    height={400}
+    className="rounded-lg border"
+  />
+  <figcaption>包含两个已保存自定义布局的布局菜单。</figcaption>
+</figure>
+
+菜单依次列出内置布局、个人保存的布局以及[插件提供的布局](#layouts-from-plugins)，随后提供：
+
+- **布局另存为…**：将当前标签页的面板排布保存为新名称
+- **重置当前布局**：还原当前标签页布局，撤销此后的面板拖拽调整
+- **管理布局**：重命名或删除已保存的布局
+
+使用键盘时，按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 进入菜单栏，再用方向键移至布局按钮。
+
+## 保存自定义布局 [#saving-your-own]
+
+排好面板后选择**布局另存为…**，输入不超过 64 个字符的名称。若名称与已有布局重复，对话框会发出提示并将确认按钮变为**替换**。内置布局的名称不可复用。
+
+已保存布局是一份快照，之后再移动面板不会改动已保存的方案，除非重新保存。已保存的布局在所有标签页中均可调用。
+
+打开文件夹作为项目后，项目专属布局会排在个人布局上方，详见[项目层级](/zh-Hans/docs/basics/project-tiers#font-catalogues-layouts-shapes-and-tags)。
+
+<figure>
+  <ThemedImage
+    light={manageLight}
+    dark={manageDark}
+    alt="管理布局窗口，列出两个自定义布局，选中行右侧带有重命名与删除按钮"
+    width={380}
+    height={308}
+    className="rounded-lg border"
+  />
+  <figcaption>管理布局窗口。</figcaption>
+</figure>
+
+在**管理布局**中，点击铅笔图标、按 <kbd>F2</kbd> 或双击可重命名布局（<kbd>Enter</kbd> 保存，<kbd>Esc</kbd> 取消）；点击垃圾桶图标或按 <kbd>Delete</kbd> 并在确认后删除。正在使用已删布局的标签页会保留当前的面板排布。
+
+### 插件提供的布局 [#layouts-from-plugins]
+
+[插件](/zh-Hans/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)可以附带布局。它们显示在**视图 › 布局**、标题栏布局菜单和**管理布局**中并排在个人布局之后，名称旁带括号标注所属插件名并附带插件图标。**管理布局**会按所属插件分组展示。
+
+选用插件布局的方式与普通已保存布局一致，**重置当前布局**也会还原至该插件布局。插件布局为只读，不能重命名、删除或移入项目；**管理布局**中会提示*由插件提供，无法在此修改。使用“布局另存为…”可保存自己的副本。*如需修改，请用**布局另存为…**另存一份。若个人布局与插件布局同名，以个人布局为准。停用或卸载插件后，其布局会从菜单中移除。
+
+## 移动面板 [#moving-panels]
+
+- 拖拽面板标题栏即可移动。拖拽时高亮区域会指示落点：拖到另一面板的标题栏或中央可叠放为标签页；拖到侧边可将目标面板一分为二；拖到窗口外缘条带可横跨或纵贯整窗；松手在空白处则变为浮动窗口。也可将面板直接拖到另一个已打开的窗口或其边缘，详见[在窗口间拖拽面板](/zh-Hans/docs/customize/windows#dragging-panels-between-windows)。
+- 双击面板标题栏可将面板切换为浮动，或将浮动面板重新停靠回原位。
+- 拖拽两个面板之间的分隔线可调整尺寸；双击分隔线可平分空间。
+- 拖拽分隔线交汇的 T 形或十字节点可同时双向调整尺寸。指针会变为移动光标，相连的边线随之同步移动，直至任一面板触及最小尺寸。
+
+### 较窄的标签页组 [#narrow-groups-of-tabs]
+
+标签页组变窄时，非活动标签页会按比例收缩，确保每个标签页仍可点击。标签页旁的工具栏只按完整形态显示或整体隐藏。样式、原文、拼写检查器、字幕列表和参考文档面板会先将工具栏折叠为紧凑模式，实在放不下时才隐藏；被隐藏的按钮仍可在该标签页组的 **⋯** 菜单中找到，拉宽区域后即重新显示。
+
+### 浮动面板 [#floating-panels]
+
+在 Windows 或 Linux 上，拖拽浮动面板标题栏上除 **⋯** 按钮外的任意位置，即可将其重新停靠回主窗口，高亮区域会标明落点。在 Wayland 下，拖拽时浮动面板会暂时让开，便于精准放入下方面板。
+
+在 Windows 和 X11 上，浮动窗口紧随指针移动，在非高亮区域松手即可停留在新位置。桌面环境的窗口移动快捷键（如 Hyprland 的 <kbd>Super</kbd>+拖拽）仍可用于吸附或平铺。双击标题栏可重新停靠，右键可打开面板菜单，拖拽四边或四角可调整大小。
+
+点击面板的 **⋯** 按钮（或右键点击其标题栏）可打开面板菜单：
+
+- 该面板自身的选项（若有）
+- **移动面板…**
+- **标签页左移**与**标签页右移**（与其他标签页叠放时显示）
+- **浮动**（浮动面板则显示**停靠**）
+- **锁定布局**：详见[锁定布局](#locking-the-layout)
+- **关于**与插件名称（仅[插件面板](/zh-Hans/docs/plugins/using-plugins#plugin-panels)）
+- **关闭**
+
+关闭面板只是将其隐藏。**视图 › 面板**列出所有面板（HikariSub 内置面板之后列出[插件面板](/zh-Hans/docs/plugins/using-plugins#plugin-panels)），均提供**显示**、**浮动**或**停靠**及**关闭**操作。布局也会记录插件面板的位置。
+
+### 锁定布局 [#locking-the-layout]
+
+**视图 › 布局 › 锁定布局**（同样位于布局菜单与各面板 **⋯** 菜单中）可将所有面板固定在原位。锁定后无法拖拽、浮动、重新停靠、关闭或调换标签顺序，但仍可拖动分隔线调整面板大小。内置预设、已保存布局、**重置当前布局**、**视图 › 重置侧边栏**以及面板菜单中的移动与关闭项都会变灰不可用。
+
+锁定前需先将浮动面板停靠回去；只要仍有浮动面板，**锁定布局**就会保持灰显。锁定状态下首次尝试拖拽面板时，会提示*布局已锁定*并附带**解锁**按钮。查找等打开面板的命令仍会在其停靠位置展开面板。锁定状态随标签页、会话、字幕文件布局与已保存布局一并保存。
+
+### 面板默认打开位置 [#where-a-panel-opens]
+
+已分配至[侧边栏](#side-bars)的面板会在对应侧边栏打开，若侧边栏原处于隐藏状态则自动展开。其余面板会回到在当前标签页布局中上次所在的位置。尚未记录过位置的面板会在固定区域打开，不会凭空浮动或被遮挡：
+
+- **参考文档**、**拼写检查器**与**日志**默认沿窗口底部打开，同时打开多个时共用一个标签页组。首次打开**参考文档**时，它位于字幕列表下方。
+- **样式**、**模板编辑器**、**原文**与**时间轴后处理器**各有专属默认位置（时间轴后处理器停靠在音频旁）。
+- **时间平移**、**查找**与**自动化**默认在字幕列表右侧的一列中共用标签页打开，字幕列表保持左缘不变并优先让出宽度。若字幕列表已关闭或浮动，则该列贴靠窗口右缘。
+
+时间平移和查找初始停靠在工具侧边栏，只有在移出侧边栏后才会使用上述右侧列。内置布局未预留时间平移、查找与自动化的位置，因此**重置当前布局**会重新关闭它们；自定义保存的布局则按保存时的样子还原。
+
+在小屏幕上首次打开面板时，它会作为标签页添加到最近的面板中，避免把其他面板挤出视野。
+
+### 通过键盘调整布局 [#from-the-keyboard]
+
+**视图 › 移动面板…**用于移动当前聚焦的面板。先选择目标位置（**合并为标签页**、**左侧**、**上方**、**右侧**、**下方**、**浮动**、**左侧边栏**或**右侧边栏**）及参照面板，再点击**移动**。**调整大小**可按像素精确设置宽高。该对话框不会自动关闭，便于连续调整多个面板。
+
+按 <kbd>F6</kbd> 与 <kbd>Shift</kbd>+<kbd>F6</kbd> 可在面板间前后切换焦点，顺序为左侧边栏、主窗口各面板、右侧边栏。
+
+## 侧边栏 [#side-bars]
+
+每个窗口的左右边缘各有一个独立于标签页布局的侧边栏：
+
+- **AI 侧边栏**（默认在左侧）存放[智能体](/zh-Hans/docs/ai/agent)与[审阅](/zh-Hans/docs/ai/review#the-review-panel)面板。
+- **工具侧边栏**（默认在右侧）存放[资源管理器](/zh-Hans/docs/basics/projects#the-explorer)、查找、时间平移、时间轴后处理器、样式与[问题](/zh-Hans/docs/checking/qc-notes)（含 QC 备注）。未打开项目时默认显示查找面板。
+
+侧边栏顶部是一排图标，下方每次显示一个面板。悬停图标可查看面板名，点击图标打开对应面板，再次点击当前活动面板的图标则隐藏侧边栏。
+
+- 通过标题栏按钮、**视图 › 左侧边栏**或**视图 › 右侧边栏**可开关侧边栏。<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> 切换左侧边栏，右侧边栏默认无快捷键。打开位于隐藏侧边栏内的面板时，侧边栏会自动展开。
+- 拖拽侧边栏内侧边缘可调整宽度。初始宽度约为 320 px；拖至窄于 240 px 会自动隐藏侧边栏，同时记住之前的宽度。
+- **视图 › 交换侧边栏**可对调左右侧边栏的位置、面板与宽度。**文件 › 设置 › 外观 › 窗口 › AI 侧边栏**提供同样的**左侧**或**右侧**设置。从右至左的界面语言会自动镜像排布，将 AI 侧边栏置于右侧。
+- **视图 › 重置侧边栏**可恢复默认面板与宽度。
+
+**左侧边栏**、**右侧边栏**与**交换侧边栏**均可在**文件 › 设置 › 快捷键**中绑定按键。<kbd>Ctrl</kbd>+<kbd>B</kbd> 依然保留给**加粗**。
+
+<figure>
+  <ThemedImage
+    light={viewMenuLight}
+    dark={viewMenuDark}
+    alt="视图菜单：依次为命令面板…（Ctrl+Shift+P）、布局、未勾选的左侧边栏（Ctrl+Alt+B）与右侧边栏、交换侧边栏、重置侧边栏、面板与移动面板…、资源管理器与日志、节点特效（Ctrl+Shift+E）与全屏排版，以及字幕列表标签显示、标记当前帧字幕行（已勾选）与行编辑器隐藏标签"
+    width={274}
+    height={454}
+    className="rounded-lg border"
+  />
+  <figcaption>两侧边栏均处于隐藏状态时的“视图”菜单。</figcaption>
+</figure>
+
+### 将面板移入侧边栏 [#moving-panels-into-a-side-bar]
+
+除字幕列表、视频、音频和行编辑器外，其余任意面板（包括 AI 面板与[插件面板](/zh-Hans/docs/plugins/using-plugins#plugin-panels)）都可放入任一侧边栏。
+
+- 面板的 **⋯** 菜单提供**移至左侧边栏**与**移至右侧边栏**。已在侧边栏中的面板则提供**移出侧边栏**、**在侧边栏中左移**与**在侧边栏中右移**。
+- **移动面板…**对话框同样包含**左侧边栏**与**右侧边栏**选项。
+- 沿图标条拖拽图标可调整顺序，拖到另一侧边栏的图标条上即可跨栏移动。暂不支持在侧边栏与中央停靠区之间直接拖拽。
+- 点击**浮动**可将面板从侧边栏弹出为独立窗口，点击**停靠**则回到原侧边栏。
+- 点击**关闭**会从图标条移除该面板，下次打开时将回到主布局。
+
+空侧边栏会显示*将面板拖放到此处*。勾选**文件 › 设置 › AI › AI 功能 › 关闭所有 AI 功能**后，变空的 AI 侧边栏会自动隐藏，其切换按钮也会灰显。
+
+### 侧边栏归属窗口 [#side-bars-belong-to-the-window]
+
+侧边栏归属于窗口本身，切换标签页、切换布局或执行**重置当前布局**均不会影响侧边栏。某布局需要打开的面板若位于侧边栏中，仍会在侧边栏内展开。侧边栏的任何改动都会实时写入[会话](/zh-Hans/docs/basics/files-and-formats#sessions)，新打开的窗口也会沿用最新的侧边栏配置。
+
+从旧版本升级时，此前停靠在字幕列表右侧的面板会自动迁入侧边栏一次：AI 面板归入左侧，工具面板归入右侧，已保存的自定义布局保持不变。升级后首次启动时，仅当窗口宽度不小于 2140 px 才会同时展开两侧边栏，较窄的窗口只默认展开工具侧边栏。屏幕窄到无法同时容纳主区域与两侧边栏时，展开一侧会自动收起另一侧。
+
+## 多窗口 [#windows]
+
+可以同时打开多个 HikariSub 窗口（例如每个显示器各放一个）。每个窗口都有独立的标签页、菜单栏、面板、布局与[侧边栏](#side-bars)。完整说明见[多窗口](/zh-Hans/docs/customize/windows)。
+
+### 将标签页移到其他窗口 [#moving-a-tab-to-another-window]
+
+将标签页拖出标题栏即可新建窗口，拖到另一窗口的标签栏上可移入该窗口，也可右键标签页选择**将标签页移至新窗口**或**将标签页移至窗口 ›**。移出窗口中的最后一个标签页时，原窗口会自动关闭。详见[将标签页移到其他窗口](/zh-Hans/docs/customize/windows#moving-a-tab-to-another-window)。
+
+### 各窗口独立与共享的内容 [#what-each-window-has]
+
+每个窗口独立维护自己的标签页、[项目](/zh-Hans/docs/basics/files-and-formats#projects)、菜单栏、布局、[侧边栏](#side-bars)、行编辑器、状态栏以及视频与音频，但同一时刻仅有一个窗口处于播放状态。设置、快捷键、已保存布局、最近文件、自动化、日志、样式管理器和字幕对比参考则在所有窗口间共享。详见[各窗口独立与共享的内容](/zh-Hans/docs/customize/windows#what-each-window-has)。
+
+### 关闭窗口 [#closing-windows]
+
+点击标题栏的 ×、选择**文件 › 关闭窗口**或按 <kbd>Alt</kbd>+<kbd>F4</kbd>，仅关闭当前窗口，并只询问该窗口中未保存的改动；关闭最后一个窗口即退出 HikariSub。**文件 › 退出**会将所有窗口的未保存改动汇总在同一列表中询问，再全部关闭。详见[关闭窗口](/zh-Hans/docs/customize/windows#closing-windows)。
+
+### 断开显示器时 [#when-a-monitor-is-unplugged]
+
+在 Windows 和 X11 上，原本位于已断开显示器上的窗口会自动移到重叠面积最大的屏幕，若无重叠则移回主屏幕。详见[断开显示器时](/zh-Hans/docs/customize/windows#when-a-monitor-is-unplugged)。
+
+### 会话中的多窗口 [#windows-in-a-session]
+
+[会话](/zh-Hans/docs/basics/files-and-formats#sessions)会记录每个窗口的尺寸、标签页顺序、当前标签页及最大化状态（在 Windows 与 X11 上还记录窗口位置）。详见[会话中的多窗口](/zh-Hans/docs/customize/windows#windows-in-a-session)。
+
+## 保存在字幕文件中的布局 [#layouts-in-your-files]
+
+保存 ASS 文件时，HikariSub 会把当前标签页的布局写入 `[Hikari]` 小节，其他软件会自动忽略该小节，再次打开文件时就能还原面板排布。单纯调整布局不会将文件标为已修改，只会在下次保存时一并写入。
+
+关闭**文件 › 设置 › 脚本属性 › 在字幕文件中保存面板布局**即可停止写入 `[Hikari]` 小节。SRT 等纯文本格式只在会话中保存布局。
+
+新建标签页会复制当前标签页的布局；若打开的文件处于翻译模式，则默认采用“翻译”布局。
+
+## 无法恢复布局时 [#if-a-layout-cant-be-restored]
+
+HikariSub 会在使用过程中实时保存布局。若启动时（例如更新版本后）无法加载布局，HikariSub 会改用“编辑”布局并弹出通知，同时保留之前的布局文件。执行**视图 › 布局 › 恢复上一个布局**即可退回此前保存的布局。
+
+<PageCredits commons />

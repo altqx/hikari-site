@@ -1,0 +1,726 @@
+---
+title: "新增功能"
+description: "HikariSub 0.1 的版本更新记录，按最新优先排列。"
+---
+
+版本按发布时间倒序排列。获取最新安装包请前往[安装指南](/zh-Hans/docs/get-started/install)。
+
+## 0.1.0-rc.1 [#010-rc1]
+
+发布于 2026-12-27。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.1)
+
+### 0.1.0-rc.1 新增内容 [#new-in-010-rc1]
+
+#### Windows ARM64 与 Linux ARM64 安装包 [#windows-arm64-and-linux-arm64-packages]
+
+- **Windows ARM64**：提供面向 Windows 11 ARM64（内部版本 22000 及以上）的原生安装程序（`HikariSub-0.1.0-rc.1-windows-arm64-setup.exe`）与便携版 ZIP（`HikariSub-0.1.0-rc.1-windows-arm64.zip`），以及原生 `windows-arm64` AI 组件。内置的 MKVToolNix 通过 Windows 11 Prism 转译运行。
+- **Linux ARM64（`aarch64`）**：提供面向 glibc 2.34 及以上的原生 AppImage、Flatpak、`.deb`（`arm64`）、`.rpm`（`aarch64`）、`.tar.gz` 及 `linux-arm64` AI 组件。详见[安装指南](/zh-Hans/docs/get-started/install)。
+
+#### 五种界面语言全部完成本地化 [#complete-localisation-across-five-languages]
+
+- **五种语言 100% 完整覆盖**：英语（`en`）、韩语（`ko-KR`）、波兰语（`pl`）、泰米尔语（`ta`）与泰语（`th-TH`）已完整覆盖全部 60 份 Fluent 词条库（12,471 条消息 ID），无任何未翻译条目。
+- **全界面即时切换**：更改**界面语言**后，AI、MKV 封装、各面板文案与 AI 模型选择器都会立即跟随更新。
+
+#### 字幕渲染器与复杂文字塑形 [#subtitle-renderers-and-complex-script-shaping]
+
+- **`altqx/libass`（`0.17.5-altqx-e5752864`）**：同步上游 `libass` 主分支与 10WH 性能优化批次，加入针对泰文及其他复杂文字的 Uniscribe 对齐 GPOS 字距保护，以及 `HB_BUFFER_FLAG_DO_NOT_INSERT_DOTTED_CIRCLE`。
+- **`altqx/VSFilterMod`（`v1.4.0-hikari.5`）**：在全部四个平台（`Windows x64`、`Windows ARM64`、`Linux x86_64`、`Linux aarch64`）上内置，静态链接 HarfBuzz `15.2.0` 复杂文字塑形（支持泰文声调符号与 SARA AM、阿拉伯文、天城文、希伯来文等），将 FreeType `emPixels` 上限提升至 `65535`，Linux 端最低兼容 `glibc 2.34`。
+
+#### 界面打磨与 `libhss` [#ui-polish-and-libhss]
+
+- **标题栏圆形头像与界面统一**：已登录账号会在标题栏显示圆形 GitHub 头像（或首字母缩写，同步需处理时显示警示圆点），同时打磨了对话框与面板的间距与排布。
+- **公开发布 `libhss` crate**：HikariSub 的 `.hss` 解析与编译库现以 MIT 协议发布至 crates.io（[`libhss` `0.1.0`](https://github.com/altqx/libhss)）。
+
+#### 相对 0.1.0-beta.8 与 0.1.0-beta.9 的性能表现 [#performance-vs-010-beta8-and-010-beta9]
+
+在 Linux（`GTX 1070 Ti`，静默窗口环境）下测得：
+
+| 测试场景 | 实测结果 | 变化 |
+| --- | --- | --- |
+| 1080p MPEG-4 播放伴随高负载 ASS | **13.75 ms/帧**（0 丢帧） | 较 `beta.8`**−32.8%**，较 `beta.9`**−3.5%** |
+| 字幕列表滚动（50,000 行） | — | 较 `beta.9`**−8.5%** |
+| 音频拖动定位 | — | 较 `beta.9`**−7.8%** |
+| 空闲 CPU 占用 | 单核**0.3%** | — |
+
+GPU R8 字幕图集与 GPUI 局部重绘的后续优化将在未来版本继续推进。
+
+## 0.1.0-beta.9 [#010-beta9]
+
+发布于 2026-12-26。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.9)
+
+### 0.1.0-beta.9 新增内容 [#new-in-010-beta9]
+
+#### 可选 HikariSub 账号、同步、云端样式与 GitHub 克隆 [#optional-hikarisub-accounts-sync-cloud-styles-and-github-cloning]
+
+- **可选 GitHub 登录**：可通过标题栏**登录**或**文件 › 设置 › 账号**登录（连接 `accounts.hikarisub.org`，仅校验只读的 GitHub `read:user` 资料，服务端立即丢弃 GitHub 令牌）。无需账号仍可离线使用全部功能；账号不含 AI 功能，也绝不与使用数据或崩溃报告关联（崩溃报告脱敏会抹除账号与 GitHub 令牌前缀）。会话令牌存于本机非漫游凭证存储区。详见[账号与同步](/zh-Hans/docs/customize/accounts)。
+- **附带 20 个历史版本的加密设置同步**：可按需勾选同步**设置**、**快捷键**、**布局**、**个人片段与节点库**、**卡拉OK 与模板预设**、**个人样式库**以及**插件（列表、开关状态与非敏感设置）**。同步数据在服务端以按账号隔离的 `AES-256-GCM` 信封加密存储（非端到端加密）。**同步历史**为每种类型保留最多 20 个近期版本，支持预览与**恢复此版本**；**比较同步冲突**支持逐项解决冲突。机密凭证、本地路径、硬件设置、AI 设置、受信任文件夹与最近会话绝不同步。
+- **云端样式（最多 100 套）**：[样式管理器](/zh-Hans/docs/basics/styles#cloud-styles)新增**云端**层级，可跨设备存储最多 100 套样式（仅记录字体名称、不上传字体文件，并带离线只读缓存）。
+- **逐机审批的插件同步**：同步过来的市场插件绝不会静默自动安装，而是在[插件面板](/zh-Hans/docs/plugins/using-plugins#syncing-plugins-across-computers)的**等待审批（已同步）** 下等待核验签名与权限（**查看并安装…** 或**跳过**）；从本地文件侧载的插件则会列在只读的**来自其他设备（从文件安装）** 中。
+- **GitHub 仓库克隆**：登录后可从主页**克隆仓库…**、**文件 › 克隆仓库…** 或**源代码管理**克隆仓库，支持浏览与筛选**你的 GitHub 仓库**，并可在**文件 › 设置 › 账号 › GitHub 克隆**中按需安装只读的**HikariSub Repository Reader**GitHub App（`Contents: read`、`Metadata: read`）以克隆私有仓库。提交、推送与拉取仍由**文件 › 设置 › 托管账号**下的源代码管理负责。
+- **导出与注销**：**下载我的数据…** 与**删除我的账号…** 位于**文件 › 设置 › 账号 › 数据与隐私**。
+
+#### 节点特效：图像描摹 [#node-effects-image-tracing]
+
+- **`Image` 纹理节点（`textures.image`）**：加载脚本旁的光栅图片（PNG、JPEG、WebP、GIF 或 BMP），接入**纹理色阶**、**描摹**、**采样**、**混合**或**调整**节点，生成单行 256 KB 限制内的便携式 ASS 矢量绘图，支持**缩放**、**通道**（**亮度**、**Alpha**、**红**、**绿**、**蓝**）与**重复**（**单次**、**平铺**）。图片路径相对项目或文档目录保存（上限 64 MB、单边 8192 px、1600 万像素），磁盘文件变动时自动刷新。详见[程序化纹理与图像描摹](/zh-Hans/docs/karaoke/procedural-textures#image)。
+
+#### 重构 AI 面板、Swarm 界面、MCP `2026-07-28` 与工作室 AI 工具 [#redesigned-ai-panel-swarm-ui-mcp-2026-07-28-and-studio-ai-tools]
+
+- **自适应停靠 AI 面板与会话栏**：智能体面板可按宽度自适应切换**紧凑**（480 px 以下，抽屉浮层）、**分栏**（480–839 px，侧边会话栏）与**工作室**（840 px 及以上，三栏布局带可开关的**上下文**检查器）。虚拟化会话栏新增**全部** / **运行中** / **待处理** / **已置顶** / **已归档**筛选、会话类别（**对话**、**Honya**、**排版**、**Swarm**）、按集数与项目分组（**自动按集数分组**）、后台多语种（Unicode/CJK/泰文/韩文/拉丁文）全文检索，以及基于 Thread Store v2 的无损**分叉会话**。详见[智能体面板](/zh-Hans/docs/ai/agent#threads)。
+- **富时间线、检查点回退与视觉质检卡片**：支持增量 Markdown 流式渲染与代码块**复制**、可折叠思考过程（*思考了…*）、归组展示的读取/检查工具调用（*已检查 N 项*）、可点击跳转的时间戳（`04:12.40`）与行号（`L142`）胶囊、输入框上方的分页**待处理操作**托盘、双击 <kbd>Esc</kbd> 或 `/rewind` 呼出的三范围**回退检查点**（**字幕与对话**、**仅字幕**、**在此分叉会话**）、词级行内差异对比与分区**保留** / **撤销**、内联**帧对比**（**修改前** / **修改后** / **分屏**）、**压制预览片段**卡片（`hikari://clips/<id>`），以及可展开并支持**原子撤销**的**批量代码编辑**卡片。
+- **富输入框、工作流模式与模型选择器**：支持 11 种领域 `@` 引用（`@lines`、`@selection`、`@style`、`@hss`、`@frame`、`@video`、`@audio`、`@glossary`、`@skill`、`@thread`、`@tab`）、拖拽/剪贴板贴图并估算 Token、分段上下文占用条及一键**压缩**、持久化多条后续指令队列（<kbd>Enter</kbd> 入队、<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 即时转向，支持 `/workflow`、`/rewind`、`/fork`、`/clear-queue`）、与权限策略解耦的**工作流模式**（**询问**、**编辑**、**规划**、**Honya**、**Swarm**），以及带**视觉** / **音视频** / **推理** / **快速**能力徽章和**推理强度**（**低**、**中**、**高**）的新版模型选择器。
+- **实时跟随 AI 焦点**：开启**跟随 AI**后，视频、字幕列表、音频、节点编辑器与样式面板会以最高 4 Hz 被动高亮智能体当前查看或修改的位置，不抢占焦点，并在人工操作时自动让出。
+- **`$swarm` 运行时、`episode-swarm` 技能与 Swarm 界面**：在带单调 `#seq` 序号的共享讨论板上协同调度多工作智能体，支持 `@mention` 零成本唤醒、运行中按成员热切模型、带类型的 `SwarmScope` 写入租约（`LineFieldScope`、`SignBlockScope`、`MuxOutputScope`）、无冲突补丁自动变基、卡顿监控器、内置 **`episode-swarm`** SEP-2640 技能（包含 `glossary-bible`、`honya-translator`、`tlc-editor`、`typesetter`、`karaoke-kfx`、`qc-verifier`、`muxer` 与 `monitor` 角色指引），以及分段式**Swarm 视图**切换器（**会话** / **总览** / **讨论板**，<kbd>Ctrl</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd>），配备**工作组**控制（**暂停**、**继续**、**引导**、**模型**、**检查**、**终止**、**紧急全部停止**）、支持一键冲突**锁定**的**Honya 设定集**抽屉、**视觉质检时间线**（**跳转** / **通过** / **要求修改**）与虚拟化**共享讨论板**。详见[Swarm 与 Swarm 视图](/zh-Hans/docs/ai/agent#swarms-and-the-swarm-view)。
+- **多模态原生音视频输入**：`gpt-6.3-astra` 通过智能体式 `video_read` 检视片段；Gemini（2.5 / 3.x / 4.x）接收原生音视频（20 MiB 以下走 `inlineData`，更大文件经受控宿主机中继走 File API 流式传输）；OpenRouter 按声明的 `input_modalities` 适配；Claude 及非视频模型接收受控的时间戳 PNG 胶片带与 `audio_peaks`。
+- **MCP `2026-07-28`、`hikari://` 资源、规范文档与 9 项 SEP-2640 技能**：升级 MCP 服务器至 `2026-07-28`（向下兼容至 `2024-11-05`），默认采用渐进式工具披露（`progressive` 默认 ≤ 4,500 Token，配合 `search_tools` 与覆盖 15 个专业分组的 `notifications/tools/list_changed`），支持 `?profile=progressive|code-mode|full` 与 `?groups=…`（`--mcp-profile`、`--mcp-groups`）、`Mcp-Session-Id` 会话隔离、工具注解、`outputSchema`/`structuredContent`、内置 `prompts/*`、MCP Tasks（`io.modelcontextprotocol/tasks`）、实时 `hikari://` 工作区/文档/媒体/字体/片段资源、六份内置 `hikari://spec/*` 规范文档，以及**九项内置 SEP-2640 技能**（`skills/list`、`skills/get`、`skill://<name>/<path>`）。详见[连接 Claude Code 或 Codex](/zh-Hans/docs/ai/connect-an-agent)与[技能](/zh-Hans/docs/ai/skills)。
+- **上下文 `Ctrl+K` 快速 AI 操作与同步工作室工作流**：在字幕列表或行编辑器中按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（或在字幕列表右键菜单点**就选中内容询问 AI…**）可呼出附带 `@selection` 与播放头位置的悬浮**快速 AI 操作**浮层（<kbd>Enter</kbd> 发至**当前会话**，<kbd>Shift</kbd>+<kbd>Enter</kbd> 开启**新建侧边会话**，内置从**翻译选中行**到**自定义指令…** 共六项预设）。智能体面板空状态与 `/run <slug>` / `/workflows` 新增五套内置**工作室工作流**（含**整集 Honya 翻译与特效排版 Swarm**），支持自定义**项目**（`.hikari/workflows/<slug>.json`）与**同步用户**（`presets/ai-workflows/<slug>.json`）模板，随**预设**（`ai-workflows`）脱敏同步。详见[快速 AI 操作](/zh-Hans/docs/ai/agent#quick-ai-actions)与[工作室工作流](/zh-Hans/docs/ai/agent#studio-workflows)。
+- **工作室 AI 工具（170 项 HA1 操作）**：
+  - **代码模式与 `.hss`**：零 IO 沙箱化 `document_script`（`doc`/`tags`/`time`/`log`、`dry_run`、审阅原子撤销）以及 `hss.check`/`hss.patch`。
+  - **字体**：`fonts.list`、`fonts.audit`、`fonts.check_coverage`、`fonts.search`、`fonts.collect`、`fonts.attach`（支持 SFNT `fvar` 与审阅原子撤销）以及 `hikari://fonts/active`。
+  - **视频/音频/封装/片段**：`media.inspect`、`media.extract_audio`（WAV/MP3/Opus）、双渲染器 `media.burn_clip`（快速 FFmpeg `libass` 或精确管道 BGRA `libass`/`VSFilterMod`）、`mux.plan`/`mux.cut`/`mux.run`，以及临时 `ClipStore`（`hikari://clips/<id>`、`clips.list`/`read`/`delete`）。
+  - **时间轴与对齐**：`audio.silence_segments`、增强的 `video.keyframes`/`audio.peaks`、`timing.snap_to_keyframes`、`timing.fix_overlaps`、`timing.apply_lead`、`align.run`。
+  - **质检、拼写、语法、日语与对比**：`qc.audit`、`spelling.check`、`grammar.check`、`japanese.tokenize`（MeCab）、`document.compare`。
+  - **可视化排版与描摹**：`visual.sample_frame_color`、`visual.measure_text_bbox`、`visual.solve_perspective`、`motion.inspect`、`motion.apply_tracking`、`node.trace_image`。
+  - **工作区、重采样、导出与语义 ASS 版本控制**：`project.status`、`project.list_files`、`project.open_document`、`document.resample`、`document.export`，以及受限范围的 `vcs.status`/`vcs.diff`/`vcs.stage`/`vcs.commit`。
+
+#### 渲染、播放、编辑器与性能 [#rendering-playback-editor-and-performance]
+
+- **确定性的重叠字幕堆叠顺序**：在任意长度的重叠无定位字幕链中前后跳转、编辑或重新加载时，堆叠位置始终与从头顺序播放保持一致（`.ass` 与 `.hss` 均生效）。
+- **字幕列表前缀塑形**：针对超长字幕行仅对可见前缀做文字塑形，包含大型矢量绘图或密集卡拉OK 的脚本在滚动与编辑时保持流畅。
+- **硬件视频解码**：Linux 上 NVDEC 现已覆盖 MPEG-4 播放；遇到偶发解码器停顿（`Stop::NoAnswer`）后，下次播放会自动重试一次硬解。
+- **面板与音频缓存、libass 脏矩形与内存优化**：引入面板/侧边栏/窗口框架缓存、音频面板波形/时间刻度/框架缓存、零拷贝 `libass` RGBA8 脏矩形合成、更紧凑的内存行结构、更快的 Myers 差异与拼写预筛，以及系统内存压力监听，显著降低帧耗时与内存占用。
+- **主页侧边栏与分隔条调整**：停留在主页标签页时，也可拖拽调整侧边栏及旁边已展开面板的尺寸。
+- **VSFilterMod `v1.4.0-hikari.3`**：Windows 与 Linux 安装包均内置 [VSFilterMod `v1.4.0-hikari.3`](https://github.com/altqx/VSFilterMod/releases/tag/v1.4.0-hikari.3)，包含无 MFC 的 Windows DirectShow 滤镜（已在 Windows 11 x64 的 MPC-HC 2.8.7 与 MPC-BE 1.9.3 中验证外挂 `\1vc` 渐变 `.ass` 及内封 MKV 字幕的 `NV12`/`P010`/`P016` 输出）、FreeType 速度与内存优化，以及 Linux `glibc 2.34` / `GLIBCXX_3.4.29` ABI 基线。
+- **发布包体积**：Windows 安装程序（`136 MiB` / `142.5 MB`）与便携版 ZIP（`229 MiB` / `240.2 MB`）；Linux Flatpak（`121 MiB` / `127.1 MB`）、`.deb`（`154 MiB` / `161.1 MB`）、AppImage（`166 MiB` / `174.2 MB`）、`.rpm`（`168 MiB` / `176.3 MB`）与 `.tar.gz`（`180 MiB` / `188.6 MB`）。全部 16 份发布产物均经 minisign 签名。
+
+#### 相对 0.1.0-beta.8 的性能与内存对比 [#performance-and-memory-vs-010-beta8]
+
+在 Linux（`GTX 1070 Ti`，无头 `gamescope` 1280×720@60，静默窗口环境对照 `0.1.0-beta.8`）下测得：
+
+| 测试场景 | 0.1.0-beta.8 | 0.1.0-beta.9 | 变化 |
+| --- | --- | --- | --- |
+| 1080p MPEG-4 播放伴随高负载字幕（24 组 ASS） | 19.67 ms/帧 | **12.98 ms/帧** | **−34.0%**（提速 1.51×） |
+| 正常退出 | 1,315 ms | **364 ms** | **−72.3%** |
+| 打开 200,000 行脚本 | 267 ms | **250 ms** | **−6.4%** |
+| 单步撤销（50,000 行） | 24.3 ms | **21.5 ms** | **−11.3%** |
+| 稳定空闲内存（50,000 行） | 402.3 MiB | **385.2 MiB** | **−17.1 MiB** |
+| 打开–编辑–关闭周期峰值 RSS | 533.2 MiB | **493.3 MiB** | **−39.9 MiB** |
+| 打开–编辑–关闭周期最终 PSS | 427.4 MiB | **416.5 MiB** | **−10.9 MiB** |
+
+字幕列表滚动与音频拖动的后续缓存优化计划在之后的版本落地。
+
+## 0.1.0-beta.8 [#010-beta8]
+
+发布于 2026-12-25。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.8)
+
+<Callout>
+可直接从 `0.1.0-beta.6` 升级，无需先安装 `0.1.0-beta.7`。已有 `.ass` 文件继续按 `.ass` 打开和保存，新建文档默认保存为 `.hss`。
+</Callout>
+
+### 0.1.0-beta.8 新增内容 [#new-in-010-beta8]
+
+#### `.hss`：HikariSub 原生字幕源文件格式 [#hss-hikarisubs-own-subtitle-format]
+
+- **新建文档默认保存为 `.hss`**：HikariSub 原生的可读纯文本字幕格式，以利于 Git 追踪的结构保存文件引入、模板、样式与章节，并可编译为 ASS。可在**文件 › 设置 › 常规 › 保存 › 新建文档默认保存格式**中更改。
+- **持续支持 `.ass` 并可按需转换**：打开 `.ass` 文件仍照常以 `.ass` 编辑和保存。顶部提示栏提供**转换为 .hss…**（或**暂不**），也可随时通过**文件 › 转换为 .hss…** 或在**文件 › 另存为…** 中选择 `.hss` 转换。对话框会列明变更内容与未迁移项，支持转换后将原 `.ass` 移入回收站，在受信任的 Git 仓库中还可将两项变动合并提交。
+- **同步输出 `.ass` 或导出**：开启**文件 › 设置 › 常规 › 保存 › 保存 .hss 时同时写入 .ass 文件**即可供播放器与其他软件使用，或通过**文件 › 导出为…** 导出 ASS。支持一次导出同一 `.hss` 的多个**版本**（**全部**、**仅强制字幕**、**不含声音描述**）。
+- **缺失引入文件处理与实时刷新**：当 `.hss` 引入的外部文件缺失或不可用时，提示栏提供**查找文件…** 与**从此文件移除**。引入文件在其他标签页保存或磁盘发生变更时，已打开的标签页会实时刷新；在字幕列表中右键点击引入行可选择**打开 `<file>`**，编辑共享样式时会询问**仅在此文件**还是**在 `<file>` 中**修改。
+- **脚本属性规则区**：**字幕 › 脚本属性…** 新增**生成行**区段，显示 `.hss` 当前使用的规则版本并提供**更新规则…** 按钮。
+- **字幕行状态列**：`.hss` 文件在字幕列表中提供**状态**列（**草稿**、**已翻译**、**已润色**、**已校对**、**定稿**）。
+- **命令行编译**：`hikarisub compile <in.hss> -o <out>` 无需启动图形界面即可将 `.hss` 编译为 ASS、SRT、WebVTT、TTML 或 srv3。详见[命令行](/zh-Hans/docs/reference/command-line#compile)。
+
+#### `.hss` 中的生成行 [#generated-lines-in-hss]
+
+- **实时代码块**：`.hss` 内的 `[template]`、`[graph]`、`[effect]` 与 `[motion]` 块会在输入时即时生成对应字幕行。
+- **按标签页一键切换**：**显示生成行**（位于字幕列表顶栏及**字幕 › 生成行 › 显示生成行**，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>）可在画面与字幕列表中一键切换生成行与源字幕行。
+- **折叠标签与预览开关**：源字幕行文本格末尾的标签（如 `52 · template syl`）可展开查看其生成行，旁边的眼睛图标可在预览画面中隐藏而不影响导出（*在预览中隐藏；导出时保留*）。
+- **单行覆盖或剔除**：**仅修改此行…**（<kbd>F2</kbd>，或在删除后选择**仅排除此行**）会在单条生成行上保留独立覆盖，并随源行的后续改动持续生效。
+- **复制特效与粘贴特效**：在**字幕 › 生成行**或字幕列表右键菜单中，可将一行的特效、运动或卡拉OK 模板复制并粘贴至其他选定行。
+- **带动态预览的重新随机**：**重新随机…** 会在视频画面上展示六组随机变体的动态预览，点击**换六组**可继续浏览。
+- **卡拉OK 模板库**：从字幕列表右键菜单或模板编辑器打开**卡拉OK 模板…**，可直接用当前卡拉OK 行实时预览各类模板。
+- **慢速源行时钟提示**：当某条源行生成的效果过重无法实时播放（*播放较慢*）时，时钟图标会提供更轻量的参数方案并在应用前实时预览。
+- **烘焙**：**烘焙**（以及**字幕 › 生成行 › 全部烘焙**）可将生成行转为普通可编辑字幕行。
+- **问题定位与合并移动**：**问题**面板会标出出错的具体块与行号，发现被拆散的行分组时提供**合并移动**操作。
+- **Lua 信任提示**：`.hss` 中的 Lua 代码必须经确认（*是否运行此文件中的 Lua 代码？*）后才会执行，可按单段代码或整个文件夹授权。
+
+#### 源代码管理 [#source-control]
+
+- **内置 Git 支持**：右侧边栏新增**源代码管理**与**拉取请求**面板，支持 Git、GitHub、GitLab 与 Forgejo。
+- **面向字幕的审阅与合并**：支持按**字幕行**或**原始文本**查看差异、提交更改、切换与管理**分支**及**储藏**、解决**合并冲突**（**采用本地**、**采用远端**、**两者保留**），以及在应用内审阅拉取请求或合并请求。
+- **Git LFS 与 Windows 内置 Git**：支持**使用 Git LFS 追踪**大文件，**行历史…** 会为签名提交显示**已验证**徽章。Windows 安装程序（131 MiB / 137 MB）与便携版 ZIP（221 MiB / 231 MB）均内置 Git（`MinGit`，不含 Git Credential Manager）、Git LFS 以及 MKVToolNix 104.0。
+
+#### MKV 封装与章节 [#mkv-muxing-and-chapters]
+
+- **封装为 MKV**：通过**文件 › 封装为 MKV…** 即可在不离开 HikariSub 的情况下将视频、字幕、章节、附件及所用字体封装进单个 MKV，提供**简易**与**高级**视图、可搜索的 ISO 639-1/639-2 语言选择器、**编辑章节…**，以及 Segment / Previous / Next UID 字段。支持按大小、时长、时间戳、帧号或章节分割输出、追加文件、在校验副本上就地编辑、混入其他文件的轨道，以及在项目中保存可复用的封装模板。
+- **Windows 内置 MKVToolNix**：Windows 安装程序（131 MiB / 137 MB）与便携版 ZIP（221 MiB / 231 MB）均已内置 MKVToolNix 104.0（连同 Git 与 Git LFS）；Linux 调用系统安装的 MKVToolNix。可在**文件 › 设置 › 转换 › 封装**中指定路径与**并发任务数**。
+- **封装队列与命令行**：**视图 › 面板 › 封装队列**在重启后保持进度，提供**全部封装**、**封装已变更项**、**清除已完成项**、**重试**与**查看日志**。命令行 `hikarisub mux` 支持 `--all`、`--changed`、`--dry-run`、`--export-recipe` 与 `--import-mtxcfg`。详见[命令行](/zh-Hans/docs/reference/command-line#mux)。
+- **章节面板与编辑器**：**章节**面板（**视图 › 面板 › 章节**）与**编辑章节…** 支持管理版本（Editions）、有序播放、嵌套章节、时间点、多语言名称、**重新编号…**、**时间平移…** 与**吸附到帧**。
+- **预览与字体收集支持 MKV 内封字体**：字幕预览会自动加载 MKV 内封字体（包括脱离视频单独打开或导入 MKV 内封字幕轨，以及编译或封装已保存的 `.hss` 时）；**收集字体** / **检查字体**会标明哪些字体来自视频文件。
+
+#### 节点特效中的程序化纹理 [#procedural-textures-in-node-effects]
+
+- **纹理节点**：节点特效新增**纹理**分类，包含**噪点**、**图案**、**细胞**、**混合**、**调整**、**采样**、**纹理色阶**与**描摹**节点，可在脚本像素空间内生成确定性程序纹理与描摹绘图，节点面板提供实时纹理缩略图、尺寸读数与参数调节，并在**从预设加载**下新增内置的**噪点填充**与**条纹文字**预设。
+
+#### 视频解码与字幕渲染器 [#video-decoding-and-subtitle-renderers]
+
+- **硬件解码**：视频播放默认启用显卡硬件解码，无法解码时自动回退至处理器并将原因记入日志面板。目前仅在 Linux NVIDIA 平台上完成测试（Intel、AMD 及 Windows 平台仍在持续验证中）。可在**文件 › 设置 › 视频 › 解码 › 使用显卡解码视频**中关闭（*让高分辨率视频播放更流畅；若画面异常或黑屏请关闭，重新打开视频后生效。*）。
+- **VSFilterMod 与即时切换渲染器**：Windows 与 Linux 安装包均在 `libass` 之外内置 `vsfiltermod_textsub`（来自 HikariSub 的 VSFilterMod 分支），用于兼容依赖 VSFilterMod 标签的脚本。可在**文件 › 设置 › 视频 › 视频上的字幕 › 字幕显示滤镜**中切换，或通过**视频 › 下一个字幕渲染器**随时轮换（暂停画面会立即刷新）。VSFilterMod 目前速度仍较慢，性能优化将在后续版本推进。
+- **滚轮调整视频面板大小**：**文件 › 设置 › 视频 › 视图 › 视频画面上的滚轮操作**新增**调整视频面板大小**与**调整视频面板大小（反向）**。
+
+#### 多主窗口与面板边缘拖拽 [#several-main-windows-and-panel-dragging]
+
+- **多个主窗口**：将标签页拖入其他窗口或拖出窗口外即可新建主窗口，也可以右键标签页选择**将标签页移至新窗口**或**将标签页移至窗口**。已关闭的窗口重启后保持关闭。
+- **拖拽面板至窗口边缘**：按住面板标题栏可拖到窗口外侧边缘条（占满整条高度或宽度）、布局内其他位置，或合并进另一面板成为标签页。
+
+#### 插件 [#plugins]
+
+- **侧边栏中的插件面板**：**自动化 › 插件**会在右侧边栏打开可停靠的**插件**面板，带有标题行、**⋯**（**更多选项**）菜单以及**已安装**、**插件市场**、**更新**和**已禁用**四个视图。插件面板在首次打开前即会在**视图 › 面板**与命令面板中显示自己的标题和图标。
+- **API v1 新增行类型与引入来源**：`lines.list`、`lines.get` 与 `lines.find` 现会返回每行的类型（`kind`）和引入文件（`includedFrom`），便于插件区分卡拉OK 行、引入行与生成行。
+- **插件操作 Git 与拉取请求**：新增 `vcs.write` 与 `hosts` 两项权限，供插件读写 Git 仓库与拉取请求，并在发送或覆盖数据前征询用户确认。原有的 `vcs.read` 权限现已扩展覆盖状态、差异与历史（`vcs.repositories`、`vcs.status`、`vcs.diff`、`vcs.log`、`vcs.line_history`、`vcs.stashes`、`vcs.remotes`）。
+- **插件提供配色与图标主题**：插件可打包配色与图标主题，并在[快速入门](/zh-Hans/docs/get-started/getting-started-window#look)中直接选用；**另存副本为主题插件…** 可将当前主题导出为插件。
+- **插件提供 AI 工具**：智能体面板现可调用插件提供的 AI 工具。
+
+#### 打开、退出与编辑 [#opening-quitting-and-editing]
+
+- **大文件后台加载**：打开耗时较长的文件会在非 UI 线程中加载，并先显示提示标签页，不阻塞随后打开的其他文件。
+- **每个项目保留独立标签页**：退出时会记住每个项目打开的标签页，点击**重新打开上次标签页**即可连同视频与布局一并恢复。
+- **系统注销或关机不丢未保存进度**：遇到系统注销或关机时，程序会将所有未保存文件的最新输入存入自动保存，下次启动提示*存在之前未保存的副本。*
+- **字幕列表缩略图提示**：鼠标悬停在字幕列表缩略图上时，会显示指针所在处的行号与时间码。
+- **全屏特效排版焦点切换**：在全屏特效排版中按 <kbd>F6</kbd> 可在各面板间切换焦点。
+- **内置 Noto 界面字体**：内置**Noto Sans**、**Noto Sans Mono**与**Noto Sans Thai Looped**作为默认及回退界面与字幕列表字体（`program.font` 与 `grid.font` 默认采用**Noto Sans**），修复 Windows 上泰文字形缺失的问题。
+- **从右向左文字选区**：阿拉伯文与希伯来文的文本选区现可准确覆盖所选字符。
+
+#### 性能 [#performance]
+
+在 Linux（GTX 1070 Ti）上使用真实键鼠输入交替测试，与最后一个 Qt 版本对比（中位数）：
+
+| 操作 | 末代 Qt 版 | 0.1.0-beta.8 | 倍率 |
+| --- | --- | --- | --- |
+| 空启动 | 0.96 s | 0.45 s | 2.1× |
+| 载入 50,000 / 200,000 行启动 | 1.51 / 2.67 s | 0.57 / 0.94 s | 2.7× / 2.8× |
+| 保存（50,000 行） | 299 ms | 13 ms | 24× |
+| 输入单个字符（50,000 行） | 24.9 ms | 4.5 ms | 5.5× |
+| 按键到视频画面刷新（50,000 行） | 60 ms | 15.9 ms | 3.8× |
+| 字幕列表切换下一行（50,000 行） | 60 ms | 4.9 ms | 12× |
+| 切换标签页（各 50,000 行） | 177 ms | 27 ms | 6.5× |
+| 前进一帧（1080p / 4K） | 33 / 97 ms | 5.7 / 8.6 ms | 5.8× / 11× |
+| 全部替换（45,000 行） | 507 ms | 155 ms | 3.3× |
+| 宏遍历 50,000 行 | 1,012 ms | 320 ms | 3.2× |
+| 卡拉OK 模板 | 52 ms | 26 ms | 2.0× |
+| 首次打开设置窗口 | 864 ms | 49 ms | 18× |
+| 1080p 播放伴随高负载字幕（每帧 CPU 耗时） | 8.8 ms | 14.5 ms | 0.61× |
+
+1080p 高负载字幕播放仍能以 24 fps 满帧输出，但每帧 CPU 耗时较高（`14.5 ms` 对比 `8.8 ms`），原因是 `0.1.0-beta.8` 在该测试中以 CPU 软解 MPEG-4 视频，而 Qt 构建走的是显卡硬解。
+
+各项场景的内存占用均明显下降：空载 `284 MB`（原 `437 MB`）、50,000 行 `425 MB`（原 `674 MB`）、200,000 行 `767 MB`（原 `1,202 MB`）、4K 视频播放 `780 MB`（原 `1,231 MB`）。在 `.hss` 中打字的响应耗时接近 `.ass`：500 行为 `9.1 ms` 对比 `8.8 ms`，50,000 行为 `17.0 ms` 对比 `15.9 ms`。
+
+### 0.1.0-beta.8 已知限制 [#limits-in-010-beta8]
+
+- **AI 与 `[template]` 块**：AI 工具暂不支持在 `.hss` 中直接编写 `[template]` 块。
+- **AI 编写插件**：此版本起 AI 不再从零编写新插件，但仍可协助安装用户提供的插件文件。
+- **Windows 便携版上的外部智能体**：在 Windows 上，若用户文件夹位于当前用户主目录之外（例如解压在 `D:\Tools` 的便携版），Codex 等外部智能体无法启动，智能体面板会说明原因；正常安装版不受影响。
+- **媒体代理**：`0.1.0-beta.8` 暂不支持需要 Windows 登录认证的媒体代理。
+- **账号与同步**：`0.1.0-beta.8` 尚未包含账号与同步功能。
+- **VSFilterMod 速度**：Windows 与 Linux 均已内置用于兼容 VSFilterMod 标签的 `vsfiltermod_textsub`，但目前仍慢于 `libass`。
+
+### 从 0.1.0-beta.6 升级 [#coming-from-010-beta6]
+
+`0.1.0-beta.7` 是首个 Rust 版本，未面向日常使用，此前建议用户停留在 `0.1.0-beta.6`。相比 `0.1.0-beta.6`，`0.1.0-beta.8` 带来了完整的原生 Rust 与 GPUI 应用以及上述全部新特性：
+
+- **原生 Rust 与 GPUI，彻底移除 Qt 与 QML 运行时**：保留原有面板、快捷键、文件格式、Lua 自动化脚本与 Hikari API v1，不再依赖 Qt 或 QML。
+- **取消启动画面**：Windows 与 Linux 启动后均直接弹出主窗口。
+- **大型字幕文件后台打开**：大文件在非 UI 线程中加载，先显示**正在加载…** 标签页并弹出带**取消**按钮的进度通知。
+- **视频面板适配与 FFMS2 后端**：新增**文件 › 设置 › 视频 › 视图 › 始终使视频面板适配视频比例**、滚轮操作**调整视频面板大小**及 **（反向）**，并统一采用内置 `dav1d` AV1 解码的 FFMS2 作为唯一视频后端。
+- **侧边栏沙箱化 WebAssembly 插件**：代码插件由 LuaJIT 迁移至 WebAssembly Component Model 模块，统一在右侧边栏**插件**面板管理；Lua 仍用于自动化脚本与节点特效节点。
+- **Linux Flatpak 安装包**：Linux 发布版新增 `.flatpak` 安装包（`io.github.altqx.HikariSub`，115 MiB / 120 MB），与 `.deb`（146 MiB / 154 MB）、AppImage（158 MiB / 166 MB）、`.rpm`（160 MiB / 168 MB）和 `.tar.gz`（172 MiB / 180 MB）并列提供。
+
+## 0.1.0-beta.7 [#010-beta7]
+
+发布于 2026-12-14。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.7)
+
+*以下全部内容均已包含在 0.1.0-beta.8 中。*
+
+`0.1.0-beta.7` 是首个 Rust 版本，尚未达到日常使用标准；此前建议用户继续使用 `0.1.0-beta.6`，待 `0.1.0-beta.8` 发布后直接升级。
+
+### 重点介绍 [#introducing]
+
+#### 原生 Rust 与 GPUI 重写 [#native-rust-and-gpui-rewrite]
+
+- **基于 Rust 与 GPUI 重写**：以原生 Rust 与 GPUI 取代原有的 C++、Qt 6 与 QML 代码库，保留相同面板、快捷键、文件格式、Lua 自动化、插件与 Hikari API v1。
+- **移除 Qt 与 QML 运行时依赖**：此前随 `0.1.0-beta.7` 发布的早期基准数据因不够可靠已撤回，最终实测数据随 `0.1.0-beta.8` 发布。
+
+#### 后台打开与视频面板缩放 [#background-opening-and-video-panel-sizing]
+
+- **大型字幕文件后台打开**：打开大脚本时立即创建**正在加载…** 占位标签页并在后台线程读取解析。耗时超过 300 ms 会弹出带文件大小与**取消**按钮的进度通知（关闭标签页同样可取消加载）。详见[打开文件](/zh-Hans/docs/basics/files-and-formats#opening)。
+- **适配视频面板与滚轮缩放**：开启**文件 › 设置 › 视频 › 视图 › 始终使视频面板适配视频比例**可使停靠的视频面板自动贴合视频宽高比；鼠标滚轮操作新增**调整视频框大小**及 **（反向）**。详见[缩放与平移](/zh-Hans/docs/basics/video#zoom-and-pan)。
+
+#### 插件与打包 [#plugins-and-packaging]
+
+- **右侧边栏插件面板**：**自动化 › 插件**改为在右侧（工具）边栏打开可停靠的**插件**面板而非独立窗口，附带指向**文件 › 设置 › 插件**的**设置…** 链接，以及对已内置功能插件的**自 … 起已内置**提示。插件面板也可为侧边栏、停靠标签与浮动标题栏声明专属单色图标。详见[管理插件](/zh-Hans/docs/plugins/using-plugins#managing-plugins)。
+- **插件从 LuaJIT 迁移至 Rust 与 WebAssembly**：代码插件改以沙箱化 WebAssembly Component Model 模块运行（`wasm32-wasip2`、Wasmtime 48 LTS、WIT `hikari:plugin@1.0.0`、`"wasm": "plugin.wasm"`），配套 `hikari-plugin-api` Rust SDK 与无头测试工具 `hikari-plugin-host --test-plugin`。Hikari API 保持 v1（`api.call`），清单新增可选最低稳定版字段 `"hikari"`；完全信任插件同样采用 WebAssembly，并支持自定义网页视图面板（`entry` `.html`）与更广权限。详见[编写你的第一个插件](/zh-Hans/docs/plugins/write-your-first-plugin)。
+- **Linux Flatpak 安装包**：Linux 发布版新增单文件 `.flatpak` 包（`io.github.altqx.HikariSub`），基于 AlmaLinux 9（`glibc 2.34`）构建，与 AppImage、`.deb`、`.rpm` 及 `.tar.gz` 并行分发。Linux 上完全信任插件的自定义面板使用独立的可选 WebView 附加组件（`libhikari_webview.so`）。详见[Linux 安装](/zh-Hans/docs/get-started/install#linux)。
+
+### 新增与改进 [#new-and-improved]
+
+#### 设置与界面 [#settings-and-interface]
+
+- **逐项审计设置即时生效**：所有活跃设置修改后立即生效，无需重启；仅需在下次打开音视频时生效的五项媒体打开设置均已标明。详见[更改何时生效](/zh-Hans/docs/customize/settings#when-changes-apply)。
+- **Fluent 本地化**：五种界面语言（英语、韩语、波兰语、泰米尔语、泰语）全部由 Qt `.ts` 迁移至 Fluent（`.ftl`）。
+- **统一面板外观与空状态**：各面板的内边距、标题栏与空状态界面保持一致。
+- **窄标签组保留隐藏工具栏操作**：当窄标签组隐藏面板工具栏时，对应按钮会归入其 **⋯** 菜单。详见[窄标签页组](/zh-Hans/docs/customize/layouts#narrow-groups-of-tabs)。
+- **布局菜单分组**：**布局**菜单先列出所有布局，再列出布局管理操作。
+- **节点面板表单改进**：卡片字段标签已本地化，固定选项改用分段控件，长选项列表改用分组可搜索下拉框。详见[节点面板](/zh-Hans/docs/karaoke/node-effects#the-node-panel)。
+- **日志面板条数上限**：日志面板固定保留最近 10,000 条记录，行 ID 稳定，且顶部计数与留存条数保持一致。
+
+#### beta.7 性能优化 [#optimisations-in-beta7]
+
+- **共享撤销区段**：撤销历史共享未变更的脚本区段，避免每次编辑都整份拷贝。
+- **大脚本编辑与打轴提速**：在大型脚本与长关键帧列表下，显著减少行编辑器输入、时间平移、时间轴后处理器与重采样分辨率的计算开销。
+- **自动化与可视化工具提速**：ASS 标签解析、Lua `re` 正则缓存、BezierToText、Lua 宏进度节流（50 ms）、路径文字与特效的文本度量缓存及图标渲染缓存均大幅减少大脚本卡顿。
+- **AI、插件与 Linux 启动提速**：整文件 AI 翻译与改写分批应用结果避免界面冻结；外部 AI 智能体探测移至后台线程缓存；插件问题列表与词库/技能读取开销下降；Linux 桌面配色门户改为后台读取，不再阻塞启动。
+
+### 变更与移除 [#changed-and-removed]
+
+- **退役 LuaJIT 插件运行时与独立程序插件**：不再将 LuaJIT 作为插件宿主运行时（旧版 Lua 插件无法在 0.1.0-beta.7 运行），同时移除独立 JSON-RPC 外部程序插件格式（`"main": {"program": ...}`）。Lua 继续用于[自动化脚本](/zh-Hans/docs/automation/running-scripts)与插件节点特效节点（`contributes.nodes`）；内置外部程序（`contributes.programs`、语言服务器与 MCP 服务器）继续保留。
+- **FFMS2 成为唯一视频后端**：移除 Windows DirectShow 后端；Linux 与 Windows 下的 FFMS2 均内置基于 `dav1d` 的 AV1 软件解码。详见[支持格式](/zh-Hans/docs/basics/video#formats)。
+- **beta.7 中仅保留 libass 字幕渲染**：0.1.0-beta.7 暂不包含旧版 VSFilterMod 与 CSRI 字幕渲染器选项。详见[视频上的字幕](/zh-Hans/docs/basics/video#subtitles-on-the-video)。
+- **移除两项无效的视频解码设置**：删除实际不起作用的 `video.ffms2Seeking` 与 `video.gpuConversion`。
+- **取消 Windows 启动画面加载器**：`HikariSub.exe` 启动即直接打开主窗口。
+- **API v1 的 `settings.get` 与 `settings.set`**：读取或写入未对外暴露的旧版仅导入用设置 ID 时，改为返回 `not_found` 而非静默成功。
+
+### 修复 [#fixed]
+
+- **Linux 音频服务不可达**：音频服务无响应时，不再导致设置窗口、快速入门或退出程序卡死。
+- **缺少媒体辅助进程**：媒体辅助程序缺失时打开视频会弹出错误提示，不再崩溃。
+- **不同目录的同名视频**现在分别保留独立的索引与音频缓存。
+- **全部重置**现在会同步重置打开窗口中的**隐藏标签**、**显示修改前的原文**、**以帧号代替时间显示**以及隐藏的字幕列表列。
+- **重置、插件与手动编辑配置文件触发的设置更改**现在可即时作用于拼写检查、界面字体、**标签页名称长度**、翻译模式下的**显示原文**以及在 Discord 中隐藏项目。
+- **拼写词典**现在在设置中标注地区，同一语言存在多部词典时能准确记住选定项。
+- **导出格式、最近时间码与更新设置**：导出窗口默认采用**个人**层级选定的格式；最近时间码可跨重启保留；更新检查器即时响应所有更新设置变更。
+- **在 ACP 智能体轮次即将完成时取消**，现在会准确标记为已取消而非已完成。
+
+## 0.1.0-beta.6 [#010-beta6]
+
+发布于 2026-12-04。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.6)
+
+### 重点介绍 [#introducing-1]
+
+#### 更沉静的界面外观 [#a-quieter-look]
+
+- **文档标签页融入标题栏**：标签页与菜单同处标题栏一行，窗口减少一条横栏。详见[布局](/zh-Hans/docs/customize/layouts)。
+- **全新主页**：顶部直接搜索文件、项目与命令，中部四个操作磁贴与单张**继续工作**卡片快速接续进度，**最近**列表可在文件与项目间切换；新增功能、插件与 AI 卡片置于右侧。详见[主页](/zh-Hans/docs/get-started/tour#the-home-page)。
+- **全新快速入门窗口**：支持自由跳转的步骤列表、“外观”步支持插件主题与图标、六张布局卡片涵盖全屏特效排版、AI 默认保持关闭直到主动开启、“更新与隐私”加入 Discord 选项，完成前提供完整配置摘要。详见[快速入门窗口](/zh-Hans/docs/get-started/getting-started-window)。
+
+#### 统一的设置窗口 [#one-settings-window]
+
+- **单一设置窗口，修改即时生效**：取消“确定”“取消”“应用”按钮。搜索支持按名称、说明或 ID 检索，**筛选**可只看改动过的设置或某个插件的设置。改动过的行带有圆点标记、重置按钮与含**复制链接**的 **⋯** 菜单；**重置本页…** 与**全部重置…** 会先确认。**文件 › 设置 › 快捷键**按固定顺序排列：先按菜单栏顺序，其余按任务分组。详见[设置](/zh-Hans/docs/customize/settings)。
+- **个人与项目双层级**：**个人**标签页存放个人设置，打开项目时出现包含相同页面的**项目**标签页；若某项已被项目覆盖，会在“个人”页标出。原“我的”层级全线更名为“个人”。详见[个人与项目层级](/zh-Hans/docs/customize/settings#yours-and-project)。
+- **直接编辑设置文件**：点击**打开设置文件**可编辑 `settings.toml`，保存后窗口即时刷新；`hikarisub://settings/…` 链接可直接定位到具体设置项。详见[设置链接](/zh-Hans/docs/customize/settings#setting-links)。
+- **插件设置**：集中于**文件 › 设置 › 插件**，每个插件独立成页，支持多行文本、逐项编辑的列表以及以圆点遮掩并存于系统密钥环的机密项。项目也可在**项目**标签页配置插件设置。详见[插件设置](/zh-Hans/docs/customize/settings#plugin-settings)。
+
+#### 全屏特效排版 [#typesetting-in-full-screen]
+
+- **简洁全屏**：画面位于黑色控制条上方，不遮挡视频内容。控制条集成时间码、标有关键帧的进度条、当前字幕行以及帧步进、播放与停止按钮。播放期间停止移动鼠标 2 秒后自动隐藏，可通过控制条右键菜单或**文件 › 设置 › 视频 › 全屏**调整位置与显示时机。无法解码的帧会在画面上给出提示。详见[全屏](/zh-Hans/docs/basics/video#full-screen)。
+- **全屏特效排版**：点击控制条上的**排版**或选择**视图 › 全屏特效排版**，可视化工具会自动排布在画面两侧：左侧按名称列出工具，右侧显示当前工具参数，画面下方直接编辑当前字幕行。图形编辑器与标签编辑器可并排展开在画面旁，每个工具旁的 **?** 可直接打开指南。详见[全屏特效排版](/zh-Hans/docs/basics/video#full-screen-typesetting)。
+- **快速逐行套用样式**：在样式面板与全屏特效排版中，按 <kbd>Enter</kbd> 可为当前行套用样式并跳至下一行，操作与 Aegisub 的样式助手一致。详见[选择样式](/zh-Hans/docs/basics/video#choosing-a-style)。
+
+#### 命令面板 [#the-command-palette]
+
+- **命令面板与快速打开**：窗口顶部同一个输入框即可按名称运行任意命令（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>）、打开最近文件或项目文件（<kbd>Ctrl</kbd>+<kbd>P</kbd>），或直接跳至指定行、时间、样式与面板。无法作用于当前选区的宏会置灰并注明原因，与自动化菜单一致。详见[命令面板与快速打开](/zh-Hans/docs/basics/command-palette)。
+- **全应用统一选择器**：选择 MKV 音轨或字幕轨、重命名智能体会话或节点特效图等场景均复用同一输入框：输入筛选，<kbd>Esc</kbd> 取消。详见[其他场景的同款选择框](/zh-Hans/docs/basics/command-palette#the-same-box-elsewhere)。
+
+#### 导出前处理 [#before-export]
+
+- **导出前处理步骤**：**文件 › 导出为…** 支持在写入副本前执行一系列步骤（类似 Aegisub 的导出筛选器）：应用卡拉OK 模板、转换帧率、清除标签、将未知样式设为 Default，或运行脚本注册的自定义筛选器。可将步骤列表保存为个人或项目方案，或直接沿用 Aegisub 保存在文件中的列表。任一步骤失败都会中止导出，不会写出半成品文件。详见[导出前处理](/zh-Hans/docs/basics/export#before-export)。
+
+#### 非 UTF-8 编码文件 [#files-in-other-encodings]
+
+- **自动识别非 UTF-8 文件**：顶部提示栏会标出检测到的编码，通过**文件 › 按指定编码重新打开…** 可按 17 种编码任意重读；保存时统一写入 UTF-8。详见[非 UTF-8 文件](/zh-Hans/docs/basics/files-and-formats#files-that-arent-utf-8)。
+- **指定编码导出**：SRT、YouTube SBV、纯文本、MicroDVD、MPL2 与 TMPlayer 均支持按指定编码写出；遇到目标编码无法表示的字符时会先弹出提示。详见[编码](/zh-Hans/docs/basics/export#encoding)。
+- **导入纯文本**：**文件 › 导入文本…** 可将逐行纯文本台本（如 `Ana: Hello`）转为未打轴的字幕行，追加到当前文件末尾或新建文件，并随选项调整实时预览。详见[导入文本](/zh-Hans/docs/basics/files-and-formats#importing-text)。
+
+#### 插件 [#plugins-1]
+
+- **菜单、状态栏与快捷键**：插件可向 HikariSub 菜单添加命令、向状态栏添加条目并声明默认快捷键。右键状态栏可隐藏指定项，手动清除的默认快捷键不会自动恢复。详见[运行插件命令](/zh-Hans/docs/plugins/using-plugins#running-a-plugins-commands)。
+- **列表选择与提问**：插件可复用命令面板样式的选择框请用户选定条目或输入文本，但仅限响应用户主动触发的操作。详见[列表与提问](/zh-Hans/docs/plugins/using-plugins#lists-and-questions)。
+- **纯数据扩展**：无需编写代码，插件即可提供样式库、卡拉OK 预设、节点特效图、拼写词典与布局。这类资源默认只读，可复制后修改，停用插件即随之移除。详见[插件提供的样式、预设等资源](/zh-Hans/docs/plugins/using-plugins#styles-presets-and-more-from-plugins)。
+- **扩展字幕格式**：插件声明的格式会出现在**导出为**与**另存为**中，其读取器可打开内置解析器不支持的文件。详见[插件提供的字幕格式](/zh-Hans/docs/plugins/using-plugins#subtitle-formats-from-plugins)。
+- **外部程序**：插件可用任意语言编写并在独立沙箱中运行，也可由 HikariSub 按声明的文件大小与 SHA-256 自动下载外部程序。关闭**允许插件联网**后不会下载任何程序。详见[外部程序](/zh-Hans/docs/plugins/using-plugins#programs)。
+- **插件语言服务器**：插件内置的语言服务器会在编辑时实时检查文本，问题显示在问题面板与行编辑器中，支持 <kbd>Alt</kbd>+<kbd>Enter</kbd> 快速修复，其补全与悬停说明也会汇入行编辑器。详见[语言服务器](/zh-Hans/docs/plugins/using-plugins#language-servers)。
+- **插件 AI 工具**：插件可将命令开放给 AI 智能体调用，在信任插件标记前按当前会话模式逐次确认。详见[AI 工具](/zh-Hans/docs/plugins/using-plugins#ai-tools)。
+- **插件 MCP 服务器**：显示在**文件 › 设置 › AI**中并标明来源插件，默认关闭直至手动开启。详见[MCP 服务器](/zh-Hans/docs/plugins/using-plugins#mcp-servers)。
+- **插件主题与图标**：插件配色主题会自动加入**文件 › 设置 › 外观**，图标主题则会新增**图标**区段；插件专属图标也可显示在命令与状态栏条目上。详见[插件提供的主题与图标](/zh-Hans/docs/plugins/using-plugins#themes-and-icons-from-plugins)。
+- **面向插件作者**：通过**安装开发插件…** 可直接从本地目录加载插件，文件改动自动重载并保留独立数据。详见[就地开发调试](/zh-Hans/docs/plugins/write-your-first-plugin#work-on-it-in-place)。`hikarisub --test-plugin` 可在无窗口、临时用户文件夹环境中运行插件测试，方便接入 CI。详见[测试插件](/zh-Hans/docs/plugins/write-your-first-plugin#test-it)。插件还支持在行编辑器中提供补全建议、悬停解释与问题诊断，配套提供 Lua 与 TypeScript 类型声明及 TypeScript 示例。
+
+### 新增与改进 [#new-and-improved-1]
+
+#### 外观与面板 [#look-and-panels]
+
+- **重绘整套图标**：全应用图标按“沉静”风格重新绘制——统一的细线条粗细贴合菜单字体，圆角呼应邻近按钮，箭头形状统一规范。强调色继续标明操作改动对象，在 100% 与 200% 缩放下均保持锐利。加载指示器也换新为跟随主题（含高对比度主题）的细环强调弧。
+- **窄标签页组**：所有标签页始终可点击。面板工具栏空间不足时整条隐藏，样式、原文、拼写检查器、字幕列表与参考文档工具栏会先缩为紧凑模式。撑出区域的布局重新自适应贴合；分段按钮统一按最长标签定宽避免文字截断；**编辑 › 选择行…** 中的**范围**改为下拉列表。详见[窄标签页组](/zh-Hans/docs/customize/layouts#narrow-groups-of-tabs)。
+- **历史记录面板**：**视图 › 面板 › 历史记录**列出每一步撤销记录，附带名称、当前行及影响范围（如*第 46 行*或*6 行*），点击即可跳回，也可从**编辑 › 历史记录**打开。详见[保存](/zh-Hans/docs/basics/files-and-formats#saving)。
+- **状态栏**同步升级为“沉静”外观，视频缩放与宽高比收进**视频**项的悬停提示。
+- **小屏适配**：样式管理器与**移除标签**适配小尺寸屏幕，**移除标签**改以 4 列排布标签。
+- **高对比度主题进度条**在已完成与未完成交界处留出间隙，进度一目了然。
+
+#### AI [#ai]
+
+- **首次安装默认关闭 AI**：在主动开启之前不下载组件也不启动进程；开启后立即安装 AI 组件。若原有安装已配置服务商或装有 AI 组件，则维持开启。详见[开启 AI](/zh-Hans/docs/ai/settings#turning-ai-on)。
+- **模型选择器**：智能体面板的模型按钮与**文件 › 设置 › AI**共用可搜索列表，按智能体与服务商分组并将最近使用的模型置顶。尚不可用的模型会注明原因，点击条目（如**添加 Anthropic 密钥…**）可直接跳至设置对应位置；添加服务商或登录后模型即刻列出。详见[选择模型](/zh-Hans/docs/ai/agent#choosing-a-model)。
+- **Discord 状态完全由用户掌控**：修改 Discord 状态文案位于智能体始终询问清单中且智能体无对应工具，只有经明确授权的插件可设置。详见[始终询问清单](/zh-Hans/docs/ai/agent#the-always-ask-list)。
+- **AI 组件状态**直接显示在**文件 › 设置 › AI**中，提供**安装**与**重试**按钮。详见[AI 组件](/zh-Hans/docs/ai/settings#ai-components)。
+- **近义词推荐**：行编辑器中的**AI 操作 › 推荐近义词**可为光标处词语提供最多 8 个候选词，点选后仅替换该词。详见[推荐近义词](/zh-Hans/docs/ai/inline-actions#suggesting-synonyms)。
+
+#### 字幕列表与行编辑器 [#grid-and-line-editor]
+
+- **阅读速度上限**：在**文件 › 设置 › 字幕列表 › 计数**中可设定 CPS 警告值与错误值、单行字数上限和行数上限。字幕列表的 CPS 格会按警告到错误渐变着色（与 Aegisub 一致），单个文件也可在**字幕 › 脚本属性**中保存独立阈值。详见[阅读限制](/zh-Hans/docs/basics/grid#reading-limits)。
+- **问题面板**：原 QC 备注面板升级为**问题**面板，将超出阅读限制的字幕行、插件诊断问题与 QC 备注汇总一处。支持按严重程度或来源筛选，右键条目或按**快速修复**（<kbd>Alt</kbd>+<kbd>Enter</kbd>）即可执行修复；行编辑器中以波浪线标示插件发现的问题。详见[问题](/zh-Hans/docs/checking/qc-notes#problems)与[行编辑器中的问题](/zh-Hans/docs/basics/line-editor#problems)。
+- **输入补全建议**：插件提供的补全建议汇入统一标签列表，输入 `\`、插件触发字符或按**触发补全**（<kbd>Ctrl</kbd>+<kbd>Space</kbd>）即可呼出；鼠标悬停文本可查看插件说明。详见[文本编辑](/zh-Hans/docs/basics/line-editor#the-text)。
+- **字幕列表实时筛选**：字幕列表顶栏加入筛选框，仅显示文本、说话人、特效或样式包含输入内容的行，不修改文件内容。详见[隐藏行](/zh-Hans/docs/basics/grid#hiding-lines)。
+- **上下移动字幕行**：字幕列表右键菜单新增**上移字幕行**与**下移字幕行**（<kbd>Alt</kbd>+<kbd>Up</kbd> / <kbd>Alt</kbd>+<kbd>Down</kbd>），与 Aegisub 一致；行分组会整体移动。详见[增删字幕行](/zh-Hans/docs/basics/grid#making-and-removing-lines)。
+- **删除文本保留标签**：清空所选行的文字内容，保留特效标签、注释与矢量绘图，与 Aegisub 一致。详见[增删字幕行](/zh-Hans/docs/basics/grid#making-and-removing-lines)。
+- **字幕列表中的标签显示**：**视图 › 字幕列表中的标签 ›** 支持完整显示、替换为占位符或隐藏，并可通过**循环切换字幕列表标签显示**快捷键在三者间轮换。详见[字幕列表中的标签](/zh-Hans/docs/basics/grid#tags-in-the-grid)。
+- **标记当前帧的字幕行**：字幕列表会为当前视频帧上显示的字幕行着色并在滚动条上打标（与 Aegisub 一致），可通过**视图 › 标记当前帧的字幕行**关闭。详见[当前帧的字幕行](/zh-Hans/docs/basics/grid#lines-on-the-current-frame)。
+- **与 Aegisub 一致的拆分与合并**：行编辑器右键菜单的**在此拆分**可在光标处拆行，支持估算时间、保留原时间或按视频帧拆分；**拆分 › 按卡拉OK 音节**可将每个音节拆成独立行，**合并 › 合并为卡拉OK**可将多行拼为一条卡拉OK 行，新行自动继承生效中的标签。详见[在此拆分](/zh-Hans/docs/basics/line-editor#split-here)与[卡拉OK 音节](/zh-Hans/docs/basics/grid#karaoke-syllables)。
+- **查看与还原原始行**：行编辑器右键菜单新增**还原当前行**、**插入修改前的原文**与**显示修改前的原文**，对应 Aegisub 的 Revert、Insert Original 与 Show Original。详见[修改前的原文](/zh-Hans/docs/basics/line-editor#the-line-as-it-was)。
+- **代码片段占位跳转**：插件或语言服务器插入的片段会自动选中首个占位值，按 <kbd>Tab</kbd> 跳至下一处，<kbd>Shift</kbd>+<kbd>Tab</kbd> 返回上一处，<kbd>Esc</kbd> 退出片段模式。详见[片段跳转点](/zh-Hans/docs/basics/line-editor#snippet-stops)。
+- **两项命令更名**：原“隐藏已选行（筛选器）”更名为**筛选器隐藏已选行**，一次性隐藏命令更名为**立即隐藏已选行**，快捷键保持不变。详见[隐藏行](/zh-Hans/docs/basics/grid#hiding-lines)。
+- **拼写检查器**在标题栏显示当前语言与检查进度，结束后汇总修改数量并提供**重新检查**，并在字幕列表与行编辑器中高亮当前定位的词。详见[拼写检查](/zh-Hans/docs/checking/spelling)。
+- **翻译模式**：行编辑器标题显示为**行编辑器 · 译文**，原文在原文面板中保持只读；未翻译行以浅色斜体显示，字幕列表顶栏实时统计已翻译行数。详见[翻译模式](/zh-Hans/docs/translation/translation-mode)。
+- **标签列表**默认从首个标签起排布，旁附 **⋯** 按钮。详见[文本编辑](/zh-Hans/docs/basics/line-editor#the-text)。
+- **选择行**：新增**与当前选区取交集**，**匹配方式**支持**包含**、**完全匹配**与**正则表达式**。详见[选择行](/zh-Hans/docs/basics/find-and-replace#selecting-lines)。
+
+#### 视频 [#video]
+
+- **单行视频控制栏**：进度条下方将帧步进按钮、**播放当前行**与**停止**、时间码、*第 N 帧 / 总帧数*以及缩放集成在一行。处于关键帧时时间码旁显示关键帧标记，悬停可查看当前帧距活动行的偏移。**上一个文件**与**下一个文件**移至视频菜单与画面右键菜单，快捷键仍为 <kbd>,</kbd> 与 <kbd>.</kbd>。详见[视频面板](/zh-Hans/docs/basics/video#the-panel)。
+- **跳转至**：点击时间码或按 <kbd>Ctrl</kbd>+<kbd>G</kbd>，可输入时间戳、帧号或相对步进（如 `+5s`、`-12f`）。详见[跳转至时间或帧](/zh-Hans/docs/basics/video#jumping-to-a-time-or-frame)。
+- **缩放挡位**：画面下方缩放下拉框与**视频 › 缩放级别 ›** 提供**适应面板**、50%、100%、200%、**1:1 设备像素**，以及**放大**与**缩小**（<kbd>Ctrl</kbd>+<kbd>Num +</kbd> 与 <kbd>Ctrl</kbd>+<kbd>Num −</kbd>）。详见[缩放与平移](/zh-Hans/docs/basics/video#zoom-and-pan)。
+- **字幕起止边界步进**：<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Left</kbd> 与 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Right</kbd> 可按当前行起止点逐行步进视频，与 Aegisub 一致。进度条支持按 <kbd>Tab</kbd> 获取键盘焦点。**导入设置…** 会同步导入 Aegisub 的跳转、缩放级别与边界步进快捷键。详见[播放与定位](/zh-Hans/docs/basics/video#playing-and-moving)。
+- **分辨率不匹配对话框**：独立窗口中为**重采样**、**保持不变**、**重采样并拉伸**与**仅修改分辨率**提供实时视频画面预览，并可在同一步中设定布局分辨率。详见[不同分辨率的视频](/zh-Hans/docs/basics/video#a-video-of-another-size)。
+
+#### 音频与时间轴 [#audio-and-timing]
+
+- **频谱频率曲线**：可通过音频工具栏的 **»** 菜单或**文件 › 设置 › 音频 › 显示**在**线性**、**人声**与**对数**频率曲线间切换。详见[显示内容](/zh-Hans/docs/basics/audio#what-the-display-shows)。
+- **保存已选行的音频…**：可从**音频**菜单或字幕列表右键菜单将选中行对应音频导出为 WAV。引用 Aegisub 噪音音频的文件会按噪音打开，不再静音。详见[打开音频](/zh-Hans/docs/basics/audio#opening-audio)。
+- **时间轴后处理器**新增合并指定阈值内重叠行的选项。详见[时间轴后处理器](/zh-Hans/docs/basics/timing#timing-postprocessor)。
+- **更多时间轴命令**：**字幕 › 时间轴辅助 › 吸附到场景**可将行吸附至所在场景的关键帧；移动命令在未加载视频时改按 10 ms 步进；新增**延长并平移后续行**与**缩短并平移后续行**；**提交并为下一行套用默认时长**会赋予**默认行时长**；新增**视频 › 保存关键帧…** 与**关闭关键帧**；**时间轴快捷键在所有面板生效**可将音频面板快捷键带入视频与行编辑器。详见[时间轴辅助](/zh-Hans/docs/basics/timing#timing-helpers)。
+
+#### 特效排版 [#typesetting]
+
+- **控制柄提示名称**：悬停在视频画面上的可视化工具控制柄即可看到其名称，工具栏提示也会随模式更新。详见[可视化工具](/zh-Hans/docs/typesetting/visual-tools)。
+- **手绘模式**：矢量裁剪与矢量绘图新增**手绘**模式，按住拖绘即可自动拟合为平滑贝塞尔曲线，**平滑度**控制贴合程度。详见[手绘与线段](/zh-Hans/docs/typesetting/visual-tools#freehand-and-segments)。
+- **线段右键菜单**：右键点击裁剪或绘图线段可执行**转为曲线**、**转为直线**、**在此插入控制点**或**删除线段**。详见[手绘与线段](/zh-Hans/docs/typesetting/visual-tools#freehand-and-segments)。
+
+#### 卡拉OK [#karaoke]
+
+- **音节条**：卡拉OK 模式下，波形上方按时长比例横向排列各音节块，高亮当前音节、淡化已播音节，点击即可选中。字幕列表中单次模板运行生成的行自动折叠为一行。详见[在波形上操作](/zh-Hans/docs/karaoke/split-and-join#on-the-waveform)。
+- **模板编辑器**将模板列表置于编辑器一侧，顶栏放置**应用模板**按钮；运行中遇到问题仍会跑完并汇总列出。详见[模板编辑器](/zh-Hans/docs/karaoke/template-editor)。
+
+#### 节点特效 [#node-effects]
+
+- **表单化节点面板**：数值支持拖拽或键入，明确标注单位与范围，并提供**重置为默认值**；多选同类型节点可批量编辑；坐标点支持**在视频上拾取**，已连线字段会标明来源。详见[节点面板](/zh-Hans/docs/karaoke/node-effects#the-node-panel)。
+- **统一添加弹窗**：带分类标签、预览与代码片段；**保存到库 ›** 可将节点图存至当前项目或个人库，**管理库…** 用于统一管理，插件提供的节点图也作为片段出现；删除节点或节点图后会弹出带**撤销**的通知。详见[节点特效](/zh-Hans/docs/karaoke/node-effects)。
+- **框选、平移与复制**：支持框选多个节点、中键或 <kbd>Space</kbd> 平移画布，以及复制、剪切、粘贴和创建副本。顶栏新增缩放按钮，**⋯ › 缩略图**显示全图。快捷键位于**文件 › 设置 › 快捷键 › 节点图**，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> 可直接打开节点特效。详见[选择与浏览画布](/zh-Hans/docs/karaoke/node-effects#selecting-and-moving-around)。
+- **更清爽的卡片样式**：卡片自动延展以容纳最长行，连线颜色随传递的数据类型变化。
+- **Lua 信任条**：节点图与模板编辑器顶栏下方显示*此文件将以你的权限运行 Lua 代码。*，附带**预览**与**详情**。详见[Lua 信任](/zh-Hans/docs/karaoke/node-effects#lua-trust)。
+- **画布连线与右键菜单**：悬停连线会浮现 **+** 以便直接插入节点，也可将节点拖放到连线上；点击连线选中后按 <kbd>Delete</kbd> 断开；右键节点、连线、端口或画布可打开菜单，提供**重命名…**（<kbd>F2</kbd>）、**全部断开**、**连接到…** 与**在此插入节点…**。详见[右键菜单](/zh-Hans/docs/karaoke/node-effects#right-click-menus)。
+- **关于此节点**：选中内置节点按 <kbd>F1</kbd> 可直接跳转至指南的节点参考章节。详见[关于此节点](/zh-Hans/docs/karaoke/node-effects#about-this-node)。
+- **勾选参与计算的源字幕行**：**源字幕行**为每行提供复选框、筛选器、**全选**、**清除**与**使用字幕列表选区**，勾选状态随文件保存。**应用**仅处理已勾选行，模式栏显示数量（如**源行：已选 24 行**），旁侧下拉箭头提供**应用到播放头所在行**。详见[源字幕行](/zh-Hans/docs/karaoke/node-effects#source-lines)。
+- **分组框、旁路与卡片内联值**：可用带标题的框将节点打包联动移动（<kbd>Ctrl</kbd>+<kbd>J</kbd>），双击连线可添加转折点；右键输入端口选择**在节点上显示**即可直接在卡片上改值；按 <kbd>B</kbd> 旁路选中节点（直通输入并以半透明虚线框表示），按 <kbd>H</kbd> 将卡片折叠为标题行。详见[画布操作](/zh-Hans/docs/karaoke/node-effects#on-the-canvas)。
+- **更宽敞的工作模式**：节点特效模式采用专属窗口排布，节点面板纵向通栏，模式栏更纤细并带问题胶囊与列表；**应用**在后台执行，显示进度并可**停止**。详见[预览与应用](/zh-Hans/docs/karaoke/node-effects#preview-and-apply)。
+- **计算（Calculate）** 新增 18 种运算（限幅、区间映射、吸附、平方根、对数、角度、距离、波形、缓动等），且仅显示当前运算用到的输入端。详见[计算节点](/zh-Hans/docs/karaoke/node-effects#node-math-calculate)。
+- **随机与粒子作用域**：支持选择随机值的共享范围——整图共享、每行、每单元或每片段，节点面板明确标注作用域并在**种子**旁提供**新种子**与全图种子。生成行时间像卡拉OK 模板处理器一样统一向厘秒舍入一次，矩形绘图自动简化为矩形裁剪。详见[随机节点](/zh-Hans/docs/karaoke/node-effects#node-math-random)。
+- **与源行对比**：在视频上预览节点特效时，按 <kbd>\\</kbd> 或点击预览徽章即可在特效结果与源行间切换；短按切换，按住临时查看源行，松手还原，徽章实时标明当前视图。详见[预览与应用](/zh-Hans/docs/karaoke/node-effects#preview-and-apply)。
+- **补全全部特效标签及专属编辑器**：标签节点补齐剩余 ASS 特效标签（`\kt`、`\fe`、`\pbo`、`\a`、`\fr`、`\c` 与七参数 `\fade`），并为不同类型提供专属控件（如 `\fn` 字体列表、`\r` 样式选择器、完整淡入淡出七输入框）。新增**多个标签**节点以列表保存多条标签，任意行均可暴露为输入端口。详见[标签节点](/zh-Hans/docs/karaoke/node-effects#node-tags-tag)。
+- **多片段拼合单行**：**构建（Build）** 节点可将节点图生成的多个片段（如音节、字符或粒子）拼合为单条字幕行。每个片段均知晓自己在跨度内的起止区间，构建节点拥有独立作用域与种子；在其内部，**移动**节点支持**片段**模式，可让每个片段沿控制点路径或 Lua 路径表达式运动（受文件 Lua 信任保护），并完整支持导出。详见[多片段拼合单行](/zh-Hans/docs/karaoke/node-effects#build)。
+- **音频平滑、相对定位与警告放行**：**音频峰值**支持按毫秒或视频帧窗口平滑，并可读取单元跨度、起点、中点或终点值；**阵列**与**移动**新增带**旋转**与**缩放**的**相对**模式。非致命警告（如未加载音频）不再阻止预览与**应用**，仅错误会拦截应用，问题胶囊与卡片边框随最严重级别变色。详见[音频峰值](/zh-Hans/docs/karaoke/node-effects#audio-peaks)。
+- **保留并回读源行标签**：**遍历（For each）** 新增**保留标签**，让每个单元保留源行的特效与行内标签（同名标签由特效优先）；新增**源标签**节点读取单元来自原标签或样式的颜色、透明度、位置、原点、字号、缩放、旋转与对齐。详见[源标签节点](/zh-Hans/docs/karaoke/node-effects#node-units-source_tags)。
+- **扩展模板行导出范围**：**导出为模板行**现覆盖构建节点外固定数量的随机与粒子、新增计算运算、全部标签类型、多个标签以及矩形裁剪，导出的模板行在 HikariSub 模板处理器与 Aegisub 3.2.2 中均生成一致结果。详见[导出为模板行](/zh-Hans/docs/karaoke/node-effects#exporting-as-template-lines)。
+
+#### 文件与字体 [#files-and-fonts]
+
+- **针对黑边与裁剪视频重采样**：**字幕 › 重采样分辨率…** 支持**黑边**、**裁剪**或手动输入四边偏移，确保屏幕字准确贴合画面元素；同时支持转换 YCbCr 色彩矩阵，保持颜色视觉一致。详见[分辨率](/zh-Hans/docs/basics/files-and-formats#resolution)。
+- **打开时检测色彩矩阵差异**：视频与字幕的 YCbCr 矩阵不一致时，提示对话框同步提供一键色彩转换（单步可撤销）。详见[分辨率](/zh-Hans/docs/basics/files-and-formats#resolution)。
+- **附件管理**：**字幕 › 附件…** 列出 ASS 文件内嵌的字体与图形，支持添加、提取与移除，内嵌字体会直接用于渲染字幕。详见[附件](/zh-Hans/docs/typesetting/fonts#attachments)。
+- **嵌入字体到字幕**：原“字体收集器”更名为**收集字体**，支持将文件用到的所有字体一步嵌入字幕文件内（单步可撤销）。详见[嵌入到字幕文件](/zh-Hans/docs/typesetting/fonts#attaching-to-the-subtitles)。
+- **视频画面实时预览样式**：打开视频时，样式管理器会直接在视频帧上按样式的对齐与边距绘制预览，并在扫描字体时显示进度。详见[样式](/zh-Hans/docs/basics/styles)。
+- **链接字体到文件夹**：**收集字体**支持通过链接而非复制的方式汇总字体，避免整季番剧字体目录重复占用空间。详见[链接字体](/zh-Hans/docs/typesetting/fonts#linking-fonts)。
+- **兼容 Aegisub 文件元数据**：保存 ASS 时保留视频、音频、时间码、关键帧路径以及缩放、当前帧与活动行，与 Aegisub 一致，便于双方无缝衔接。详见[保存](/zh-Hans/docs/basics/files-and-formats#saving)。
+- **脚本属性扩展**：新增**阅读限制**，以及**更多**下的**同步点**与**更新详情**。详见[文件属性](/zh-Hans/docs/basics/files-and-formats#the-files-properties)。
+- **历史保存备份**：每次覆盖保存文件时，都会在恢复目录留存原文件副本，可通过**文件 › 打开自动保存…** 作为未保存副本打开。保留份数由**文件 › 设置 › 常规 › 保存 › 保留备份份数**控制（默认 3 份）。详见[历史保存](/zh-Hans/docs/basics/files-and-formats#earlier-saves)。
+- **新建文件默认样式**：**文件 › 设置 › 脚本属性 › 文件 › 新建文件所用样式**可指定**文件 › 新建**使用的样式库，项目也可单独配置。详见[样式库](/zh-Hans/docs/basics/styles#catalogues)。
+- **自动保存间隔**可在 5 秒至 1 小时之间自由设定；**文件 › 打开视频…** 扩展支持 18 种视频格式（含 `.y4m`、`.flv` 与 `.mpg`），**下一个文件**与**上一个文件**也会停靠在这些格式上。详见[打开视频](/zh-Hans/docs/basics/video#opening-a-video)。
+
+#### 快捷键与 Discord [#shortcuts-and-discord]
+
+- **导入 Aegisub 快捷键**：**导入设置…** 现支持导入 Aegisub 3.1 及以上版本的键盘快捷键，并列出 HikariSub 尚未提供的命令。详见[导入 Aegisub 快捷键](/zh-Hans/docs/get-started/moving-from-legacy#shortcuts-from-aegisub)。
+- **高度自定义的 Discord 状态**：可在**文件 › 设置 › 更新与隐私 › Discord**中自由勾选显示项、使用占位符编写两行文案、配置空闲切换或清除，以及为单个项目定制显示规则。详见[Discord 状态显示](/zh-Hans/docs/help/what-is-sent#discord-presence)。
+
+#### 插件 [#plugins-2]
+
+- **插件多语言支持**：插件的名称、简介与菜单项可跟随 HikariSub 界面语言显示；市场列表中的名称、摘要、详情、截图说明与权限理由同样支持本地化。详见[翻译插件](/zh-Hans/docs/plugins/write-your-first-plugin#translations)与[从插件市场安装](/zh-Hans/docs/plugins/using-plugins#from-the-marketplace)。
+- **插件标签片段**：插件可向行编辑器的补全列表追加自定义标签片段，排在内置标签之后。详见[编写你的第一个插件](/zh-Hans/docs/plugins/write-your-first-plugin)。
+- **基于现有主题制作主题插件**：在插件管理器中选择**另存副本为主题插件…**，即可把当前配色主题存为开发插件并加载，随时二次修改。详见[纯数据包](/zh-Hans/docs/plugins/write-your-first-plugin#data-only-packages)。
+- **长耗时与后台插件**：运行超过 10 秒的插件命令不再被强行中断，界面会显示运行中卡片并提供**停止**按钮。安装提示含*在 HikariSub 运行期间后台工作*的插件会随程序启动并支持定时任务，状态栏会统计运行中的插件数并提供**停止**入口。单个插件内存上限提升至 2 GB。详见[安全与限制](/zh-Hans/docs/plugins/using-plugins#safety-and-limits)。
+
+#### 自动化 [#automation]
+
+- **不可用宏置灰显示**：展开自动化菜单时，当前无法执行的宏会自动置灰并在下方说明原因；报告自身处于激活状态的宏会显示勾选标记，与 Aegisub 一致。详见[无法在此运行的宏](/zh-Hans/docs/automation/running-scripts#macros-that-cant-run-here)。
+- **撤销节点**：调用 `aegisub.set_undo_point` 的宏会按调用点生成独立撤销步，与 Aegisub 一致。详见[撤销节点](/zh-Hans/docs/automation/writing-scripts#undo-points)。
+- **内置 MoonScript 0.7.0 与 Aegisub-Motion 1.1.2。**
+
+#### 启动与卡死检测 [#start-up-and-freezes]
+
+- **启动提速**：最长启动等待从约 1.8 秒降至 1.2 秒。非首屏必需菜单推迟至主窗口显示后或首次展开时构建，安装或更新后的首次启动不再预建全部面板；主窗口在启动画面显示期间分段构建，就绪后再呈现。
+- **卡死诊断细化**：卡死报告现会区分程序处于 busy、starved 还是 blocked 状态，且单次运行不再对每次卡死重复上报。详见[卡死](/zh-Hans/docs/help/reporting-problems#freezes)。
+
+### 修复 [#fixed-1]
+
+- **高负载磁盘下保存面板布局或自动保存不再导致卡死。**
+- **拖拽调整侧边栏内边缘宽度后松手不再回弹。**
+- **窄标签组中面板工具栏不再遮挡其他标签页**：放不下时自动隐藏，所有标签页始终可点击。
+- **Windows 首次慢启动**不再误报“停止响应”或发送卡死报告。
+- **Windows 上保存 `settings.toml` 时若被其他程序短暂占用，不再丢失设置改动。**
+- **Windows 上在资源管理器中删除已打开的文件夹后，列表不再残留该项。**
+- **未声明脚本分辨率的文件定位与播放器对齐**：此前 HikariSub 默认按 1280 × 720 坐标定位，而播放器按 384 × 288 渲染，导致画面外偏移。现在任何添加或移动定位行的工具都会在同一撤销步中写入播放器采用的分辨率；查询分辨率的脚本也会获得该尺寸，且脚本取消或失败时不会残留修改。详见[无分辨率的文件](/zh-Hans/docs/basics/files-and-formats#a-file-without-a-resolution)。
+- **Windows 上还原铺满屏幕的窗口不再卡在伪最大化状态**：使用自绘标题栏时，还原后标题栏按钮现会正确切回。
+- **文件 › 设置 › 快捷键不再遗漏末尾未绑定按键的命令。**
+- **文件 › 设置 › AI 恢复显示技能行**，完整列出自定义与内置技能。
+- **多窗口下使用收集字体时，现准确针对当前活动窗口的标签页**，点击行也能跳回对应窗口。
+- **节点特效预览在每次修改后即时刷新**，从**视图**重新打开时会显示源行，为空时标明原因；修改节点值后立刻撤销不再丢改动。
+- **模板编辑器中输入后按一次撤销即可撤回刚输入的文本**，不再被待提交编辑覆盖。
+- **缩放与定位工具**：缩放工具的矩形模式下在原矩形内拖拽不再误移目标框；定位与移动工具在左上角附近点击不再误拖隐藏辅助线。
+
+## 0.1.0-beta.5 [#010-beta5]
+
+发布于 2026-11-17。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5)
+
+针对 0.1.0-beta.4 的错误修复版本。
+
+<Callout type="warn" title="如果 0.1.0-beta.4 启动即崩溃">
+  0.1.0-beta.4 在检查更新前就会崩溃，请直接从[安装指南](/zh-Hans/docs/get-started/install)下载 0.1.0-beta.5 并按原先的方式覆盖安装，所有设置与项目均会保留。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.5)中也说明了在不更新的前提下临时启动 0.1.0-beta.4 的方法。
+</Callout>
+
+### 修复 [#fixed-2]
+
+- **修复从 0.1.0-beta.3 升级后启动即崩溃的问题**：0.1.0-beta.4 的“新增功能”说明触发了 Qt 6.12 渲染器的一处缺陷，导致每次启动都会反复崩溃。
+
+## 0.1.0-beta.4 [#010-beta4]
+
+发布于 2026-11-17。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.4)
+
+### 重点介绍 [#introducing-2]
+
+#### 项目与资源管理器 [#projects-and-the-explorer]
+
+- **项目**：通过**文件 › 打开文件夹…**、主页、拖入文件夹、`hikarisub <folder>`，或在 Windows 资源管理器右键文件夹选择**用 HikariSub 打开**，即可把文件夹作为项目打开。项目将整部作品共享的资源保存在 `.hikari` 目录中：设置（在**文件 › 设置**中单独显示为**项目**标签页）、字体、词典词汇、样式库与字体库、布局、预设、脚本、插件设置及 AI 密钥。打开同一文件夹的协作者自动共用相同的字体、术语与工具，个人偏好仍独立保留。详见[项目](/zh-Hans/docs/basics/files-and-formats#projects)与[项目层级](/zh-Hans/docs/basics/project-tiers)。
+- **资源管理器**：**视图 › 资源管理器**展示项目目录结构，可直接打开、重命名、移入回收站或新建字幕文件。打开项目时自动展开，方便在单集或整季文件间一键切换。详见[资源管理器](/zh-Hans/docs/basics/projects#the-explorer)。
+- **受信任的项目**：包含自带脚本或插件设置的项目文件夹在首次打开时会征询信任（**信任文件夹**或**暂不**）；在获得信任前，自动化面板与插件管理器会显示锁定状态。详见[项目脚本](/zh-Hans/docs/basics/files-and-formats#project-scripts)。
+
+#### 侧边栏 [#side-bars]
+
+- **侧边栏**：采用类似 VS Code 的左右侧边栏收纳工具——左侧 AI 侧边栏存放智能体与审阅面板，右侧工具侧边栏存放资源管理器、查找、时间平移、时间轴后处理器、样式与 QC 备注。任意工具面板都可通过其 **⋯** 菜单移入侧边栏，并可从标题栏、**视图**菜单或 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> 切换显示，或通过**视图 › 交换侧边栏**对调位置。首次启动时，原本停靠在字幕列表右侧的面板会自动迁入侧边栏；窗口宽度小于 2140 px 时默认仅展开右侧工具侧边栏，1280×800 与 1366×768 屏幕下各面板仍能完整排布。详见[侧边栏](/zh-Hans/docs/customize/layouts#side-bars)。
+
+#### 多窗口 [#several-windows]
+
+- **支持多个窗口**：将标签页拖出标签栏拆分为新窗口，或拖入另一窗口的标签栏，也可使用**将标签页移至新窗口**与**将标签页移至窗口 ›**。每个窗口拥有独立的标签页、面板、布局、视频与音频，相关通知仅显示在对应窗口中。<kbd>Alt</kbd>+<kbd>F4</kbd> 现执行**关闭窗口**并仅询问当前窗口未保存的更改，会话恢复则会还原全部窗口。详见[多窗口](/zh-Hans/docs/customize/layouts#windows)与[关闭窗口](/zh-Hans/docs/customize/layouts#closing-windows)。
+
+#### Hikari AI 与智能体 [#hikari-ai-and-agents]
+
+- **智能体面板与审阅面板**：可在会话中让 HikariSub 的 AI 智能体协助处理字幕，支持自配服务商或本机已有的 Claude Code、Codex 及 OpenCode、Antigravity 等 ACP 智能体。所有修改在点击**保留**或**撤销**之前都会停留在**审阅面板**、字幕列表与行编辑器中。每个会话可选手动、自动或完全访问模式，高风险操作在所有模式下均须确认，并支持单会话与每日费用上限。模型按钮显示下一条消息使用的模型，其菜单同时列出 Claude Code、Codex 与 ACP 智能体的模型。详见[智能体面板](/zh-Hans/docs/ai/agent)与[审阅 AI 修改](/zh-Hans/docs/ai/review)。
+- **智能体能力范围**：可完成卡拉OK 打轴、调用 HikariSub 内置工具排版屏幕字、搭建节点特效、设置关键帧、编写并运行 Lua 脚本与插件、联网搜索、调用 MCP 服务器工具以及拆分子智能体并行协作。运行脚本与安装插件在任何模式下都须先确认。打开项目时可读取项目文件与 `AGENTS.md`，对项目文件的修改同样等待**保留**确认。详见[智能体面板](/zh-Hans/docs/ai/agent)。
+- **技能**：技能是面向特定任务的操作指引，当请求匹配时由智能体按需读取。内置 typesetting、translation 与 karaoke-templater 三项技能，个人与项目也可自行扩充。详见[技能](/zh-Hans/docs/ai/skills)。
+- **AI 行内操作与翻译**：字幕列表与行编辑器右键菜单的**AI 操作 ›** 可在不开启会话的情况下直接对选中行执行单次任务 **：改写…**、**精简至 15 CPS**、**修正拼写与语法**、**翻译为**及自定义操作。翻译流程内置翻译与审阅双环节，遵循 Honya 的 `GLOSSARY.md` 与 `CHARACTERS.md` 术语表，并在翻译模式下把审阅未通过的行标为“未确认”。详见[行内操作](/zh-Hans/docs/ai/inline-actions)与[翻译](/zh-Hans/docs/ai/inline-actions#translating)。
+- **接入外部智能体**：开启**文件 › 设置 › AI › MCP › 允许外部智能体通过 MCP 编辑**后，可让自行运行的 Claude Code、Codex 或其他智能体读写当前打开的文件，其修改同样进入审阅面板；点击**复制配置**即可获取接入参数。详见[连接 Claude Code 或 Codex](/zh-Hans/docs/ai/connect-an-agent)。
+- **AI 设置与隐私**：**文件 › 设置 › AI**集中管理服务商、外部智能体、MCP 服务器、技能、行内操作及 AI 组件更新；组件缺失时可在智能体面板点击**获取 AI 组件**下载并查看进度。AI 绝不访问最近文件或隐私设置，智能体面板已完成韩语、波兰语、泰米尔语与泰语翻译。详见[AI 设置](/zh-Hans/docs/ai/settings)与[发送的数据说明](/zh-Hans/docs/help/what-is-sent#ai)。
+
+#### 节点特效 [#node-effects-1]
+
+- **节点特效**：在专属模式中通过画布节点图搭建卡拉OK 特效——通过**视图 › 节点特效**或布局切换器旁的按钮进入。每次改动都会在视频上即时预览，点击**应用**前不会写入字幕行；全部十套卡拉OK 预设均已提供节点图版本。节点覆盖文字转绘图、绘图合并、高亮、行内特效（inline-fx）、音频峰值、条带、副本与粒子，并支持导出为 karaOK 或 Aegisub 3.2.2 模板行。节点特效布局将节点面板置于节点图下方。详见[节点特效](/zh-Hans/docs/karaoke/node-effects)。
+- **特效排版节点图**：节点特效同样适用于普通字幕行。选中字幕行后点击**字幕 › 特效排版节点图…**，即可选用抖动、打字机、色差等十套现成节点图，原行自动保留为注释。详见[特效排版节点图](/zh-Hans/docs/karaoke/node-effects#typesetting-graphs)。
+
+#### 自动化与内置工具 [#automation-and-native-tools]
+
+- **原生卡拉OK 模板处理器，支持 karaOK**：HikariSub 原生执行卡拉OK 模板处理器，输出与既有脚本一致，并同步兼容 karaOK 模板。内置十套 karaOK 预设以及 logarithm 与 petzku 维护的 `ln.kara` 模板库，模板编辑器支持查看与切换文件的**模板语言**。泰文支持由 Jibrill 贡献。详见[karaOK 模板](/zh-Hans/docs/karaoke/templater#karaok-templates)与[ln.kara 库](/zh-Hans/docs/karaoke/templater#the-lnkara-library)。
+- **运动与透视跟踪**：**视频 › 跟踪**提供与 Aegisub-Motion 对应的功能 **：应用运动数据…** 可将 Mocha 或 Blender 导出的 After Effects 关键帧数据套用到选中行，**还原运动数据**则可一键撤销；**应用 Power-Pin 数据…** 逐帧套用四角透视数据；**视频 › 颜色跟踪…** 与**检测淡入淡出…** 可追踪画面颜色或淡入淡出。详见[运动跟踪](/zh-Hans/docs/typesetting/motion-tracking)与[透视跟踪](/zh-Hans/docs/typesetting/perspective#perspective-tracking)。
+- **内置常用特效排版工具**：以往依赖外部脚本的功能现已原生内置，均带实时预览与单步撤销：可视化工具新增**渐变**与**路径文字**，绘图工具新增**路径查找器**与**偏移**，同时内置**字幕 › 模糊与发光图层…**、**移除标签…** 与**跨行插值…**。详见[渐变](/zh-Hans/docs/typesetting/visual-tools#gradients)、[模糊与发光图层](/zh-Hans/docs/typesetting/visual-tools#blur-and-glow-layers)与[移除标签](/zh-Hans/docs/basics/grid#removing-tags)。
+- **QC 备注**：**字幕 › QC 备注**打开校对备注面板，备注像 Aegisub 一样直接保存在字幕文件内部。每条备注带有时间、分类与**已完成**勾选框，字幕列表也会标记对应行；支持导入 arch1t3cht 的 Note Browser 与 mpvQC 备注，并导出为 Note Browser 格式。详见[QC 备注](/zh-Hans/docs/checking/qc-notes)。
+- **导出为其他格式**：**文件 › 导出为…** 可将副本导出为 SubRip（SRT）、WebVTT、YouTube SBV、纯文本、MicroDVD、MPL2、TMPlayer、TTML（IMSC1）、DFXP 或 YouTube 定时文本（srv3），不影响当前编辑的原文件，并在报告中列出因格式限制丢失信息的字幕行。详见[导出](/zh-Hans/docs/basics/export)。
+
+#### 插件 [#plugins-3]
+
+- **插件系统**：通过**自动化 › 插件**安装、启用或停用插件，并查看每个插件请求的权限与签名者。插件可扩展命令、面板、对话框及节点特效节点；普通插件在操作系统沙箱中运行，访问文件夹前先征询确认，完全信任插件则在沙箱外运行。详见[使用插件](/zh-Hans/docs/plugins/using-plugins)。
+- **插件市场**：插件管理器的**插件市场**视图支持按关键词与分类浏览 HikariSub 市场，网页上的**在 HikariSub 中安装**链接可直接拉起程序定位至对应插件。市场插件自动更新，若更新申请了额外权限会暂停并等待**审核…**。详见[从插件市场安装](/zh-Hans/docs/plugins/using-plugins#from-the-marketplace)。
+- **HikariSub 官方插件**：[宏链](/zh-Hans/docs/plugins/using-plugins#macro-chains)录制命令与自动化宏序列并作为单步撤销重放；[关键帧生成器](/zh-Hans/docs/plugins/using-plugins#keyframe-generator)在后台检测当前视频的场景切换（可随时取消）并设为视频关键帧或保存为 Aegisub 关键帧文件；[Git 行标记](/zh-Hans/docs/plugins/using-plugins#git-line-marks)标示相对指定 Git 分支、标签或提交的新增、修改与删除行。插件窗口与市场网站均标有**由 HikariSub 提供**。
+- **面向插件作者**：[编写你的第一个插件](/zh-Hans/docs/plugins/write-your-first-plugin)三步演示插件构建，[Hikari API 参考](/zh-Hans/docs/plugins/api-reference)列明全部操作、事件与类型。插件支持后台长任务、将多步合并为单步撤销、标记字幕列表行、调用宏、读取视频帧与关键帧、读取项目目录以及通过 `vcs.read` 读取 Git 信息。详见[长任务](/zh-Hans/docs/plugins/write-your-first-plugin#long-jobs)。
+
+#### 其他新增内容 [#also-new]
+
+- **Discord 状态显示**：可在 Discord 状态中展示正在制作字幕，默认关闭，文件名也仅在单独开启时显示。详见[Discord 状态显示](/zh-Hans/docs/help/what-is-sent#discord-presence)。
+- **GitHub 点赞推荐提示**：真实使用一段时间后可能会弹出简短消息建议在 GitHub 点亮星标，终身最多两次，点击**在 GitHub 点亮星标**后不再出现。详见[GitHub 点赞推荐提示](/zh-Hans/docs/help/what-is-sent#star-on-github-suggestion)。
+
+### 新增与改进 [#new-and-improved-2]
+
+#### 菜单与快捷键 [#menus-and-shortcuts]
+
+- **字幕列表与行编辑器菜单整理**：字幕列表右键菜单归为七组，层级不超过两级。新增**特效排版 ›** 子菜单收纳**模糊与发光图层…**、**按上次数值生成图层**、**特效排版节点图…**、**跨行插值…**、**位置转边距**与**边距转位置**；**AI 操作 ›** 独立成组，**添加 QC 备注…** 移至视图操作旁，**删除文本**与**删除行**置底。**将 Aegisub 折叠转为行分组**仅在文件存在 Aegisub 折叠时显示（同时位于**字幕**菜单）。不可用项置灰并说明原因（例如**跨行插值…** 需选中至少三行）。行编辑器中拼写开关更名为**输入时检查拼写**，添词菜单明确写出词典归属（**将“…”添加到项目词典**或**添加到个人词典**）；**对齐与分布 ›** 分设**对齐**与**分布**标题并精简文案（如**左边缘**、**水平分布**）。详见[右键菜单](/zh-Hans/docs/basics/grid#the-right-click-menu)。
+- **视频、音频与节点特效菜单**：视频右键菜单的**在以下屏幕全屏 ›** 列出全部显示器（含主屏）并在全屏时标出当前屏幕；**最近打开 ›** 去除空标题且无记录时隐藏；**更改宽高比…** 补全省略号；章节时间去除括号。音频播放命令在菜单、按钮提示与**文件 › 设置 › 快捷键**中统一命名（如**播放标记前**、**播放前 500 ms**、**播放结束后 500 ms**）；**自定义音频面板**隐藏显隐开关行的快捷键列。节点特效中节点图菜单按钮统一为 **⋯**（**更多选项**），**从库加载**去掉省略号，**从预设加载 ›** 分为*适用于卡拉OK 行*与*适用于已选行*，**导出为模板行**改为直接导出。详见[视频右键菜单](/zh-Hans/docs/basics/video#the-right-click-menu)与[模式栏](/zh-Hans/docs/karaoke/node-effects#the-mode-bar)。
+- **资源管理器、QC 备注与标签栏菜单**：资源管理器右键菜单分组排布并将**移入回收站…** 置底，其 **⋯** 菜单收纳**新建字幕文件**、**刷新**、**按名称分组**与**显示所有文件**方便窄面板操作。QC 备注的 **⋯** 菜单包含**从剪贴板导入备注…** 与独立分组的**删除全部备注…**（附带确认按钮**全部删除**），空面板时也提供**从剪贴板导入**。在标签栏空白处右键不再显示**将标签页移至新窗口**或**将标签页移至窗口 ›**；**管理布局**去掉省略号。详见[资源管理器右键菜单](/zh-Hans/docs/basics/projects#the-right-click-menu)与[删除备注](/zh-Hans/docs/checking/qc-notes#removing-notes)。
+- **预设与 ⋯ 菜单统一**：自动化脚本、时间平移与时间轴后处理器的 **⋯ › 预设**菜单中，**删除预设**统一放在分隔线后的末行；所有 **⋯** 按钮提示统一为**更多选项**。详见[参数与预设](/zh-Hans/docs/automation/running-scripts#answers-and-presets)。
+- **菜单栏全面梳理**：各顶层菜单重新分组并规范命令命名——**文件**下含**打开字幕…**、**关闭标签页**、**保存译文…**、勾选式的**按视频命名新文件**、**删除旧的自动保存…**，以及**上次会话 ›**（**从文件加载会话…**、**将会话保存到文件…** 及启动策略三选一 **：不加载上次会话**、**询问**、**加载上次会话**）；**编辑**下含**选择行…** 与**审阅 › 在审阅面板中显示**；**字幕**下含**时间轴辅助 ›**（如**将开始时间吸附到上一个关键帧**、**将开始时间提前一帧**、**将上一行延长至此开始时间**、**采纳时间轴助手建议**）、**QC 备注**，以及紧跟**设置帧率 ›** 后的**将 Aegisub 折叠转为行分组**（无折叠时置灰提示*此文件中没有 Aegisub 折叠*）；**视频**下含**打开时间码…**、**保存时间码…**、**从视频设置开始时间**、**上一帧**、**下一帧**、**视频详情**、**跟踪 › 应用 Power-Pin 数据…** 与**从字幕行复制 Power-Pin 数据**、**全屏**与**更改宽高比…**，原“流 ›”更名为**音轨 ›**，**章节 ›** 显示各章节时间并标出当前章节；**音频**下含**打开音频…**、**将音频标记设为视频时间**与**应用音频选区并在此结束上一行**；**自动化**新增可绑快捷键的**再次运行上一个宏**，**重复上次运行**写明具体宏名，**插件**去掉省略号；**视图**中**左侧边栏**、**右侧边栏**、**资源管理器**与**日志**改为勾选框，**恢复上一个布局**移入**布局 ›**，**隐藏标签**更名为**在字幕列表中隐藏标签**；**帮助**改为**报告问题…**。**文件 › 设置 › 快捷键**全部采用相同名称。详见[自动化菜单](/zh-Hans/docs/automation/running-scripts#the-automation-menu)与[时间轴辅助](/zh-Hans/docs/basics/timing#timing-helpers)。
+- **字幕列表右键菜单更整洁**：归类为**插入**、**选择性粘贴**、**合并**、**拆分**与**使时间连续**子菜单，**创建副本**与**删除**标明作用行数并将**删除**置底；右键列标题可开关各列。详见[右键菜单](/zh-Hans/docs/basics/grid#the-right-click-menu)。
+- **视频与音频右键菜单更整洁**：视频右键菜单将帧导出收入**导出帧 ›** 并仅在全屏时显示全屏相关项；音频面板溢出按钮统一为 **»**。详见[视频右键菜单](/zh-Hans/docs/basics/video#the-right-click-menu)。
+- **面板、标签页与样式菜单**：各面板 **⋯** 菜单末尾统一为**浮动** / **停靠**与**关闭**；标签页右键菜单新增**关闭其他标签页**、**关闭右侧标签页**、**在文件夹中显示**与**复制路径**。详见[标签页](/zh-Hans/docs/basics/files-and-formats#tabs)。
+- **全文本输入框统一右键菜单**：包括时间框、数值框与可编辑下拉框在内，全部提供行为与快捷键一致的撤销、重做、剪切、复制、粘贴、删除与全选。
+- **支持键盘呼出右键菜单**：按 <kbd>Menu</kbd> 或 <kbd>Shift</kbd>+<kbd>F10</kbd> 可在任意获焦控件、标签按钮及行分组上呼出右键菜单。详见[右键菜单](/zh-Hans/docs/get-started/tour#right-click-menus)。
+- **菜单实时显示当前快捷键**，随**文件 › 设置 › 快捷键**改动同步更新。
+- **标题栏菜单延迟构建**：首次展开时才创建菜单项以加快启动，快捷键与命令行为不受影响。
+- **菜单栏直达入口**：将**设置帧率**（**字幕 › 设置帧率**）与**从 MKV 导入字幕…**（**文件 › 从 MKV 导入字幕…**）加入菜单栏；原“粘贴翻译文本”更名为**从文件粘贴译文…**，“对白平移窗口”更名为**翻译行匹配…**。
+- **英文界面术语统一**：Hotkeys 统一改为 Shortcuts（快捷键），Subtitle grid 改为 Grid（字幕列表），Subtitle properties 改为 Script properties（脚本属性），快捷键名称与菜单对齐，原有按键配置保持不变。详见[快捷键](/zh-Hans/docs/customize/hotkeys)。
+- **统一英式拼写**：英文界面统一采用 “catalogue” 与 “capitalisation”（如**Manage font catalogues**）。详见[字体](/zh-Hans/docs/typesetting/fonts)。
+
+#### 字幕列表与行编辑器 [#grid-and-line-editor-1]
+
+- **合并为单一查找面板**：原搜索面板的查找、替换与文件夹查找三个标签页整合为单一**查找**面板，通过**搜索范围**在当前文档、已打开文档与**文件夹**间切换；输入时实时显示匹配计数（如 *3 / 12*），新增**编辑 › 查找上一个**（<kbd>Shift</kbd>+<kbd>F3</kbd>）。详见[查找和替换](/zh-Hans/docs/basics/find-and-replace)。
+- **定位与对齐命令**：字幕列表菜单新增**更改对齐并保持位置 ›**、**对齐与分布 ›**、**位置转边距**与**边距转位置**，并新增**循环切换**命令按预设序列步进 `\blur`、`\bord`、`\shad`、`\alpha`、`\an` 与 `\fsp`。详见[定位与对齐](/zh-Hans/docs/basics/grid#position-and-alignment)。
+- **换行、大小写与双语切换**：字幕列表与行编辑器文本菜单新增**换行 ›**、**更改大小写 ›** 与**交换对白备选**，自动跳过标签且均支持单步撤销。详见[换行、大小写与对白备选](/zh-Hans/docs/basics/grid#line-breaks-case-and-dialogue-alternatives)。
+- **更多拆分方式与重叠行选择**：**拆分 ›** 新增**在标签块处拆分**与**每 N 帧或秒拆分…**，拆分旋转屏幕字时保持位置不偏移；**编辑 › 选择行…** 新增**重叠行**。详见[合并与拆分](/zh-Hans/docs/basics/grid#joining-and-splitting)。
+- **按帧拆分自动烘焙动画**：拆出的每一帧自动写入该帧上 `\t`、`\fad` 与 `\move` 演进到的瞬时值，可通过**拆分 › 烘焙动画**开关。详见[烘焙动画](/zh-Hans/docs/basics/grid#baking-animations)。
+- **嵌套行分组**：对组内行再次执行**创建行分组**可建立子分组，各层级独立展开与收起；打开含 arch1t3cht 版 Aegisub 折叠的文件时会提示**转换为行分组**。详见[嵌套分组](/zh-Hans/docs/basics/grid#groups-inside-groups)。
+- **按文本排序**：**编辑 › 排序所有行**与**排序已选行**新增**文本**与**不含标签的文本**排序方式。详见[排序](/zh-Hans/docs/basics/grid#sorting)。
+- **同步 Aegisub 3.5 行编辑器特性**：**编辑 › 插入硬空格**在光标处写入 `\h`，<kbd>Shift</kbd>+<kbd>Enter</kbd> 支持插入 `\n`，时间框上限放宽至 `99:59:59.99`；行编辑器变窄时字段自动折行，不会隐藏控件。详见[文本编辑](/zh-Hans/docs/basics/line-editor#the-text)。
+- **卡拉OK 布局自动提交输入**：在卡拉OK 布局中，停止输入 300 ms 后自动应用修改，每次连续输入合并为单步撤销。详见[自动提交输入](/zh-Hans/docs/customize/layouts#typing-applies-itself)。
+
+#### 样式、字体与文件 [#styles-fonts-and-files]
+
+- **样式边框类型与文本方向**：样式管理器的“不透明底框”复选框改为**边框类型**选择，新增**每行不透明底框（libass）**；**文本编码**新增 **-1 - 自动检测文本方向（libass）** 以支持阿拉伯文与希伯来文。脚本读写 `borderstyle` 维持 1、3、4 兼容 Aegisub。详见[编辑样式](/zh-Hans/docs/basics/styles#editing-a-style)。
+- **字体下拉框支持即时搜索**：样式管理器的**字体族**与**文件 › 设置 › 外观 › 程序字体**支持输入筛选，并修复 Linux 下无法键入的问题。详见[编辑样式](/zh-Hans/docs/basics/styles#editing-a-style)。
+- **收集字体冲突询问**：目标文件夹已存在部分字体时，弹出选择**替换**、**保留现有**或**取消**。详见[复制与打包](/zh-Hans/docs/typesetting/fonts#copying-and-zipping)。
+- **另存为转换 ASS**：移除“字幕 › 转换”，在**文件 › 另存为…** 中选择 ASS 时会先列出将发生的改动并征询确认；为旧转换命令绑定的快捷键自动清理并提示。详见[另存为 ASS](/zh-Hans/docs/basics/files-and-formats#saving-as-ass)。
+- **打开 YouTube 定时文本**：**文件 › 打开字幕…** 可直接打开 `.ytt` 与 `.srv3` 并参照 YTSubConverter 转为新 ASS 文件。详见[YouTube 定时文本（srv3）](/zh-Hans/docs/basics/export#youtube-timed-text-srv3)。
+- **导入歌词**：**文件 › 导入歌词…** 可将 LRC、TTML 以及已解码的酷狗 KRC、QQ 音乐 QRC 转为带 `\k` 逐字时间轴的字幕行（HikariSub 不解密加密 KRC/QRC）。详见[导入歌词](/zh-Hans/docs/basics/files-and-formats#importing-lyrics)。
+- **保存时自动写入制作人员信息**：除自动保存外，每次保存均可将**文件 › 设置 › 脚本属性 › 制作人员**中配置的信息写入 ASS 脚本属性，并支持开启**保存前询问是否更改**。详见[保存时填写制作人员](/zh-Hans/docs/basics/files-and-formats#filling-in-the-credits-on-save)。
+- **随文件持久化更多编辑状态**：透视工具的外围平面、模板生成行对应的源卡拉OK 行、翻译模式中的格式片段顺序以及汉字打轴器的跳过记录均可随文件保存，并兼容 Aegisub 3.4 及以上版本往返打开。详见[外围平面](/zh-Hans/docs/typesetting/perspective#the-surrounding-plane)。
+- **重采样保持 3D 旋转屏幕字形态**：**字幕 › 重采样分辨率…** 默认勾选**调整 3D 旋转**，且不再覆写 `LayoutResX` 与 `LayoutResY`。详见[分辨率](/zh-Hans/docs/basics/files-and-formats#resolution)。
+
+#### 时间轴与音频 [#timing-and-audio]
+
+- **时间平移与时间轴后处理器拆分为两个面板**：分别由**字幕 › 时间平移…** 与**字幕 › 时间轴后处理器…** 打开，各自拥有独立预设与变更预览；原有的时间平移配置自动迁移为预设。详见[时间平移](/zh-Hans/docs/basics/timing#shift-times)。
+- **时间轴辅助与时间轴助手**：**字幕 › 时间轴辅助**集合了吸附关键帧、增减前后置延展、按帧微调与延展相邻行；时间轴后处理器新增**助手**标签页，逐行给出时间建议并说明理由。详见[时间轴辅助](/zh-Hans/docs/basics/timing#timing-helpers)与[时间轴助手](/zh-Hans/docs/basics/timing#the-assistant)。
+- **对齐 Aegisub 3.5 的音频显示**：音频图上会高亮阴影标出暂停视频的当前帧与前一帧，**吸附到关键帧**同时支持吸附到这两帧的中点；音频面板 **»** 菜单新增**跳至选区起点**与**跳至选区终点**。详见[音频面板](/zh-Hans/docs/basics/audio#what-the-display-shows)。
+- **视频 › 按帧平移至视频**：新增四条按整帧平移的命令，使当前行对齐到画面当前帧的起止点。详见[依据视频打轴](/zh-Hans/docs/basics/timing#from-the-video)。
+- **视频 › 将时间居中于帧内**：将选中行的起止时间对齐至所在帧的中点。详见[将时间居中于帧内](/zh-Hans/docs/basics/timing#centring-times-within-frames)。
+- **音频 › 应用音频选区并在此结束上一行**：一步将音频选区赋予当前行并截齐上一行结束时间（单步撤销）。详见[依据音频打轴](/zh-Hans/docs/basics/timing#from-the-audio)。
+- **按视频设起止时间保持相邻行衔接**：与当前行首尾相接的相邻行会同步跟随移动。
+- **单声道播放**：**文件 › 设置 › 音频 › 播放 › 以单声道播放**可将音频面板输出混为单声道。详见[音频设置](/zh-Hans/docs/basics/audio#settings)。
+
+#### 视频 [#video-1]
+
+- **支持 WebM、VP8、VP9 与 AV1**：可直接打开含 VP8、VP9 或 AV1 视频及 Vorbis、Opus 音频的 WebM 文件。AV1 播放需硬件 AV1 解码器，无硬解时暂停仍可正常看帧。详见[支持格式](/zh-Hans/docs/basics/video#formats)。
+- **对齐 Aegisub 3.5 的缩放与平移**：默认 <kbd>Ctrl</kbd>+滚轮以指针为中心缩放，<kbd>Shift</kbd>+滚轮与中键拖拽平移，普通滚轮不再缩放；如需旧版的裁剪式缩放，可在**文件 › 设置 › 视频 › 视图 › 缩放与平移**中切回。详见[缩放与平移](/zh-Hans/docs/basics/video#zoom-and-pan)。
+- **时间码文件**：**视频 › 打开时间码…** 支持加载 v1、v2 与 v4 时间码，**保存时间码…** 可写出 v2 文件；每个标签页独立保存并在 ASS 中像 Aegisub 一样记录路径。详见[时间码](/zh-Hans/docs/basics/video#timecodes)。
+- **对齐到视频**：**视频 › 对齐到视频…** 可自动将当前行对准画面指定取色点颜色保持不变的帧区间，与 Aegisub 一致。详见[对齐到视频](/zh-Hans/docs/basics/video#aligning-to-the-video)。
+- **同步 Aegisub 3.5 视频特性**：打开视频时自动询问设定 YCbCr 矩阵与布局分辨率并提示 HDR / 广色域；新增**视频 › 视频详情**、**重新加载视频**、**重新加载音频**与仅字幕帧导出；空白视频支持小数帧率。详见[打开视频](/zh-Hans/docs/basics/video#opening-a-video)。
+- **按需加载音视频后端**：启动时不预加载后端，首次打开视频或音频时按需载入，因此首次打开可能多花约 1 秒。详见[输出设备](/zh-Hans/docs/basics/audio#output-device)。
+
+#### 面板与布局 [#panels-and-layouts]
+
+- **面板打开位置更易寻找**：当前布局未预设位置的面板会统一在字幕列表右侧新开一列，后续面板以标签页汇入该列；已有预设位置的面板与已保存布局不受影响。详见[面板打开位置](/zh-Hans/docs/customize/layouts#where-a-panel-opens)。
+- **锁定布局**：**视图 › 布局 › 锁定布局**（同步位于布局切换器与各面板 **⋯** 菜单）可固定所有面板位置防止误拖，同时仍允许拖拽边框调整大小。详见[锁定布局](/zh-Hans/docs/customize/layouts#locking-the-layout)。
+- **交点同时调整多个面板**：拖动面板分隔线的交叉点可同时移动相交的各条边；浮动面板现支持从任意边与四角缩放。详见[移动面板](/zh-Hans/docs/customize/layouts#moving-panels)。
+- **Linux 浮动面板整条标题栏可拖回停靠**：在 Linux 上按住浮动面板标题或空白标题区即可直接拖回主窗口停靠，体验与 Windows 一致。详见[浮动面板](/zh-Hans/docs/customize/layouts#floating-panels)。
+- **精确还原窗口状态**：退出、载入上次会话或崩溃恢复时，窗口会还原至原有位置、尺寸、标签顺序及当前激活标签（Wayland 下仅还原尺寸与最大化状态）。详见[会话](/zh-Hans/docs/basics/files-and-formats#sessions)。
+
+#### 自动化 [#automation-1]
+
+- **一次性重置自动化文件夹**：由于内置功能已取代卡拉OK 模板处理器及多款脚本，0.1.0-beta.4 会将用户文件夹中的旧 `automation` 与 `config` 移至 `automation-backup-<date>`（不删除任何文件），并通过弹窗列出迁移内容及一键重装 DependencyControl 曾安装的脚本。详见[自动化文件夹重置](/zh-Hans/docs/automation/user-folder#the-automation-folder-reset)。
+- **兼容 Aegisub 脚本**：提供 Aegisub 3.5.1 Lua API 及 arch1t3cht 分支扩展，原生运行 Aegisub 脚本及 DependencyControl 脚本。详见[面向 Aegisub 的脚本](/zh-Hans/docs/automation/running-scripts#scripts-written-for-aegisub)。
+- **支持加载 ILL 脚本**：借助 HikariSub 内置的原生 Clipper2 库，ILL 及基于其构建的脚本（如 phos.RemoveTags、autoclip）现可在 Linux 与 Windows 上直接加载；ILL 本体按常规方式安装即可。详见[面向 Aegisub 的脚本](/zh-Hans/docs/automation/running-scripts#scripts-written-for-aegisub)。
+- **大文件宏运行能力提升**：宏可处理的字幕文件上限由约 8 MB 提升至约 64 MB，大文件下的修改写回也显著加快。详见[运行宏](/zh-Hans/docs/automation/running-scripts#running-a-macro)。
+- **`karaskel` 与 `aegisub.util` 提速**：优化颜色与文本辅助函数，大幅缩短运行时间并保持结果一致。详见[模块](/zh-Hans/docs/automation/writing-scripts#modules)。
+- **具名行模板执行顺序确定**：始终先运行未命名模板，再按首次出现顺序依次运行具名模板。详见[具名行模板](/zh-Hans/docs/karaoke/templater#named-line-templates)。
+
+#### 泰文支持与翻译 [#thai-and-translation]
+
+- **泰文附加符号不脱离字母**：模板处理器的 `template char` 与字幕列表的**拆分 › 按字符**会将泰文元音/声调符号、组合变音符和 Emoji 序列与基础字符保持一体（如 `กินน้ำ` 拆为 `กิ`、`น`、`น้ำ`）。泰文支持由 Jibrill 贡献。详见[按字符拆分](/zh-Hans/docs/karaoke/templater#characters)。
+- **卡拉OK 自动拆分适配泰文**：默认按泰文字符簇拆分音节，可在**文件 › 设置 › 音频 › 卡拉OK › 将泰文按字符簇拆分**中关闭。泰文支持由 Jibrill 贡献。详见[自动拆分](/zh-Hans/docs/karaoke/split-and-join#auto-split)。
+- **自动化脚本支持泰文**：**字距转为定位字符簇…** 可将 `\fsp` 转为逐字符簇定位行，**贝塞尔曲线贴合**保留组合符号与基础字母的结合，脚本也可直接调用 `unicode.graphemes`。泰文支持由 Jibrill 贡献。详见[运行宏](/zh-Hans/docs/automation/running-scripts#running-a-macro)。
+
+#### 设置 [#settings]
+
+- **受信任文件夹移至常规**：原“文件 › 设置 › 自动化 › 受信任的脚本文件夹”移至**文件 › 设置 › 常规 › 受信任的文件夹**，既有列表自动保留，且信任范围涵盖其子目录。详见[字幕文件指定的脚本](/zh-Hans/docs/automation/running-scripts#scripts-a-subtitle-file-names)。
+- **导入旧版设置移至设置 › 常规**：归入新的**旧版**区段，同时提供**回滚上次导入…** 与**导入旧版快捷键…**。详见[导入设置](/zh-Hans/docs/get-started/moving-from-legacy#importing-your-settings)。
+
+#### 更新与隐私 [#updates-and-privacy]
+
+- **预发布版默认推送下一预发布版**：**仅稳定版**在预发布版上默认关闭、在稳定版上默认开启，在所有构建上行为与字面完全一致。详见[更新](/zh-Hans/docs/get-started/install#updates)。
+- **发布签名校验**：每次发布均使用 HikariSub 发布密钥（minisign）签名 `SHA256SUMS` 与更新清单，更新器仅安装通过验签的发布；手动校验公钥与命令见[校验下载文件](/zh-Hans/docs/get-started/install#checking-a-download)。
+- **使用数据与崩溃报告改经自建代理**：流量通过 `i.hikarisub.org` 转发至 PostHog Cloud EU，代理不记录日志且剥离客户端 IP。详见[数据发往何处](/zh-Hans/docs/help/what-is-sent#where-it-goes)。
+
+### 修复 [#fixed-3]
+
+- **小屏适配**：在 1280×800 与 1366×768 屏幕上，首次打开的面板不再超出窗口范围；参考文档、拼写检查器与日志默认合并为底部同一标签组，空间不足时并入就近分组；拼写检查器窄屏自动将按钮折至下方，日志筛选框自动收缩。详见[面板打开位置](/zh-Hans/docs/customize/layouts#where-a-panel-opens)。
+- **重置布局与切换已保存布局现可将浮动面板准确收回原位**，修复此前行编辑器偏高、音频面板偏矮的问题。详见[选择布局](/zh-Hans/docs/customize/layouts#choosing-a-layout)。
+- **Windows 上对使用内嵌字体的行执行拆分、对齐与文本命令后，位置不再偏移。**
+- **在行编辑器文本区右键点击时（选区外），光标会先移动至点击处**，确保弹出的拼写建议对应所点单词。详见[拼写检查](/zh-Hans/docs/checking/spelling)。
+- **单击行编辑器文本区左侧留白不再误选整行**，而是将光标移至行首（双击选词、三击选行不变）。
+- **使用键盘浏览菜单时，焦点不再跳回静止鼠标指针所在行。**
+- **重采样分辨率的“拉伸”模式在高度增幅大于宽度增幅时现会正确拉高文字**，不再一律拉宽。详见[分辨率](/zh-Hans/docs/basics/files-and-formats#resolution)。
+- **MKV 中采用压缩存储的字幕轨现可正常导入为文本**，不再出现乱码字节。
+- **汉字打轴器现会跳过所有空白字符**（普通空格、全角空格、不换行空格、制表符、`\h` 与换行符），并在写回时保留原空格。详见[空格处理](/zh-Hans/docs/karaoke/kanji-timer#spaces)。
+- **深色与高对比度黑主题下，无焦点打开的对话框和浮层不再出现深色文字看不清的问题。** 详见[主题](/zh-Hans/docs/customize/themes)。
+- **在主页未打开文件直接退出不再清空上次会话记录**：主页**恢复**按钮仍保留该会话，即便此前在崩溃提示中拒绝过恢复。详见[会话](/zh-Hans/docs/basics/files-and-formats#sessions)。
+- **无卡拉OK 标签的字幕行传入 Lua 宏与卡拉OK 模板处理器时，音节时间改为相对行时间**（与 Aegisub 一致），不再误传绝对时间。
+
+## 0.1.0-beta.3 [#010-beta3]
+
+发布于 2026-10-31。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.3)
+
+<Callout type="warn" title="安全修复：请尽快更新">
+  0.1.0-beta.1 与 0.1.0-beta.2 在脚本加载机制上存在安全漏洞：字幕文件可未经询问诱导 HikariSub 自动加载并运行其指定的自动化脚本，`include` 目录下的同名文件也能顶替 HikariSub 内置 Lua 模块。0.1.0-beta.3 已修复该问题，使用早期测试版的用户请立即更新。详情见安全公告 [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v)。
+</Callout>
+
+### 安全修复 [#security]
+
+- **字幕文件指定的脚本在加载前先征询确认**：提示框会列出每个脚本的完整路径，可选择加载、不加载或始终信任所在文件夹。详见[字幕文件指定的脚本](/zh-Hans/docs/automation/running-scripts#scripts-a-subtitle-file-names)。
+- **HikariSub 内置 Lua 模块始终从随程序附带的副本加载**，防止外部同名文件替换。详见[模块](/zh-Hans/docs/automation/writing-scripts#modules)。
+
+### 修复 [#fixed-4]
+
+- **修复 Windows 首次启动卡死**：此前快速入门误将 HikariSub 自带词典当成旧版配置导入并阻塞窗口。
+- **修复 Windows 保存时因其他程序读取文件而失败**：杀毒软件、搜索索引或预览进程短暂占用文件时，HikariSub 现会自动重试最多 3 秒；仍失败时明确提示磁盘文件未被修改。详见[保存](/zh-Hans/docs/basics/files-and-formats#saving)。
+- **音频输出设备断开时保持播放不静音**：自动无缝回退至系统默认设备。详见[输出设备](/zh-Hans/docs/basics/audio#output-device)。
+- **屏幕阅读器现按视觉顺序朗读面板 ⋯ 菜单**，面板专属命令排在“移动面板…”、“取消停靠”和“关闭”之前。
+- **Linux 构建的崩溃报告重新附带符号信息**，可精确定位至代码行。
+
+### 新增与改进 [#new-and-improved-3]
+
+- **Windows 启动画面**：启动期间展示浅色/深色两版“Hikari 日出”插画。详见[启动 HikariSub](/zh-Hans/docs/get-started/install#starting-hikarisub)。
+- **视频右键菜单新增全屏控制条显示模式**：可在视频面板或全屏状态下切换“自动”“始终”或“从不”。详见[全屏](/zh-Hans/docs/basics/video#full-screen)。
+- **扩充菜单与工具栏图标**，为原本共用图标的命令配齐专属图标。
+
+## 0.1.0-beta.2 [#010-beta2]
+
+发布于 2026-10-31。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.2)
+
+### 修复 [#fixed-5]
+
+- 修复移动视频面板导致崩溃，以及停靠调整后面板消失的问题。
+- 鼠标移至面板上方即自动聚焦，无需先点击即可触发该面板快捷键。
+- 滚轮滚动在全界面遵循系统的每次滚动行数设置，包括 Wayland 下的[字幕列表](/zh-Hans/docs/basics/grid)。
+- 窄窗口中折叠进标题栏“更多”按钮的菜单保留其 <kbd>Alt</kbd>+字母助记键。
+- 修复名称中含 `%` 的字体出现乱码的问题。
+
+### 新增与改进 [#new-and-improved-4]
+
+- [字幕列表](/zh-Hans/docs/basics/grid)新增滚动条与可调列宽。
+- [拼写错误](/zh-Hans/docs/checking/spelling)在行编辑器、字幕列表与模板编辑器中以红色波浪线标示。
+- 50,000 行脚本全选速度提升约五倍。
+- 屏幕阅读器可播报折叠行组及面板 **⋯** 菜单的展开状态。
+- 升级至 Qt 6.12 与 KDDockWidgets 2.5.1，保留 beta.1 保存的布局。
+- 崩溃与卡死报告新增 HikariSub 各模块的加载地址。详见[崩溃与卡死报告](/zh-Hans/docs/help/what-is-sent#crash-and-freeze-reports)。
+
+## 0.1.0-beta.1 [#010-beta1]
+
+发布于 2026-10-30。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-beta.1)
+
+基于 Qt 6 重构的新版 HikariSub 首个测试版。界面介绍见[界面导览](/zh-Hans/docs/get-started/tour)；从 0.0.x 升级请阅读[从旧版迁移](/zh-Hans/docs/get-started/moving-from-legacy)。

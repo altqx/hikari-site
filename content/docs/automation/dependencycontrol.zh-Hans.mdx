@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "通过内置的 DependencyControl Toolbox 从源安装、更新与卸载自动化脚本。"
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl 是自动化脚本的包管理器。脚本只需声明所需的依赖模块，DependencyControl 就会从**源（feed）**——即脚本作者发布在 GitHub 等处的 JSON 文件——自动下载依赖、检查更新并完成安装。
+
+HikariSub 已内置 DependencyControl 0.9.1 与 **DependencyControl Toolbox** 0.9.0，以及 ASSFoundation、Functional、Aegisub-Motion 模块等常用库，无需额外安装。
+
+DependencyControl 自身的提示信息中仍使用“Aegisub”字样，在 HikariSub 中即指 HikariSub 本身。
+
+## Toolbox 宏列表 [#the-toolbox-macros]
+
+Toolbox 是位于**自动化 › DependencyControl** 下的自动加载脚本：
+
+| 宏 | 作用 |
+| --- | --- |
+| **DependencyControl › Install Script** | 从源安装脚本或模块 |
+| **DependencyControl › Update Script** | 检查并安装已安装脚本或模块的新版本 |
+| **DependencyControl › Uninstall Script** | 卸载已安装的脚本或模块 |
+| **DependencyControl › Manage Feeds** | 列出已知源，并支持信任、屏蔽、移除或添加源 |
+| **DependencyControl › Macro Configuration** | 为单个脚本设置菜单分组（Menu Group）与自定义更新源（Custom Update Feed） |
+| **DependencyControl › Package Source Configuration** | 指定某个包下次更新的来源，不立即执行更新 |
+| **DependencyControl › Global Configuration** | DependencyControl 全局设置，详见[设置](#settings) |
+
+这些宏的运行方式与普通宏一致：输出日志显示在进度卡片和自动化面板的**运行记录**视图中，详见[运行脚本](/zh-Hans/docs/automation/running-scripts)。
+
+## 安装脚本 [#installing-a-script]
+
+1. 选择**自动化 › DependencyControl › Install Script**。
+2. DependencyControl 会拉取所有已知源，并显示 `"Scanning 21 available feeds..."`（数字为当前源数量）。此过程需要联网，可能耗时一分钟以上。
+3. 对话框分别在 **Automation Scripts:** 和 **Modules:** 中以名称加版本号列出可安装项（如 `Abacus v1.1.0`）。非默认通道以方括号标出，已安装的脚本不会重复列出。
+4. 选择一个脚本、一个模块，或各选一个，然后点击 **OK**。
+
+   DependencyControl 会下载所选文件及其依赖模块，完成后输出 `"Installation of automation script 'Abacus' (v1.1.0) complete."` 以及 `"Please rescan your autoload directory for the changes to take effect."`。
+
+5. 选择**自动化 › 刷新自动加载脚本**，将新宏载入菜单。
+
+如果某个包仅能从不受信任的源获取，DependencyControl 会弹出提示 `"The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust"` 并附上源 URL，可选择 **Trust this time**（仅此次信任）、**Always trust this feed**（始终信任此源）、**Never (block this feed)**（永不信任并屏蔽）或 **Cancel**。
+
+如果某个包声明了自己的源，但只有另一个源提供该包，DependencyControl 会提示 `"… can only be satisfied from a feed other than the one it names"` 并同时列出两个 URL，可选择 **Install from this feed** 或 **Cancel**。
+
+## 更新脚本 [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="Update Script 对话框包含 Automation Scripts 和 Modules 两项。展开的 Modules 下拉列表顶部带有输入筛选框，下方列出已安装模块及其版本与通道：a-mo.Log v1.0.0、a-mo.Math v1.0.0、ConfigHandler v1.1.4 [DepCtrl]、DataHandler v1.0.5 [DepCtrl]、DataWrapper v1.0.2 [DepCtrl]、高亮选中的 DependencyControl v0.9.1 [stable]、dkjson v0.8.0 [stable] 与 Line v1.5.5 [DepCtrl]"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script 会列出 DependencyControl 已安装或已加载的脚本与模块。</figcaption>
+</figure>
+
+DependencyControl 会自动检查更新：启动时 Toolbox 会检查全部已知模块（期间自动化面板中显示**正在加载**），使用 DependencyControl 的脚本也会在运行其宏时检查自身。每个包最多每三天半检查一次（由 Global Configuration 中的 **Check interval (s)** 控制）。
+
+如需立即更新，选择**自动化 › DependencyControl › Update Script**，选定脚本或模块并点击 **OK**。日志末尾会输出 `"Update of module '…' (v…) complete."` 或 `"The module '…' is up-to-date (v…)."`。完成后请执行**自动化 › 刷新自动加载脚本**，或在自动化面板中重载对应脚本。
+
+由于 HikariSub 会把内置脚本和模块复制到[用户文件夹](/zh-Hans/docs/automation/user-folder)，无论采用哪种安装方式，DependencyControl 都可以更新内置脚本。如果后续 HikariSub 新版自带的文件版本高于之前版本，而该文件已经由 DependencyControl 更新过，HikariSub 会保留本地更新后的副本并在日志中记录说明，参见[内置脚本与词典](/zh-Hans/docs/automation/user-folder#bundled-scripts-and-dictionaries)。
+
+已安装的包默认只从其自身声明的源或最初安装所用的源更新。如需更改下次更新的来源，可使用 **Package Source Configuration**。
+
+卸载脚本或模块时，运行 **DependencyControl › Uninstall Script** 并选中目标（DependencyControl 本体及其核心依赖不在可选之列），再执行**自动化 › 刷新自动加载脚本**。
+
+## 文件存放位置 [#where-its-files-are]
+
+DependencyControl 的全部文件均存放在[用户文件夹](/zh-Hans/docs/automation/user-folder)（**帮助 › 打开用户文件夹**）中：
+
+| 文件夹 | 内容 |
+| --- | --- |
+| `automation/autoload` | 已安装的自动加载脚本（与内置脚本和自定义脚本共用） |
+| `automation/include` | 已安装的模块（与内置模块和自定义模块共用） |
+| `config` | `l0.DependencyControl.json` 与各脚本配置文件 |
+| `cache/l0.DependencyControl/feeds` | 在 **Feed cache lifetime (s)** 有效期内缓存的源数据，离线时可复用 |
+| `log` | 日志文件 |
+| `temp` | 下载中的临时文件 |
+
+## 网络与证书 [#network-and-certificates]
+
+DependencyControl 仅支持通过 `http` 和 `https` 下载。在 Windows 上使用系统的网络、代理与证书存储配置；在 Linux 上使用系统的 `libcurl` 与证书，并从 `https_proxy` 和 `http_proxy` 环境变量读取代理设置。
+
+在 Linux 上，通过内置 `DM.DownloadManager` 模块下载的脚本会优先读取 `SSL_CERT_FILE` 指定的证书文件，否则按顺序选用以下列表中第一个存在的文件：
+
+- `/etc/ssl/certs/ca-certificates.crt`（Debian、Ubuntu、Arch）
+- `/etc/pki/tls/certs/ca-bundle.crt`（Fedora、RHEL）
+- `/etc/ssl/ca-bundle.pem`（openSUSE）
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+如果系统的 CA 证书存放在其他路径，启动 HikariSub 时将 `SSL_CERT_FILE` 指向该文件即可。
+
+**Block private hosts** 默认开启，会阻止从本机或局域网下载。如需连接本地搭建的源，请在 Global Configuration 中关闭该项。
+
+## 常见问题排查 [#when-something-goes-wrong]
+
+可在进度卡片或**运行记录**日志中对照以下报错信息：
+
+| 报错信息 | 原因与处理 |
+| --- | --- |
+| `"Failed to download feed: … (Could not connect to server)"`，随后提示 `"no suitable package could be found"` | 未连接网络或需要代理。在 Windows 上会显示 `"an internet connection is currently not available"` |
+| `"… can only be satisfied from a feed DependencyControl doesn't trust"` | 在弹窗中确认信任，或在 **Manage Feeds** 中信任该源 |
+| `"… because you blocked the feed (…)"` | 在 **Manage Feeds › Block List** 中解除屏蔽 |
+| `"Skipped update of … because its entry point (…) is in Aegisub's data automation directory"` | 该文件仅存在于程序安装目录，尚未复制到用户文件夹。重启 HikariSub 完成复制后再重试 |
+| `"… another update initiated by … is already running"` | 另一个脚本正在更新，等待完成后重试 |
+| `"… because the updater is disabled"` | Global Configuration 中的 **Update mode** 被设为 `off` |
+| `"Refusing to download from a private, loopback, or link-local address …"` | 参见上文的 **Block private hosts** 说明 |
+| `"No download backend available."` | Linux 环境下请安装发行版对应的 `libcurl` 软件包 |
+| `"Please rescan your autoload directory for the changes to take effect."` | 这不是错误；执行**自动化 › 刷新自动加载脚本**即可 |
+
+如需更详尽的排查记录，可打开 `log` 文件夹中最新的日志文件，里面保留了进度卡片中隐藏的追踪输出。
+
+## 使用 DependencyControl 的脚本 [#scripts-that-use-dependencycontrol]
+
+脚本可通过创建 DependencyControl 记录来声明自身信息与依赖模块，名称、版本和作者自动读取脚本全局变量，并以 `script_namespace` 作为唯一标识：
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- 每个依赖项既可以是模块名字符串，也可以是包含模块名、最低 `version` 和 `feed` 的表。设置 `optional = true` 可允许缺失该模块时继续加载脚本。
+- `requireModules` 按声明顺序返回模块，并在返回前自动安装缺失或版本过旧的依赖。
+- `registerMacro` 使用脚本名称与描述注册宏，并在每次运行前检查更新。
+
+`script_namespace` 必须由至少两段以英文句点分隔的名称组成，仅允许字母、数字、`-` 和 `_`；`script_version` 应采用标准版本号（如 `1.0.0`）。关于模块查找、`require` 及其他脚本 API，参见[编写脚本](/zh-Hans/docs/automation/writing-scripts#modules)。
+
+针对 DependencyControl 0.6 编写的脚本依然可以正常运行。有一处差异：在全新配置中，某些仅在找不到自身配置文件时才生成示例预设的脚本（如 lyger 的 FbfTransform 与 GradientEverything），启动后将不带该示例预设。
+
+## 设置 [#settings]
+
+**DependencyControl › Global Configuration** 将设置分为四组。保持默认值的字段会自动跟随后续版本的默认值调整。点击 **Restore Defaults** 经确认后可重置全部设置，同时保留已配置的源列表。
+
+| 分组 | 设置项 |
+| --- | --- |
+| Updates | **Update mode**：可选 `off`、`user-requested`、`dependency-resolution` 或 `auto-update`（默认）。后一模式包含前一模式的能力：`user-requested` 仅在手动请求时更新，`dependency-resolution` 还会自动安装所需依赖。另含 **Check interval (s)**、**Update wait (s)**、**Stale-lock timeout (s)**、弹窗次数限制、**Offer all sources** 与 **Block private hosts** |
+| Feeds | **Fetch untrusted feeds**（`always`、`never` 或 `prompt`）、抓取限制、**Feed cache lifetime (s)**、**Max feed size (bytes)**、**Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)**（默认 3）、**Write logs to file**，以及日志保留数量、天数和大小上限 |
+| Paths | **Config directory**、**Log directory** 与 **Cache directory**，例如 `?user/config`（`?user` 指向自动化用户文件夹） |
+
+鼠标悬停或聚焦任意输入框时，对话框按钮上方会显示该项说明。
+
+**Macro Configuration** 可按脚本配置两项选项：**Menu Group** 将该脚本的宏归入**自动化**下的指定子菜单，**Custom Update Feed** 则将更新来源限定为指定源。

@@ -1,0 +1,113 @@
+---
+title: "常见问题"
+description: "关于版本发布、支持系统、隐私、文件格式、插件与语言的常见解答。"
+---
+
+## 发布与安装 [#releases-and-installing]
+
+### HikariSub 0.1 已经发布了吗？ [#is-hikarisub-01-released]
+
+<ReleaseStatus />
+
+### 支持哪些操作系统？ [#which-systems-does-it-run-on]
+
+支持 64 位 Windows 10（1809 及以上）、Windows 11，以及 glibc 2.34 及以上的 64 位（`x86_64`）Linux。暂未提供 ARM 构建。详见[安装指南](/zh-Hans/docs/get-started/install#what-you-need)。
+
+### 为什么 Windows 运行安装程序时会弹出警告？ [#why-does-windows-warn-me-about-the-setup]
+
+安装包未进行代码签名，因此 Windows 会提示发布者未知。每次发布都会附带包含所有安装包 SHA-256 校验和的 `SHA256SUMS` 文件；自 0.1.0-beta.4 起，`SHA256SUMS` 使用 HikariSub 发布密钥签名，校验步骤见[校验下载文件](/zh-Hans/docs/get-started/install#checking-a-download)。
+
+### 如何查看当前版本？ [#which-version-do-i-have]
+
+打开**帮助 › 关于**即可看到版本号与安装包类型，点击**复制版本信息**可一键复制。在终端中也可以运行 `hikarisub --version`（详见[命令行](/zh-Hans/docs/reference/command-line#switches)）。
+
+### 可以从 0.1.0-beta.6 直接升级到 0.1.0-beta.8 吗？ [#can-i-update-straight-from-010-beta6-to-010-beta8]
+
+可以。`0.1.0-beta.7` 是首个 Rust 版本，并不面向日常使用，因此用户一直停留在 `0.1.0-beta.6`。可以直接从 `0.1.0-beta.6` 升级至 `0.1.0-beta.8`，无需先装 `0.1.0-beta.7`。
+
+### 为什么从 0.1.0-beta.8 起 Windows 安装包体积变大了？ [#why-are-the-windows-packages-larger-from-010-beta8-onward]
+
+Windows 安装程序与便携版 ZIP（x64 和 ARM64 均如此）同时内置了 Git（`MinGit`，不含 Git Credential Manager）及 Git LFS（供**源代码管理**面板使用），以及 MKVToolNix 104.0（用于 MKV 封装）。Linux 版则直接调用系统安装的 Git 与 MKVToolNix。
+
+## 隐私 [#privacy]
+
+### HikariSub 会联网吗？ [#does-hikarisub-connect-to-the-internet]
+
+会，具体涉及以下场景：
+
+- **匿名使用数据（默认开启）**：将功能使用情况、错误、崩溃与打开耗时以随机 ID 发送至 PostHog Cloud EU，并丢弃 IP 地址。绝不发送文件、文件名或字幕内容。仅正式发布的构建会发送，详见[发送的数据说明](/zh-Hans/docs/help/what-is-sent)。
+- **崩溃与卡死报告**：仅在点击**发送报告**或勾选**始终发送崩溃报告**时上传，不受匿名使用数据开关影响。详见[崩溃与卡死报告](/zh-Hans/docs/help/reporting-problems#crash-and-freeze-reports)。
+- **更新检查（默认关闭）**：仅在选择**帮助 › 检查更新**时触发，或在开启**文件 › 设置 › 更新与隐私 › 自动检查更新**后于启动时每天最多检查一次。检查会请求 GitHub（`api.github.com`），因此 GitHub 会看到访问 IP。**新增功能**读取同一份列表，但不会加载发行说明中的外部图片或链接。详见[更新](/zh-Hans/docs/get-started/install#updates)。
+- **DependencyControl**：随 HikariSub 内置，会独立检查其脚本源是否有更新。详见[更新脚本](/zh-Hans/docs/automation/dependencycontrol#updating-scripts)。
+- **源代码管理**：仅在连接托管平台、登录，或执行 fetch、pull、push 时连接 GitHub、GitLab、Forgejo 或 Git 远程仓库。
+- **HikariSub 账号与同步（可选，登录前保持关闭）**：使用 GitHub 登录后会连接 `https://accounts.hikarisub.org`，提供可选的加密设置与插件同步、最多 100 套云端样式以及 GitHub 仓库克隆。无需账号即可离线使用全部功能，账号也绝不与使用数据或崩溃报告关联。详见[账号与同步](/zh-Hans/docs/customize/accounts)。
+
+关闭匿名使用数据有以下三种方式：
+
+- **文件 › 设置 › 更新与隐私 › 隐私 › 发送匿名使用数据**
+- 在[快速入门窗口](/zh-Hans/docs/get-started/getting-started-window#updates-and-privacy)的“更新与隐私”步骤取消勾选**发送匿名使用数据**
+- 在运行环境中设置 `DO_NOT_TRACK=1` 以在本次运行中禁用
+
+[语法检查](/zh-Hans/docs/checking/grammar#harper)完全在本地运行，不发送任何数据。
+
+## 旧版与文件 [#legacy-and-files]
+
+### 能保留 HikariSub 0.0.x 的原有设置吗？ [#can-i-keep-my-settings-from-hikarisub-00x]
+
+可以。通过**文件 › 设置 › 常规 › 导入设置…** 即可迁移原有设置，且不会改动旧版文件。详见[从旧版迁移](/zh-Hans/docs/get-started/moving-from-legacy)。
+
+### `.hss` 文件是什么？`.ass` 文件还能正常使用吗？ [#what-are-hss-files-and-do-ass-files-still-work]
+
+`.hss`（HikariSub 源文件）是自 `0.1.0-beta.8` 引入的纯文本字幕格式。新建文档默认保存为 `.hss`，便于用 Git 追踪变更，并原生保存文件引入、样式、章节、封装方案与实时生成行（`[template]`、`[graph]`、`[effect]` 与 `[motion]` 块会在编辑时自动更新）。已有的 `.ass` 文件仍照常按 `.ass` 打开和保存，顶部会提示**转换为 .hss…**（也可随时在**文件 › 转换为 .hss…** 或**文件 › 另存为…** 中选择 `.hss`）。播放器不能直接打开 `.hss` 文件，可通过**文件 › 导出为…**、`hikarisub compile`，或启用**文件 › 设置 › 常规 › 保存 › 保存 .hss 时同时写入 .ass 文件**来同步输出 `.ass` 副本。
+
+### HikariSub 能把视频、字幕和章节封装为 MKV 吗？ [#can-hikarisub-mux-video-subtitles-and-chapters-to-mkv]
+
+可以。**文件 › 封装为 MKV…** 可将视频、字幕、章节、附件及所用字体打包进 MKV，并配有跨重启保留的**封装队列**（**视图 › 面板 › 封装队列**）和**章节**面板（**视图 › 面板 › 章节**）。在命令行中，`hikarisub mux` 支持 `--all`、`--changed` 与 `--dry-run`。Windows 安装包内置 MKVToolNix 104.0，Linux 则使用系统安装的 MKVToolNix。
+
+### 设置、自动保存和脚本保存在哪里？ [#where-are-my-settings-autosaves-and-scripts]
+
+都在[用户文件夹](/zh-Hans/docs/automation/user-folder)中。选择**帮助 › 打开用户文件夹**可直接打开，具体路径见[故障排查](/zh-Hans/docs/help/troubleshooting#where-things-are)。
+
+### 有日志文件吗？ [#is-there-a-log-file]
+
+没有。日志面板每次启动都会清空，如需留存记录请在退出前点击**复制**。HikariSub 只会在缓存目录保留最近 200 行经过脱敏处理（已替换文件名、文本与文件夹路径）的日志，供[崩溃报告](/zh-Hans/docs/help/reporting-problems#what-a-report-holds)使用。详见[日志面板](/zh-Hans/docs/help/troubleshooting#the-log-panel)。
+
+### HikariSub 会保存崩溃报告吗？ [#does-hikarisub-save-crash-reports]
+
+会。发生崩溃或卡死后，HikariSub 会在缓存文件夹（Linux 为 `~/.cache/hikarisub`，Windows 为 `%LOCALAPPDATA%\HikariSub\cache`）写入一份不含文件名、字幕文本或内存转储的简短记录（`crash-record.txt` 或 `hang-record.txt`），并将报告暂存于同目录的 `reports` 下。下次启动时会弹出窗口展示完整报告，供选择**发送报告**、**打开 GitHub 议题**或**不发送**，详见[崩溃与卡死报告](/zh-Hans/docs/help/reporting-problems#crash-and-freeze-reports)。同一窗口也会提供恢复上次会话与自动保存的入口，详见[崩溃后恢复](/zh-Hans/docs/help/troubleshooting#after-a-crash)。
+
+## 自动化 [#automation]
+
+### 原有的 Aegisub 脚本能用吗？ [#do-my-aegisub-scripts-work]
+
+HikariSub 通过 LuaJIT 运行 Lua 与 MoonScript 编写的 Automation 4 脚本，并内置 DependencyControl 与 Aegisub-Motion。详见[编写脚本](/zh-Hans/docs/automation/writing-scripts)。
+
+### 脚本可以添加导出筛选器吗？ [#can-scripts-add-export-filters]
+
+可以。调用 `register_filter` 注册的筛选器会出现在**文件 › 导出为… › 导出前处理**中。详见[导出前处理](/zh-Hans/docs/basics/export#before-export)与[编写脚本](/zh-Hans/docs/automation/writing-scripts#registering-macros)。
+
+### 自动化宏可以放进子菜单吗？ [#can-macros-go-in-submenus]
+
+可以。在宏名称中加入 `/` 即可，例如 `Timing/Shift by frame` 会将**Shift by frame**放在**自动化 › Timing**下。详见[编写脚本](/zh-Hans/docs/automation/writing-scripts#registering-macros)。
+
+### 可以同时运行两个宏吗？ [#can-two-macros-run-at-the-same-time]
+
+不能，宏一次只能运行一个。
+
+### 插件是用 Lua 还是 WebAssembly 编写的？ [#are-plugins-written-in-lua-or-webassembly]
+
+代码插件以沙箱隔离的 WebAssembly 组件形式运行（`.hikariplugin` 包内的 `plugin.wasm`），通过右侧边栏的**插件**面板管理。Lua 仍用于自动化脚本和节点特效节点。自 `0.1.0-beta.8` 起，AI 不再支持从零编写新插件，但仍可协助安装用户提供的插件文件。
+
+## 语言 [#languages]
+
+### 界面支持哪些语言？ [#which-languages-is-the-interface-in]
+
+目前完整翻译了英语、韩语、波兰语、泰米尔语与泰语。在**文件 › 设置 › 常规 › 语言 › 界面语言**中切换后即时生效，无需重启。
+
+### 拼写检查支持哪些语言？ [#which-languages-can-it-check-the-spelling-of]
+
+Windows 与 Linux 安装包均内置英语（美国）、韩语、波兰语、泰米尔语和泰语词典，且同时生效：系统会按每个词的文字体系匹配对应词典，因此混排多语种的字幕行也能准确检查。详见[词典](/zh-Hans/docs/checking/spelling#dictionaries)。如需添加其他语言，将对应的 `.dic` 和 `.aff` 文件放入[用户文件夹](/zh-Hans/docs/automation/user-folder)下的 `dictionaries` 文件夹即可。
+
+### 支持语法检查吗？ [#can-it-check-grammar]
+
+支持，目前仅限英语（美式、英式、加式或澳式）。语法检查由内置 Harper 引擎驱动，默认关闭。详见[语法检查](/zh-Hans/docs/checking/grammar)。

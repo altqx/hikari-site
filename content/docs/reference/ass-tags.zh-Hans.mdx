@@ -1,0 +1,273 @@
+---
+title: "ASS 特效标签"
+description: "libass 渲染的所有 ASS 特效标签参考手册，附带可编辑实时预览。"
+---
+
+特效标签用于修改单行内部分文字的外观，写在花括号内并以反斜杠开头，例如 `{\b1\fs80}Big and bold`。下方预览与 HikariSub 一样由 libass 实时渲染，修改任意一行即可测试不同效果，点击**复制字幕行**可直接粘贴到字幕脚本中。
+
+全部预览均采用 1280×720 脚本分辨率，默认样式为 K2D SemiBold 64 号白字、深色边框、底部居中对齐。
+
+## 标签的工作方式 [#how-tags-work]
+
+- 标签从出现位置起生效，直到行尾或被同类新标签覆盖。例如 `{\b1}Bold {\b0}regular` 只加粗第一个词。
+- 不带参数的标签会恢复为该行样式的设定：`{\fs}` 将字号还原为样式默认值。
+- 部分标签作用于整行，无论写在行内何处，且仅首个生效：`\pos`、`\move`、`\org`、`\an`、`\a`、`\fad`、`\fade` 及矢量 `\clip`。矩形 `\clip` 与 `\iclip` 则以最后一个为准。
+- 坐标、尺寸与矢量绘图均以脚本像素（即脚本的 PlayResX × PlayResY 网格）为单位，与视频实际分辨率无关。
+- 颜色按蓝、绿、红顺序写作 `&HBBGGRR&`，例如 `&H0000FF&` 表示纯红。透明度使用单独标签，从 `&H00&`（完全不透明）到 `&HFF&`（完全透明）。
+- 标签名区分大小写，无法识别的标签会被忽略。花括号内不以有效标签开头的内容视为注释，不会显示。
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## 文本 [#text]
+
+### `\b`：粗体 [#b-bold]
+
+`\b1` 开启粗体，`\b0` 关闭。数值不小于 100 时表示请求对应字重，如 `\b300` 表示细体。
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`：斜体 [#i-italic]
+
+`\i1` 开启斜体，`\i0` 关闭。若字体本身无斜体字形，渲染器会自动倾斜。
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`、`\s`：下划线与删除线 [#u-s-underline-and-strikeout]
+
+`\u1` 添加下划线，`\s1` 添加删除线；传 `0` 关闭。
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`：字体 [#fn-font]
+
+`\fn<name>` 设置字体家族。名称一直延续到下一个反斜杠或右花括号，可包含空格。HikariSub 的**收集字体**功能会自动汇集脚本用到的字体。
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`：字号 [#fs-font-size]
+
+`\fs<size>` 以脚本像素指定字号。`\fs+<n>` 与 `\fs-<n>` 按十分之一增减字号，如 `\fs+2` 放大 20%。
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`：字间距 [#fsp-letter-spacing]
+
+`\fsp<n>` 在字符间增加 n 个脚本像素；负值可收紧字距。
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`：编码 [#fe-encoding]
+
+`\fe<n>` 设置当前行的字体编码（字符集）。libass 仅用它判定文字排版方向：`\fe-1` 按文本自动检测。极少需要手动指定。
+
+### `\q`：换行方式 [#q-wrapping]
+
+控制整行超长时的折行策略：`\q0` 均匀换行且上行略宽，`\q1` 仅在行末换行，`\q2` 禁止自动换行（仅 `\N` 与 `\n` 断行），`\q3` 均匀换行且下行略宽。不写时沿用脚本的**换行样式**设置。
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`：重置 [#r-reset]
+
+`\r` 将此前的标签重置为当前行样式；`\r<style>` 则重置为另一指定样式。整行生效的标签（如 `\pos`、`\move`、`\clip`、`\an` 等）不受影响。
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## 缩放、旋转与切变 [#scale-rotation-and-shear]
+
+### `\fscx`、`\fscy`：缩放 [#fscx-fscy-scale]
+
+按百分比设置水平与垂直缩放，100 为原始比例。
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`：旋转 [#frz-rotation]
+
+`\frz<degrees>` 在屏幕平面内旋转文字，正值为逆时针。`\fr` 与其等价。旋转围绕当前行的对齐点或 `\org` 进行。
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`、`\fry`：3D 旋转 [#frx-fry-3d-rotation]
+
+`\frx` 绕水平轴翻转（前后倾倒），`\fry` 绕垂直轴旋转。两者均以对齐点或 `\org` 为中心，并带有固定透视效果。
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`、`\fay`：切变 [#fax-fay-shear]
+
+`\fax<factor>` 使文字水平错切，`\fay<factor>` 使其垂直错切。参数是系数而非角度：`\fax0.5` 会使每行像素相对高度偏移一半。
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`：旋转原点 [#org-origin-of-rotation]
+
+`\org(x,y)` 指定 `\frx`、`\fry` 与 `\frz` 的旋转中心，仅首个 `\org` 生效。播放下方预览即可看到文字绕其左侧某点摆动：
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## 定位与对齐 [#position-and-alignment]
+
+### `\pos`：定位 [#pos-position]
+
+`\pos(x,y)` 将该行的对齐点固定在 (x, y)。仅首个 `\pos` 或 `\move` 生效。手动定位的行不会为其他字幕行自动避让。
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`：移动 [#move-movement]
+
+`\move(x1,y1,x2,y2)` 在整行持续时间内将文字从 (x1, y1) 匀速移至 (x2, y2)。`\move(x1,y1,x2,y2,t1,t2)` 则在行开始后的 t1 至 t2 毫秒之间移动，t1 之前停在起点，t2 之后停在终点。
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`：对齐 [#an-alignment]
+
+`\an1` 至 `\an9` 对应小键盘九宫格：1–3 居底，4–6 居中，7–9 居顶，每排依次为左、中、右，仍受边距约束。该值同时决定 `\pos` 所对齐的文字锚点。仅首个 `\an` 生效。
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`：旧式对齐 [#a-alignment-old-style]
+
+沿袭自 SSA 的编号方式：`\a1`、`\a2`、`\a3` 为底部左、中、右；加 4 为顶部（`\a5`–`\a7`），加 8 为中部（`\a9`–`\a11`）。建议优先使用 `\an`。
+
+<AssPreview line="{\a6}Top centre" />
+
+## 颜色与透明度 [#colour-and-transparency]
+
+### `\1c`、`\2c`、`\3c`、`\4c`：颜色 [#1c-2c-3c-4c-colours]
+
+`\1c` 为主色填充，`\2c` 为卡拉OK 未唱前的次色，`\3c` 为边框色，`\4c` 为阴影色。`\c` 等同于 `\1c`。格式均为 `&HBBGGRR&`。
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`、`\1a` 至 `\4a`：透明度 [#alpha-1a-to-4a-transparency]
+
+`\alpha` 同时设定全部四种颜色的透明度，`\1a` 至 `\4a` 分别单独设定。`&H00&` 为完全不透明，`&HFF&` 为完全透明。颜色标签不改变透明度，因此必须用透明度标签而非写在 `\c` 中。
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## 边框、阴影与模糊 [#border-shadow-and-blur]
+
+### `\bord`：边框 [#bord-border]
+
+`\bord<width>` 设置边框宽度，`\bord0` 去掉边框。`\xbord` 与 `\ybord` 分别设定水平与垂直宽度。
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`：阴影 [#shad-shadow]
+
+`\shad<distance>` 向右下方偏移阴影，`\shad0` 去掉阴影。`\xshad` 与 `\yshad` 分别设定两个方向的偏移量，支持负值。
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`：柔化边缘 [#be-soft-edges]
+
+`\be<n>` 对边缘执行 n 次柔化，仅接受不超过 127 的整数。当文字带有边框时，柔化作用于边框而非字心。
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`：模糊 [#blur-blur]
+
+`\blur<radius>` 对边缘施加高斯模糊，支持最大至 100 的小数。有边框时作用于边框，因此厚彩色边框叠加模糊即可做出发光效果。模糊的渲染开销较高，可通过**视频 › 渲染开销**统计使用模糊的行数。
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## 动画 [#animation]
+
+### `\t`：动画标签 [#t-animated-tags]
+
+`\t(t1,t2,accel,\tags)` 在行开始后的 t1 至 t2 毫秒内将括号中的标签平滑过渡到目标值。t2 为 0 代表直到行尾。省略 t1 和 t2 则贯穿整行，省略 accel 则匀速变化；accel 大于 1 呈先慢后快，小于 1 呈先快后慢。同一行可串联多个 `\t`。
+
+支持动画的标签包括：`\fs`、`\fsp`、`\fscx`、`\fscy`、`\frx`、`\fry`、`\frz`、`\fax`、`\fay`、全部颜色与透明度标签、`\bord`、`\xbord`、`\ybord`、`\shad`、`\xshad`、`\yshad`、`\be`、`\blur`，以及矩形 `\clip` 与 `\iclip`。
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`：淡入淡出 [#fad-fade-in-and-out]
+
+`\fad(in,out)` 让字幕在开头 `in` 毫秒淡入、结尾 `out` 毫秒淡出，无需搭配 `\t`。
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`：精细淡入淡出 [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)` 在 t1 到 t2 之间由透明度 a1 过渡到 a2，再在 t3 到 t4 之间过渡到 a3。这里的透明度采用十进制，0 为不透明，255 为完全透明。
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## 卡拉OK [#karaoke]
+
+每个卡拉OK 标签开启一个音节，并以**厘秒（1/100 秒）**标明持续时间，例如 `\k50` 表示半秒。各音节自该行起点依次衔接；未唱到前显示次色（`\2c`），唱到后转为填充主色（`\1c`）。可在 HikariSub 音频面板中切分与打轴音节，详见卡拉OK 指南。
+
+### `\k`：卡拉OK [#k-karaoke]
+
+整段音节瞬间切换颜色。
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`、`\K`：卡拉OK 渐变填充 [#kf-k-karaoke-fill]
+
+在音节持续时间内，颜色从左向右平滑扫过整个音节。`\K` 与之等价。
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`：卡拉OK 描边 [#ko-karaoke-outline]
+
+效果类似 `\k`，但音节边框仅在唱到该音节时才显现。
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`：卡拉OK 起始时间 [#kt-karaoke-start-time]
+
+`\kt<cs>` 使下一个音节直接从该行开始后的指定厘秒处启动，而不必紧接上一个音节末尾。
+
+## 裁剪 [#clipping]
+
+### `\clip`、`\iclip`：矩形裁剪 [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)` 仅显示矩形区域内的内容，`\iclip` 则隐藏该矩形内的内容。坐标为整数脚本像素，两者均可放进 `\t` 做动画。
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`、`\iclip`：矢量形状裁剪 [#clip-iclip-shape]
+
+`\clip(<drawing>)` 按 `\p` 绘图命令构成的矢量形状裁剪，`\iclip(<drawing>)` 则隐藏该形状区域。`\clip(<scale>,<drawing>)` 的缩放倍数规则与 `\p` 相同。仅首个矢量裁剪生效，且不可做动画。
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## 矢量绘图 [#drawing]
+
+### `\p`：绘图模式 [#p-drawing-mode]
+
+`\p1` 将后续文本作为矢量绘图命令解析，直至遇到 `\p0`。图形继承当前行的颜色、边框、阴影、模糊、缩放与旋转，并用 `\pos` 定位。`\p2` 及以上按 1/2、1/4 等比例缩小绘制，便于表达更精细的坐标。
+
+| 命令 | 绘制内容 |
+| --- | --- |
+| `m x y` | 移动画笔至 (x, y) 并开启新路径。 |
+| `n x y` | 移动画笔至 (x, y) 且不闭合先前路径。 |
+| `l x y …` | 依次连直线到各点。 |
+| `b x1 y1 x2 y2 x3 y3 …` | 三次贝塞尔曲线。 |
+| `s x1 y1 x2 y2 x3 y3 …` | 经过三个及以上点的 B 样条曲线；`p …` 延伸曲线，`c` 闭合曲线。 |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`：绘图基线偏移 [#pbo-drawing-baseline]
+
+`\pbo<n>` 将图形向下偏移 n 个绘图单位，用于与同行文字对齐基线。
+
+## 换行与空格 [#line-breaks-and-spaces]
+
+以下转义符写在正文中，而非花括号内：
+
+- `\N` 强制换行。
+- `\n` 仅在换行样式 2（`\q2`）下换行，否则渲染为空格。
+- `\h` 不换行空格。
+
+<AssPreview line="First line\NSecond line" />
+
+## libass 不渲染的标签 [#tags-libass-does-not-draw]
+
+VSFilterMod 扩展了 `\fsvp`、`\frs`、`\rnd`、`\z`、`\distort`、`\jitter`、`\moves3`、`\1img` 以及渐变标签 `\1vc`、`\1va` 等。libass 不会渲染这些标签，还会将其中一部分误认成自身标签（例如把 `\frs` 读作 `\frz0`，把 `\rnd` 读作 `\r`）。自 `0.1.0-beta.8` 起，Windows 与 Linux 安装包均同时附带 `vsfiltermod_textsub` 与 `libass`：可在**文件 › 设置 › 视频 › 视频上的字幕 › 字幕显示滤镜**中切换，或通过**视频 › 下一个字幕渲染器**循环切换（`vsfiltermod_textsub` 比 `libass` 慢，建议仅在需要 VSFilterMod 标签的脚本中启用）。开启**显示 VSFilterMod 标签**后，行编辑器的标签列表也会列出这些扩展标签。

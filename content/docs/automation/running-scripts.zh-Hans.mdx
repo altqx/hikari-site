@@ -1,0 +1,230 @@
+---
+title: "运行脚本"
+description: "加载 Lua 与 MoonScript 自动化脚本，从自动化菜单运行宏，并管理脚本对话框与预设。"
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+自动化脚本是用 Lua 或 MoonScript 编写的文件，可注册用于编辑字幕的**宏**（例如添加渐变或重排卡拉OK 时间轴）。HikariSub 既能运行 Aegisub Automation 4 脚本，也附带了一组内置脚本。如需编写脚本，参见[编写脚本](/zh-Hans/docs/automation/writing-scripts)。
+
+可以从**自动化**菜单或[自动化面板](/zh-Hans/docs/automation/automation-panel)运行宏，后者还可查看每个脚本的状态与运行日志。
+
+## 为 Aegisub 编写的脚本 [#scripts-written-for-aegisub]
+
+脚本基于 Aegisub 3.5.1 的 Lua API 及 arch1t3cht 分支的扩展运行，因此现有的 Aegisub 脚本（包括使用 [DependencyControl](/zh-Hans/docs/automation/dependencycontrol) 的脚本）无需修改即可使用：
+
+- 视频帧通过 `getPixel` 提供像素颜色，并向 FFI 脚本暴露原始像素缓冲区。
+- `frame_from_ms` 与 `ms_from_frame` 采用与 Aegisub 一致的舍入规则，确保按帧计算的脚本定位到完全相同的帧。
+- 支持读写单行扩展数据（extradata），并随文件保存。
+- ILL 系列脚本（如 ILL.SplitText、ILL.ChangeAlign）以及基于 ILL 构建的脚本（phos.RemoveTags、其他 phos.AssfPlus 脚本、aka.99PercentTags、autoclip）在 Linux 与 Windows 上均可正常加载。HikariSub 已内置 ILL 所需的原生 Clipper2 库，只需通过 [DependencyControl](/zh-Hans/docs/automation/dependencycontrol#installing-a-script) 或手动安装 ILL 本身即可。
+
+其余细微差异见[从 Aegisub 迁移的差异](/zh-Hans/docs/automation/writing-scripts#coming-from-aegisub)。
+
+## 自动化菜单 [#the-automation-menu]
+
+| 菜单项 | 作用 |
+| --- | --- |
+| **加载脚本…** | 为当前字幕文件加载 `.lua` 或 `.moon` 文件 |
+| **刷新自动加载脚本** | 重载已有自动加载脚本并载入新增脚本 |
+| **运行最后加载的脚本** | 运行最后添加到当前字幕文件的脚本中的第一个宏 |
+| **再次运行上一个宏** | 带对话框重新运行上一个宏 |
+| **重复上次运行** | 沿用上次输入直接重复运行上一个宏，跳过未变动的对话框；菜单项旁会标出宏名称 |
+| **取消宏** | 仅在有宏运行时显示 |
+| **显示面板** | 打开自动化面板 |
+| **插件** | 打开插件管理面板，详见[使用插件](/zh-Hans/docs/plugins/using-plugins) |
+
+下方依次列出每个运行中插件的子菜单，随后按加载顺序列出所有已加载脚本的宏。宏名称中的 `/` 会生成多级子菜单：例如 *Typesetting/Move* 显示为 **Typesetting › Move**，前缀相同的宏归入同一子菜单。自动化面板、快捷键与**设置 › 快捷键**中则保留完整名称。当有宏正在运行时，其他宏项会置灰。按住 <kbd>Shift</kbd> 点击某个宏可为其设置快捷键，而不会运行它。
+
+展开自动化菜单时，系统还会对当前选中行执行各脚本的校验函数（见[当前不可运行的宏](#macros-that-cant-run-here)），在[征得确认](#scripts-a-subtitle-file-names)后加载当前文件指定的脚本，并自动重载磁盘上已被修改的已加载脚本。
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="展开的自动化菜单：依次显示加载脚本…、刷新自动加载脚本、运行最后加载的脚本、置灰的再次运行上一个宏与重复上次运行、显示面板和插件，下方为各已加载脚本的宏，其中 Group › Sub › Deep 展示了由宏名中的斜杠生成的多级子菜单"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>宏名称中的 <code>/</code> 会自动生成子菜单。</figcaption>
+</figure>
+
+以上菜单项均无默认快捷键，可在[快捷键](/zh-Hans/docs/customize/hotkeys)中为**加载脚本…**、**刷新自动加载脚本**、**运行最后加载的脚本**、**再次运行上一个宏**和**重复上次运行**绑定按键。
+
+## 加载脚本 [#loading-scripts]
+
+脚本分为两种加载方式：
+
+- **自动加载**脚本在启动时自动载入，适用于所有文件。HikariSub 内置了 Aegisub-Motion、[DependencyControl](/zh-Hans/docs/automation/dependencycontrol) Toolbox，以及渐变、边缘模糊、清除标签等常用宏。如需停用，在[自动化面板](/zh-Hans/docs/automation/automation-panel#script-rows)取消勾选即可；添加自定义脚本见[脚本存放位置](/zh-Hans/docs/automation/writing-scripts#where-scripts-live)。受信任的项目也可提供专属脚本，详见[项目脚本](/zh-Hans/docs/basics/files-and-formats#project-scripts)。
+- **字幕脚本**关联到特定字幕文件。可通过**自动化 › 加载脚本…**、自动化面板按钮，或将 `.lua` / `.moon` 文件直接拖入窗口来加载。加载字幕脚本会将其路径写入文件的 `Automation Scripts` 头部，记为一次撤销步骤（*更改字幕头部*），下次打开文件时自动关联。
+
+<Callout type="warn">
+  加载脚本即会执行其代码。自动化脚本不在沙箱中运行，能够以当前用户权限读写文件并启动程序。请只加载来源可信的脚本。
+</Callout>
+
+### 字幕文件指定的脚本 [#scripts-a-subtitle-file-names]
+
+打开引用了未加载脚本的字幕文件时，自动化面板会列出这些脚本并提供**加载**按钮。在点击**加载**、打开自动化菜单、选择**运行最后加载的脚本**或使用**加载脚本…**之前，不会执行任何脚本代码。
+
+自 0.1.0-beta.3 起，HikariSub 每次会话对同一文件最多询问一次：“此字幕文件想要在你的电脑上运行 2 个脚本。”对话框会列出最多八条完整路径，其余放入**详情**：
+
+- **加载**：仅为当前文件加载，直至退出 HikariSub。
+- **不加载**（默认，或按 <kbd>Esc</kbd>）：本次会话期间不再加载，但在面板中手动点击**加载**会重新询问。
+- **始终加载此脚本**（或**始终加载这些脚本**）：立即加载并记住选择，后续会话不再询问。
+
+可在**文件 › 设置 › 常规 › 受信任的文件夹**中管理受信任目录（点击**移除**即可撤销信任）。信任文件夹会涵盖其子目录，同时允许[项目](/zh-Hans/docs/basics/files-and-formats#a-file-in-a-project-folder)内的字幕文件直接打开所属项目而不再弹窗。在 Windows 上，受信任的网络共享路径同时兼容 `\` 和 `/` 分隔符。HikariSub 内置目录中的脚本、用户 `autoload` 目录中的脚本，以及通过**加载脚本…**手动选取的脚本不会触发询问。
+
+<Callout type="warn" title="请从 beta.1 或 beta.2 升级">
+  0.1.0-beta.1 与 0.1.0-beta.2 会在不询问的情况下直接加载字幕文件指定的脚本。这构成安全隐患：打开他人发来的字幕文件可能会直接执行其中的脚本代码。请升级到 0.1.0-beta.3 或更高版本。详见安全公告 [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v)。
+</Callout>
+
+如果脚本加载失败，自动化面板中该脚本行会标记为**加载失败**并显示错误信息。
+
+注册了导出筛选器（`aegisub.register_filter`）的脚本会出现在**文件 › 导出为… › 导出前处理**步骤中，详见[导出前处理](/zh-Hans/docs/basics/export#before-export)。
+
+## 重载脚本 [#reloading-scripts]
+
+以下操作都会重新加载脚本：在自动化面板中点击**重载**、用**加载脚本…**重新选中某个已加载的字幕脚本（不会改写文件头）、选择**自动化 › 刷新自动加载脚本**，或在脚本文件于磁盘上改动后展开自动化菜单 / 执行**运行最后加载的脚本**。
+
+每个脚本都在独立进程中运行。重载会启动全新进程，重新执行顶层代码并清空先前运行留下的状态。某个脚本的宏正在运行时，不能重载该脚本。如果脚本进程崩溃，仅该脚本会停止运行并标为**已停止**，重载后即可恢复。
+
+## 运行宏 [#running-a-macro]
+
+可通过自动化菜单、自动化面板或快捷键运行宏。同一时间只能运行一个宏。
+
+启动前，HikariSub 会先提交行编辑器中尚未提交的改动。若无法提交或尚未打开文件，宏不会启动并弹出通知说明原因。宏运行期间，目标文件变为只读，其他打开的文件仍可照常编辑。
+
+### 当前不可运行的宏 [#macros-that-cant-run-here]
+
+脚本可以校验某个宏是否适用于当前选中的字幕行。展开自动化菜单时会执行这些校验：
+
+- 不可用的宏会置灰，并在下方显示原因（脚本返回的提示，或*无法在当前选区上运行*；校验函数报错时显示*其校验函数因错误中止*）。
+- 校验尚未完成时，宏保持可点击状态，下方显示*正在检查…*。
+- 可用宏悬停时可能会在状态栏显示帮助文本。
+- 返回激活状态的宏（例如开关类宏）旁会显示勾选标记，点击后仍照常运行。
+
+单次校验超时上限为 500 ms，超时后默认保留宏为可用状态。校验结果会缓存到选区或文档变动之前，[命令面板](/zh-Hans/docs/basics/command-palette)也会复用同一缓存。
+
+无论从哪个入口触发宏，执行前都会再次运行校验；若此时未通过，本次运行会中止并提示“校验未允许其运行；未作任何更改。”
+
+宏可处理的字幕文件大小上限约为 64 MB。超出上限的文件会被拒绝修改并弹出*自动化*对话框：“*…* 无法在此文档上运行：需要 … MB，而宏最多只能使用 64 MB。”并建议“请在较小的文件上运行该宏，例如仅保留所需字幕行的副本。”编辑结果超出 64 MB 的宏也会失败并在日志中说明原因。
+
+宏顺利完成后的改动合并为**一次撤销步骤**，命名为*自动化：*加宏名。若脚本显式设置了撤销点，则每个撤销点生成独立一步（*自动化：*加撤销点说明），最后一个撤销点之后的改动再合并为末尾一步。被取消或失败的宏不会修改文档；运行期间如果目标文件被修改、重载或关闭，同样不会应用改动（卡片会提示“未作任何更改”）。
+
+如果脚本需要读取脚本分辨率而当前文件尚未设置，HikariSub 会弹出**脚本分辨率**窗口，建议设为 384 × 288（播放器标准回退值），或当文件尚无对白行时建议采用当前视频尺寸。点击**设置**会将分辨率与宏的改动一并写入同一次撤销步骤；取消或失败则保持未设置。开启**文件 › 设置 › 视频 › 自动采用视频尺寸作为缺失的脚本分辨率且不再询问**后，系统会自动套用视频分辨率。
+
+### 进度卡片 [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="Retime karaoke 运行到 26% 时的进度卡片：任务“Retiming line 31 of 120”及进度条、提示“episode.ass 在宏结束前为只读”、四条标有提示/警告/错误的日志行、可折叠的“日志 · 4 行”以及取消按钮"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>运行中的宏进度卡片，日志已展开。</figcaption>
+</figure>
+
+宏启动后，通知角落会出现一条细长状态条。大约一秒后，或脚本首次输出日志时，它会展开为完整卡片，展示宏名、当前任务与进度、文件只读提示、可折叠的**日志**、**在面板中打开**（跳转到自动化面板的**运行记录**）以及**取消**按钮。
+
+点击**取消**会请求脚本停止。如果脚本陷入紧凑循环并在三秒后仍未检测取消信号，卡片会警告“脚本尚未停止。强制停止将终止其辅助进程；不会产生任何更改。”并提供**强制停止**按钮。HikariSub 绝不会擅自强杀脚本；强制停止后需重载脚本才能继续使用。
+
+运行结束时，卡片标题会标明结果（顺利应用时仅显示宏名，其余标为*已取消*、*失败*或*发现问题*）。带有日志、问题或报错的卡片会保持打开直至手动关闭；无日志且成功结束的卡片会自动关闭。
+
+进度卡片不会抢占键盘焦点。按 <kbd>F6</kbd> 可切入卡片，按 <kbd>Esc</kbd> 离开。
+
+### 再次运行宏 [#running-a-macro-again]
+
+- **再次运行上一个宏**：在当前选区上重新运行上一个宏，并正常弹出其对话框。
+- **重复上次运行**：沿用上次填写的参数重新运行，自动跳过控件结构未发生变化的对话框。如果对话框控件有变，则会带着上次填写的值打开并说明原因；仅含按钮的确认弹窗每次都会重新询问。
+
+**重复上次运行**会在退出前记住最近一次未在对话框阶段取消的运行，并在自动化菜单项旁显示宏名，面板工具提示中则同时列出宏名与按钮名（例如*重复上次运行：Gradient，沿用上次输入并点击“应用”*）。卸载对应脚本后会清除可重复状态。
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="自动化菜单中高亮选中了“重复上次运行”，右侧标注了将要重复的宏名 Two dialogs；其上方为“再次运行上一个宏”"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>“重复上次运行”会在菜单旁标出将要重复执行的宏名。</figcaption>
+</figure>
+
+**运行最后加载的脚本**会执行最后添加到当前文件的脚本里的第一个宏，若脚本在磁盘上有改动会先自动重载。如果文件尚未添加任何脚本，会提示“此字幕文件未添加任何脚本”。如果加载失败，通知会显示“*脚本名* 未能加载，详情见错误信息。”并在脚本编辑器中打开该文件；若脚本未注册任何宏（例如纯库文件），则提示“*脚本名* 没有可运行的宏”。通过快捷键触发时若另一个宏正在运行，会等待当前宏结束后再执行。
+
+## 脚本对话框 [#a-scripts-dialog]
+
+许多宏会弹出以宏名为标题的对话框来收集选项：
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="一个脚本对话框，包含 Tags、起始与结束颜色、Strip width、Accel 和 Mode 等控件。左下角展开的 ⋯ 菜单列有上次使用、预设与恢复脚本默认值；预设子菜单中列有 Soft pink fade、Blue to clear、Karaoke glow，底部为另存为预设…和删除预设"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>脚本对话框左下角的 ⋯ 菜单，其中保存了三个预设。</figcaption>
+</figure>
+
+- 对话框可自由调整大小，HikariSub 会按脚本和对话框分别记住尺寸与位置。内容过长时自动滚动，底部操作按钮始终可见。
+- 按钮上方提示条会显示当前悬停或获焦控件的说明以及数值范围（例如“10 至 500”）。
+- 数值框支持自由键入，失焦时自动将越界值钳位到合法范围（失焦前先给出提示，如“离开输入框后 5000 将变为 500。”），并支持微调箭头、滚轮、<kbd>Up</kbd>、<kbd>Down</kbd>、<kbd>Page Up</kbd> 和 <kbd>Page Down</kbd> 步进。
+- 颜色控件同时提供取色色块与文本输入，接受 `#RRGGBB`、`RRGGBB` 或 `&HBBGGRR&`。
+- 超过 10 项的下拉列表支持输入即时筛选。
+
+各平台键盘导航保持一致：
+
+| 按键 | 作用 |
+| --- | --- |
+| <kbd>Tab</kbd> | 逐行在控件间移动，随后移至底部按钮 |
+| <kbd>Enter</kbd> | 触发当前获焦按钮或脚本默认按钮（多行文本框内使用 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>） |
+| <kbd>Space</kbd> | 切换复选框或点击按钮 |
+| <kbd>Alt</kbd>+字母 | 激活标签中带对应下划线字母的控件（按住 <kbd>Alt</kbd> 时显示下划线） |
+| <kbd>Esc</kbd> | 直接关闭对话框，不触发任何按钮 |
+
+点击窗口关闭按钮效果等同于 <kbd>Esc</kbd>。按 <kbd>F1</kbd> 或点击标题栏中的 **?** 可打开本页指南。
+
+### 上次输入与预设 [#answers-and-presets]
+
+左下角的 **⋯**（**上次输入与预设**）菜单提供：
+
+- **上次使用**：填入上一次运行该对话框时的输入值。
+- **预设**：加载已保存的预设，底部提供**另存为预设…**（重名时会询问是否**替换**）和**删除预设 ›**（删除前需确认）。
+- **恢复脚本默认值**：将全部控件还原为脚本设定的初始值。
+
+上述操作仅更新表单内容，点击对话框按钮后才会真正执行宏。已打开的[项目](/zh-Hans/docs/basics/project-tiers#presets)文件夹也可以保存专属的对话框预设。
+
+凡是偏离脚本默认值的控件，旁边都会出现一条细彩色竖条：悬停可查看默认值，点击即可单独还原。
+
+对话框默认以脚本初始值打开，除非勾选了**文件 › 设置 › 自动化 › 自动填入上次输入**（但由脚本根据当前选区等动态算出的值仍优先生效）。同页的**清除上次输入…**会清空记住的表单值并使**重复上次运行**暂时不可用，直至再次运行宏，但不会删除已保存的预设。
+
+## 宏快捷键 [#shortcuts-for-macros]
+
+在自动化面板对应宏行点击**添加快捷键**，或在自动化菜单中按住 <kbd>Shift</kbd> 点击宏，即可为其绑定快捷键。宏快捷键全局生效，详见[快捷键](/zh-Hans/docs/automation/automation-panel#shortcuts)与[宏快捷键](/zh-Hans/docs/customize/hotkeys#macro-keys)。
+
+**文件 › 设置 › 快捷键**会在**自动化快捷键**下统一列出这些按键，点击**导入旧版快捷键…**可从 HikariSub 0.0.x 导入宏快捷键。
+
+## 设置 [#settings]
+
+**文件 › 设置 › 自动化**提供以下选项：
+
+| 设置项 | 作用 |
+| --- | --- |
+| **自动填入上次输入** | 打开脚本对话框时自动填入上次运行的值（默认关闭） |
+| **清除上次输入…** | 清空所有脚本对话框记住的历史输入 |
+| **Lua 追踪级别** | 记录 `aegisub.debug.out` / `aegisub.log` 输出的最高级别，范围 0 至 5（默认 3，即提示级别）。修改后会重载所有空闲脚本 |
+
+完整说明见[设置参考](/zh-Hans/docs/reference/settings#automation)。

@@ -1,0 +1,278 @@
+---
+title: "编写脚本"
+description: "使用 HikariSub 的 Automation 4 API 编写 Lua 与 MoonScript 自动化脚本。"
+---
+
+HikariSub 沿用 Aegisub 的 Automation 4 API 运行 Lua 和 MoonScript 脚本，绝大多数既有脚本均可直接运行。运行时采用 **LuaJIT 2.1**（Lua 5.1 搭配 LuaJIT 的 Lua 5.2 扩展与 FFI）和 **MoonScript 0.7.0**，与 Aegisub 3.5 一致。
+
+## 第一个宏 [#a-first-macro]
+
+宏是用于修改字幕的函数。下面的示例会在每条已选行开头加上 `\be1`：
+
+```lua title="add-edgeblur.lua"
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_author = "You"
+script_version = "1"
+
+local function add_edgeblur(subs, selected, active)
+  for _, i in ipairs(selected) do
+    local line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+  end
+end
+
+aegisub.register_macro(script_name, script_description, add_edgeblur)
+```
+
+对应的 MoonScript 写法如下，使用 `export` 将脚本全局变量暴露给 HikariSub：
+
+```coffee title="add-edgeblur.moon"
+export script_name = "Add edgeblur"
+export script_description = "Adds \\be1 to the selected lines"
+export script_author = "You"
+export script_version = "1"
+
+add_edgeblur = (subs, selected, active) ->
+  for i in *selected
+    line = subs[i]
+    line.text = "{\\be1}" .. line.text
+    subs[i] = line
+
+aegisub.register_macro script_name, script_description, add_edgeblur
+```
+
+保存文件后，通过**自动化 › 加载脚本…**载入，再从自动化菜单运行 **Add edgeblur**。所有改动会合并为一次撤销步骤，命名为*自动化：Add edgeblur*。
+
+## 脚本存放位置 [#where-scripts-live]
+
+`.moon` 文件会按 MoonScript 编译，其他后缀的脚本文件按 Lua 运行。
+
+- **自动加载**脚本在启动时从[用户文件夹](/zh-Hans/docs/automation/user-folder)（**帮助 › 打开用户文件夹**）下的 `automation/autoload` 加载：
+  - Windows：`%APPDATA%\HikariSub\automation\autoload`
+  - Linux：`~/.config/hikarisub/automation/autoload`
+  - 便携版：解压目录内的 `user/automation/autoload`
+
+  内置脚本也会复制到这里，同名文件会覆盖内置版本。
+- **自动化 › 加载脚本…**为当前字幕文件加载脚本，并将其路径写入 `Automation Scripts` 头部以便下次自动关联。打开包含未加载脚本的文件时，自动化面板会提示加载。
+
+在自动化面板点击**重载**、执行**自动化 › 刷新自动加载脚本**，或在文件于磁盘上改动后打开自动化菜单时，脚本均会重新加载并从头执行顶层代码。
+
+## 脚本全局变量 [#script-globals]
+
+脚本顶层代码执行完毕后，HikariSub 会读取以下全局变量：
+
+| 全局变量 | 用途 |
+| --- | --- |
+| `script_name` | 在自动化面板中显示的脚本名称（为空时回退为文件名）。 |
+| `script_description` | 脚本的工具提示文本。 |
+| `script_author` | 作者信息。 |
+| `script_version` | 版本信息。 |
+
+HikariSub 会忽略 `script_namespace`，该变量仅供 DependencyControl 使用。
+
+## 注册宏 [#registering-macros]
+
+```lua
+aegisub.register_macro(name, description, process [, validate [, is_active]])
+```
+
+- `name` 决定菜单显示名称。使用 `/` 可创建多级子菜单（如 `"Typesetting/Move"` 显示为**自动化 › Typesetting › Move**），相同前缀共享同一子菜单。与 Aegisub 不同，同级菜单保持注册顺序而非按字母排序，且允许同名宏与子菜单共存。
+- `description` 会被接受但不会在界面中显示。
+- `process(subs, selected, active)` 执行实际逻辑。
+- `validate(subs, selected, active)`（可选）校验该宏能否作用于当前选区。返回 `true`（可附带一条状态栏帮助字符串）表示允许运行，返回 `false` 和原因字符串则禁用该宏。HikariSub 会在打开自动化菜单或命令面板时执行校验，并在调用 `process` 前再次校验；若此时被拒绝或报错，运行会中止且不修改文档，并在进度卡片上显示原因。
+- `is_active(subs, selected, active)`（可选）在打开菜单时调用，返回 `true` 时在宏项旁显示勾选标记。
+
+展开菜单时，每次 `validate` 与 `is_active` 调用的超时上限为 500 ms，超时则默认保持宏可用。在校验函数内，弹出对话框会抛出错误、对 `subs` 的修改会被丢弃，宿主请求也会返回不可用。
+
+单个脚本可在顶层注册多个不同名称的宏。
+
+`aegisub.register_filter(name, description, priority, process, config)` 用于为**导出为**注册自动化导出筛选器。`process` 接收字幕副本及以控件名为键的配置表；若提供 `config`，则返回供该导出步骤显示的对话框配置表。详见[导出](/zh-Hans/docs/basics/export)。
+
+## 宏的参数与返回值 [#the-macros-arguments-and-result]
+
+`process` 接收三个参数：
+
+- `subs`：字幕对象。
+- `selected`：当前选中对白行在 `subs` 中的索引数组。
+- `active`：当前行的索引，若无则为 `0`。
+
+返回 `selected_indices, active_index` 可更改选区，不返回值则维持原选区。若只返回选区而省略当前行索引，则默认以选区第一行作为当前行。
+
+宏始终在文档副本上操作。只有 `process` 正常结束时，HikariSub 才会将结果写回文档；报错或取消均不会改动文档。除非显式调用 `aegisub.set_undo_point(description)`（见[撤销点](#undo-points)），否则全部改动合并为一次撤销步骤。宏运行期间，目标文件为只读，其余已打开文件不受影响；同一时间只运行一个宏。
+
+### 撤销点 [#undo-points]
+
+只要自上一个撤销点以来发生过修改，`aegisub.set_undo_point(description)` 就会封存一次名为*自动化：*加 `description` 的撤销步骤（若无修改则为空操作）。最后一个撤销点之后的改动会在宏结束时自动打包为以宏名命名的最后一步，因此仅在末尾调用一次即可生成单个自定义名称的撤销步骤。运行失败或取消时，所有步骤均不生效。在校验阶段或宏之外调用会报错：“Attempt to set an undo point in a context where it makes no sense to do so.”
+
+## subtitles 对象 [#the-subtitles-object]
+
+`subs` 按文件顺序存放所有行（依次为 `[Script Info]`、样式行、对白行），索引从 1 开始。
+
+| 操作 | 说明 |
+| --- | --- |
+| `subs[i]` | 返回第 `i` 行的副本表；越界返回 `nil`。 |
+| `#subs`、`subs.n` | 总行数。 |
+| `ipairs(subs)` | 遍历每一行的索引与行表。 |
+| `subs[i] = line` | 替换第 `i` 行（必须保持相同 `class`）。 |
+| `subs[0] = line` | 在末尾追加一行。 |
+| `subs[-i] = line` | 在第 `i` 行之前插入一行。 |
+| `subs[i] = nil` | 删除第 `i` 行。 |
+| `subs.append(line, ...)` | 追加一行或多行。 |
+| `subs.insert(i, line, ...)` | 在第 `i` 行之前插入一行或多行。 |
+| `subs.delete(i, ...)` 或 `subs.delete({i, ...})` | 删除指定行。 |
+| `subs.deleterange(first, last)` | 删除从 `first` 到 `last` 范围内的行。 |
+| `subs.lengths()` | HikariSub 独有：分别返回 info、style 和 dialogue 行数。 |
+| `subs.script_resolution()` | HikariSub 独有：返回 `PlayResX` 与 `PlayResY`（缺失时会弹窗提示并写入）。 |
+
+请用点号（`subs.delete(i)`）而非冒号调用方法。读取 `subs[i]` 得到的是副本，修改字段后必须重新赋值回 `subs[i]` 才会生效。
+
+### 字幕行 [#lines]
+
+每个行表都包含 `class`、`section` 和 `raw`，其余字段取决于 `class`：
+
+**对白行**（`class = "dialogue"`）：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `comment` | boolean | 是否为注释行。 |
+| `layer` | number | 图层。 |
+| `start_time`、`end_time` | number | 开始与结束时间（毫秒）。 |
+| `style`、`actor`、`effect` | string | 样式、说话人、特效字段。 |
+| `margin_l`、`margin_r`、`margin_t` | number | 边距；`margin_t` 为垂直边距，`margin_b` 读取值与其相同。 |
+| `text` | string | 包含标签的字幕文本。 |
+| `text_translation` | string | 翻译模式下存在，此时 `text` 为译文、`text_translation` 为原文。 |
+| `extra` | table | 字符串键值对形式的扩展数据（与 Aegisub 3.5 一致）；修改后会整体替换并随文件保存。 |
+
+**样式行**（`class = "style"`）：包含 `name`、`fontname`、`fontsize`、`color1` 至 `color4`（`&HAABBGGRR&`）、`bold`、`italic`、`underline`、`strikeout`（布尔值）、`scale_x`、`scale_y`、`spacing`、`angle`、`borderstyle`、`outline`、`shadow`、`align`、`margin_l`、`margin_r`、`margin_t`、`margin_b`、`encoding`。`borderstyle` 采用 ASS 数值（1 = 描边，3 = 不透明边框，4 = 逐行不透明边框），写回什么值就会原样保留。
+
+**脚本信息行**（`class = "info"`）：包含 `[Script Info]` 中的 `key` 与 `value`，如 `PlayResX: 1280`。
+
+新建字幕行时，请先复制一条同 `class` 的现有行再修改字段；写回的表必须包含该 `class` 要求的全部字段。
+
+## 对话框 [#dialogs]
+
+```lua
+local pressed, results = aegisub.dialog.display(controls [, buttons [, button_ids]])
+```
+
+`controls` 是控件表数组，每个控件包含 `class`、`name`、网格坐标 `x`、`y`、`width`、`height`（默认 0、0、1、1）以及可选的 `hint` 提示文本：
+
+| `class` | 字段 | 返回值类型 |
+| --- | --- | --- |
+| `label` | `label` | 无 |
+| `edit`、`textbox` | `value` | string |
+| `intedit` | `value`、`min`、`max` | 整数 |
+| `floatedit` | `value`、`min`、`max`、`step`（箭头步长） | number |
+| `checkbox` | `label`、`value` | boolean |
+| `dropdown` | `items`、`value` | string |
+| `color`、`coloralpha`、`alpha` | `value`（`&HBBGGRR&`、`#RRGGBB` 或数值） | `#RRGGBB`；`coloralpha` 在透明度非零时返回 `#AARRGGBB` |
+
+省略 `buttons` 时默认显示“确定”与“取消”。`pressed` 为所点击按钮的标签文字，默认“确定”按钮返回 `""`，取消或关闭窗口返回 `false`。无论对话框以何种方式关闭，`results` 都会包含各控件名称到当前值的映射。`button_ids` 将 `ok`、`cancel` 等 ID 映射到按钮标签，使按 Enter 触发 `ok`、点击 `cancel` 返回 `false`。
+
+```lua
+local pressed, results = aegisub.dialog.display({
+  { class = "label", label = "Blur", x = 0, y = 0 },
+  { class = "floatedit", name = "blur", value = 1, min = 0, max = 20, step = 0.5, x = 1, y = 0 },
+}, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
+if not pressed then aegisub.cancel() end
+```
+
+对话框标题自动取自宏名。HikariSub 会记住用户的填写值，用于预设与**自动化 › 重复上次运行**。
+
+文件选择对话框的初始目录参数位于文件名之前，返回选中路径；`multiple` 为 true 时返回路径表；取消返回 `nil`：
+
+```lua
+aegisub.dialog.open(title, folder, file, filter [, multiple [, must_exist]])
+aegisub.dialog.save(title, folder, file, filter [, dont_prompt_overwrite])
+```
+
+## 进度与取消 [#progress-and-cancelling]
+
+```lua
+aegisub.progress.title("Blurring")
+for n, i in ipairs(selected) do
+  if aegisub.progress.is_cancelled() then aegisub.cancel() end
+  aegisub.progress.task(("Line %d"):format(n))
+  aegisub.progress.set(n / #selected * 100)
+  -- ...
+end
+```
+
+宏运行满一秒或首次写入日志时会自动弹出进度卡片。用户点击**取消**后，脚本下次读写 `subs`、调用 `aegisub` 函数或检查 `is_cancelled()` 时即会中止。建议在紧凑循环中主动检查 `is_cancelled()`；若点击**取消**三秒后脚本仍未退出，卡片会提供**强制停止**。脚本也可主动调用 `aegisub.cancel()` 将本次运行标记为已取消并结束。
+
+## 日志与错误 [#log-and-errors]
+
+```lua
+aegisub.log("Changed %d lines\n", count)
+aegisub.debug.out(2, "Style %s not found\n", name)
+```
+
+`aegisub.log` 与 `aegisub.debug.out` 完全等价。首个参数若为数字则指定日志级别：0 致命错误、1 错误、2 警告、3 提示（默认）；4 与 5 级默认隐藏。其余参数按 `string.format` 格式化。
+
+日志行会显示在进度卡片和自动化面板的**运行记录**视图中（保留最近 20 次运行）。`print` 的输出不会显示。
+
+加载错误会显示在自动化面板的对应脚本行上，并提供**显示完整错误**。宏运行时错误会在进度卡片展示堆栈信息（MoonScript 脚本会自动映射回 `.moon` 行号）。校验错误记录到**日志**面板。
+
+`aegisub.progress`、`aegisub.debug`、`aegisub.log` 与 `aegisub.dialog` 仅在宏执行期间存在，顶层代码中不可用；校验阶段也无法使用进度与日志接口。
+
+## 其他函数 [#other-functions]
+
+| 函数 | 返回值 / 说明 |
+| --- | --- |
+| `aegisub.text_extents(style, text)` | `text` 在指定 `style`（样式行表）下的 `width, height, descent, external_leading`。 |
+| `aegisub.frame_from_ms(ms)`、`aegisub.ms_from_frame(frame)` | 时间戳与帧号互转，舍入方式与 Aegisub 一致（未加载视频时返回 `nil`）。 |
+| `aegisub.video_size()` | `width, height, aspect_ratio, aspect_type`，未加载视频时返回 `nil`。 |
+| `aegisub.keyframes()` | 关键帧帧号数组。 |
+| `aegisub.get_audio_selection()` | 当前行的起止时间，未加载音频时返回 `nil`。 |
+| `aegisub.get_frame(frame [, with_subtitles])` | 返回视频帧对象，支持 `:width()`、`:height()`、`:getPixel(x, y)`（`r, g, b`）、`:getPixelFormatted(x, y)`（`&HBBGGRR&`）及 `:data()`（BGRA FFI 指针、字节步长以及表示未翻转的 `false`，在帧对象存活期间有效）。 |
+| `aegisub.parse_karaoke_data(line)` | 从索引 0 开始返回卡拉OK 音节表，每项含 `duration`、`start_time`、`end_time`、`tag`、`text` 与 `text_stripped`。不含卡拉OK 标签的行与 Aegisub 一样返回覆盖整行时长的单个音节。 |
+| `aegisub.file_name()` | 当前字幕文件名，未保存时返回 `nil`。 |
+| `aegisub.project_properties()` | 视频、音频与关键帧路径、视频位置、`video_zoom`（无视频时为 1）以及 `timecodes_file`（无时间码时为空字符串）。 |
+| `aegisub.decode_path(path)` | 展开带 `?` 前缀的路径（见下表）。 |
+| `aegisub.gettext(text)` | 供自带翻译的脚本获取本地化字符串。 |
+| `aegisub.set_status_text(text)` | HikariSub 独有：设置状态栏文本。 |
+| `aegisub.gui.get_cursor()`、`set_cursor(pos)`、`get_selection()`、`set_selection(start, end)` | 行编辑器中基于 1 起始索引的光标与选区偏移量。 |
+
+| `decode_path` 前缀 | 对应目录 |
+| --- | --- |
+| `?script` | 当前字幕文件所在文件夹 |
+| `?video`、`?audio` | 视频或音频所在文件夹 |
+| `?user`、`?local` | [用户文件夹](/zh-Hans/docs/automation/user-folder) |
+| `?data` | HikariSub 内置的自动化文件夹 |
+| `?temp` | 用户文件夹内的 `temp` 目录 |
+| `?dictionary` | HikariSub 内置的 `Dictionary` 文件夹 |
+
+## 模块 [#modules]
+
+`require` 依次搜索脚本所在目录、用户文件夹中的 `automation/include`，以及 HikariSub 内置的 `automation/Include`；同名文件优先加载 `.moon` 再加载 `.lua`。`include("file.lua")` 也在同一搜索路径中执行文件。`dofile` 和 `loadfile` 不可用。
+
+自 0.1.0-beta.3 起，HikariSub 的核心内置模块（`karaskel`、`util`、`moonscript` 等）始终从程序自带的 `automation/Include` 加载，不会被用户目录中的同名文件遮蔽。由 DependencyControl 管理的包（`l0`、`a-mo`、`BM`、`DM`、`PT`、`requireffi`、`SubInspector`、`json`、`Yutils` 与 `lyger`）则保持常规搜索顺序，以便 DependencyControl 的更新覆盖内置副本。
+
+内置模块包括 `karaskel`、`utils`、`cleantags`、`unicode`、`re`、`lfs`、`json`、`Yutils`、`aegisub.clipboard`、`aegisub.util`、DependencyControl 及其常用库，以及位于 `automation/Include/clipper2/clipper2/` 的 ILL `clipper2` 原生库（`requireffi` 可直接定位；ILL 自身的 Lua 模块按常规安装到 `automation/include` 即可）。
+
+在内置 `Yutils` 中，`Yutils.shape.bounding`、`flatten`、`move`、`transform`、`to_outline` 和 `to_pixels` 采用原生实现，数值结果与 Lua 版本完全一致，边界情形自动回退到 Lua。通过 DependencyControl 等方式安装的用户版 `Yutils` 则按原样运行。
+
+在内置 `karaskel` 中，`karaskel.collect_head` 与 `karaskel.preproc_line` 同样采用原生加速，`aegisub.util` 中的 `extract_color`、`trim`、`headtail`（针对字符串）和 `HSL_to_RGB`（针对三个数字）亦然。基于它们构建的辅助函数（`interpolate_color`、`words`）随之提速，同时保持返回表结构、字段顺序与报错完全一致；遇到不完整样式表等异常输入时自动回退至 Lua。
+
+## 脚本运行机制 [#how-scripts-run]
+
+每个已加载脚本都在独立的操作系统进程中运行：
+
+- 单个脚本崩溃只会停止该脚本本身，HikariSub 会将其标为**已停止**，直至重新加载。
+- 脚本全局变量在多次宏运行之间持久保留（直至重载），且与其他脚本彼此隔离。
+- 宏没有执行超时限制。
+- 脚本未启用沙箱：`io`、`os`、FFI 及原生库均以当前用户权限运行，取消宏不会回滚已经写入磁盘的文件。
+
+## 从 Aegisub 迁移的差异 [#coming-from-aegisub]
+
+脚本所见的是 Aegisub 3.5.1 的 API（`aegisub.version` 为 `3.5.1`）加上 arch1t3cht 分支扩展。移植脚本时请注意以下差异：
+
+- 撤销步骤名称会自动加上*自动化：*前缀，Aegisub 不会添加。
+- 宏描述不会显示在界面中；由 `/` 构建的子菜单按注册顺序排列，而非按字母排序。
+- `dialog.open` 与 `dialog.save` 的参数顺序为目录在前、文件名在后。
+- 默认“确定”按钮返回 `""` 而非 `true`（在 Lua 中 `if pressed then` 仍为真）。
+- `coloralpha` 返回 `#AARRGGBB`。
+- 级别高于 3 的日志默认隐藏，`print` 输出不显示。
+- 不支持 Automation 3 脚本。
