@@ -1,0 +1,144 @@
+---
+title: "Baris perintah"
+description: "Buka berkas dan Proyek dari terminal, kirim opsi CLI, serta jalankan compile atau mux tanpa jendela."
+---
+
+Kirim berkas, folder, dan opsi ke HikariSub dari terminal atau skrip.
+
+| Paket | Perintah |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb, rpm, tar.gz | `hikarisub` |
+| AppImage | berkas `.AppImage` itu sendiri |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## Opsi [#switches]
+
+| Opsi | Fungsi |
+| --- | --- |
+| `-h`, `--help` | Mencetak ringkasan penggunaan lalu keluar tanpa membuka jendela |
+| `--version` | Mencetak versi dan jenis paket, seperti `0.1.0 (deb)`, lalu keluar tanpa membuka jendela |
+| `--export-docs <folder>` | Menulis perintah, pengaturan, dan tautan panduan sebagai JSON ke `<folder>` lalu keluar |
+| `--test-plugin <folder> <tests.jsonl>` | Menjalankan pengujian plugin tanpa jendela lalu keluar. `--document <file.ass>` membuka berkas uji dulu, `--timeout <ms>` mengubah batas 10 detik per langkah, dan `--json` mencetak laporan: lihat [Uji plugin](/id/docs/plugins/write-your-first-plugin#test-it) |
+| `-n`, `--new-window` | Membuka berkas atau folder yang diberikan di jendela baru |
+| `-r`, `--reuse-window` | Membuka folder di jendela saat ini, meski sedang dipakai |
+| `--open-folder` | Menampilkan pemilih **Buka folder** untuk membuka folder sebagai [Proyek](/id/docs/basics/files-and-formats#projects) |
+| `--mcp` | Menghubungkan agen AI ke server MCP HikariSub yang sedang berjalan (`2026-07-28`). Opsi `--mcp-profile <progressive\|code-mode\|full>` dan `--mcp-groups <kelompok>` (atau `HIKARI_MCP_PROFILE` dan `HIKARI_MCP_GROUPS`) menentukan profil alat awal dan kelompok yang diaktifkan sejak awal: lihat [Menghubungkan Claude Code atau Codex](/id/docs/ai/connect-an-agent) |
+| `--` | Mengakhiri pembacaan opsi; seluruh argumen setelahnya diperlakukan sebagai berkas atau folder meski diawali `-` |
+
+Jika `-n` dan `-r` diberikan bersamaan, yang terakhir yang berlaku. Argumen tak dikenal yang diawali `-` diabaikan; semua argumen lain (dan segala sesuatu setelah `--`) dibuka sebagai berkas atau folder.
+
+`--version` melaporkan salah satu jenis paket berikut: `nsis-user` atau `nsis-machine` (pemasang Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (paket AUR, jika sudah tersedia), atau `portable-windows` dan `portable-linux` (zip dan tar.gz). Karena `HikariSub.exe` adalah biner berjendela di Windows, arahkan keluarannya ke berkas untuk membacanya: `HikariSub.exe --version > version.txt`.
+
+`--export-docs` (atau `--export-docs=<folder>`) menulis `commands.json`, `settings.json`, `guide-links.json`, `api.json`, `api.md`, `hikari.lua`, `hikari.d.ts`, dan `meta.json`, yang menghasilkan referensi [Pintasan](/id/docs/reference/hotkeys), [Pengaturan](/id/docs/reference/settings), dan [Hikari API](/id/docs/plugins/api-reference) beserta definisi tipe plugin. Perintah ini berjalan tanpa layar dengan profil bahasa Inggris baru agar pengaturan lokal tidak memengaruhi hasilnya. Setiap rilis melampirkan bundel yang sama sebagai `hikarisub-docs-<version>.zip`.
+
+Untuk plugin WebAssembly, program bantu `hikari-plugin-host` juga menerima `--test-plugin <folder> --script <tests.jsonl>`: lihat [Uji plugin](/id/docs/plugins/write-your-first-plugin#test-it).
+
+Opsi yang diawali `--hikari-` dicadangkan untuk pembaru aplikasi.
+
+## Subperintah [#commands]
+
+Kedua subperintah berjalan tanpa tampilan layar (headless). Berikan `--help` setelah salah satu subperintah untuk melihat ringkasan penggunaannya.
+
+### `compile` [#compile]
+
+Mengompilasi berkas sumber `.hss` menjadi berkas subtitel:
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| Opsi | Fungsi |
+| --- | --- |
+| `-o`, `--output <out>` | Jalur berkas keluaran. Menimpa berkas yang ada, kecuali berkas `.hss` itu sendiri atau berkas yang disertakannya |
+| `--format <format>` | Format keluaran (`ass`, `srt`, `vtt`, `ttml`, atau `srv3`). Ditebak dari ekstensi `<out>` jika tidak diisi |
+| `--include-sources` | Menulis juga baris karaoke dalam format Aegisub (khusus ASS) |
+| `--embed-fonts` | Menyematkan fon dan grafis yang dirujuk `.hss` (khusus ASS) |
+| `--trust` | Menjalankan blok Lua di dalam `.hss` tanpa memerlukan folder tepercaya |
+
+Jika blok `[template]`, `[graph]`, `[effect]`, atau `[motion]` gagal menghasilkan barisnya, tidak ada berkas yang ditulis. Blok yang memerlukan stempel waktu bingkai membaca video yang dinyatakan di tajuk `.hss` (seperti `video: ep01.mkv`). Pesan diagnostik dicetak dengan format `path:line:column: message`.
+
+### `mux` [#mux]
+
+Melakukan mux subtitel, video, bab, dan fon ke dalam berkas MKV memakai MKVToolNix (dibundel di Windows, terpasang di sistem pada Linux):
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| Opsi | Fungsi |
+| --- | --- |
+| `-o`, `--output <out>` | Jalur berkas keluaran (mux berkas tunggal, `--export-recipe`, dan `--import-mtxcfg`) |
+| `--video <file>` | Video sumber yang di-mux bila belum ditulis di tajuk `.hss` atau resep |
+| `--preset <name>` | Memakai prasetel mux tersimpan atau templat Proyek |
+| `--all [<folder>]` | Melakukan mux setiap episode yang memiliki resep mux di folder Proyek (atau folder saat ini) |
+| `--changed [<folder>]` | Hanya melakukan mux episode yang sebelumnya sudah di-mux dan resep atau masukannya berubah |
+| `--jobs <1-4>` | Jumlah tugas mux paralel untuk `--all` atau `--changed` (1 hingga 4) |
+| `--force` | Menimpa berkas keluaran yang sudah ada |
+| `--dry-run` | Mencetak rencana tindakan mux tanpa menulis berkas |
+| `--trust` | Menjalankan Lua di berkas `.hss` dan mengizinkan folder fon Proyek di luar akar Proyek |
+| `--export-recipe <file>` | Menulis resep `.mux.hss` dan JSON opsi MKVToolNix untuk satu berkas subtitel |
+| `--import-mtxcfg <file>` | Mengonversi berkas `.mtxcfg` dari MKVToolNix GUI menjadi resep `.mux.hss` |
+
+## Berkas [#files]
+
+HikariSub menentukan cara membuka setiap jalur dari ekstensinya:
+
+| Ekstensi | Dibuka sebagai |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | Subtitel |
+| `.lrc` `.ttml` `.krc` `.qrc` | [Lirik](/id/docs/basics/files-and-formats#opening), sebagai berkas ASS baru (KRC dan QRC harus sudah didekode menjadi teks) |
+| `.ytt` `.srv3` | [Teks berwaktu YouTube](/id/docs/basics/export#opening-srv3-files), sebagai berkas ASS baru |
+| `.lua` `.moon` | Skrip otomatisasi (dimuat) |
+| `.pass` `.stats` `.log`, atau nama berakhiran `_keyframes.txt` | Bingkai kunci (hanya bila diberikan sendirian) |
+| `.hksession` `.kls` | [Sesi](/id/docs/basics/files-and-formats#sessions), dimuat seperti **Muat sesi dari berkas…** (hanya bila diberikan sendirian; ditolak bila digabung dengan berkas lain) |
+| `.exe` `.zip` `.rar` `.7z` | Ditolak |
+| folder | [Proyek](/id/docs/basics/files-and-formats#projects) |
+| lainnya | Video (beserta trek audionya) |
+
+Jalur relatif diselesaikan dari direktori kerja saat ini. Berkas yang dijatuhkan ke jendela mengikuti aturan yang sama:
+
+- Satu berkas subtitel terbuka di tab pertama; jika merujuk berkas video atau audio yang cocok, HikariSub menawarkan untuk membukanya.
+- Satu video terbuka di tabnya sendiri dan masuk layar penuh bila **Berkas › Pengaturan › Video › Buka video dari menu konteks dalam layar penuh** aktif.
+- Banyak berkas diurutkan menurut nama dan dipasangkan: berkas subtitel pertama berbagi tab dengan video pertama, kedua dengan kedua, dan berkas tersisa terbuka di tab masing-masing.
+
+## Folder [#folders]
+
+Folder dibuka sebagai [Proyek](/id/docs/basics/files-and-formats#projects):
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+Folder terbuka di jendela saat ini jika masih kosong, atau di jendela baru jika sudah terisi (`-n` memaksa jendela baru; `-r` memakai ulang jendela saat ini). Memberikan folder yang sudah terbuka memfokuskan jendelanya. Berkas yang diberikan bersama folder terbuka di jendela folder tersebut.
+
+Meluncurkan aplikasi dengan berkas melewati pemulihan sesi terakhir; jika ada sesi terakhir, bilah di bawah tab menawarkan untuk memulihkannya.
+
+## Saat HikariSub sudah berjalan [#when-hikarisub-is-already-running]
+
+Hanya satu instans HikariSub yang berjalan per pengguna dan sesi desktop. Menjalankannya lagi meneruskan berkas, folder, serta opsi `-n`, `-r`, atau `--open-folder` ke instans yang sudah berjalan lalu keluar:
+
+- Berkas terbuka di tab baru tanpa menimpa pekerjaan yang ada.
+- Peluncuran beruntun yang cepat (seperti membuka beberapa berkas sekaligus dari pengelola berkas) digabung bersama.
+- Berkas yang masuk menunggu sampai dialog modal yang terbuka ditutup.
+
+Menjalankan tanpa argumen membawa jendela yang sudah berjalan ke paling depan.
+
+Di Windows, HikariSub yang dijalankan sebagai administrator terpisah dari instans biasa dan tidak saling bertukar berkas.
+
+## Kode keluar [#exit-codes]
+
+| Kode | Kondisi |
+| --- | --- |
+| 0 | Keluar normal, `-h`/`--help`, `--version`, `--export-docs` berhasil, `compile` atau `mux` berhasil tanpa peringatan, semua langkah `--test-plugin` lulus, atau argumen diteruskan ke instans yang berjalan |
+| 1 | `compile` atau `mux` selesai dengan peringatan, `--export-docs` gagal menulis berkas (alasannya dicetak), atau satu langkah `--test-plugin` gagal |
+| 2 | `compile` atau `mux` gagal, `--export-docs` tidak menerima folder, pembuatan jendela gagal, atau `--test-plugin` tidak dapat menjalankan pengujiannya |

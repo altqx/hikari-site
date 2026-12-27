@@ -1,0 +1,397 @@
+---
+title: "Yang dikirim"
+description: "Daftar lengkap kejadian dan properti yang dikirim HikariSub, apa yang tidak pernah keluar dari komputer, serta cara mematikannya."
+---
+
+import updatesLight from './images/settings-updates-light.webp';
+import updatesDark from './images/settings-updates-dark.webp';
+
+HikariSub mengirimkan **data penggunaan anonim** (fitur yang dipakai, eror dan eror fatal, serta kecepatan membuka bagian aplikasi) agar pengembangan terfokus pada fitur yang benar-benar digunakan, hal yang bermasalah, dan bagian yang terasa lambat. Berkas, nama berkas, maupun teks subtitel tidak pernah dikirim.
+
+Pengiriman **aktif secara bawaan**, termasuk setelah memperbarui dari versi sebelumnya atau mengimpor pengaturan versi lama. Ketentuan ini berlaku untuk aplikasi HikariSub; situs webnya menggunakan Cloudflare Web Analytics tanpa kuki.
+
+[Status Discord](#discord-presence) dan [Akun HikariSub dan sinkronisasi](#hikarisub-accounts-and-sync) terpisah dan tetap mati sampai diaktifkan atau masuk akun.
+
+## Mematikan pengiriman [#turning-it-off]
+
+Salah satu langkah berikut mematikan data penggunaan:
+
+- **Berkas › Pengaturan › Pembaruan dan privasi › Privasi › Kirim data penggunaan anonim** (langsung berlaku).
+- **Kirim data penggunaan anonim** pada langkah Pembaruan dan privasi di [Jendela mulai cepat](/id/docs/get-started/getting-started-window#updates-and-privacy) (tersimpan saat **Selesai** diklik).
+- Variabel lingkungan `DO_NOT_TRACK` yang disetel ke nilai selain `0`, sehingga pengiriman nonaktif selama sesi tersebut. Di Linux, jalankan `DO_NOT_TRACK=1 hikarisub` atau ekspor di profil shell; di Windows, tambahkan variabel lingkungan pengguna bernama `DO_NOT_TRACK` dengan nilai `1`. Sakelar di Pengaturan tetap menampilkan preferensi yang tersimpan.
+
+<figure>
+  <ThemedImage
+    light={updatesLight}
+    dark={updatesDark}
+    alt="Jendela Pengaturan pada halaman Pembaruan dan privasi: bagian Pemeriksaan dengan Periksa pembaruan otomatis dan Hanya versi stabil keduanya tidak dicentang; bagian Pemasangan yang menyatakan salinan ini tidak memasang pembaruan sendiri; bagian Plugin dengan Periksa pembaruan plugin dan Pasang pembaruan otomatis keduanya dicentang; serta bagian Privasi dengan Kirim data penggunaan anonim dicentang beserta catatannya dan tautan Yang dikirim, lalu Selalu kirim laporan eror fatal tidak dicentang, Izinkan plugin terhubung ke internet dicentang, dan bagian Discord"
+    width={960}
+    height={1000}
+    className="rounded-lg border"
+  />
+  <figcaption>Berkas › Pengaturan › Pembaruan dan privasi, pada salinan yang tidak memasang pembaruan sendiri.</figcaption>
+</figure>
+
+Kedua sakelar mengendalikan pengaturan yang sama, dan keduanya menyertakan tautan **Yang dikirim** ke halaman ini.
+
+Hanya build rilis yang mengirim data penggunaan. Setiap paket resmi (pemasang, zip portabel, AppImage, Flatpak, deb, rpm, dan tar.gz) menyematkan kunci proyek dan mengirim selama sakelar aktif. Build dari sumber, fork, dan build uji tidak memuat kunci tersebut, jadi tidak mengantrekan maupun mengirim apa pun meski sakelarnya tetap terlihat.
+
+**Atur ulang halaman…** pada **Pembaruan dan privasi** serta **Atur ulang semua…** menyalakan kembali data penggunaan, karena status bawaannya aktif.
+
+### Dampak saat dimatikan [#what-turning-it-off-does]
+
+Mematikan opsi langsung berlaku:
+
+- Tidak ada kejadian baru yang diantrekan atau dikirim, dan unggahan yang sedang berjalan dibatalkan.
+- Kejadian yang masih mengantre dihapus dari memori dan folder tembolok.
+- [ID anonim](#the-anonymous-id) dihapus.
+
+Kejadian yang sudah terlanjur dikirim sebelumnya tidak terhapus. [Laporan eror fatal dan laporan macet](#crash-and-freeze-reports) tidak terpengaruh: laporan tersebut hanya dikirim jika **Kirim laporan** diklik atau **Selalu kirim laporan eror fatal** aktif.
+
+Unggahan pertama menunggu 60 detik setelah aplikasi dimulai. Jika pengiriman dimatikan sebelum waktu itu (misalnya di Jendela mulai cepat saat peluncuran pertama), belum ada satu pun data yang terkirim.
+
+Saat `DO_NOT_TRACK` disetel, kejadian yang mengantre dari sesi sebelumnya dihapus saat mulai, sementara ID anonim tetap disimpan.
+
+Menyalakan kembali pengiriman membuat ID anonim baru. Durasi sesi dan hitungan bingkai di `app_closed` mulai dihitung sejak saat itu.
+
+## Tujuan pengiriman [#where-it-goes]
+
+Kejadian dikirim ke PostHog Cloud EU melalui proksi Cloudflare milik HikariSub sendiri di `https://i.hikarisub.org`. Proksi meneruskan permintaan tanpa mencatat log dan membuang tajuk IP klien, sehingga PostHog hanya melihat alamat proksi, bukan alamat Anda. Tidak ada jalur cadangan: jika proksi tidak dapat dijangkau, tidak ada yang dikirim ke titik akhir PostHog dan kejadian menunggu percobaan berikutnya.
+
+`0.1.0-beta.3` dan versi sebelumnya mengirim langsung ke `https://eu.i.posthog.com`, sehingga PostHog menerima IP klien seperti biasa lalu proyek HikariSub membuangnya.
+
+- Setiap kejadian mematikan geolokasi IP (`$geoip_disable`) dan profil pengguna (`$process_person_profile`).
+- Tiap permintaan membawa kunci proyek bersama HikariSub dan user agent `HikariSub/<version>`.
+
+## ID anonim [#the-anonymous-id]
+
+Kejadian memakai UUID acak yang dibuat pertama kali HikariSub mengantrekan kejadian. ID ini tidak diturunkan dari perangkat keras maupun identitas Anda dan tidak ditautkan ke sistem lain mana pun.
+
+ID tersimpan di `state.json` dalam [folder pengguna](/id/docs/automation/user-folder#settings-files) sebagai `privacy.usageDataId`. Matikan lalu nyalakan lagi **Kirim data penggunaan anonim** (atau jalankan **Atur ulang semua…**) untuk menggantinya dengan ID baru.
+
+Tiap peluncuran juga membuat ID sesi acak sementara yang tidak pernah disimpan ke pengaturan.
+
+## Waktu pengiriman [#when-it-is-sent]
+
+- Kejadian mengantre di memori dan di `analytics-queue.json` dalam folder tembolok (`%LOCALAPPDATA%\HikariSub\cache` di Windows, `~/.cache/hikarisub` di Linux, termasuk salinan portabel).
+- Batas antrean adalah 1.000 kejadian atau 1 MB; kejadian terlama dibuang jika melewati batas.
+- HikariSub mengunggah hingga 100 kejadian sekali kirim: 60 detik setelah mulai, lalu tiap 5 menit.
+- Saat keluar, setelah jendela tertutup, HikariSub mencoba satu pengiriman terakhir dengan batas waktu 2 detik.
+- Unggahan tidak pernah menghambat antarmuka dan kegagalan kirim tidak memunculkan pemberitahuan. Kejadian saat luring tetap diantrekan untuk sesi berikutnya.
+- Jika PostHog menolak satu batch, kejadian tersebut dibuang dan tidak dicoba ulang.
+- Saat mulai, HikariSub memvalidasi ulang antrean terhadap daftar izin di bawah dan membuang yang tidak cocok.
+
+## Yang tidak pernah dikirim [#what-is-never-sent]
+
+- Nama dan jalur berkas (subtitel, video, audio, skrip, atau lainnya)
+- Teks subtitel, teks skrip, atau apa pun yang diketik
+- Nama gaya dan nama fon
+- Nama skrip selain skrip bawaan HikariSub
+- Nama tata letak tersimpan Anda
+- Nilai spesifik yang dipilih di Mulai cepat
+- Pintasan makro otomatisasi
+
+Tiap properti dibatasi pada ID daftar izin tetap, rentang nilai (bucket), boolean, versi, atau angka hitungan. Sebelum mengantrekan kejadian apa pun, HikariSub memeriksanya terhadap daftar di bawah dan membuang apa pun di luar daftar tersebut.
+
+## Semua kejadian [#every-event]
+
+### Di setiap kejadian [#on-every-event]
+
+| Properti | Nilai |
+| --- | --- |
+| `distinct_id` | [ID anonim](#the-anonymous-id) |
+| `$process_person_profile` | `false`: PostHog tidak membuat profil pengguna |
+| `$geoip_disable` | `true`: PostHog tidak mencari lokasi |
+| `$session_id` | ID sesi acak untuk sesi ini |
+| `$lib` | `hikarisub` |
+| `$lib_version` | Versi aplikasi, misalnya `0.1.0-beta.1` |
+
+Setiap kejadian juga menyertakan namanya dan stempel waktu UTC hingga satuan detik.
+
+### Mulai dan keluar [#start-and-quit]
+
+| Kejadian | Dikirim saat | Properti |
+| --- | --- | --- |
+| `app_started` | Jendela utama tampil pertama kali | Lihat di bawah |
+| `app_closed` | Aplikasi ditutup | `session_length` dan hitungan bingkai di bawah |
+
+Properti `app_started`:
+
+| Properti | Nilai |
+| --- | --- |
+| `version` | Versi aplikasi |
+| `channel` | `stable` atau `prerelease` |
+| `$os` | `windows`, `linux`, atau `other` |
+| `$os_version` | Versi OS, seperti `11` atau `24.04` (`other` jika lebih dari 24 karakter atau memuat karakter selain huruf, angka, `.`, `_`, dan `-`) |
+| `arch` | `x86_64`, `arm64`, atau `other` |
+| `package` | `installer`, `portable`, `appimage`, `deb`, `rpm`, `aur` (saat paket AUR sudah rilis), atau `build_tree` |
+| `qt_version` | Versi kerangka UI (seperti `0.3.0`), dipertahankan di bawah kunci `qt_version` dari beta sebelumnya |
+| `language` | Bahasa antarmuka: `en`, `ko_KR`, `pl`, `ta`, atau `th_TH` |
+| `theme` | `light`, `dark`, `high_contrast_white`, atau `high_contrast_black` |
+| `theme_follows_system` | `true` atau `false` |
+| `layout` | Tata letak pembuka: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, `saved` (tata letak tersimpan, tidak pernah namanya), atau `custom` |
+| `screens` | `1`, `2`, atau `3+` |
+| `scale` | Skala tampilan jendela: `1x`, `1.25x`, `1.5x`, `2x`, atau `3x+` |
+| `startup_time` | Waktu hingga jendela tampil, dalam bentuk rentang |
+| `ai_component_version`, `ai_runtime_version`, `ai_anthropic_version`, `ai_openai_version`, `ai_google_version` | Hanya disertakan saat AI aktif dan [komponen AI](#ai) terpasang: versi komponen AI, runtime Bun-nya, serta pustaka Anthropic, OpenAI, dan Google Gen AI |
+
+Properti `app_closed`:
+
+| Properti | Nilai |
+| --- | --- |
+| `session_length` | `<1m`, `1-5m`, `5-15m`, `15-60m`, `1-3h`, atau `3h+`, dihitung sejak mulai atau sejak pengiriman diaktifkan |
+| `render_frames_lt8ms`, `render_frames_8_16ms`, `render_frames_16_33ms`, `render_frames_33_66ms`, `render_frames_66_200ms`, `render_frames_200ms_plus` | Jumlah bingkai subtitel yang digambar pada tiap rentang waktu render selama sesi ini saat pengiriman aktif (di bawah 8 ms hingga 200 ms+) |
+
+Rentang waktu yang dipakai oleh `startup_time` dan `open_time`: `<250ms`, `250-500ms`, `0.5-1s`, `1-2s`, `2-5s`, `5-15s`, `15-60s`, dan `60s+`.
+
+### Fitur yang digunakan [#features-used]
+
+| Kejadian | Dikirim saat | Properti |
+| --- | --- | --- |
+| `command_used` | Perintah dijalankan | `command`, `via` |
+| `panel_opened` | Menampilkan panel dari Tampilan, menu panel, atau tombol | `panel` |
+| `dialog_opened` | Dialog atau jendela dibuka | `dialog` |
+| `layout_changed` | Mengganti tata letak | `layout` |
+| `getting_started_finished` | Mengklik **Selesai** di Mulai cepat | `pages_changed` |
+| `getting_started_skipped` | Keluar dari Mulai cepat lewat **Lewati penyiapan**, <kbd>Esc</kbd>, atau menutup jendela | Tidak ada |
+| `star_prompt_shown` | [Ajakan beri bintang di GitHub](#star-on-github-suggestion) tampil (paling banyak dua kali selamanya) | Tidak ada |
+| `star_prompt_clicked` | Mengklik **Beri bintang di GitHub** | Tidak ada |
+
+- `command`: ID perintah bawaan dari daftar pintasan (seperti `GLOBAL_SAVE_SUBS` atau `AUDIO_PLAY`). Makro otomatisasi tidak pernah dikirim.
+- `via`: `key` untuk pintasan papan ketik, atau `pointer` untuk menu, bilah alat, dan tombol panel.
+- `panel`: `video`, `audio`, `editor`, `grid`, `reference`, `timing`, `search`, `automation`, `original`, `log`, `styles`, `template`, atau `spellchecker`.
+- `dialog`: `about`, `alignToVideo`, `allTagsEdition`, `aspectRatio`, `attachments`, `autosaves`, `columns`, `crashReport`, `credits`, `dummyVideo`, `extendTracking`, `findFade`, `fontCatalogClashes`, `fontCatalogs`, `fontCollector`, `fontPicker`, `fontsFromSubtitles`, `gettingStarted`, `history`, `hotkeyCapture`, `kanjiTimer`, `karaokeCheck`, `listChooser`, `manageLayouts`, `motionData`, `movePanel`, `perspectiveTracking`, `reportIssue`, `resample`, `saveLayout`, `scriptInfoOnSave`, `scriptProperties`, `selectLines`, `setNewFps`, `settings`, `settingsImport`, `shapesEdition`, `spellAddedWords`, `styleClashes`, `styleManager`, `trackColour`, `translationShift`, `unsavedChanges`, `updateAvailable`, `videoDetails`, atau `whatsNew`. Semua dialog dari skrip dilaporkan sebagai `automation_script`.
+- `layout`: `editing`, `timing`, `translation`, `typesetting`, `karaoke`, atau `saved` (tidak pernah nama tata letak tersimpan).
+- `pages_changed`: halaman Mulai cepat mana yang diubah saat **Selesai** (`language`, `import`, `look`, `layout`, `media`, `editing`, `ai`, `updates`), bukan nilai pilihannya. Tidak dikirim jika pengiriman dimatikan pada langkah Pembaruan dan privasi.
+
+Batas frekuensi per sesi: `command_used` dikirim sekali per pasangan `(command, via)`; `panel_opened` dan `dialog_opened` sekali per panel atau dialog; `layout_changed` paling banyak 20 kali.
+
+### Eror dan eror fatal [#errors-and-crashes]
+
+| Kejadian | Dikirim saat | Properti |
+| --- | --- | --- |
+| `automation_error` | Makro gagal, proses skripnya mati atau dihentikan paksa, atau skrip gagal dimuat | `kind`, `script` |
+| `$exception` | Peluncuran berikutnya setelah eror fatal atau penutupan paksa saat macet, serta saat pulih dari macet | `$exception_list`, `$debug_images`, `$exception_level`, `crashed_version`, `report_id`, `freeze_seconds`, `freeze_phase`, `freeze_cpu_ms`, `freeze_load`, `freeze_memory_stall_ms`, `freeze_memory_load`, `freeze_diagnosis`, `$exception_fingerprint`, `freezes_skipped`, `longest_skipped_seconds` |
+| `ai_component_rolled_back` | Komponen AI baru gagal mulai atau mengalami eror fatal dua kali dalam 10 menit lalu dikembalikan | `ai_failed_version`, `ai_failure`, ditambah versi komponen AI aktif (sama seperti `app_started`) |
+
+- `kind`: `failed`, `lost`, `stopped`, atau `load_failed`.
+- `script`: nama berkas skrip bawaan (spasi diganti `_`, misalnya `strip-tags.lua` atau `skew_gradient.lua`), hanya jika isinya masih persis sama dengan salinan bawaan. Skrip lain dilaporkan sebagai `user script` tanpa namanya. Makro yang validasinya menolak berjalan bukanlah eror dan tidak mengirim apa pun.
+- `$exception_list`: satu entri berisi jenis eror fatal, mekanisme tangkapan, dan bingkai tumpukan. Kejadian macet menambahkan entri kedua (`APP_HANG_RENDER_THREAD`) berisi bingkai utas render bila tersedia:
+  - jenis: sinyal Linux (`SIGSEGV`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`), nama pengecualian Windows (`EXCEPTION_ACCESS_VIOLATION`) atau kode heksadesimal (`0x…`), `APP_HANG` untuk macet, atau `APP_SLOW_START` untuk [start lambat](/id/docs/help/reporting-problems#freezes);
+  - mekanisme tangkapan: `signal`, `seh`, atau `watchdog` (tidak tertangani);
+  - hingga 32 bingkai tumpukan, tiap bingkai berupa nama modul dan offset heksadesimal. Hanya berkas HikariSub dan pustaka sistem (`/usr`, `/lib`, folder Windows) yang diberi nama; sisanya dicatat `other`;
+  - mulai `0.1.0-beta.2`, bingkai modul bernama juga menyertakan `image_addr` (alamat muat modul) dan `instruction_addr` (alamat muat ditambah offset). Bingkai `other` tidak menyertakan keduanya.
+- `$debug_images` (mulai `0.1.0-beta.2`): untuk tiap modul bernama, nama berkasnya (`code_file`), alamat muatnya (`image_addr`), dan ID debug build (Linux GNU build-id atau Windows PDB GUID dan age) agar PostHog dapat menyimbolkan build rilis. Ini mengidentifikasi build biner, bukan komputer Anda.
+- `$exception_level`: `fatal`, atau `error` untuk kejadian macet yang pulih.
+- `crashed_version`: versi yang mengalami eror fatal atau macet.
+- `report_id`: UUID acak yang cocok dengan [`crash_report`](#crash-and-freeze-reports)-nya.
+- `freeze_seconds`: durasi detik jendela tidak merespons.
+- `freeze_phase`: `startup` (sebelum jendela utama tampil pertama kali) atau `running`.
+- Metrik sistem saat macet (hanya angka; ditiadakan bila OS tidak melaporkannya):
+  - `freeze_cpu_ms`: milidetik CPU yang dipakai utas yang macet selama kejadian;
+  - `freeze_load` (Linux): rata-rata beban 1 menit dibagi jumlah CPU;
+  - `freeze_memory_stall_ms` (Linux, jika PSI tersedia): milidetik tugas tertahan memori;
+  - `freeze_memory_load` (Windows): persentase memori terpakai;
+  - `freeze_diagnosis`: `busy` (utas berjalan minimal separuh waktu macet), `starved` (berjalan di bawah seperlima di bawah tekanan CPU atau memori), atau `blocked` (menunggu hal lain); ditiadakan bila `freeze_cpu_ms` tidak tersedia;
+  - `$exception_fingerprint`: mengelompokkan kejadian macet serupa berdasarkan jenis, fase, diagnosis, dan (kecuali starved) bingkai tumpukan HikariSub pertama, misalnya `APP_HANG running busy hikarisub+0x31c0a8`.
+- `freezes_skipped` dan `longest_skipped_seconds`: jumlah dan durasi terlama kejadian macet yang dilewati sejak laporan terakhir; lihat [Satu laporan macet dalam satu waktu](#one-freeze-report-at-a-time).
+- `ai_failed_version` dan `ai_failure`: versi komponen AI yang dikembalikan dan apakah gagal saat `initialize` atau `crashed`.
+
+### Membuka video dan audio [#opening-video-and-audio]
+
+| Kejadian | Dikirim saat | Properti |
+| --- | --- | --- |
+| `video_opened` | Pembukaan video selesai | `open_time`, `outcome`, `kind` |
+| `audio_opened` | Pembukaan audio selesai dimuat atau gagal | `open_time`, `outcome`, `kind` |
+
+- `open_time`: rentang waktu.
+- `outcome`: `ready` atau `failed`.
+- `kind`: `file` atau `dummy` untuk video; `file`, `from_video`, atau `dummy` untuk audio.
+
+Audio yang ditutup atau diganti sebelum selesai dimuat tidak mengirim apa pun.
+
+## Laporan eror fatal dan laporan macet [#crash-and-freeze-reports]
+
+Ketika HikariSub mengalami eror fatal atau berhenti merespons selama 10 detik, aplikasi menulis catatan kecil di folder tembolok (versi, jenis eror fatal atau durasi macet, bingkai tumpukan, ditambah bingkai utas render dan metrik macet), baik data penggunaan aktif maupun mati. Ini bukan dump memori dan tidak mengandung nama berkas maupun teks. Pada peluncuran berikutnya, atau setelah pulih dari macet, HikariSub menyusun laporan dari catatan itu dan menanyakan tindakan Anda; lihat [Laporan eror fatal dan laporan macet](/id/docs/help/reporting-problems#crash-and-freeze-reports).
+
+Laporan dikirim sekali saja, hanya jika **Kirim laporan** diklik atau **Selalu kirim laporan eror fatal** aktif, termasuk ketika data penggunaan dimatikan:
+
+- **Saat data penggunaan aktif:** catatan dasar sudah diantrekan sebagai `$exception`, jadi **Kirim laporan** hanya mengirim `crash_report` (catatan Anda, baris Log yang disamarkan, dan ringkasan pengaturan), tertaut lewat `report_id`. Jika data penggunaan dimatikan setelah catatan sempat diantrekan, **Kirim laporan** ikut menyertakan `$exception` kembali.
+- **Saat data penggunaan mati atau `DO_NOT_TRACK` disetel:** **Kirim laporan** mengirim `$exception` dan `crash_report` memakai ID acak sekali pakai yang tidak pernah disimpan, tanpa [ID anonim](#the-anonymous-id) maupun ID sesi.
+
+Laporan langsung diunggah ke proksi, kunci proyek, dan user agent yang sama tanpa mengantre. Hanya berlaku di build rilis.
+
+Properti `crash_report`:
+
+| Properti | Nilai |
+| --- | --- |
+| `report_id` | UUID acak yang sama dengan `$exception`-nya |
+| `kind` | `crash`, `freeze`, atau `ai_component` (untuk [komponen AI yang dikembalikan](#ai-component-reports)) |
+| `note` | Catatan opsional Anda (hingga 4.000 karakter); ditiadakan bila kosong |
+| `log` | 200 baris Log terakhir dengan nama berkas, teks kutipan, nama fon, dan jalur folder yang disamarkan |
+| `settings` | Daftar izin tetap berisi nilai pengaturan polos; tidak pernah folder, fon, atau nama |
+| `windows` | Jendela terbuka sesuai urutan pembuatan, berisi jumlah tab non-Beranda dan penanda aktif (misalnya `[{"tabs": 3, "active": false}, {"tabs": 1, "active": true}]`), tidak pernah nama berkas, jalur, judul, atau teks |
+| `version`, `channel`, `$os`, `$os_version`, `arch`, `package`, `qt_version`, versi AI | Sama seperti `app_started` |
+| `ai_failed_version`, `ai_failure` | Sama seperti `ai_component_rolled_back` (khusus laporan `ai_component`) |
+
+Lihat [Informasi dalam laporan](/id/docs/help/reporting-problems#what-a-report-holds) untuk daftar lengkap pengaturan dan aturan penyamaran Log, serta [Setelah eror fatal](/id/docs/help/troubleshooting#after-a-crash) untuk pemulihan sesi.
+
+### Satu laporan macet dalam satu waktu [#one-freeze-report-at-a-time]
+
+Dalam satu sesi, kejadian macet pertama yang pulih mengirim `$exception`, diikuti paling banyak satu kali tiap 30 menit (membawa `freezes_skipped` dan `longest_skipped_seconds` untuk kejadian yang dilewati di antaranya). Kejadian macet yang dilewati hanya mengirim `crash_report` bila Anda mengirimnya atau **Selalu kirim laporan eror fatal** aktif. Tiap kejadian macet tetap menampilkan pemberitahuannya, dan start lambat tidak dibatasi laju.
+
+### Laporan komponen AI [#ai-component-reports]
+
+Ketika komponen AI baru gagal mulai atau mengalami eror fatal dua kali dalam 10 menit, HikariSub mengembalikannya ke versi sebelumnya. Jika **Selalu kirim laporan eror fatal** aktif, aplikasi otomatis mengirim `crash_report` berjenis `ai_component` (info sistem, ringkasan pengaturan, jendela, versi AI aktif, `ai_failed_version`, dan `ai_failure`, tanpa baris Log, catatan, atau dialog), dan **Berkas › Pengaturan › AI › Komponen AI** mencatat *Laporan eror fatal telah dikirim.* Saat pengaturan itu mati, tidak ada yang dikirim.
+
+## Status Discord [#discord-presence]
+
+HikariSub dapat menampilkan aktivitas Anda di Discord. Fitur ini **mati secara bawaan**; aktifkan di **Berkas › Pengaturan › Pembaruan dan privasi › Discord › Tampilkan aktivitas saya di Discord**. Pratinjau di samping opsi memperkirakan tampilan status dan tombol Anda.
+
+HikariSub hanya berkomunikasi dengan klien Discord lokal, tidak pernah ke server HikariSub. Jika Discord tidak berjalan, HikariSub memeriksa lagi tiap 20 detik dan mengirim paling banyak satu pembaruan status tiap 4 detik.
+
+### Yang ditampilkan [#what-it-shows]
+
+| Bagian | Nilai | Baris pengaturan |
+| --- | --- | --- |
+| Baris pertama | "Menyunting subtitel", atau baris **Detail** kustom Anda | **Teks** |
+| Baris kedua | Item aktif dari mode, nama berkas, dan nama Proyek yang digabung dengan " · ", atau baris **Status** kustom Anda | **Yang ditampilkan**, **Teks** |
+| Waktu | Waktu berlalu sejak mulai, sejak membuka berkas aktif, atau tidak ada | **Waktu yang ditampilkan** |
+| Gambar | Ikon HikariSub dan ikon mode | **Ikon mode** |
+| Tombol | **Dapatkan HikariSub** ([hikarisub.org](https://hikarisub.org)) ditambah satu tautan opsional milik Anda | **Tombol** |
+
+Di bawah **Yang ditampilkan**, **Mode** dan **Ikon mode** aktif secara bawaan, sedangkan **Nama proyek** dan **Nama berkas** mati secara bawaan. Hanya nama dasar berkas yang dikirim, tidak pernah foldernya. Teks mengikuti bahasa antarmuka HikariSub.
+
+**Mode** mengikuti tata letak (Penyuntingan, Pengaturan waktu, Terjemahan, Typesetting, atau Karaoke; tata letak tersimpan melaporkan tata letak dasarnya). Selama aktivitas tertentu, mode berpindah ke kecocokan aktif pertama dalam urutan ini: Menonton, Efek, Mengatur gaya, Memeriksa ejaan, Meninjau, Mengekspor, Bersama agen AI (hapus centang aktivitas mana saja untuk mempertahankan mode tata letak; Bersama agen AI tidak dicentang secara bawaan). Saat tidak ada tab terbuka, status menampilkan "Di HikariSub" dan "Beranda".
+
+### Teks kustom [#your-own-text]
+
+**Teks › Teks sendiri** memungkinkan penulisan teks **Detail (baris pertama)** dan **Status (baris kedua)** sendiri (masing-masing hingga 128 karakter) memakai placeholder berikut:
+
+| Placeholder | Diisi dengan |
+| --- | --- |
+| `{mode}` | Mode saat ini (bila **Mode** aktif) |
+| `{file}` | Nama berkas tab aktif (bila **Nama berkas** aktif) |
+| `{project}` | Nama folder Proyek (bila **Nama proyek** aktif) |
+| `{show}` | **Nama tayangan** Proyek, atau judul Script Info berkas |
+| `{episode}` | Nomor episode yang diurai dari nama berkas (misalnya `- 03`, `E03`, `S01E03`), bila **Nama berkas** aktif |
+| `{title}` | Judul Script Info berkas |
+| `{plugin}` | Teks dari plugin yang dipilih di bawah **Teks dari plugin** |
+
+Baris yang lebih pendek dari 2 karakter tidak dikirim. Plugin hanya boleh memasok teks status jika diberi izin saat pemasangan, dan teksnya hanya tampil di tempat `{plugin}` dipakai untuk satu plugin yang Anda pilih.
+
+### Diam dan pergi [#idle-and-away]
+
+Setelah 10 menit tanpa masukan di HikariSub (**Menit tanpa masukan**, 1 hingga 120), **Saat diam** menampilkan "Diam", menghapus status, atau mempertahankannya. **Lakukan hal yang sama saat HikariSub di latar belakang** (mati secara bawaan) juga menghitung waktu diam saat tidak ada jendela HikariSub yang aktif.
+
+### Di dalam Proyek [#in-a-project]
+
+Pada [tab Proyek](/id/docs/basics/files-and-formats#the-project-tab), **Pembaruan dan privasi › Discord › Di proyek ini** dapat menyembunyikan status selama tab dari Proyek tersebut aktif (langsung berlaku), atau memakai **Nama tayangan**, baris Detail, dan baris Status milik Proyek (perlu mempercayai folder lebih dulu). **Yang ditampilkan** tetap berada di bawah kendali Anda: Proyek tidak bisa memaksa nama berkas atau nama Proyek tampil.
+
+Status Discord tidak pernah mengirim jalur berkas, teks subtitel, nama video atau audio, jumlah baris, maupun progres. Mematikan fitur ini atau menutup HikariSub langsung menghapus status Anda.
+
+## Ajakan beri bintang di GitHub [#star-on-github-suggestion]
+
+Setelah penggunaan rutin, pesan singkat dapat menyarankan untuk memberi bintang ke HikariSub di GitHub: **Suka dengan HikariSub?** "Bintang di GitHub membantu orang lain menemukannya." **Beri bintang di GitHub** membuka [HikariSub di GitHub](https://github.com/altqx/hikari); **Nanti saja** menutupnya. Pesan ini tidak pernah meminta ulasan, masuk akun, atau surel.
+
+Pesan ini tampil paling banyak dua kali selamanya, dan tidak pernah muncul lagi setelah **Beri bintang di GitHub** diklik:
+
+- hanya setelah HikariSub dibuka minimal pada 5 hari berbeda, dengan minimal 3 jam aktif saat berkas terbuka, dan setidaknya 10 menit sejak sesi berjalan;
+- tidak pernah pada peluncuran pertama atau peluncuran pertama setelah pembaruan;
+- tidak pernah saat video/audio diputar, dalam layar penuh, saat ada dialog terbuka, atau dalam 10 detik sejak penekanan tombol terakhir;
+- minimal 30 hari setelah ajakan sebelumnya, bagaimana pun cara menutupnya.
+
+Tidak ada sakelar untuk mematikannya karena pesan hanya muncul maksimal dua kali. Penghitungnya tersimpan di `state.json` dalam [folder pengguna](/id/docs/automation/user-folder#settings-files); tidak ada yang dikirim kecuali data penggunaan aktif, yang mencatat [`star_prompt_shown` dan `star_prompt_clicked`](#features-used) tanpa properti apa pun.
+
+## AI [#ai]
+
+HikariSub tidak mengirim apa pun ke penyedia AI sebelum Anda mengonfigurasinya di **Berkas › Pengaturan › AI**. AI berstatus mati pada pemasangan baru (hanya tetap aktif jika pemasangan sebelumnya sudah memiliki penyedia atau komponen AI). Selama **Matikan semua fitur AI** dicentang, HikariSub tidak membaca kunci apa pun, tidak mengunduh apa pun, dan tidak menjalankan proses AI apa pun. Lihat [Mengaktifkan AI](/id/docs/ai/settings#turning-ai-on).
+
+- **Komponen AI:** menyalakan AI mengunduh komponen AI dari rilis GitHub HikariSub jika belum terpasang (jika gagal, menguji/menambah penyedia, mengaktifkan MCP, atau mengklik **Pasang** / **Coba lagi** di **Berkas › Pengaturan › AI › Komponen AI** memicu pengunduhan; ukurannya ditampilkan lebih dulu).
+  - **Pemeriksaan:** saat AI aktif, HikariSub memeriksa pembaruan saat mulai dan sekali tiap jam, mengambil satu berkas bertanda tangan kecil dengan user agent `HikariSub-AI` dan ETag aktifnya, tanpa data tentang Anda, penyedia, maupun subtitel Anda.
+  - **Pembaruan:** pembaruan diunduh di latar belakang, beralih setelah 2 menit AI tidak aktif, dan dikembalikan jika versi baru gagal mulai atau mengalami eror fatal dua kali dalam 10 menit.
+  - **Tanda tangan:** diverifikasi dengan kunci rilis HikariSub, sama seperti pembaruan aplikasi (lihat [Memeriksa unduhan](/id/docs/get-started/install#checking-a-download)).
+  - **Mematikan pembaruan otomatis:** hapus centang **Berkas › Pengaturan › AI › Komponen AI › Perbarui komponen AI otomatis** (aktif secara bawaan). Administrator dapat mematikannya untuk seluruh mesin melalui `HIKARI_AI_AUTO_UPDATE=0`, `ai_auto_update: false` di `/etc/hikarisub/policy.json` (Linux), atau `AiAutoUpdate=0` di bawah `HKLM\SOFTWARE\Policies\HikariSub` (Windows). HikariSub tetap memeriksa dan mengunduh hanya saat **Perbarui sekarang** diklik; **Matikan semua fitur AI** menghentikan pemeriksaan juga.
+- **Menguji penyedia:** **Uji koneksi**, **Tambah**, dan **Segarkan model** mengirim kunci API ke penyedia untuk mengambil daftar model, tanpa data subtitel.
+- **Masuk akun:** **Masuk dengan ChatGPT…** (Codex) dan **Masuk dengan OpenRouter…** hanya menghubungi `auth.openai.com` dan `openrouter.ai` lewat HTTPS tanpa kuki atau tembolok, ditangani langsung oleh HikariSub, bukan komponen AI. Peramban kembali ke pendengar lokal sekali pakai di `127.0.0.1` yang langsung menutup begitu callback diterima. HikariSub memperbarui sesi masuk Codex yang kedaluwarsa dengan `auth.openai.com` saat **Berkas › Pengaturan › AI** dibuka. **Impor dari ~/.codex (baca saja)** membaca sesi masuk lokal tanpa lalu lintas jaringan dan tanpa mengubah `~/.codex`.
+- **Kunci dan sesi masuk:** disimpan di gantungan kunci sistem operasi di Linux. Di Windows, tersimpan di `ai/secrets` dalam folder pengguna, masing-masing di berkas terenkripsi khusus akun Windows Anda sehingga agen berhak rendah tidak bisa membaca atau mendaftarnya (tidak ada yang disimpan jika izin berkas tidak bisa dibatasi, seperti di FAT32 atau exFAT). Selain berkas runtime sementara untuk Codex/Antigravity (di bawah) dan kunci Proyek di `.hikari/credentials.toml`, kunci tidak ditulis di tempat lain. Kunci hanya dikirim ke penyedianya lewat HTTPS (atau HTTP biasa ke localhost atau rekan Tailscale untuk titik akhir kustom). **Keluar** menghapus kredensial lokal; kunci OpenRouter yang dibuat lewat masuk akun tetap berada di akun OpenRouter Anda sampai dicabut di sana.
+- **[Kunci proyek](/id/docs/basics/files-and-formats#project-ai-keys):** disisipkan oleh HikariSub ke tajuk permintaan penyedia yang keluar sehingga komponen AI hanya melihat placeholder dan model tidak pernah melihat kuncinya. `.hikari/credentials.toml` tidak pernah dikirim atau dibaca oleh Hikari AI, dan variabel lingkungan yang ditunjuk sebagai kunci hanya menuju penyedianya.
+- **Server MCP:** **Izinkan agen di luar HikariSub menyunting melalui MCP** berstatus mati pada awalnya. Saat aktif, HikariSub hanya mendengarkan secara lokal (soket lokal khusus pengguna, ditambah `http://127.0.0.1` dengan token bearer jika **Dengarkan juga di http://127.0.0.1** dicentang) dan tidak memulai lalu lintas keluar. Apa pun yang dikirim agen terhubung ke penyedianya sendiri diatur oleh agen tersebut dan akun Anda padanya. Token dan port tersimpan di berkas khusus pengguna `ai/mcp.json` dalam [folder pengguna](/id/docs/automation/user-folder).
+- **Tembolok prompt:** **Gunakan tembolok prompt** (di bawah **Privasi**, aktif secara bawaan) meminta penyedia menyimpan tembolok awalan percakapan selama beberapa menit hingga satu jam untuk menekan biaya token lanjutan. Tidak ada data tambahan yang disimpan secara lokal. Mematikannya menghentikan HikariSub meminta tembolok, meski OpenAI dan Google Gemini tetap melakukan penyimpanan tembolok otomatis di sisi mereka.
+- **Agen:** tidak ada yang dikirim ke penyedia sebelum Anda mengirim pesan di [panel Agen](/id/docs/ai/agent). Setiap giliran mengirim percakapan sejauh ini, instruksi HikariSub, [AGENTS.md](/id/docs/ai/agent#agentsmd-instructions) milik Anda dan Proyek, definisi alat, serta hasil alat ke penyedia model utas:
+  - **Subtitel:** hanya tab aktif dan tab yang Anda lampirkan secara eksplisit: judul, jalur lokal lengkap, baris, gaya, Script Info, dan pilihan. Tab terbuka lainnya tidak diekspos.
+  - **Video dan audio (tab aktif):** dimensi, nomor bingkai, stempel waktu, bingkai kunci, gambar bingkai terender (semua, satu, atau tanpa baris), batas render, dan sampel warna; durasi audio, laju sampel, kanal, dan kenyaringan pada rentang tertentu.
+  - **Pengaturan:** nilai pengaturan seperti folder yang dikonfigurasi, tidak termasuk berkas/Proyek terbaru, pengaturan privasi (seperti `usageDataId`), kunci API, dan sesi masuk.
+  - **Perintah dan panel:** nama, status aktif, dan pintasan.
+  - **Karaoke:** pemisahan suku kata pemroses templat, waktu awal vokal, masalah pemeriksaan karaoke, saran kamus pembacaan, keluaran templat, dan graf efek simpul beserta masalah dan baris hasil generasinya. Dengan [WhisperX atau Montreal Forced Aligner](/id/docs/ai/agent#whisperx-and-the-montreal-forced-aligner), hanya stempel waktu kata yang dikembalikan; audio tetap lokal.
+  - **Skrip Lua yang Anda jalankan:** untuk [skrip tulisan agen](/id/docs/ai/agent#lua-scripts), nama berkas, status keluar, dan keluaran log makronya. Skrip yang ditolak dijalankan hanya mengirim penolakan Anda.
+  - **Plugin:** metadata plugin terpasang (nama, versi, deskripsi, asal, tanda tangan, status aktif/kepercayaan penuh/dicabut, perintah) dan `hikari-plugin.json` bila dibaca. Mulai `0.1.0-beta.8`, AI tidak bisa menulis plugin baru, hanya menawarkan pemasangan berkas plugin yang Anda berikan (menerima keputusan pemasangan dan pesan opsional Anda).
+  - **Berkas proyek:** saat [Proyek](/id/docs/basics/files-and-formats#projects) terbuka, agen dapat mendaftar dan membaca berkas dalam folder Proyek hingga 16 MiB per berkas tanpa meminta izin, termasuk pada Proyek yang belum dipercaya. Penulisan tidak pernah menyentuh disk sampai Anda mengklik **Pertahankan** di [panel Tinjauan](/id/docs/ai/review#project-files), dan suntingan di dalam `.hikari` selalu meminta izin lebih dulu. Agen tidak pernah melihat `.hikari/credentials.toml`, `.env`, `*.key`, `.git`, `.hikari/project.local.toml`, atau jalur yang tercantum di `[ai] exclude` (daftar Proyek hanya bisa menambah pengecualian, tidak pernah menghapusnya). Berkas video/audio tidak bisa dibaca sebagai berkas mentah, dan symlink yang keluar dari folder diblokir. Agen MCP eksternal dan jendela non-Proyek tidak mendapat akses berkas.
+- **Subagen:** tiap [subagen](/id/docs/ai/agent#sub-agents) berjalan sebagai utas sendiri, mengirim prompt dan hasil alatnya ke model atau agen eksternal yang dikonfigurasi. Saat mengevaluasi suntingan subagen, penilai melihat pesan utas induk dan tugas subagen, tidak pernah berkas yang dibaca atau keluaran mentah alat.
+- **Keahlian:** setiap permintaan panel Agen menyertakan nama dan deskripsi [keahlian](/id/docs/ai/skills) yang tersedia (melewati ~20.000 karakter, sisanya dikirim namanya saja); agen Claude Code, Codex, dan ACP menerima daftar itu dalam instruksinya, sedangkan agen MCP hanya menerimanya jika **Pengaturan › AI › MCP › Izinkan mereka membaca keahlian Anda** aktif. Setelah agen membaca suatu keahlian (dari `.hikari/skills`, folder keahlian pengguna, atau keahlian bawaan), `SKILL.md` dan berkas yang diminta menjadi bagian dari utas. Saat **Matikan semua fitur AI** dicentang, tidak ada yang dibaca atau dikirim.
+- **Claude Code:** menjalankan biner `claude` lokal dengan akun Claude Anda hanya memakai alat HikariSub (alat bawaan, pengaturan, server MCP, dan telemetri non-esensial milik Claude Code dinonaktifkan). Lalu lintas ke Anthropic diatur oleh `claude` dan akun Claude Anda.
+- **Codex:** menjalankan biner `codex` lokal dengan sesi masuk ChatGPT HikariSub dan direktori rumah terisolasi (`ai/agents/codex/home`, bukan `~/.codex`), menonaktifkan perintah dan penulisan berkas milik Codex sendiri. Codex memanggil alat HikariSub melalui token per sesi di `127.0.0.1` (Linux) atau pipa pribadi (Windows). Di Windows, Codex berjalan pada integritas rendah, bukan di dalam AppContainer: ia dapat membaca berkas Anda dan kata sandi tersimpan aplikasi lain, tetapi hanya menulis ke foldernya sendiri, tidak dapat membaca `ai/secrets` HikariSub, dan menyunting subtitel hanya melalui alat HikariSub. Agen berintegritas rendah yang berjalan bersamaan dapat mengakses folder satu sama lain, termasuk berkas sesi masuk runtime sementara Codex; saat proses Codex terakhir keluar, HikariSub menyimpan token yang diperbarui kembali ke gantungan kunci dan menghapus berkas tersebut. Codex melaporkan jumlah token tanpa biaya dolar (*biaya tidak dilaporkan*, dikecualikan dari batas biaya; batas paket ChatGPT Anda berlaku).
+- **Agen ACP:** [agen ACP](/id/docs/ai/agent#acp-agents) (seperti OpenCode atau Antigravity) berjalan di bawah akunnya masing-masing memakai alat HikariSub dan hanya bisa menulis ke foldernya sendiri. Di Linux dengan Landlock, pembacaan juga dibatasi pada foldernya sendiri dan pustaka sistem (tidak tersedia di sistem tanpa Landlock). Di Windows, agen ini berjalan pada integritas rendah dengan batasan isolasi yang sama seperti Codex di atas. Untuk Antigravity, HikariSub menyimpan sesi masuk Google Anda di gantungan kunci, menuliskannya ke berkas khusus pengguna di bawah `ai/agents` saat berjalan (dapat dibaca oleh agen berintegritas rendah yang berjalan bersamaan di Windows), lalu menghapusnya saat proses Antigravity terakhir keluar.
+- **Claude Agent SDK:** saat pertama kali memakai Claude Code, HikariSub mengunduh Claude Agent SDK dari `registry.npmjs.org` (tanpa kunci atau data pribadi), memverifikasi hash bawaannya, menyimpannya di `ai/vendor`, dan hanya memperbaruinya saat pembaruan komponen AI menaikkan versinya.
+- **Versi agen:** membuka **Berkas › Pengaturan** memeriksa versi Claude Code dan Codex yang terpasang lokal terhadap sumber pemasangannya (`registry.npmjs.org`, `formulae.brew.sh`, atau `downloads.claude.ai`) paling banyak sekali sehari dengan user agent `HikariSub` (tanpa kunci atau data pribadi), menyimpan hasilnya di `ai/agent-versions.json` untuk **Berkas › Pengaturan › AI › Agen eksternal**. Dihentikan oleh **Matikan semua fitur AI**.
+- **Peringkasan:** [peringkasan](/id/docs/ai/agent#long-conversations) otomatis maupun manual, atau **Utas baru dari ringkasan**, mengirim giliran lama (atau seluruh utas) beserta instruksi ringkasan ke penyedia model utas.
+- **Penilai:** dalam mode Otomatis, tiap usulan suntingan dan pesan Anda dikirim ke penyedia model **Penilai**, tidak pernah berkas yang dibaca atau keluaran mentah alat.
+- **Tindakan sebaris:** tidak ada yang dikirim sampai Anda menjalankan tindakan di bawah **Tindakan AI** pada menu daftar subtitel atau penyunting baris. Tiap Baris yang dipilih dikirim ke modelnya (**Penerjemah** untuk Terjemahkan, **Peninjau** untuk Perbaiki ejaan dan tata bahasa, **Obrolan** untuk lainnya) bersama instruksi HikariSub, prompt tindakan, Baris terkait (tag ASS diganti penanda bernomor, waktu, gaya, pemeran), dan hingga dua Baris di sekitarnya (**Baris konteks**, `0` untuk mematikan). Nama berkas, jalur, Baris lain, gaya, Script Info, video, dan audio tidak dikirim; baris komentar, kosong, khusus tag, gambar, dan karaoke dilewati; tidak ada alat atau pencarian web yang berjalan. **Terjemahkan** mengirim baris berkelompok ke **Penerjemah** dan **Peninjau** tanpa Baris konteks, menambahkan pemeran, entri glosarium/karakter yang dirujuk, catatan gaya/sinopsis dari berkas glosarium, lima terjemahan sebelumnya (dalam Mode terjemahan), dan bahasa sumber Proyek jika disetel di **Berkas › Pengaturan › Proyek › Terjemahan**.
+- **Pencarian web:** saat **Izinkan AI mencari di web** aktif, model mengirim kueri pencarian atau URL halaman melalui pencarian penyedianya atau **Layanan pencarian** yang Anda konfigurasi (tidak pernah berkas). Mematikannya menonaktifkan keduanya mulai pesan berikutnya. Setelah tiap giliran, hasil mentah layanan pencarian dibuang dari utas tersimpan, menyisakan kueri, URL, kutipan, dan saran pencarian Google (hasil pencarian terenkripsi Anthropic tetap disimpan agar kutipan tetap sah). Menampilkan kutipan tidak membuat permintaan jaringan; mengkliknya membuka tautan `http`/`https` di peramban Anda.
+- **Server MCP:** server MCP eksternal yang Anda konfigurasi menerima panggilan alat dan argumen dari agen, lalu responsnya masuk ke percakapan penyedia AI Anda. `search_tools` mengekspos 40 karakter pertama dari nama tiap server; alat server individual baru dimuat setelah `search_tools` mencocokkannya. Token server dan variabel lingkungan tetap di gantungan kunci, dan token hanya dikirim ke URL server yang dikonfigurasi.
+
+## Plugin [#plugins]
+
+Plugin terhubung ke internet dengan dua cara: **Bursa plugin** di [pengelola plugin](/id/docs/plugins/using-plugins) mengunduh katalog, dan plugin terpasang dapat membuat permintaan jaringan untuk fiturnya sendiri (misalnya API terjemahan).
+
+### Bursa plugin dan pembaruan plugin [#the-marketplace-and-plugin-updates]
+
+Semua unduhan Bursa plugin memakai permintaan HTTPS GET biasa ke `https://marketplace.hikarisub.org` tanpa string kueri, tanpa kuki, tanpa pengalihan, dan dengan user agent `HikariSub/<version>` (server melihat alamat IP seperti biasa). HikariSub mengambil seluruh `index.json` beserta tanda tangan `index.json.minisig`-nya, lalu memeriksa daftar dan pembaruan secara lokal sehingga server tidak pernah mengetahui plugin mana yang Anda pasang.
+
+- **Kapan `index.json` diambil:** saat mulai dan sekali sehari selama **Periksa pembaruan plugin** aktif (aktif secara bawaan), saat mengklik **Periksa pembaruan** atau **Coba lagi**, saat membuka **Bursa plugin** tanpa daftar tembolok pada sesi ini, dan setiap kali tautan **Pasang di HikariSub** membuka HikariSub.
+- **Daftar terjemahan:** saat antarmuka bukan bahasa Inggris, HikariSub mengambil `index-i18n.json` dan `index-i18n.json.minisig` sekali untuk tiap indeks baru, dan hanya memakainya jika bertanda tangan sah untuk indeks tersebut.
+- **Pencarian dan kategori:** berjalan lokal pada indeks yang sudah diunduh; kueri pencarian tidak pernah dikirim.
+- **Pemasangan dan pembaruan:** mengklik **Pasang**, **Perbarui ke**, atau **Pindah ke bursa plugin**, atau membiarkan **Pasang pembaruan otomatis** memperbarui plugin bursa, hanya mengunduh paket plugin tersebut.
+- **Ikon dan tangkapan layar:** diambil sesuai permintaan hanya saat melihat **Bursa plugin** (tidak pernah dari host lain, tidak pernah di tab **Terpasang**), divalidasi, dan hanya disimpan di memori.
+- **Mematikan pemeriksaan:** hapus centang **Periksa pembaruan plugin** di pengelola plugin (**Pembaruan plugin**) atau di **Berkas › Pengaturan › Pembaruan dan privasi › Plugin**. Tautan Bursa plugin (seperti repositori plugin) hanya terbuka di peramban saat diklik.
+
+Data penggunaan tidak mencatat kejadian Bursa plugin apa pun.
+
+### Plugin yang terhubung ke internet [#plugins-connecting-to-the-internet]
+
+**Berkas › Pengaturan › Pembaruan dan privasi › Privasi › Izinkan plugin terhubung ke internet** **aktif secara bawaan**. Mematikannya memblokir semua permintaan jaringan plugin tanpa memengaruhi Bursa plugin.
+
+Plugin standar (tanpa [kepercayaan penuh](#full-trust-plugins)) tidak memiliki akses jaringan langsung; HikariSub memproksikan permintaannya sementara sandbox OS mengisolasi plugin di Linux dan Windows. Pada sistem tanpa Landlock atau seccomp, HikariSub tetap menegakkan aturan proksi yang sama dan memberi catatan pada detail plugin: *HikariSub membatasinya pada izin ini, tetapi tidak diisolasi sandbox pada sistem ini.*
+
+- **Tujuan:** hanya host yang dideklarasikan plugin (ditampilkan saat pemasangan dan di pengelola plugin); pengalihan lintas host diblokir.
+- **Cara:** hanya HTTPS pada port 443.
+- **Yang dikirim:** hanya muatan plugin, dengan user agent `HikariSub/<version>` dan tanpa kuki.
+- **Yang disimpan:** tidak ada; respons tidak ditembolok dan permintaan berakhir setelah 30 detik atau saat plugin berhenti.
+
+Data penggunaan tidak mencatat aktivitas jaringan plugin maupun perintah plugin (membuka pengelola plugin dihitung sebagai perintah bawaan **Plugin**).
+
+### Program yang diunduh plugin [#programs-that-plugins-download]
+
+Saat plugin berjalan dan mendeklarasikan program eksternal yang belum ada di disk, HikariSub mengunduhnya lewat HTTPS (tanpa kuki) dari URL dalam paket bertanda tangan lalu memverifikasi ukuran dan SHA-256-nya (host dan ukuran ditampilkan pada jendela izin pemasangan). Tidak ada yang diunduh selama **Izinkan plugin terhubung ke internet** mati.
+
+Program yang jendela pemasangannya berbunyi *Terhubung ke internet* menghubungi host mana saja sendiri dari dalam sandbox-nya, dan dimulai tanpa akses jaringan saat **Izinkan plugin terhubung ke internet** mati. Di Windows, program bertanda *Dapat membaca berkas Anda* tidak akan berjalan sama sekali selama sakelar tersebut mati.
+
+### Plugin kepercayaan penuh [#full-trust-plugins]
+
+Plugin bertanda **Kepercayaan penuh** meminta konfirmasi lewat **Pasang dengan akses penuh** dan berjalan di luar sandbox dengan hak akses HikariSub sendiri, sehingga tetap bisa mengakses internet meskipun **Izinkan plugin terhubung ke internet** dimatikan. Pasang hanya dari pembuat yang Anda percaya.
+
+## Kontrol sumber [#source-control]
+
+**Kontrol sumber** dan **Permintaan tarik** hanya terhubung ke GitHub, GitLab, Forgejo, atau remote Git ketika Anda menyambungkan host, masuk akun, atau menjalankan fetch, pull, maupun push. Di luar itu HikariSub tidak menghubungi host Git mana pun. Data penggunaan tidak memiliki kejadian Kontrol sumber dan tidak pernah mengirim nama repositori, cabang, pesan komit, atau URL remote.
+
+## Akun HikariSub dan sinkronisasi [#hikarisub-accounts-and-sync]
+
+[Akun HikariSub](/id/docs/customize/accounts) bersifat opsional; HikariSub tidak membuat permintaan ke `https://accounts.hikarisub.org` sebelum Anda masuk.
+
+- **Masuk:** menggunakan GitHub OAuth (hanya `read:user`) melalui callback loopback `127.0.0.1` dengan PKCE `S256`. Server membaca ID GitHub, nama pengguna, nama, dan URL avatar Anda, lalu langsung membuang token OAuth GitHub.
+- **Penyimpanan sesi:** token akses dan token penyegar disimpan di penyimpanan kredensial lokal non-roaming (kredensial mesin lokal Windows atau gantungan kunci lokal Linux), tidak pernah di berkas teks biasa maupun log.
+- **Enkripsi terkelola server:** cuplikan sinkronisasi (pengaturan pilihan, pintasan, tata letak, cuplikan/pustaka simpul, prasetel, katalog gaya, serta daftar plugin dan pengaturan non-rahasia) beserta gaya awan dienkripsi saat disimpan di `accounts.hikarisub.org` memakai enkripsi amplop `AES-256-GCM` per akun dengan kunci yang dipegang HikariSub, dan didekripsi di memori hanya saat melayani permintaan terautentikasi Anda. **Ini bukan enkripsi ujung-ke-ujung.**
+- **Yang tidak pernah disinkronkan:** kunci API, token masuk, rahasia plugin, akun host Git, folder dan skrip terpercaya, pengaturan dan utas AI, jalur berkas lokal, pilihan perangkat, berkas terbaru, dan sesi terbuka tidak pernah meninggalkan komputer lewat sinkronisasi. Gaya awan hanya menyimpan nama fon dan tidak pernah mengunggah berkas fon.
+- **Kloning GitHub:** menyambungkan repositori privat di bawah **Berkas › Pengaturan › Akun › Kloning GitHub** memasang Aplikasi GitHub baca-saja **HikariSub Repository Reader** (`Contents: read`, `Metadata: read`). Token berumur pendeknya hanya diteruskan ke Git lewat HTTPS untuk `https://github.com`, tidak pernah ke plugin atau alat AI.
+- **Tanpa tautan ke data penggunaan atau laporan eror fatal:** permintaan ke `accounts.hikarisub.org` tidak pernah membawa `privacy.usageDataId`, ID mesin, atau ID eror fatal, dan data penggunaan maupun laporan eror fatal tidak pernah membawa ID akun atau nama pengguna GitHub Anda. Penyamaran laporan eror fatal menghapus awalan token akun dan GitHub (`hka_`, `hkr_`, `ghu_`, `ghr_`) sebelum dikirim.
+- **Ekspor dan penghapusan:** **Unduh data saya…** dan **Hapus akun saya…** di **Berkas › Pengaturan › Akun** mengekspor seluruh data akun tersimpan sebagai JSON atau menghapus permanen akun, cuplikan sinkronisasi, dan gaya awan dari server tanpa menyentuh berkas lokal.

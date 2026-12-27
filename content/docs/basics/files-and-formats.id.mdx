@@ -1,0 +1,461 @@
+---
+title: "Berkas dan format"
+description: "Buka dan simpan berkas subtitel, konversi format sederhana ke ASS, sunting properti skrip serta resolusi, dan pulihkan pekerjaan setelah eror fatal."
+---
+
+import propertiesLight from './images/file-properties-light.webp';
+import propertiesDark from './images/file-properties-dark.webp';
+import resampleLight from './images/resample-light.webp';
+import resampleDark from './images/resample-dark.webp';
+
+HikariSub bekerja dengan [format sumber `.hss`](/id/docs/basics/hss) miliknya sendiri serta subtitel ASS, sekaligus membuka dan menyimpan berbagai format sederhana yang umum dipakai. Setiap berkas terbuka di tab tersendiri.
+
+## Membuka berkas [#opening]
+
+**Berkas › Buka subtitel…** (<kbd>Ctrl</kbd>+<kbd>O</kbd>) membuka berkas subtitel. Pemilih berkas terbuka di folder terakhir yang dipakai dan menampilkan:
+
+- **Subtitel:** berkas HSS, ASS, SSA, SRT, SUB, TXT, dan MPL.
+- **Lirik berwaktu per kata:** berkas LRC, TTML, serta KRC dan QRC yang sudah didekode, terbuka sebagai berkas ASS baru bernama sama. Untuk menambah lirik ke berkas terbuka atau memilih pengodean, gunakan [Mengimpor lirik](#importing-lyrics).
+- **YouTube timed text:** berkas `.ytt` dan `.srv3`, juga terbuka sebagai berkas ASS baru. Lihat [Membuka berkas srv3](/id/docs/basics/export#opening-srv3-files).
+- **Video bersubtitel tersemat:** trek subtitel berkas MKV atau OGM langsung dibuka sebagai subtitel, termasuk yang tersimpan terkompresi. **Berkas › Impor subtitel dari MKV…** melakukan hal yang sama. Subtitel yang dibuka atau diimpor dari MKV membawa fon lampiran MKV untuk pratinjau meski videonya tidak dibuka.
+
+HikariSub membaca isi berkas alih-alih sekadar mempercayai ekstensinya. Berkas `.txt` atau `.sub` dapat berupa MicroDVD (`{1}{25}text`, berwaktu bingkai), MPL2 (`[10][25]text`), TMPlayer (`0:00:01:text`, waktu mulai saja), atau teks biasa tanpa waktu. Berkas yang ternyata berisi ASS atau SRT langsung dibuka sesuai format aslinya.
+
+**Berkas › Subtitel terbaru dibuka** mendaftar 20 berkas terakhir. <kbd>Ctrl</kbd>+klik salah satunya untuk menampilkan berkasnya di folder. Halaman Beranda juga menampilkannya.
+
+Jika berkas gagal dibuka, tidak ada yang berubah: tab mempertahankan isinya dan Log mencatat alasannya.
+
+Berkas subtitel besar atau lambat dibuka di latar belakang agar jendela tetap responsif saat pembacaan dan penguraian berjalan. Sebuah tab sementara **Memuat…** muncul menampilkan tahapannya (*Membaca…* atau *Mengurai…*) beserta ukuran berkas bila diketahui dan tombol **Batal**. Menutup tab pemuatan ikut membatalkan pembukaan, dan membuka berkas yang sama lagi cukup memfokuskan tab pemuatan itu tanpa memulai pembacaan kedua.
+
+Jika subtitel mencantumkan berkas video, audio, atau bingkai kunci, bilah penawaran muncul untuk memuatnya. Jika ukuran video berbeda dari resolusi subtitel, HikariSub menanyakan apakah perlu [menyesuaikan ulang resolusi](#resolution).
+
+### Berkas yang bukan UTF-8 [#files-that-arent-utf-8]
+
+Berkas subtitel dibuka apa adanya: HikariSub tidak pernah mengonversinya tanpa izin. Jika berkas tampak memakai pengodean lain, seperti Shift-JIS, Windows-1251, atau UTF-16, bilah pemberitahuan muncul: "episode01.srt tampak seperti Shift-JIS, bukan UTF-8." Berkas ASCII polos atau UTF-8 tidak pernah memunculkan bilah ini.
+
+- **Buka ulang sebagai** diikuti nama pengodean membaca ulang berkas dengan pengodean itu.
+- **Pengodean lain…** membuka daftar pilihan pengodean.
+- Menutup bilah menyembunyikannya untuk berkas tersebut.
+- Jika sudah ada perubahan belum disimpan, bilah mengingatkan bahwa membuka ulang akan membuang perubahan tersebut.
+
+**Berkas › Buka ulang dengan pengodean…** membaca ulang berkas terbuka dalam pengodean pilihan, dengan hasil deteksi HikariSub di urutan teratas bertanda *Terdeteksi*. Pilihan meliputi UTF-8, UTF-16 LE dan BE, Shift-JIS, GB18030, Big5, EUC-KR, Windows-1250, 1251, 1252, 1253, 1254, dan 1257, ISO-8859-1, 2, dan 15, serta KOI8-R. Perintah ini memerlukan berkas yang tersimpan di disk.
+
+- Jika berkas bukan teks yang valid dalam pengodean tersebut, tidak ada yang berubah: "Berkas bukan teks dalam pengodean tersebut; tidak ada yang diubah."
+- Jika valid, berkas dibaca memakai pengodean itu dan ditandai berubah, sehingga penyimpanan berikutnya menuliskannya sebagai UTF-8.
+
+Untuk menulis salinan dalam pengodean lain, misalnya SRT untuk pemutar lawas, gunakan [Ekspor sebagai](/id/docs/basics/export#encoding).
+
+### Mengimpor lirik [#importing-lyrics]
+
+**Berkas › Impor lirik…** mengubah berkas lirik menjadi baris subtitel dengan satu suku kata `\k` per kata berwaktu. Belum ada pintasan bawaannya; atur di **Berkas › Pengaturan › Pintasan**. Format yang dibaca:
+
+- **LRC** (`.lrc`): waktu per baris, beberapa penanda waktu dalam satu baris untuk lirik berulang, dan waktu per kata;
+- **TTML** (`.ttml`): pengaturan waktu kata dan baris Apple Music;
+- **Kugou KRC** (`.krc`) dan **QQ Music QRC** (`.qrc`), setelah didekode menjadi teks. Berkas bawaan Kugou dan QQ Music terenkripsi dan HikariSub tidak mendekripsinya. Jendela menampilkan *Berkas lirik Kugou ini terenkripsi sehingga HikariSub tidak dapat membacanya.* (atau pesan serupa untuk QQ Music): dekode berkasnya dulu dengan alat terpisah, baru impor hasilnya.
+
+Setelah berkas dipilih, jendela **Impor lirik** menampilkan formatnya, jumlah baris, dan pratinjau baris-baris awal.
+
+- **Pengodean** dimulai dari hasil deteksi HikariSub bertanda *terdeteksi*: UTF-8, UTF-16 dengan byte order mark, GB18030 (yang juga membaca GBK dan GB2312), Big5, Shift_JIS, atau EUC-KR. Menggantinya langsung memperbarui pratinjau.
+- **Tambahkan baris ke:** **Setelah baris terakhir berkas terbuka** (pilihan saat berkas ASS terbuka) atau **Berkas baru**. Pada berkas terbuka, setiap baris diberi **Gaya** pilihan (awalnya gaya baris aktif). Impor tercatat sebagai satu langkah urungkan (*Impor lirik*), dan baris baru langsung terpilih sesudahnya. Pada berkas baru, judul lagu dijadikan Judul skrip.
+- **Waktu selesai** mengatur baris yang tidak mencantumkan akhir, seperti baris LRC biasa. **Setiap baris berakhir saat baris berikutnya mulai**, atau **Sisakan celah sebelum baris berikutnya** (bawaan 0,20 dtk). **Durasi baris terakhir (dtk)** menentukan panjang baris terakhir, bawaannya 5 dtk. HikariSub mengingat pilihan ini untuk pemakaian berikutnya.
+
+**Berkas › Buka subtitel…** membuka berkas yang sama langsung ke berkas baru dengan pengodean terdeteksi dan setelan akhir bawaan: tiap baris berakhir saat baris berikutnya mulai, dan baris terakhir berdurasi 5 dtk.
+
+### Mengimpor teks [#importing-text]
+
+**Berkas › Impor teks…** mengubah naskah teks biasa menjadi baris tanpa waktu, seperti saat Aegisub membuka `.txt`. Setiap baris teks menjadi satu baris subtitel dengan awal dan akhir 0:00:00.00. Setelah berkas dipilih, jendela **Impor teks** menampilkan pratinjau 20 baris pertama yang langsung berubah saat opsi diubah:
+
+- **Pemisah pemeran**, bawaannya `:`. Teks sebelum pemisah pertama menjadi pemeran baris, sehingga `Ana: Hello` menghasilkan pemeran `Ana` dan teks `Hello`. Baris yang diawali spasi atau tab tidak pernah diambil pemerannya. Kosongkan jika tidak ingin membaca pemeran.
+- **Awalan komentar**, bawaannya `#`. Baris yang diawali tanda ini menjadi baris komentar tanpa awalan tersebut. Kosongkan jika tidak ingin membaca komentar.
+- **Pertahankan baris kosong sebagai baris komentar**, nonaktif secara bawaan sehingga baris kosong dilewati.
+- **Baris tanpa pemeran memakai pemeran sebelumnya**, aktif secara bawaan seperti di Aegisub.
+- **Pengodean** dimulai dari yang disarankan byte berkas, memakai daftar yang sama dengan [Buka ulang dengan pengodean](#files-that-arent-utf-8). Jika berkas tidak terbaca dalam pengodean terpilih, jendela memberi tahu dan tombol **Impor** nonaktif hingga dipilih pengodean lain.
+- **Tambahkan baris ke:** **Setelah baris terakhir berkas terbuka** (saat berkas ASS terbuka) atau **Berkas baru**. Pada berkas terbuka, tiap baris diberi **Gaya** pilihan (awalnya gaya baris aktif). Impor tercatat sebagai satu langkah urungkan (*Impor teks*) dan baris baru langsung terpilih.
+
+HikariSub mengingat opsi ini untuk pemakaian berikutnya. Ukuran berkas maksimal 8 MB. **Berkas › Buka subtitel…** pada `.txt` tetap membukanya sebagai baris teks biasa.
+
+## Menyimpan [#saving]
+
+| Perintah | Pintasan |
+| --- | --- |
+| **Berkas › Simpan** | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| **Berkas › Simpan sebagai…** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+| **Berkas › Simpan semua** | |
+
+Berkas selalu disimpan dalam format aslinya: `.hss` tetap `.hss`, `.ass` tetap `.ass`, dan SRT tetap SRT. Untuk dokumen baru yang belum pernah disimpan, **Berkas › Pengaturan › Umum › Penyimpanan › Dokumen baru disimpan sebagai** menetapkan format bawaan (**Berkas Sumber HikariSub (*.hss)** secara bawaan, atau **Subtitel ASS (*.ass)**), dan mengetik ekstensi satunya pada penyimpanan pertama langsung mengalihkannya. Lihat [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss) untuk penyimpanan `.hss`, konversi berkas `.ass` (**Berkas › Konversi ke .hss…** atau memilih `.hss` di **Simpan sebagai…**), berkas `.ass` pendamping (**Juga tulis berkas .ass saat menyimpan .hss**), dan tata letak ramah Git.
+
+Untuk berkas `.hss` dengan [baris hasil generasi](/id/docs/basics/hss#generated-lines), **Berkas › Pengaturan › Umum › Penyimpanan › Baris hasil generasi** (*Yang dilakukan saat berkas .ass jadi dengan baris yang sama sudah ada.*) memungkinkan memilih **Gunakan lagi baris jadi** (bawaan) atau **Selalu buat ulang**.
+
+Simpan menanyakan nama saat berkas masih baru, serta ketika **Berkas › Namai berkas baru mengikuti video** tercentang dan namanya berbeda. Ekstensi yang tepat ditambahkan otomatis bila belum tertulis.
+
+Hanya bagian yang diubah yang ditulis ulang. Sisanya, termasuk bagian dan baris yang ditambahkan program lain, dipertahankan apa adanya. Berkas ditulis ke berkas sementara di samping berkas lama dulu lalu ditukar di tempat, sehingga penyimpanan yang gagal tidak pernah meninggalkan berkas setengah jadi.
+
+Di Windows, program lain yang sedang membaca berkas (seperti antivirus, pengindeks pencarian, atau pratinjau) kadang sempat memblokir penggantian; HikariSub terus mencoba ulang hingga 3 detik.
+
+Jika penyimpanan gagal, pemberitahuan galat dan bilah status menampilkan **Penyimpanan gagal; berkas di disk tidak berubah**. Berkas mempertahankan versi tersimpan terakhir, dan perubahan tetap berada di HikariSub. Tutup program yang menahan berkas, atau tunggu sejenak, lalu simpan ulang. Entri pemberitahuan di [Log](/id/docs/help/troubleshooting#the-log-panel) mencantumkan jalur lengkap berkas.
+
+Jika berkas berubah di disk sejak terakhir dibuka, Simpan berhenti dan bilah menawarkan **Muat ulang**, **Bandingkan**, atau **Pertahankan milik saya**. Berkas baca-saja menawarkan **Simpan sebagai…**.
+
+**Sunting › Urungkan ke simpan terakhir** kembali ke versi tersimpan, dan **Sunting › Riwayat** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) melompat ke langkah mana pun sebelum atau sesudahnya.
+
+**Sunting › Riwayat** membuka panel **Riwayat** (juga ada di **Tampilan › Panel › Riwayat** dan bisa disematkan seperti panel lain). Panel ini mendaftar langkah urungkan secara bernomor lengkap dengan nama dan cakupannya, misalnya *baris 46* atau *6 baris*. Langkah aktif diberi tanda, dan langkah sesudahnya yang bisa diulangi tampak redup. Klik ganda satu langkah, atau pilih lalu klik **Ke langkah**, untuk mundur atau maju ke titik itu.
+
+Penyimpanan ASS juga menuliskan bagian `[Aegisub Project Garbage]` milik Aegisub dengan nama kunci Aegisub agar berkas terbuka dengan media dan tampilan sama di Aegisub:
+
+- berkas video, audio, kode waktu, dan bingkai kunci relatif terhadap berkas subtitel;
+- rasio aspek, zum, dan bingkai video, posisi gulir daftar subtitel, serta baris aktif;
+- skrip Otomatisasi yang tercantum di berkas.
+
+Membuka berkas juga membaca kunci-kunci ini dan memulihkan rasio aspek serta bingkai saat video dimuat. Kunci yang tidak dikenal HikariSub dibiarkan utuh. Setiap penyimpanan mengawali Script Info dengan `; Script generated by HikariSub`, nomor versi, dan alamat situs web, menggantikan baris dari program lain atau HikariSub versi lebih lama.
+
+Berkas ASS juga menyimpan susunan panel tab di bagian `[Hikari]` yang diabaikan program lain, sehingga membuka ulang berkas mengembalikan susunan panel terakhir. Untuk menonaktifkannya, matikan **Berkas › Pengaturan › Properti skrip › Simpan tata letak panel di berkas subtitel**. Berkas `.hss` tidak pernah menyimpan `[Aegisub Project Garbage]` maupun status tampilan `[Hikari]`.
+
+## Menyimpan sebagai ASS [#saving-as-ass]
+
+Untuk mengonversi berkas SRT, WebVTT, SBV, MicroDVD, MPL2, atau TMPlayer menjadi ASS, gunakan **Berkas › Simpan sebagai…**. Untuk berkas format lain, jendela simpan menyediakan format aslinya dan **Subtitel ASS (\*.ass)**. Mengetik nama berakhiran `.ass` juga memilih ASS.
+
+Memilih ASS memunculkan konfirmasi dulu: *Konversi "episode-01.srt" ke ASS sebelum menyimpannya?*, lengkap dengan rincian perubahannya seperti baris yang diberi gaya konversi, tag yang dikonversi, waktu yang diubah, dan baris ganda atau kosong yang dihapus.
+
+- **Konversi ke ASS** mengonversi berkas dalam satu langkah urungkan (*Konversi subtitel*) lalu menyimpannya. Rincian yang sama dicatat di [Log](/id/docs/help/troubleshooting#the-log-panel).
+- **Batal** membiarkan berkas apa adanya tanpa menyimpan.
+
+Menutup tab berisi perubahan belum disimpan menampilkan konfirmasi yang sama bila disimpan sebagai ASS dari sana.
+
+**Berkas › Pengaturan › Konversi** mengatur hasil konversi: gaya yang diberikan ke semua baris dari sebuah katalog, tag yang ditaruh di awal tiap baris, resolusi, laju bingkai untuk berkas MicroDVD (atau **Dari video**), serta waktu selesai baru berdasarkan panjang teks tiap baris.
+
+Untuk menulis salinan dalam format lain (termasuk salinan `.ass` dari berkas `.hss`) tanpa mengubah berkas yang sedang terbuka, gunakan [Ekspor](/id/docs/basics/export). Pada berkas `.ass` terbuka, **Berkas › Simpan sebagai…** juga menawarkan **Berkas Sumber HikariSub (*.hss)** yang membuka dialog [Konversi ke .hss](/id/docs/basics/hss#opening-and-saving-ass-files) (juga tersedia di **Berkas › Konversi ke .hss…**). Berkas `.hss` yang sudah tersimpan hanya disimpan sebagai `.hss`.
+
+## Properti berkas [#the-files-properties]
+
+**Subtitel › Properti skrip** menyunting informasi metadata berkas ASS:
+
+<figure>
+  <ThemedImage
+    light={propertiesLight}
+    dark={propertiesDark}
+    alt="Jendela properti berkas ASS: Kredit berisi Judul, Penulis, Penerjemah, Penyunting naskah, Pengatur waktu, dan Pembaruan; bagian Lainnya terlipat; Resolusi berisi ukuran Subtitel dan Tata letak serta matriks YCbCr; Perenderan berisi Gaya bungkus baris, Baris bertabrakan, dan Skalakan tepi dan bayangan; Batas baca dengan Gunakan pengaturan saya tercentang beserta batas Peringatan CPS, Kesalahan CPS, Karakter per baris, dan Baris"
+    width={521}
+    height={844}
+    className="rounded-lg border"
+  />
+  <figcaption>Properti skrip.</figcaption>
+</figure>
+
+- **Kredit:** judul serta nama penulis, penerjemah, pemeriksa, pengatur waktu, dan penyunting.
+- **Resolusi:** ukuran acuan penulisan baris dan ukuran tata letak. **Dari video** mengambil ukuran video terbuka. **Matriks YCbCr** memberi tahu pemutar warna apa yang dipakai video agar warna subtitel cocok dengannya.
+- **Perenderan:** cara pembungkusan baris panjang, arah penumpukan baris bertabrakan, dan apakah garis tepi serta bayangan ikut diskalakan bersama video.
+- **Batas baca:** **Gunakan pengaturan saya** tercentang secara bawaan sehingga berkas mengikuti batas di [Berkas › Pengaturan › Daftar subtitel › Penghitungan](/id/docs/basics/grid#reading-limits). Hapus centang untuk memberi berkas ini nilai **Peringatan CPS**, **Kesalahan CPS**, **Karakter per baris**, dan **Baris** sendiri yang disimpan di Script Info. Centang kembali untuk menghapusnya.
+- **Baris hasil generasi** (untuk berkas `.hss`): menampilkan versi aturan HikariSub yang dipakai berkas (*Dibuat dengan aturan HikariSub …*) dan tombol **Perbarui aturan…** untuk memperbaruinya ke versi saat ini.
+- **Lainnya**, terlipat awalnya: **Titik sinkron** dan **Detail pembaruan** seperti yang ditulis Aegisub. Bagian ini terbuka otomatis bila berkas memiliki salah satunya.
+
+**Simpan** hanya menulis perubahan dalam satu langkah urungkan.
+
+### Mengisi kredit otomatis saat menyimpan [#filling-in-the-credits-on-save]
+
+HikariSub dapat menuliskan kredit yang sama ke setiap berkas ASS yang disimpan, seperti HikariSub versi lama dan Aegisub. Atur di **Berkas › Pengaturan › Properti skrip** bagian **Kredit**: centang kredit yang diinginkan lalu ketik nilainya. Semua centang mati secara bawaan. Di [`settings.toml`](/id/docs/customize/settings#where-settings-are-kept), setiap kredit terdiri dari nilai dan sakelar di tabel `scriptProperties`:
+
+| Kredit | Nilai | Sakelar |
+| --- | --- | --- |
+| **Judul** | `title` | `titleOn` |
+| **Penulis** (Original Script) | `script` | `scriptOn` |
+| **Penerjemah** (Original Translation) | `translation` | `translationOn` |
+| **Pemeriksa** (Original Editing) | `editing` | `editingOn` |
+| **Pengatur waktu** (Original Timing) | `timing` | `timingOn` |
+| **Pembaruan** (Script Updated By) | `update` | `updateOn` |
+
+Setiap penyimpanan selain simpan otomatis menuliskan kredit yang aktif bila berbeda dari isi berkas dalam satu langkah urungkan (*Mengubah tajuk subtitel*). Format lain tidak disentuh.
+
+Di jendela Proyek, pengaturan pribadi berada di tab **Pribadi**, dan kredit yang diatur Proyek ditandai *Diatur di proyek ini*. Untuk berlaku bagi semua anggota Proyek, atur di [tab Proyek](#the-project-tab) pada **Properti skrip › Kredit**, atau di berkas [Pengaturan proyek](#project-settings). [Impor pengaturan](/id/docs/get-started/moving-from-legacy) ikut memindahkan kredit dari HikariSub versi lama.
+
+```toml
+[scriptProperties]
+translation = "Your name"
+translationOn = true
+askForChange = true
+```
+
+Saat **Tanyakan sebelum mengubahnya saat menyimpan** tercentang (`askForChange` di `settings.toml`), penyimpanan bertanya lebih dulu: *Menyimpan "Episode 01.ass" mengubah properti skrip berikut.* Jendela menampilkan tiap kredit yang berubah, nilai lama dan barunya, masing-masing dengan kotak yang awalnya tercentang semua. Simpan, Simpan sebagai, Simpan semua, penyimpanan tab di latar belakang, dan penyimpanan saat menutup semuanya menanyakan ini.
+
+- **OK** menuliskan kredit yang tercentang hanya untuk penyimpanan ini tanpa mengubah pengaturan.
+- **Lewati** menyimpan tanpa kredit tersebut, dan akan bertanya lagi pada penyimpanan berikutnya.
+- **Batal** menghentikan penyimpanan.
+
+## Resolusi [#resolution]
+
+Posisi, ukuran, dan margin dalam berkas subtitel ditulis untuk resolusinya. **Subtitel › Sesuaikan ulang resolusi subtitel…** menskalakan semuanya ke resolusi lain, misalnya saat subtitel dibuat untuk video 1280 × 720 sedangkan rilis akhirnya 1920 × 1080.
+
+<figure>
+  <ThemedImage
+    light={resampleLight}
+    dark={resampleDark}
+    alt="Jendela Sesuaikan ulang resolusi subtitel: Subtitel 1280 kali 720, Target 1440 kali 1080, catatan bahwa skala mendatar 1,125 dan tegak 1,5, pilihan Rasio aspek Pertahankan, Regangkan, Letterbox, atau Potong dengan Pertahankan terpilih dan catatan perubahan rasio aspek dari 16:9 ke 4:3, bagian Tepi terlipat, Matriks YCbCr Biarkan apa adanya (redup), lalu Sesuaikan rotasi 3D tercentang dengan keterangan Baris berotasi mempertahankan bentuknya di layar., serta tombol Sesuaikan ulang dan Batal"
+    width={577}
+    height={460}
+    className="rounded-lg border"
+  />
+  <figcaption>Menyesuaikan ulang resolusi ke rasio aspek lain.</figcaption>
+</figure>
+
+Isi **Target**, atau ambil **Dari video**. Jika rasio aspek berubah, **Rasio aspek** menyediakan empat pilihan:
+
+- **Pertahankan**: teks menjaga proporsinya dan posisi menyesuaikan gambar baru.
+- **Regangkan**: teks dan gambar vektor ikut meregang bersama gambar, melebar jika lebar tumbuh lebih besar, atau meninggi jika tinggi tumbuh lebih besar.
+- **Letterbox**: video menambahkan pita di sekeliling gambar asal subtitel. Tulisan tetap menempel di objek sasarannya.
+- **Potong**: video memangkas tepi gambar asal subtitel. Tulisan tetap menempel di objek sasarannya.
+
+**Tepi**, terlipat awalnya, menampilkan seberapa banyak Letterbox menambah (+) atau Potong mengurangi (−) tiap tepi sebelum penskalaan, misalnya *Kiri 240 · Kanan 240*. Bentangkan untuk mengisi tepi **Kiri**, **Kanan**, **Atas**, dan **Bawah** dalam piksel; **Sama di kedua sisi** tercentang secara bawaan. Mengisi nilai tepi mengubahnya menjadi tepi khusus dan proporsi teks tetap dijaga. Nilai tepi menggeser posisi, `\move`, `\org`, klip, dan margin sebelum diskalakan, seperti resampler Aegisub; gambar vektor tidak ikut digeser.
+
+**Matriks YCbCr** dapat mengganti matriks berkas dalam langkah yang sama: **Pertahankan** matriks berkas, matriks video bertanda *(video)*, atau matriks lain. Memilih matriks baru mengonversi warna agar terlihat sama di bawah matriks baru, seperti [pertanyaan matriks](/id/docs/basics/video) saat membuka video. Jika subtitel belum memiliki matriks asal, opsi ini tidak dapat diubah dan menampilkan keterangannya.
+
+**Sesuaikan ulang** menskalakan ukuran, garis tepi, bayangan, dan margin gaya, margin baris, serta tag posisi, klip, tepi, bayangan, ukuran, dan gambar vektor dalam satu langkah urungkan (*Mengubah resolusi subtitel*), termasuk warnanya bila matriks ikut diganti.
+
+**Sesuaikan rotasi 3D**, tercentang secara bawaan, menjaga baris berotasi 3D dengan `\frx` atau `\fry` tetap terlihat sama di layar, seperti skrip Resample Perspective karya arch1t3cht. HikariSub menghitung sudut tiap baris tersebut pada bingkai baru, lalu menyetel ulang posisi, titik asal, rotasi, kemiringan, skala, garis tepi, dan bayangannya agar sesuai. Saat rasio aspek berubah, hal ini juga mencakup baris yang diputar pada `\org`-nya sendiri, dan pada mode **Regangkan**, semua baris berotasi atau miring. Baris yang sudah terlihat sama setelah penskalaan biasa mempertahankan tag aslinya. Baris yang bergerak dengan `\move`, berubah bentuk sepanjang waktu, atau tidak dapat diukur hanya diskalakan biasa, dan satu pemberitahuan di [panel Log](/id/docs/help/troubleshooting#the-log-panel) mencantumkan nomor barisnya.
+
+Jika berkas memiliki `LayoutResX` dan `LayoutResY`, `LayoutResY` ikut bertambah bersama tepi atas dan bawah (atau tetap jika tidak), dan `LayoutResX` mengikutinya serta perubahan bentuk gambar, seperti di Aegisub 3.5.1.
+
+Saat membuka video berukuran berbeda, jendela konfirmasi mengajukan pilihan yang sama lengkap dengan pratinjau di atas bingkai video: **Sesuaikan ulang resolusi** (ikut menyesuaikan rotasi 3D), **Ubah ukuran saja** (mengubah angka resolusi tanpa menskalakan apa pun dan membiarkan `LayoutResX`/`LayoutResY`), atau **Biarkan apa adanya**. Lihat [Video berukuran lain](/id/docs/basics/video#a-video-of-another-size).
+
+### Berkas tanpa resolusi [#a-file-without-a-resolution]
+
+Berkas tanpa `PlayResX` dan `PlayResY` ditampilkan pada 384 × 288 sesuai standar pemutar media, dan bilah status menunjukkan ukuran tersebut. Jika hanya salah satu yang ada, sisanya dihitung seperti pemutar media: `PlayResY: 480` menghasilkan 640 × 480, dan `PlayResX: 1280` menghasilkan 1280 × 1024.
+
+Alat-alat HikariSub juga menempatkan baris pada ukuran tersebut agar koordinat hasil penulisannya jatuh tepat di tempatnya. Ketika suatu alat atau perintah menambah atau memindahkan baris berposisi, seperti **Ubah perataan, pertahankan posisi ›** atau **Terapkan** pada [efek simpul](/id/docs/karaoke/node-effects#preview-and-apply), HikariSub sekaligus menuliskan `PlayResX` dan `PlayResY` pada ukuran itu di dalam langkah urungkan yang sama, sehingga baris lama tidak bergeser dan satu **Sunting › Urungkan** membatalkan keduanya. Berkas yang tidak ditambahi baris berposisi tetap disimpan tanpa kedua kunci tersebut.
+
+Efek simpul dan pemroses templat karaoke menata berkas yang belum punya baris dialog mengikuti ukuran video, atau 1280 × 720 tanpa video.
+
+## Tab [#tabs]
+
+Setiap berkas terbuka memiliki tab sendiri sebaris dengan menu, lengkap dengan video, audio, dan riwayat urungkan masing-masing.
+
+| Pintasan | Fungsi |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd> | Tab baru |
+| <kbd>Ctrl</kbd>+<kbd>W</kbd> | Tutup tab |
+| <kbd>Ctrl</kbd>+<kbd>PgDn</kbd> <kbd>Ctrl</kbd>+<kbd>PgUp</kbd> | Tab berikutnya atau sebelumnya |
+
+Seret tab untuk mengubah urutannya, dan klik tengah untuk menutupnya. Titik menandai tab yang memiliki perubahan belum tersimpan. Menutup tab terakhir menampilkan halaman Beranda.
+
+Klik kanan tab, atau tekan <kbd>Menu</kbd> atau <kbd>Shift</kbd>+<kbd>F10</kbd> di atasnya, untuk menunya:
+
+- **Simpan** dan **Simpan semua**.
+- **Tampilkan di folder** dan **Salin jalur**. Bila tab juga membuka video, audio, atau bingkai kunci, masing-masing mendapat baris untuk setiap berkas.
+- **Perbandingan subtitel ›** dan **Beralih ke ›** yang mendaftar tab terbuka.
+- **Pindahkan tab ke jendela baru** dan **Pindahkan tab ke jendela ›**. Tab juga dapat diseret keluar menjadi jendela baru atau ke jendela utama lain. Lihat [Jendela](/id/docs/customize/layouts#windows).
+- **Tutup**, **Tutup tab lain**, **Tutup tab di kanan**, dan **Tutup semua tab**. Semuanya menanyakan perubahan belum tersimpan dulu.
+
+Tombol **Buka tab baru** di sebelah kanan deretan tab membuka tab baru. Dengan [bilah judul bawaan HikariSub](/id/docs/customize/themes#title-bar), ruang kosong setelah tab berfungsi sebagai bilah judul: seret untuk memindahkan jendela, klik ganda untuk memaksimalkan atau memulihkan ukuran jendela, dan klik kanan untuk menu jendela. <kbd>Tab</kbd> menjangkau tab aktif, lalu <kbd>Left</kbd> dan <kbd>Right</kbd> berpindah antartab.
+
+Berkas terbuka di tab aktif bila tab tersebut kosong dan belum berubah. **Berkas › Pengaturan › Umum › Tab › Selalu buka subtitel di tab baru** selalu membuka setiap berkas di tab sendiri. Berkas yang dibuka dari pengelola berkas sistem, atau saat HikariSub sudah berjalan, selalu mendapat tab baru.
+
+**Berkas › Hapus subtitel dari penyunting** mengosongkan tab setelah menanyakan perubahan belum tersimpan.
+
+## Proyek [#projects]
+
+Proyek adalah folder yang dibuka di sebuah jendela, misalnya folder satu serial atau satu episode. Tiap jendela dapat membuka satu Proyek. Namanya tampil di bilah judul (seperti *Episode 01.ass - My Show - HikariSub*) dan di halaman Beranda jendela itu. Tab di dalam jendela tetap bisa membuka berkas dari luar folder Proyek. Membuka Proyek tidak menulis apa pun ke dalam foldernya. Proyek dapat menyimpan katalog gayanya sendiri di samping katalog pribadi: lihat [Tingkat proyek](/id/docs/basics/project-tiers). Panel **Penjelajah** menampilkan berkas di dalam folder: lihat [Proyek](/id/docs/basics/projects).
+
+### Membuka folder [#opening-a-folder]
+
+- **Berkas › Buka folder…**, atau **Buka folder…** di halaman Beranda.
+- Jatuhkan folder langsung ke jendela.
+- Dari terminal, jalankan `hikarisub <folder>`. Lihat [Baris perintah](/id/docs/reference/command-line#folders).
+- Di Windows, klik kanan folder (atau area kosong di dalam folder terbuka) lalu pilih **Buka dengan HikariSub** (di bawah **Tampilkan opsi lainnya** pada Windows 11). Pemasang menambahkan menu ini lewat opsi **Buka berkas subtitel dan folder**.
+- Di Linux, pilih **Buka Folder…** dari menu peluncur aplikasi HikariSub untuk membuka pemilih **Buka folder**.
+
+Folder terbuka di jendela aktif jika jendela tersebut belum punya Proyek dan kosong, atau hanya memiliki satu tab kosong tanpa perubahan. Selain itu, folder dibuka di jendela baru. Folder yang sudah terbuka di suatu jendela akan membawa jendela itu ke depan: satu Proyek tidak dapat dibuka di dua jendela sekaligus.
+
+Begitu pernah membuka Proyek, daftar **Terbaru** di halaman Beranda terbagi menjadi **Berkas** dan **Proyek**: **Proyek** menampilkan 20 terakhir, dan **Saring** mencarinya menurut nama atau jalur folder. Klik kanan satu entri untuk **Buka**, **Tampilkan di folder**, **Salin jalur**, **Hapus dari daftar**, dan **Hapus folder yang hilang**.
+
+### Berkas di dalam folder Proyek [#a-file-in-a-project-folder]
+
+Ketika membuka berkas subtitel di jendela tanpa Proyek, HikariSub mencari folder `.hikari` di samping berkas lalu naik ke setiap folder induknya. Folder pertama yang memilikinya dianggap sebagai Proyek berkas itu:
+
+- Jika berada di salah satu folder tepercaya pada **Berkas › Pengaturan › Umum › Folder tepercaya**, folder langsung terbuka sebagai Proyek jendela tersebut.
+- Jika belum, muncul bilah *Berkas ini berada di proyek My Show.* dengan tombol **Buka proyek** untuk membukanya di jendela ini.
+
+Penawaran tidak muncul bila Proyek tersebut sudah terbuka di jendela lain.
+
+### Pengaturan proyek [#project-settings]
+
+Proyek dapat membagikan beberapa pengaturan ke semua orang yang membuka foldernya, seperti kamus pemeriksa ejaan. Simpan di `.hikari/project.toml` pada folder Proyek. Untuk penyesuaian pribadi yang tidak dibagikan, tambahkan `.hikari/project.local.toml`: jika keduanya mengatur kunci yang sama, berkas lokal yang menang. Keduanya dapat diubah lewat [tab Proyek](#the-project-tab) di **Berkas › Pengaturan** atau ditulis manual.
+
+Kedua berkas memakai struktur tabel dan kunci yang sama dengan [`settings.toml`](/id/docs/customize/settings#where-settings-are-kept) dan diawali `version = 1`:
+
+```toml
+version = 1
+
+[editor]
+dictionaryLanguage = "en_GB"
+spellchecker = true
+
+[grammar]
+language = 2
+
+[grammar.group]
+properNouns = false
+```
+
+Proyek hanya dapat mengatur daftar berikut:
+
+| Pengaturan | Kunci |
+| --- | --- |
+| [Ejaan](/id/docs/checking/spelling#dictionaries): **Periksa ejaan** dan **Bahasa utama** | `editor.spellchecker`, `editor.dictionaryLanguage` |
+| [Periksa tata bahasa](/id/docs/checking/grammar): bahasanya, dari 0 (**Mati**) hingga 4 (**Inggris (Australia)**), dan **Kelompok aturan** | `grammar.language`, `grammar.group.*` |
+| [Tag dari teks asli](/id/docs/translation/translation-mode#tags-from-original) di Mode terjemahan | `translation.autoMoveTagsFromOriginal` |
+| Model untuk tindakan [Terjemahkan](/id/docs/ai/inline-actions#a-projects-models) dan folder glosariumnya | `translation.translator`, `translation.reviewer`, `translation.glossary` |
+| Bahasa [Terjemahkan ke](/id/docs/ai/inline-actions#the-actions) dan bahasa sumber | `translation.targetLanguage`, `translation.sourceLanguage` |
+| Format dan opsi [ekspor](/id/docs/basics/export) bagi berkas yang belum pernah diekspor | Tabel `[export]`: `format`, beserta opsi jendela **Ekspor sebagai** |
+| Berkas yang disembunyikan [Penjelajah](/id/docs/basics/projects#hiding-files) | `explorer.exclude` |
+| [Kredit saat menyimpan](#filling-in-the-credits-on-save) dan apakah bertanya dulu | `scriptProperties.*` |
+| Plugin mana yang aktif beserta pengaturannya, di folder tepercaya | Tabel `[plugins]`: lihat [Plugin proyek](#project-plugins) |
+| Sumber kunci AI, di folder tepercaya | Tabel `[ai.keys]`: lihat [Kunci AI proyek](#project-ai-keys) |
+| Prasetel mux untuk Proyek | Tabel `[mux]` dan `[mux.preset."<name>"]`: lihat [Mux MKV dan bab](/id/docs/basics/muxing-and-chapters) |
+
+Pengaturan lain di luar daftar ini diabaikan dan disebutkan lewat pemberitahuan. Berkas yang tidak bisa dibaca akan diganti nama berakhiran `.broken`, dilaporkan lewat pemberitahuan, dan pengaturannya tidak diterapkan.
+
+Pengaturan Proyek mengalahkan pengaturan pribadi hanya di jendela Proyek itu (baik foldernya sudah dipercaya maupun belum, kecuali model Terjemahkan yang menunggu kepercayaan). Pemeriksa ejaan di tiap jendela mengikuti Proyek jendelanya, dan periksa tata bahasa mengikuti jendela yang sedang dikerjakan. Selama Proyek mengatur suatu kunci, mengubahnya di tab **Pribadi** hanya mengubah pengaturan pribadi untuk jendela lain. HikariSub membaca berkas saat Proyek dibuka: setelah menyuntingnya manual, tutup Proyek lalu buka kembali.
+
+#### Fon proyek [#project-fonts]
+
+Proyek dapat membawa fonnya sendiri agar berkas terlihat identik bagi semua orang yang membukanya. Cantumkan folder fon di `project.toml` relatif terhadap folder Proyek:
+
+```toml
+version = 1
+fonts = ["fonts", "../common/fonts"]
+```
+
+Daftar `fonts` di `project.local.toml` menggantikan yang ada di `project.toml`. Setiap berkas subtitel di jendela Proyek lalu merender dengan fon dari folder-folder tersebut: di video, pratinjau gaya, contoh fon, serta saat HikariSub menentukan fon mana yang cocok dengan suatu nama. [Tab Proyek](#the-project-tab) tidak menampilkan daftar ini; tulis langsung di berkasnya.
+
+Jika dua fon memiliki nama dan gaya sama, HikariSub memilih urutan pertama dari:
+
+1. fon yang dilampirkan ke berkas subtitel;
+2. fon milik Proyek;
+3. [folder Fon](/id/docs/typesetting/fonts#your-fonts-folder) pribadi;
+4. fon terpasang di sistem komputer.
+
+Dengan begitu, fon Proyek selalu didahulukan di atas fon sistem maupun folder Fon pribadi dengan nama dan gaya sama. Kecocokan gaya yang lebih dekat di tempat lain tetap menang, misalnya varian tebal (bold) terpasang untuk teks tebal.
+
+Folder fon yang gagal dibuka mencatat peringatan di Log sementara folder lain tetap dimuat. Di jendela Proyek, [pemilih fon](/id/docs/typesetting/fonts#the-font-picker) dan daftar fon Pengelola gaya ikut mencantumkan fon Proyek. [Kumpulkan fon](/id/docs/typesetting/fonts#the-font-collector) mencari dan menyalin fon dari folder Proyek sesuai urutan di atas, dan tujuan **Simpan ke**-nya dimulai dari folder fon pertama milik Proyek.
+
+#### Tab Proyek [#the-project-tab]
+
+Saat jendela membuka Proyek, **Berkas › Pengaturan** di jendela itu memiliki dua tab. **Pribadi** menyimpan pengaturan pribadi seperti biasa. **Proyek** (bernama sesuai foldernya) menyimpan nilai dari `project.toml` Proyek. Tab ini hanya menampilkan pengaturan yang dapat diatur Proyek pada halaman yang sama dengan Pribadi:
+
+- **Penyunting baris › Mode terjemahan**: bahasa sumber dan tujuan, glosarium, serta tag dari teks asli.
+- **Ejaan dan tata bahasa**: pemeriksa ejaan, periksa tata bahasa, dan kelompok aturannya.
+- **Konversi › Ekspor**: format ekspor.
+- **Properti skrip › Kredit**, dan **Berkas › Gaya untuk berkas baru**.
+- **AI**: model Terjemahkan, jalur yang tidak pernah dikirim ke AI, dan [kunci AI](#project-ai-keys) Proyek.
+- **Pembaruan dan privasi › Discord**: yang ditampilkan [Discord presence](/id/docs/help/what-is-sent#discord-presence) selama Proyek terbuka.
+
+Tiap baris pada tab Proyek menunjukkan asal nilainya: *Memakai pribadi*, *Diatur di proyek ini*, atau *Diatur di project.local.toml*. Baris yang diatur di `project.local.toml` tidak dapat diubah dari sini.
+
+- Perubahan langsung berlaku di jendela dan hanya ditulis ke `project.toml`.
+- **Gunakan pribadi** menghapus pengaturan itu dari `project.toml` sehingga jendela kembali memakai pengaturan pribadi.
+- Di tab **Pribadi**, pengaturan yang ditimpa Proyek bertuliskan *Diatur di proyek ini* lengkap dengan tautannya.
+- **Buka berkas pengaturan** di tab ini membuka `.hikari/project.toml`.
+
+Lihat [Pengaturan](/id/docs/customize/settings#yours-and-project) untuk bagian lain dari jendela pengaturan.
+
+#### Mempercayai folder Proyek [#trusting-a-project-folder]
+
+Jika folder `.hikari` milik Proyek memuat skrip (di `.hikari/automation`) atau `project.toml`-nya memiliki pengaturan plugin (tabel `[plugins]`), bilah di bagian atas jendela menampilkan *Proyek ini memiliki skrip atau pengaturan plugin sendiri. Percayai "My Show" untuk menjalankannya.* Jika ditemukan kunci AI Proyek, pesannya *Proyek ini memiliki kunci AI sendiri. Percayai "My Show" untuk memakainya; sampai saat itu Hikari AI memakai kunci Anda.* **Percayai folder** menambahkan folder Proyek ke [folder tepercaya](/id/docs/automation/running-scripts#scripts-a-subtitle-file-names). **Nanti saja** menyembunyikan bilah di jendela itu tanpa menyimpannya. Skrip dan pengaturan plugin Proyek baru aktif setelah foldernya dipercaya. Proyek tepercaya juga otomatis mempercayai subfolder di dalamnya sehingga skrip yang dirujuk berkas subtitel tidak lagi bertanya.
+
+#### Skrip proyek [#project-scripts]
+
+Proyek dapat menyertakan skrip Otomatisasi sendiri:
+
+- Skrip muat otomatis diletakkan di `.hikari/automation/autoload/`, misalnya `.hikari/automation/autoload/fx.lua`. Skrip ini dimuat setelah skrip bawaan HikariSub dan skrip pribadi, dan tampil bersama skrip pribadi di menu Otomatisasi serta [panel Otomatisasi](/id/docs/automation/automation-panel) pada jendela Proyek. Skrip Proyek menggantikan skrip pribadi bernama berkas sama, khusus di jendela Proyek tersebut.
+- Modul bersama diletakkan di `.hikari/automation/include/`. Skrip di dalam folder Proyek mencarinya di sana terlebih dulu, lalu di folder `include` pribadi, baru di milik HikariSub; skrip di luar Proyek tidak melihatnya. Modul bawaan HikariSub, seperti `ln.kara`, selalu dimuat dari salinan HikariSub agar tidak tertimpa. Paket [DependencyControl](/id/docs/automation/dependencycontrol) dapat digantikan, sama seperti di folder `include` pribadi.
+- Skrip yang dirujuk berkas subtitel dan disimpan di `.hikari/automation/` ditulis ke baris `Automation Scripts` relatif terhadap folder berkas subtitel dengan awalan `~` (seperti `~../.hikari/automation/fx.lua`), sehingga Aegisub juga menemukannya.
+
+Di Proyek yang belum dipercaya, panel Otomatisasi menampilkan skripnya di bawah *Proyek ini* dengan ikon gembok tanpa memuatnya. **Percayai folder ini untuk memakainya** menambahkan folder ke daftar tepercaya.
+
+#### Plugin proyek [#project-plugins]
+
+Plugin tetap dipasang oleh masing-masing pengguna. Berkas `project.toml` Proyek dapat menyalakan atau mematikan plugin terpasang di jendelanya sekaligus mengubah pengaturannya:
+
+```toml
+version = 1
+
+[plugins]
+enabled = ["com.example.keyframe-generator"]
+disabled = ["qc-pack"]
+
+[plugins."com.example.keyframe-generator"]
+threshold = 0.4
+```
+
+- `enabled` dan `disabled` menerima ID plugin dan mengalahkan sakelar **Aktif** pribadi di jendela Proyek tersebut. Plugin yang [dicabut](/id/docs/plugins/using-plugins#trust) tetap nonaktif. Daftar di `project.local.toml` menggantikan daftar di `project.toml`.
+- `[plugins."<id>"]` menyetel pengaturan plugin tersebut kunci demi kunci di atas pengaturan pribadi, dengan `project.local.toml` mengalahkan `project.toml`. Hanya pengaturan yang diizinkan plugin untuk tingkat Proyek yang berlaku, dan rahasia tidak pernah berlaku. Pengaturan ini juga bisa disunting di tab **Proyek** pada **Berkas › Pengaturan › Plugin**; lihat [Pengaturan plugin](/id/docs/customize/settings#plugin-settings).
+- Lintas jendela, plugin berjalan selama aktif di minimal satu jendela; perintah, panel, dan peristiwanya hanya muncul di jendela tempat plugin tersebut aktif.
+- Jika Proyek mengaktifkan plugin yang belum terpasang, pengelola plugin menampilkan *Proyek ini memakai com.example.keyframe-generator yang belum terpasang.*, dengan tombol **Pasang dari bursa** untuk membuka Bursa plugin langsung di ID tersebut.
+
+Tidak ada isi `[plugins]` yang berlaku sebelum folder dipercaya. Sebelum itu, pengelola plugin menampilkan gembok dengan *Proyek ini menyalakan atau mematikan plugin, atau mengubah pengaturannya.* beserta **Percayai folder ini untuk memakainya**.
+
+#### Kunci AI proyek [#project-ai-keys]
+
+Proyek dapat menyediakan kunci sendiri untuk penyedia AI agar jendela Proyek dan utas agen yang dimulai di dalamnya memakai kunci tersebut alih-alih kunci pribadi. Halaman **AI** di [tab Proyek](#the-project-tab) mendaftar semua penyedia AI. Untuk tiap penyedia, tentukan **Variabel lingkungan**, **Entri kredensial**, atau keduanya. **Kunci dipakai** menunjukkan asalnya: variabel lingkungan, *Dari berkas kredensial*, atau kunci pribadi.
+
+Di `project.toml`, pengaturan ini disimpan dalam tabel `[ai.keys]` di bawah ID tiap penyedia (nilai **Id** di bawah **Nama** pada formulir penyedia di **Berkas › Pengaturan › AI**).
+
+- Variabel lingkungan diprioritaskan lebih dulu, baru berkas kredensial. Jika keduanya kosong, jendela memakai kunci pribadi.
+- Berkas kredensialnya adalah `.hikari/credentials.toml`. **Buat berkas kredensial** membuatnya berisi entri kosong untuk setiap nama yang diisi, ditambah `.hikari/.gitignore` yang mengecualikan berkas tersebut dan `project.local.toml` dari Git (jika `.gitignore` sudah ada, hanya baris yang belum tercantum yang ditambahkan). Klik **Buka berkas** untuk mengisi kuncinya.
+- Utas agen mempertahankan kunci Proyek tempat utas itu dimulai, bahkan jika dibuka di jendela lain. Utas yang dimulai tanpa Proyek memakai kunci pribadi.
+- URL dasar, batas anggaran, dan status aktif/nonaktif penyedia tetap bersifat pribadi; hanya kuncinya yang diambil dari Proyek.
+- Kunci Proyek baru dipakai setelah foldernya dipercaya. Sebelum itu, halaman menampilkan *"My Show" belum dipercaya, sehingga kuncinya tidak dipakai. Hikari AI memakai kunci Anda di jendela ini.* dengan tombol **Percayai folder**.
+- Kunci yang ditulis langsung di dalam `project.toml` diabaikan, dan bilah peringatan di jendela menawarkan **Pengaturan proyek…**. Di halaman AI, **Pindahkan ke berkas kredensial** memindahkannya ke sana. Jika `project.toml` sempat dikomit atau dibagikan, segera ganti kuncinya di penyedia AI.
+- Variabel lingkungan dibaca dari lingkungan proses HikariSub sendiri. Jika dijalankan dari peluncur desktop, HikariSub tidak melihat variabel yang hanya disetel di profil shell, dan perubahan variabel memerlukan mulai ulang aplikasi.
+
+### Petunjuk untuk agen [#instructions-for-the-agent]
+
+Berkas `AGENTS.md` di akar folder Proyek memberi petunjuk khusus Proyek kepada agen AI, dibaca setelah petunjuk pribadi. Panel Agen menampilkan bilah penanda selama petunjuk aktif dan mengutamakan utas milik Proyek di urutan atas. Lihat [Petunjuk AGENTS.md](/id/docs/ai/agent#agentsmd-instructions).
+
+### Menutup Proyek [#closing-a-project]
+
+**Berkas › Tutup proyek** menutup semua tab di jendela setelah menanyakan perubahan belum tersimpan, lalu meninggalkan jendela di halaman Beranda tanpa Proyek. Menu ini redup di jendela yang tidak membuka Proyek.
+
+HikariSub mengingat daftar tab milik Proyek saat Proyek ditutup, jendelanya ditutup, atau HikariSub keluar. Saat Proyek dibuka kembali di jendela tanpa tab, kartu **Lanjutkan** di halaman Beranda menampilkan nama Proyek beserta daftar tabnya dengan tombol **Buka lagi tab terakhir (3)**.
+
+**Buka folder…** dan **Tutup proyek** belum memiliki pintasan bawaan. Atur di **Berkas › Pengaturan › Pintasan**.
+
+## Simpan otomatis dan pemulihan [#autosave-and-recovery]
+
+HikariSub menyimpan salinan berkas yang diubah selama bekerja, bawaannya 20 detik setelah perubahan. Jika aplikasi tertutup mendadak, halaman Beranda memberi tahu saat dijalankan kembali dan menawarkan salinannya. Saat komputer keluar sesi atau dimatikan, HikariSub tidak menahan proses dengan dialog simpan; setiap berkas belum tersimpan, termasuk ketikan terakhir, disimpan di Simpan otomatis, dan saat dibuka kembali tampil *Ada salinan belum tersimpan dari sebelumnya.* Untuk berkas `.hss`, pemulihan simpan otomatis membaca berkas sertaan dari bundel simpan otomatis lalu jatuh ke folder berkas aslinya jika ada.
+
+**Berkas › Buka simpan otomatis…** mendaftar salinan berdasarkan berkas dan waktunya. **Buka salinan** membukanya sebagai berkas baru belum tersimpan bernama "(dipulihkan)": berkas asli tidak tersentuh. **Hapus yang lebih lama dari…** membersihkan salinan lawas. Simpan otomatis dari HikariSub 0.0.x juga tercantum sebagai baca-saja: lihat [Pindah dari versi lama](/id/docs/get-started/moving-from-legacy#what-does-not).
+
+**Berkas › Pengaturan › Umum › Penyimpanan › Simpan otomatis setiap** mengatur jeda pembuatan salinan setelah perubahan, dari 5 detik sampai 1 jam. **Jumlah berkas simpan otomatis yang disimpan** menentukan berapa banyak salinan per berkas yang dipertahankan, dari 2 hingga 1000000 (bawaan 3). Salinan berusia lebih dari 30 hari otomatis dihapus, begitu pula salinan berkas yang sudah disimpan dan ditutup.
+
+### Simpanan terdahulu [#earlier-saves]
+
+Setiap kali penyimpanan menimpa berkas, HikariSub menyimpan versi sebelumnya di folder pemulihan seandainya versi lama perlu dikembalikan. Ini mencakup **Simpan**, **Simpan sebagai…** yang menimpa berkas yang ada, dan penyimpanan yang menimpa perubahan dari program lain. Penyimpanan dengan isi identik atau pembuatan berkas baru tidak menyimpan salinan.
+
+**Berkas › Buka simpan otomatis…** menampilkannya sebagai baris **Simpanan terdahulu**, satu baris per berkas dengan salinan terbaru di atas. **Buka salinan** membukanya di tab baru belum tersimpan dengan nama seperti *backup.ass (simpanan terdahulu)*; berkas di disk tidak berubah. **Hapus** menghapus simpanan terdahulu milik berkas tersebut. **Hapus yang lebih lama dari…** hanya membersihkan simpan otomatis.
+
+**Berkas › Pengaturan › Umum › Penyimpanan › Salinan cadangan yang disimpan** menentukan jumlah simpanan terdahulu per berkas, dari 0 sampai 100 (bawaan 3). Pada nilai 0, tidak ada salinan baru yang disimpan. Simpanan terdahulu tidak dihapus karena usia, dan angka yang diturunkan baru berlaku pada penyimpanan berkas berikutnya.
+
+## Sesi [#sessions]
+
+Sesi adalah kumpulan tab terbuka lengkap dengan video, audio, dan posisinya. **Berkas › Sesi terakhir** menyediakan:
+
+- **Muat sesi terakhir**, tab yang terbuka saat terakhir keluar.
+- **Muat sesi dari berkas…** atau **Simpan sesi ke berkas…** sebagai berkas `.hksession`.
+- Pilihan perilaku saat HikariSub mulai, di bawah *Saat memulai*: **Jangan muat sesi terakhir**, **Tanyakan**, atau **Muat sesi terakhir** tanpa bertanya. Dengan **Tanyakan**, halaman Beranda menampilkan *Pulihkan sesi terakhir?* bersama **Pulihkan setiap kali memulai**.
+
+Keluar dari halaman Beranda sebelum membuka atau memulihkan berkas tetap mempertahankan sesi terakhir untuk tombol **Pulihkan** di Beranda, bahkan setelah eror fatal yang tawaran pemulihannya sempat ditolak; menutup tab terakhir akan mengosongkannya.
+
+Jika berkas dalam sesi sudah berpindah tempat, bilah menawarkan **Coba lagi**, **Tautkan ulang…**, atau **Hapus**.
+
+Sesi juga mengingat jendela-jendela aplikasi. Memuat sesi — saat mulai, lewat **Berkas › Sesi terakhir**, dari berkas, atau setelah eror fatal — membuka setiap jendela di posisi, ukuran, dan status maksimal terakhirnya, dengan urutan tab dan tab aktif yang sama. Jendela yang sebelumnya berada di monitor yang kini tercabut muncul kembali di layar utama. Di Wayland, desktop mengatur posisi jendela sehingga hanya ukuran dan status maksimal yang dipulihkan. [Proyek](#projects) tiap jendela juga kembali terbuka kecuali foldernya sudah hilang. Lihat [Jendela dalam sesi](/id/docs/customize/layouts#windows-in-a-session).
+
+**Muat sesi dari berkas…** juga membuka sesi `.kls` dari HikariSub 0.0.x, tetapi HikariSub tidak pernah menulis `.kls`: nama berakhiran `.kls` tetap disimpan sebagai `.hksession`. Membuka `.hksession` atau `.kls` dari pengelola berkas atau menjatuhkannya ke jendela langsung memuat sesi yang sama.
+
+Berkas sesi berformat JSON berisi berkas dan posisi tiap tab. Jalurnya berupa jalur lengkap, sehingga sesi dari satu komputer hanya membuka berkas yang sama jika jalurnya identik.
+
+### Berkas di komputer lain [#files-on-another-computer]
+
+Jika sesi mencantumkan berkas pada jaringan bersama seperti `\\server\subs\ep01.ass`, HikariSub bertanya dulu: "Sesi ini membuka berkas di komputer lain.", sambil menyebutkan nama komputernya. Tidak ada koneksi yang dibuka sebelum **Buka** diklik, dan **Buka** hanya menghubungi komputer yang disebutkan. **Batal** tidak memuat apa pun.
+
+### Sesi terakhir [#the-last-session]
+
+Sesi terakhir disimpan di `last-session.json` dalam [folder pengguna](/id/docs/automation/user-folder). Versi HikariSub sebelumnya memakai `LastSession.txt`: peluncuran pertama versi baru mengonversinya sekali dan menyimpan berkas lama sebagai `LastSession.txt.old`, dan pemulihan setelah eror fatal tetap berjalan. Jika `last-session.json` tidak dapat dibaca, berkas diganti nama menjadi `last-session.json.broken`, Log mencatat berkas beserta barisnya, dan tidak ada tab yang dipulihkan.

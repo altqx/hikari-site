@@ -1,0 +1,147 @@
+---
+title: "Pengatur waktu kanji"
+description: "Salin waktu karaoke dari baris romaji yang sudah diberi waktu ke baris kanji untuk satu lagu penuh."
+---
+
+import kanjiTimerLight from './images/kanji-timer-light.webp';
+import kanjiTimerDark from './images/kanji-timer-dark.webp';
+
+Saat sebuah lagu memiliki baris romaji yang sudah diberi waktu (tag `\k`) dan pasangan baris kanjinya, Pengatur waktu kanji menyalin waktunya melintasi seluruh pasangan. Cukup pasangkan suku kata romaji dengan rentang kanji yang bersesuaian, dan HikariSub menjumlahkan durasinya menjadi satu tag karaoke per kelompok.
+
+Baris romaji dan kanji perlu memakai gaya yang berbeda (seperti *Song romaji* dan *Song kanji*). Semua pasangan dikerjakan dalam satu jendela, dan subtitel belum berubah sampai tombol **Terapkan** ditekan.
+
+## Membuka jendela [#opening-the-window]
+
+Buka **Subtitel › Pengatur waktu kanji** (belum ada pintasan bawaan; atur di **Berkas › Pengaturan › Pintasan**).
+
+Saat pertama kali dibuka, HikariSub menebak kedua gaya tersebut: **Romaji** memilih gaya dengan baris `\k` terbanyak, dan **Kanji** memilih gaya lain pertama yang namanya mengandung *kanji* atau *jp* (jika tidak ada, gaya terisi berikutnya). Mengganti salah satu gaya mengatur ulang pengelompokan dan membuang pasangan yang belum diterapkan.
+
+<figure>
+  <ThemedImage
+    light={kanjiTimerLight}
+    dark={kanjiTimerDark}
+    alt="Pengatur waktu kanji: pemilih gaya dan opsi di bagian atas, daftar pasangan baris di kiri, dan di kanan suku kata pasangan aktif di atas kanjinya, baris Hasil, serta petunjuk tombol"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>Empat kelompok dari pasangan ketiga sudah ditautkan, dan 聞 sebagai kelompok kelima dari delapan sedang aktif. Sorot ganda (#) dan Furigana nonaktif.</figcaption>
+</figure>
+
+Baris atas memuat dua pemilih gaya ditambah **Sarankan pengelompokan**, **Sorot ganda (#)**, dan **Furigana**. Kolom kiri mencantumkan semua pasangan baris beserta statusnya. Panel kanan menampilkan waktu romaji pasangan aktif, suku kata di atas kanji, serta pratinjau **Hasil** lengkap dengan total durasi.
+
+## Cara baris dipasangkan [#how-lines-pair]
+
+Baris dipasangkan berdasarkan tumpang tindih waktu: setiap baris romaji dipasangkan dengan baris kanji yang paling banyak tumpang tindih dengannya, sementara baris tanpa pasangan tampil sendirian. Jika baris kanji belum diberi waktu dan tidak ada tumpang tindih, baris dipasangkan menurut urutan dalam berkas.
+
+Baris kosong dan baris `fx` hasil pemroses templat diabaikan.
+
+| Status | Arti |
+| --- | --- |
+| Disarankan | Saran siap diterima |
+| Periksa | Saran perlu ditinjau (ada kelompok tanpa kanji, atau ada kanji tersisa) |
+| Belum | Sarankan pengelompokan mati dan pasangan belum selesai |
+| Selesai | Sudah diterima di jendela, menunggu Terapkan |
+| Diterapkan | Sudah ditulis ke subtitel |
+| Berubah | Baris sumber berubah setelah pasangan selesai; kelompokkan ulang |
+| Tanpa baris kanji, Tanpa baris romaji | Baris tidak memiliki pasangan |
+
+Pasangan yang sedang aktif menampilkan progresnya (misalnya *5 dari 8 kelompok*). Klik pasangan mana pun yang memiliki kedua baris untuk membukanya.
+
+## Mengelompokkan baris [#grouping-a-line]
+
+Setiap kelompok menautkan satu atau lebih suku kata romaji ke kanji yang dinyanyikannya. Dengan **Sarankan pengelompokan** aktif (bawaan), HikariSub mengusulkan pengelompokan untuk satu baris penuh, menyorot kelompok aktif, dan memberi garis putus-putus pada sisa saran. Jika dimatikan, setiap kelompok dimulai dari satu suku kata dan satu karakter.
+
+Sesuaikan kelompok aktif lalu tautkan untuk maju ke kelompok berikutnya:
+
+| Tombol | Fungsi |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Tambah atau kurangi satu suku kata dari kelompok aktif |
+| <kbd>→</kbd> <kbd>←</kbd> | Tambah atau kurangi satu kanji dari kelompok aktif |
+| <kbd>Enter</kbd> | Tautkan kelompok, atau terima baris jika semua suku kata sudah tertaut |
+| <kbd>Backspace</kbd> | Lepaskan tautan kelompok terakhir |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Terima baris memakai sisa saran |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Urungkan perubahan terakhir di jendela |
+
+Pengelompokan juga dapat dilakukan dengan klik: mengklik suku kata atau kanji yang belum tertaut mengakhiri kelompok aktif di sana, dan mengklik kelompok yang sudah tertaut membukanya kembali (melepas tautannya beserta semua kelompok sesudahnya). Tombol **Tautkan**, **Lepaskan tautan**, dan **Terima baris** sepadan dengan pintasannya.
+
+Di bawah pita suku kata, HikariSub menampilkan kelompok aktif beserta bacaan hiragananya (seperti *聞 ← ki (き) · 22 cs*).
+
+Jika sebuah suku kata tidak memiliki kanji tersisa, tautkan sendiri sebagai kelompok *kosong*; durasinya ditulis tepat sebelum tag kelompok berikutnya. **Terima baris** hanya menerima sisa saran bila tidak ada kelompok kosong di dalamnya, jadi tautkan kelompok kosong secara manual. Kanji tersisa setelah kelompok terakhir otomatis bergabung ke kelompok terakhir tersebut.
+
+**Lewati baris romaji** dan **Lewati baris kanji** mengeluarkan baris tak berpasangan dari pencocokan agar baris yang dipertahankan bisa dipasangkan ulang. **Sebelumnya** kembali ke pasangan sebelumnya dalam keadaan terakhir.
+
+**Terapkan** menyimpan daftar lewati di dalam subtitel sehingga tetap bertahan saat berkas dibuka ulang atau dipindahkan bolak-balik ke Aegisub 3.4+. Baris yang dilewati menampilkan **Pasangkan lagi** untuk mengembalikannya pada **Terapkan** berikutnya.
+
+### Spasi [#spaces]
+
+Spasi tidak pernah dihitung sebagai karakter maupun suku kata. Ini mencakup spasi biasa, spasi lebar penuh, spasi tanpa putus, tab, `\h`, `\N`, dan `\n`.
+
+- Pada baris kanji, spasi memisahkan kanji yang bersebelahan tanpa ikut masuk ke kelompok; <kbd>→</kbd> langsung melompatinya.
+- Pada baris romaji, suku kata berisi spasi saja bergabung ke kelompok saran sebelumnya (atau kelompok pertama jika berada di awal) dan menambahkan durasinya di sana. Jika **Sarankan pengelompokan** nonaktif, sertakan sendiri ke dalam kelompok.
+- Baris yang ditulis mempertahankan semua spasi di tempatnya, termasuk spasi di awal, akhir, dan spasi beruntun.
+
+```
+Romaji  {\k20}ki{\k20}mi{\k30}no
+Kanji   君 の
+Hasil   {\k40}君 {\k30}の
+```
+
+## Menerima dan menerapkan [#accepting-and-applying]
+
+Menerima baris menandai pasangan sebagai Selesai lalu berpindah ke pasangan belum selesai berikutnya. **Terima semua saran** menandai setiap pasangan berstatus *Disarankan* sebagai Selesai sambil membiarkan pasangan *Periksa* untuk ditinjau manual.
+
+**Terapkan** menulis teks kanji semua pasangan berstatus Selesai ke dalam subtitel sebagai satu langkah urungkan *Pengaturan waktu kanji* dan membiarkan jendela tetap terbuka. Waktu mulai dan waktu selesai baris tidak berubah.
+
+Menutup jendela saat ada pasangan Selesai yang belum diterapkan menanyakan apakah ingin **Terapkan**, **Buang**, atau **Batal**. Menutup berkas subtitel juga menampilkan konfirmasi serupa meski dokumen tidak memiliki perubahan lain yang belum disimpan (**Simpan** menerapkan lebih dulu, lalu menyimpan berkas).
+
+Subtitel tetap bisa disunting selagi jendela terbuka: menyunting salah satu baris dari pasangan Selesai mengubah statusnya menjadi *Berubah*. Saat beberapa tab terbuka, tiap dokumen menyimpan pasangan dan pengelompokannya sendiri.
+
+## Yang ditulis [#what-it-writes]
+
+Setiap kelompok mendapat satu tag karaoke sebelum kanji pertamanya, menjumlahkan durasi suku kata di dalamnya, dan mempertahankan jenis tag suku kata pertama (`\kf` tetap `\kf`). Tag karaoke lama pada baris kanji digantikan; tag ASS lainnya tetap utuh.
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Hasil   {\k40}君{\k30}の{\k45}声{\k35}が{\k22}聞{\k18}こ{\k20}え{\k60}る
+```
+
+## Sorot ganda (#) [#multi-highlight-]
+
+Kelompok gabungan biasanya menyala sekaligus berapa pun jumlah suku kata yang digabungkan. Templat dengan pengubah `multi` dapat menyorot tiap suku kata yang dinyanyikan satu per satu bila suku kata berikutnya ditulis sebagai `#`. Aktifkan **Sorot ganda (#)** untuk menghasilkan bentuk tersebut.
+
+Saat aktif, kanji memegang durasi suku kata pertama, lalu setiap suku kata berikutnya di kelompok yang sama ditulis sesudahnya sebagai `{\k7}#` dengan durasi dan jenis tagnya sendiri. Total durasi baris tetap sama.
+
+```
+Romaji      {\k20}ge{\kf10}ki{\k30}no
+Kanji       撃の
+Nonaktif    {\k30}撃{\k30}の
+Aktif       {\k20}撃{\kf10}#{\k30}の
+```
+
+Kelompok satu suku kata dan kelompok kosong tetap ditulis seperti biasa. Kanji sisa di akhir ditempatkan sebelum suku kata `#` (`{\k20}撃！{\k10}#`).
+
+Opsi ini nonaktif secara bawaan dan diingat antarsesi. Pengaruhnya terjadi saat penulisan, sehingga dapat diubah tepat sebelum mengklik **Terapkan** sambil mengamati perubahan di **Hasil**.
+
+Baris kanji yang sudah berisi suku kata `#` (atau `＃` lebar penuh) dimuat kembali sebagai kelompok: penanda `#` disembunyikan di daftar pasangan, dan jika tag yang ada mencakup setiap suku kata romaji, pasangan langsung terbuka dalam keadaan tertaut.
+
+### Menggabungkan suku kata # [#joining-a--syllable]
+
+Dalam mode Karaoke panel Audio, suku kata `#` tampil sebagai `#`. Klik tengah atau Shift+klik pada batas akan menggabungkan dua suku kata yang bersebelahan. Hasilnya tetap `#` hanya jika kedua bagian adalah `#`; jika tidak, `#` dibuang dan suku kata gabungan mempertahankan teks pasangannya serta total durasinya:
+
+| Gabungan | Hasil |
+| --- | --- |
+| `撃` + `#` | `撃` |
+| `#` + `腐` | `腐` |
+| `#` + `#` | `#` |
+
+Tanda `#` yang berada di dalam teks lain (misalnya `#b`) dianggap teks biasa dan digabung secara normal.
+
+## Furigana [#furigana]
+
+Saat **Furigana** aktif, pengatur waktu juga menuliskan bacaan tiap kelompok setelah kanjinya (seperti `{\k40}君|きみ`), disarankan dari romaji dan UniDic serta dapat disunting di kolom **Bacaan**. Lihat [Furigana](/id/docs/karaoke/furigana#in-the-kanji-timer).
+
+## Urungkan [#undo]
+
+Setiap suntingan di dalam jendela (mengubah ukuran kelompok, menautkan, melepas tautan, menerima, melewati, memasangkan ulang, menyunting bacaan, atau memulihkan saran) dihitung sebagai satu langkah urungkan. <kbd>Ctrl</kbd>+<kbd>Z</kbd> mundur satu langkah dan kembali ke pasangan tersebut. Berpindah pasangan tidak masuk riwayat urungkan. **Terapkan** mengosongkan riwayat urungkan jendela setelah perubahan berpindah ke riwayat dokumen subtitel.

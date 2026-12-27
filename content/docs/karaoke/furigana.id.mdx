@@ -1,0 +1,133 @@
+---
+title: "Furigana"
+description: "Tambahkan bacaan kanji ke baris karaoke, biarkan Pengatur waktu kanji menyarankannya dari romaji dan UniDic, lalu render dengan templat furi."
+---
+
+import furiganaLight from './images/furigana-kanji-timer-light.webp';
+import furiganaDark from './images/furigana-kanji-timer-dark.webp';
+import videoFuriganaLight from './images/furigana-video-light.webp';
+import videoFuriganaDark from './images/furigana-video-dark.webp';
+
+Furigana adalah kana berukuran kecil di atas kanji untuk menunjukkan cara bacanya. Di baris karaoke, satu suku kata membawa bacaannya setelah garis tegak: `{\k40}君|きみ`. [Pemroses templat](/id/docs/karaoke/templater) membuang garis tegak beserta bacaannya dari teks suku kata dasar, sementara templat `furi` menaruh tiap bacaan tepat di atas kanjinya memakai gaya furigana yang lebih kecil.
+
+Bacaan dapat diketik manual atau ditulis otomatis oleh [Pengatur waktu kanji](/id/docs/karaoke/kanji-timer) menggunakan suku kata romaji dan kamus bahasa Jepang bawaan HikariSub.
+
+## Dalam baris karaoke [#in-a-karaoke-line]
+
+Teks sebelum `|` adalah **dasar** suku kata; teks sesudahnya adalah bacaannya. Suku kata tanpa garis tegak tidak membawa furigana.
+
+| Ditulis | Arti |
+| --- | --- |
+| `君\|きみ` | 君, dibaca きみ |
+| `#\|み` | Sorotan tambahan dari suku kata sebelumnya dengan bagian bacaannya sendiri |
+| `声\|!こえ` | `!` setelah garis tegak memulai kelompok furigana baru |
+| `声\|<こえ` | `<` memulai kelompok baru dan mengizinkan bacaan lebar menjorok ke tepi kiri |
+
+Karakter lebar penuh `｜`, `＃`, `！`, dan `＜` bekerja dengan cara yang sama.
+
+```
+{\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+Suku kata berurutan yang memiliki furigana membentuk satu kelompok, menempatkan bacaan berdampingan dan rata tengah di atas gabungan teks dasarnya. Suku kata tanpa furigana, atau awalan `!` maupun `<`, memutus kelompok. Bacaan yang lebih lebar daripada dasarnya meluber ke kanan; setelah `<`, bacaan tetap rata tengah dan meluber seimbang ke kedua sisi.
+
+<figure>
+  <ThemedImage
+    light={videoFuriganaLight}
+    dark={videoFuriganaDark}
+    alt="Baris karaoke di atas video, 夜空の星を見る, dengan bacaan よぞら di atas 夜空 dan ほし di atas 星 pada pratinjau baris 3 di panel Video"
+    width={702}
+    height={503}
+    className="rounded-lg border"
+  />
+  <figcaption>Bacaan ditempatkan di atas kanjinya. Subtitel: Jibrill.</figcaption>
+</figure>
+
+## Templat furigana [#furigana-templates]
+
+Pemroses templat memisahkan bacaan dari setiap baris karaoke, sehingga dalam templat `syl`, `line`, dan `char`, teks suku kata hanya berisi teks dasarnya.
+
+Templat `furi` dan baris `code furi` berjalan sekali per bagian furigana. Di dalamnya, `syl` adalah bagian furigana tersebut (teksnya berupa bacaan) dan `basesyl` adalah suku kata induknya. Tiap bagian mewarisi waktu suku kata atau sorotan `#`-nya, dan variabel posisi seperti `$x` dan `$y` menempatkannya di atas baris dasar. Templat `furichar` ala [karaOK](/id/docs/karaoke/templater#karaok-templates) berjalan sekali per karakter dari tiap bacaan dengan penempatan di atas baris yang sama. Baris furigana hasil generasi memakai gaya furigana yang cocok (pemroses templat otomatis menambahkan satu gaya untuk setiap gaya yang belum memilikinya, seperti *Default-furigana*, dengan ukuran separuhnya).
+
+Dua templat berikut merender satu baris beserta furigananya:
+
+```
+template syl    {\pos($x,$y)}
+template furi   {\pos($x,$y)}
+```
+
+Di [Penyunting templat](/id/docs/karaoke/template-editor#adding-a-template), tombol **Baru** menyediakan **Templat untuk setiap suku kata furigana** dan **Kode untuk setiap suku kata furigana**.
+
+## Di Pengatur waktu kanji [#in-the-kanji-timer]
+
+Aktifkan **Furigana** di bilah atas Pengatur waktu kanji (nonaktif secara bawaan, diingat antarsesi). Saat aktif, pengatur waktu menambahkan bacaan setiap kelompok kanji bersama tag karaokenya.
+
+<figure>
+  <ThemedImage
+    light={furiganaLight}
+    dark={furiganaDark}
+    alt="Pengatur waktu kanji dengan Furigana aktif: きみ di atas 君, こえ di atas 声, dan き di atas kelompok aktif 聞; kolom Bacaan berisi き; baris Hasil menampilkan 君|きみ, 声|こえ, dan 聞|き setelah tag karaokenya"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>聞, yang dinyanyikan *ki*, sedang aktif. Bacaannya, き, berada di kolom Bacaan.</figcaption>
+</figure>
+
+Tiap kelompok menampilkan bacaannya di atas kanjinya: abu-abu untuk saran, warna teks biasa untuk bacaan yang diketik manual. Hanya kanji yang mendapat bacaan; kana di dalam kelompok dilewati dan kelompok berisi kana saja tidak diberi bacaan. Bacaan ditentukan dalam urutan berikut:
+
+1. Bacaan yang diketik manual.
+2. Kana yang diturunkan dari suku kata romaji kelompok tersebut (*ki mi* menghasilkan きみ).
+3. Bacaan kamus saat romajinya bukan kana (愛 yang dinyanyikan *love* menghasilkan あい).
+
+Titik kecil menandai kelompok yang bacaan nyanyiannya berbeda dari kamus (sering terjadi pada lirik lagu, misalnya 永遠 yang dinyanyikan *towa* / とわ alih-alih えいえん). Pengatur waktu tetap mempertahankan bacaan nyanyiannya.
+
+### Kolom Bacaan [#the-reading-field]
+
+Saat **Furigana** aktif, kolom **Bacaan** muncul di bawah kelompok setiap kali kelompok aktif mengandung kanji. Di sampingnya, *Kamus: えいえん* mencatat bacaan kamus yang berbeda, dan *Tidak dinyanyikan dalam kana* menandakan saran diambil dari kamus.
+
+- **Mengubah bacaan:** ketik di kolom lalu tekan <kbd>Enter</kbd> atau pindahkan fokus keluar (<kbd>Enter</kbd> juga mengembalikan fokus ke kelompok). Setiap suntingan menjadi satu langkah urungkan <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+- **Menghapus furigana:** kosongkan kolomnya.
+- **Beberapa rentang kanji dalam satu kelompok** (misalnya 心の声): pisahkan bacaan dengan spasi (`こころ こえ`). Karakter spasi jenis apa pun berfungsi (termasuk spasi lebar penuh, spasi tanpa putus, dan tab), dan spasi berlebih diabaikan. Jika jumlahnya tidak cocok dengan jumlah rentang, seluruh teks diletakkan pada rentang pertama.
+- **Gunakan saran:** membuang bacaan ketikan untuk kelompok aktif dan memulihkan saran (nonaktif jika belum ada bacaan yang diketik).
+
+Bacaan yang diketik manual tidak pernah ditimpa oleh saran, bahkan saat mengelompokkan ulang, menyalakan/mematikan Sarankan pengelompokan, atau mengklik **Terima semua saran**.
+
+Kolom Bacaan, **Gunakan saran**, dan **Terima semua saran** belum memiliki pintasan bawaan.
+
+### Yang ditulis [#what-it-writes]
+
+Baris Hasil mempratinjau keluaran yang akan ditulis oleh **Terapkan**:
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Hasil   {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+- Saat kelompok campuran kanji dan kana cocok sejajar dengan suku katanya, tiap rentang ditulis terpisah agar hanya kanji yang membawa bacaan (`{\k22}聞|き{\k18}こ`). Jika tidak, seluruh kelompok membawa bacaannya (`{\k40}聞こ|きこ`).
+- Dengan [Sorot ganda (#)](/id/docs/karaoke/kanji-timer#multi-highlight-) aktif, setiap suku kata mendapat kananya sendiri bila bacaan cocok dengan romaji yang dinyanyikan (`{\k18}君|き{\k22}#|み`). Jika tidak, seluruh bacaan ditaruh pada suku kata pertama dan suku kata `#` dibiarkan tanpa bacaan.
+- Pengatur waktu tidak pernah menulis `!` atau `<`.
+
+Membuka baris kanji yang sudah memiliki tag karaoke dan furigana memuat bacaan tersebut sebagai bacaan ketikan manual. Mematikan **Furigana** tetap menjaga bacaan ketikan sehingga tidak pernah menghapus bacaan yang sudah ada; untuk menghapus satu bacaan, aktifkan **Furigana** lalu kosongkan kolom Bacaannya.
+
+## Kamus bacaan [#the-reading-dictionary]
+
+Saran kamus memakai MeCab dengan UniDic 2.1.2 yang disertakan dalam setiap paket HikariSub di `Dictionary/unidic-lite` di sebelah program (sekitar 250 MB). Kamus ini tidak disalin ke [folder pengguna](/id/docs/automation/user-folder#bundled-scripts-and-dictionaries), dan tidak ada pengaturan untuk menunjuk ke lokasi lain.
+
+HikariSub memuat kamus pertama kali saat **Furigana** dinyalakan di Pengatur waktu kanji. Bacaan menggunakan ejaan kana alih-alih pemanjangan fonetis (永遠 menghasilkan えいえん, bukan えーえん).
+
+Jika kamus gagal dimuat, Pengatur waktu kanji menampilkan *Tidak ada kamus bacaan: bacaan hanya diambil dari romaji.* Bacaan romaji tetap berfungsi, tetapi romaji non-kana tidak mendapat bacaan cadangan dan titik penanda bacaan puitis tidak muncul. HikariSub mencoba membuka kamus sekali per peluncuran; pasang ulang lalu mulai ulang HikariSub untuk memulihkannya.
+
+## Pengaturan [#settings]
+
+Furigana tidak memiliki entri di **Berkas › Pengaturan**. Hanya ada sakelar **Furigana** di Pengatur waktu kanji yang disimpan bersama **Sarankan pengelompokan** dan **Sorot ganda (#)**.
+
+## Masalah yang sering terjadi [#what-goes-wrong]
+
+- **Tidak ada bacaan muncul di atas kanji.** Tambahkan templat `furi`; templat `syl` dan `line` hanya mengeluarkan teks dasar.
+- **Garis tegak dan bacaan ikut muncul dalam teks.** Templat `keeptags` menuliskan teks suku kata apa adanya, termasuk `|` dan bacaannya.
+- **Bacaan menelan suku kata berikutnya.** Mode Karaoke di panel Audio memperlakukan `|` dan bacaan sebagai karakter biasa: menggabungkan `君|きみ` dan `の` menghasilkan `君|きみの`, dan memisah di tengah bacaan memindahkan ekornya ke suku kata dasar baru. Atur waktu suku kata lebih dulu, lalu tambahkan bacaan di Pengatur waktu kanji (lihat [Pisah dan gabung](/id/docs/karaoke/split-and-join#joining)).
+- **`|` ikut dikelompokkan sebagai kanji.** Pada baris kanji tanpa tag karaoke, pengatur waktu menganggap `|` dan bacaannya sebagai karakter biasa. Biarkan baris kanji yang belum diberi waktu bersih dari bacaan, lalu tambahkan lewat pengatur waktu.
+- **`!` atau `<` hilang.** Pengatur waktu membuang keduanya saat menulis ulang baris; tambahkan lagi sesudah **Terapkan**.
+- **Saran bacaan keliru.** Lirik lagu sering berbeda dari bacaan kamus, dan romaji bisa saja mengandung salah tik. Periksa kelompok bertanda titik lalu ketikkan bacaan yang benar bila perlu.

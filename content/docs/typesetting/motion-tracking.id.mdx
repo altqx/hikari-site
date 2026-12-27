@@ -1,0 +1,124 @@
+---
+title: "Pelacakan gerak"
+description: "Lacak tulisan dengan data gerak After Effects dari Mocha atau Blender, kembalikan atau salin trek, perpanjang pelacakan, serta ambil sampel warna atau pudar dari video."
+---
+
+**Video › Pelacakan** membuat tulisan mengikuti gerakan video dengan membawa alur kerja bawaan yang setara dengan Aegisub-Motion, Derive Track, Derive Perspective Track, Extrapolate Move, dan Extrapolate Tracking:
+
+| Perintah | Fungsi |
+| --- | --- |
+| **Terapkan data gerak…** | Menggerakkan baris terpilih memakai data gerak After Effects, satu baris per bingkai |
+| **Terapkan data Power-Pin…** | Menyesuaikan baris terpilih pada bidang terlacak dengan data Power-Pin. Lihat [Pelacakan perspektif](/id/docs/typesetting/perspective#perspective-tracking) |
+| **Kembalikan data gerak** | Mengembalikan baris hasil pelacakan ke baris aslinya |
+| **Salin data gerak dari baris** | Menyalin gerak per bingkai dari baris sebagai data bingkai kunci After Effects |
+| **Salin data Power-Pin dari baris** | Menyalin bidang perspektif dari baris sebagai data Power-Pin |
+| **Perpanjang baris terlacak…** | Memperpanjang baris terlacak untuk beberapa bingkai tambahan sebelum atau sesudah trek |
+| **Ekstrapolasi \move ke seluruh baris** | Memperpanjang `\move` berwaktu dengan kecepatan yang sama ke sepanjang durasi baris |
+
+Semua perintah selain **Kembalikan data gerak** dan **Ekstrapolasi \move ke seluruh baris** membutuhkan video terbuka karena data pelacakan dihitung per bingkai. Belum ada pintasan bawaan; atur di **Berkas › Pengaturan › Pintasan**.
+
+Setiap perintah yang mengubah baris membuat satu langkah urungkan dan langsung memilih baris hasilnya.
+
+## Menerapkan data gerak [#applying-motion-data]
+
+1. Lacak tulisan di Mocha atau Blender lalu salin hasilnya sebagai data bingkai kunci After Effects (format yang sama dengan yang dibaca Aegisub-Motion).
+2. Buat typesetting tulisan pada satu bingkai lalu pilih barisnya, dengan waktu yang mencakup bingkai dalam data.
+3. Buka **Video › Pelacakan › Terapkan data gerak…**.
+4. Masukkan data ke **Data gerak** dengan menempel langsung, mengklik **Tempel**, atau mengklik **Buka berkas…** untuk berkas `.txt`. Jika papan klip sudah berisi data gerak, HikariSub mengisinya secara otomatis.
+5. Atur **Relatif terhadap bingkai** ke bingkai tempat typesetting dibuat. Penomoran dimulai dari 1 (bingkai pertama pilihan) dengan nomor bingkai video tampil di sampingnya; nilainya otomatis mengarah ke bingkai video saat ini jika berada di dalam rentang pilihan.
+6. Pilih properti yang mengikuti trek, lalu klik **Terapkan**.
+
+Pada berkas `.ass`, setiap baris terpilih dipecah menjadi satu baris per bingkai lengkap dengan posisi, skala, dan rotasi bingkai tersebut. Pada [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss), data disimpan sebagai blok `[motion]` aktif sehingga baris sumber tetap dapat disunting dan baris terlacak ikut diperbarui saat disunting; klik kanan baris sumber untuk **Sunting gerak…**, **Salin efek**, **Tempel efek**, **Hapus gerak**, atau **Patenkan**. Seluruh perubahan dicatat sebagai satu langkah urungkan, *Terapkan data gerak*.
+
+Masukannya berupa data bingkai kunci After Effects 6.0 berisi **Position**, **Scale**, dan **Rotation**. Di bawah kotak masukan, jendela menampilkan jumlah bingkai, laju bingkai dan resolusi pelacakan, rentang bingkai pilihan yang tercakup, atau galat apa pun. Tombol **Terapkan** tetap nonaktif sampai data mencakup seluruh pilihan.
+
+Opsi yang dipilih tetap tersimpan untuk pemakaian berikutnya.
+
+### Apa yang mengikuti data [#what-follows-the-data]
+
+| Opsi | Fungsi | Bawaan |
+| --- | --- | --- |
+| **Posisi**, dengan **x** dan **y** | Menggerakkan baris mengikuti posisi terlacak pada kedua sumbu atau satu sumbu | Aktif, keduanya |
+| **Absolut** | Menempatkan baris langsung di koordinat terlacak alih-alih menggeser dari bingkai relatif | Nonaktif |
+| **Skala** | Menskalakan baris mengikuti trek; **Garis tepi**, **Bayangan**, dan **Buram** ikut diskalakan (buram sesuai **%** di sampingnya) | Aktif, ketiganya, 100% |
+| **Rotasi** | Memutar baris mengikuti trek | Nonaktif |
+| **Titik asal** | Menggerakkan `\org` setiap baris mengikuti trek | Nonaktif |
+| **Klip persegi panjang**, **Klip vektor** | Menggerakkan klip mengikuti trek | Aktif, keduanya |
+| **Persegi panjang ke vektor** | Mengubah klip persegi panjang menjadi klip vektor saat melacak | Nonaktif |
+| **Klip saja** | Menggerakkan klip tanpa menggerakkan teks | Nonaktif |
+| **Lacak klip dengan data lain** | Menambahkan kotak **Data klip** untuk melacak klip secara terpisah (jumlah bingkai dan bingkai relatif harus sama) | Nonaktif |
+| **Patenkan transformasi dan pudar** | Mengevaluasi `\t` dan efek pudar menjadi nilai per bingkai; jika nonaktif, tetap mempertahankan tag dengan waktu yang digeser ke tiap bingkai | Aktif |
+| **Satu baris dengan \move dan \t** | Menulis satu baris memakai `\move` dan `\t` alih-alih baris per bingkai (mendukung karaoke) | Nonaktif |
+| **Ekstrapolasi melampaui data** | Memperpanjang data pelacakan yang lebih pendek agar mengisi seluruh pilihan (detail di bawah) | Nonaktif |
+
+### Data lebih pendek dari baris [#data-shorter-than-the-lines]
+
+Jika jumlah bingkai data pelacakan lebih sedikit daripada pilihan, centang **Ekstrapolasi melampaui data** untuk memperpanjangnya ke bingkai tersisa. Atur **Data dimulai pada bingkai** untuk menempatkan data di dalam rentang pilihan; bingkai sebelum dan sesudahnya akan diekstrapolasi. Jendela menunjukkan jumlah bingkai yang diekstrapolasi di kedua sisi dan memberi peringatan jika kecocokan kurva buruk, misalnya *Posisi kurang cocok di bagian akhir; periksa bingkai 1210–1214.*
+
+Jika ekstrapolasi dimatikan, data yang lebih pendek atau lebih panjang daripada pilihan tidak dapat diterapkan, dan jendela melaporkan kedua jumlah bingkainya.
+
+## Mengembalikan pelacakan [#reverting]
+
+**Video › Pelacakan › Kembalikan data gerak** memulihkan setiap baris terlacak yang dipilih kembali ke baris aslinya di seluruh bingkai terlacak dalam satu langkah urungkan. Perintah ini juga dapat memulihkan baris yang dibuat oleh skrip Aegisub-Motion, dan sebaliknya Aegisub-Motion juga dapat memulihkan baris hasil pelacakan HikariSub.
+
+## Menyalin pelacakan dari baris [#copying-tracking-out-of-lines]
+
+Kedua perintah salin menempatkan data di papan klip dan menampilkan pemberitahuan berisi jumlah bingkai yang disalin.
+
+- **Salin data gerak dari baris** membaca baris per bingkai terpilih milik satu tulisan (bingkai berurutan dengan teks dan lapisan sama) lalu menyalin `\pos` (atau `\move`), `\fscx`, `\fscy`, dan `\frz` sebagai data bingkai kunci After Effects pada laju bingkai video. Menerapkan ulang data tersebut ke baris pertama akan menghasilkan baris yang sama.
+- **Salin data Power-Pin dari baris** menyalin bidang perspektif baris terpilih sebagai data Power-Pin untuk [Pelacakan perspektif](/id/docs/typesetting/perspective#perspective-tracking). Baris tanpa bidang tersimpan mengekspor segi empat teksnya. Baris yang tumpang tindih atau mengandung `\move` tidak dapat disalin; salin satu tulisan sekaligus.
+
+## Memperpanjang baris terlacak [#extending-tracked-lines]
+
+**Video › Pelacakan › Perpanjang baris terlacak…** melanjutkan trek melewati awal atau akhir saat pelacak kehilangan tulisan terlalu cepat atau terlambat.
+
+1. Pilih dua atau lebih baris per bingkai dari satu tulisan yang masing-masing diam pada bingkainya dengan `\pos`.
+2. Buka **Perpanjang baris terlacak…**.
+3. Pada **Tambahkan**, tentukan jumlah bingkai yang ingin ditambah (bawaan 4) lalu pilih **sebelum baris pertama** atau **setelah baris terakhir**.
+4. Biarkan **Pindahkan titik asal (\org)** tercentang (bawaan) agar `\org` di setiap baris baru ikut bergerak mengikuti kurva.
+5. Klik **Perpanjang**.
+
+HikariSub mencocokkan kurva pada posisi, skala, dan rotasi baris lalu menambah bingkai terlacak di awal atau akhir memakai kurva tersebut. Jendela menampilkan kualitas kecocokan, misalnya *Cocok pada posisi, skala, dan rotasi di 12 baris terpilih (derajat 2, galat 0,41 px).* (atau *…di 12 bingkai data gerak…* pada berkas `.hss`), serta memperingatkan bila kecocokannya buruk. Seluruh perpanjangan menjadi satu langkah urungkan, *Perpanjang baris terlacak*.
+
+## Ekstrapolasi \move [#extrapolating-move]
+
+**Video › Pelacakan › Ekstrapolasi \move ke seluruh baris** memperpanjang `\move` berwaktu pada tiap baris terpilih agar bergerak dengan kecepatan yang sama di sepanjang durasi baris, lalu melaporkan jumlah baris yang berubah.
+
+## Melacak warna [#tracking-a-colour]
+
+**Video › Lacak warna…** mengambil sampel warna satu piksel video di seluruh bingkai baris terpilih dan menuliskan tag yang cocok, sehingga tulisan mengikuti perubahan pencahayaan atau warna adegan. Perintah ini memerlukan video terbuka dan belum memiliki pintasan bawaan (<kbd>Shift</kbd>+klik item menu atau atur di **Berkas › Pengaturan › Pintasan**).
+
+Perintah ini menjeda pemutaran dan terbuka pada bingkai saat ini (diambil sampelnya tanpa subtitel). Klik bingkai untuk memilih titik, ketik **X** dan **Y**, atau geser tipis dengan tombol panah. **Ikuti data pelacakan** memindahkan titik tersebut antarbingkai memakai data pelacakan After Effects dari papan klip (satu baris per bingkai dari baris aktif, relatif terhadap bingkai saat ini).
+
+- **Warna** menuliskan kanal yang dicentang dari `\c`, `\2c`, `\3c`, dan `\4c` (`\c` tercentang secara bawaan).
+- **Alfa** menuliskan tag `\alpha` atau `\1a`–`\4a` yang dicentang berdasarkan seberapa dekat piksel sampel di antara **Warna tulisan** (`&H00&`) dan **Warna latar belakang** (`&HFF&`), dengan abu-abu tengah antara hitam dan putih menghasilkan `&H7F&`. Awalnya kedua warna ini disetel hitam dan putih; **Gunakan warna titik** menyalin warna sampel pada bingkai saat ini.
+- **Lewati warna berulang** (aktif secara bawaan) tidak menuliskan tag pada bingkai yang nilainya sama dengan bingkai sebelumnya.
+
+Setiap baris terpilih mendapat nilai bingkainya sendiri: tag biasa untuk bingkai pertama, lalu tag `\t` untuk bingkai berikutnya (misalnya `\alpha&H00&\t(40,40,\alpha&H7F&)`). Bingkai yang titiknya tidak terbaca tidak menulis apa pun. Tag baru masuk ke blok tag pertama pada baris, menggantikan tag sejenis di sana. Jendela menampilkan pratinjau warna sampel dan tag hasilnya, serta memperbarui video secara langsung sebelum tombol **Terapkan** diklik (satu langkah urungkan, *Lacak warna*).
+
+## Mencari pudar [#finding-a-fade]
+
+**Video › Cari pudar…** menghitung tag `\fad` untuk baris aktif dengan mendeteksi kapan tulisan mulai muncul dan menghilang pudar di video. Seperti **Lacak warna…**, perintah ini memerlukan video terbuka dan belum memiliki pintasan bawaan.
+
+Arahkan video lebih dulu ke bingkai di dalam baris saat tulisan terlihat penuh. Cari pudar menjeda pemutaran dan mengambil sampel bingkai tersebut tanpa subtitel. Pilih satu titik pada tulisan seperti di [Melacak warna](#tracking-a-colour). Jika baris sudah memiliki klip satu titik (misalnya `\clip(m 385 93)`), Cari pudar otomatis memakai titik tersebut dan menghapus klipnya saat pudar diterapkan. **Ikuti data pelacakan** bekerja sama persis seperti di Lacak warna.
+
+- **Pudar masuk** berakhir pada bingkai pertama baris (hingga bingkai saat ini) yang warna sampelnya berada dalam batas **Toleransi** terhadap warna bingkai saat ini.
+- **Pudar keluar** dimulai pada bingkai pertama setelah bingkai saat ini yang warnanya keluar dari batas **Toleransi**. Setiap bingkai diperiksa, sehingga kedipan singkat dapat memicunya lebih awal.
+- **Toleransi** (bawaan 5) adalah jarak RGB maksimum yang masih dianggap warna sama.
+- Bingkai yang titiknya tidak terbaca tidak dihitung sebagai keduanya, dan pudar yang lebih pendek dari setengah bingkai menjadi 0.
+
+Jendela menampilkan grafik jarak warna tiap bingkai bersama batas akhir pudar masuk dan awal pudar keluar yang terdeteksi, serta memperingatkan bila tidak ada bingkai sebelumnya yang cocok atau warna tidak berubah sampai akhir baris. Hapus centang **Pudar masuk** atau **Pudar keluar** untuk mendeteksi satu sisi saja; sisi yang tidak dicentang mempertahankan nilai lamanya (atau 0). Tag `\fad` hasil menggantikan `\fad` yang sudah ada atau disisipkan ke blok tag pertama (`{\pos(1,2)}x` menjadi `{\fad(220,300)\pos(1,2)}x`). Video menampilkan pratinjau pudar sebelum tombol **Terapkan** diklik (satu langkah urungkan, *Cari pudar*).
+
+## Beralih dari Aegisub-Motion [#coming-from-aegisub-motion]
+
+Aegisub-Motion 1.1.2 dan skrip pelacakan lain tetap disertakan tanpa perubahan di HikariSub. **Terapkan data gerak…** menghasilkan baris yang sama seperti Aegisub-Motion, dengan beberapa perbedaan berikut:
+
+- **Relatif terhadap bingkai** dihitung dari 1 sampai jumlah bingkai; angka 0, negatif, dan nomor bingkai absolut tidak digunakan.
+- Data rotoshape Shake tidak didukung.
+- Jalur berkas yang diketik ke kotak tidak dibaca; gunakan **Buka berkas…**.
+- Tag `\move` menahan posisi awal dan akhirnya di luar rentang waktunya sebelum pelacakan (mengikuti perender), sehingga mencegah melampaui target.
+- Saat **Patenkan transformasi dan pudar** aktif, `\1a`, `\3a`, dan `\4a` dari gaya hanya ditambahkan ke baris yang memang memiliki pudar untuk dipatenkan.
+- Terapkan dan Kembalikan otomatis memilih baris yang dihasilkan atau dipulihkan.
+- **Satu baris dengan \move dan \t** mendukung baris karaoke.
+- Kedua perintah salin menggunakan laju bingkai video alih-alih angka tetap 23,976.
+- Waktu baris per bingkai dipotong ke sentidetik sesuai standar pengaturan waktu ASS. Aegisub-Motion membulatkan ke sentidetik terdekat, sehingga sebagian barisnya bergeser 10 ms beserta waktu `\k`, `\t`, `\fade`, atau `\move` yang diturunkan darinya.

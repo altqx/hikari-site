@@ -1,0 +1,72 @@
+---
+title: "Keahlian"
+description: "Tambahkan instruksi teks yang dapat dipakai ulang bagi agen AI di folder pengguna atau di dalam Proyek."
+---
+
+Keahlian adalah folder berisi instruksi yang dibaca [agen](/id/docs/ai/agent) ketika permintaan cocok dengan keahlian tersebut. Sembilan keahlian sudah terpasang di HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting**, dan **video-cut-mux-burn**. Keahlian pribadi dapat ditambahkan di folder pengguna, dan Proyek dapat membagikan keahliannya sendiri.
+
+Setiap utas melihat nama dan deskripsi semua keahlian. Agen memuat isi instruksi keahlian saat tugasnya cocok, lalu membaca berkas pendukung di dalam foldernya hanya bila diperlukan.
+
+Keahlian hanyalah teks biasa. Keahlian tidak menjalankan kode dan tidak memberikan izin tambahan: setiap tindakan setelah membaca keahlian tetap mengikuti [mode](/id/docs/ai/agent#modes) utas. Saat **Matikan semua fitur AI** dicentang, keahlian tidak dimuat.
+
+Utas yang berjalan pada [Claude Code, Codex, atau agen ACP](/id/docs/ai/agent#agents-on-this-computer) menerima keahlian yang sama dengan utas penyedia, termasuk keahlian Proyek. Agen MCP eksternal hanya melihatnya bila diizinkan secara eksplisit: lihat [Agen di luar HikariSub](#agents-outside-hikarisub).
+
+## Menambahkan keahlian sendiri [#adding-your-own]
+
+Buat folder berisi berkas `SKILL.md` di bawah `ai/skills` dalam [folder pengguna](/id/docs/automation/user-folder#whats-in-it). Keahlian mengikuti [format Agent Skills](https://agentskills.io/specification), sehingga keahlian yang dibuat untuk agen lain juga bekerja di sini.
+
+```md
+---
+name: sign-colours
+description: Matching sign colours to the video. Use it when the user asks to colour a sign like the one on screen.
+---
+
+# Sign colours
+
+1. Take the colour from the frame under the sign.
+2. …
+```
+
+- `name` harus sama persis dengan nama folder: huruf kecil, angka, dan tanda hubung, maksimal 64 karakter.
+- `description` menjelaskan cakupan keahlian dan kapan harus dipakai, maksimal 1.024 karakter. Agen memilih keahlian semata-mata dari deskripsinya.
+- Berkas tambahan di dalam folder (seperti `references/terms.md`) dibaca sebagai teks biasa saat diperlukan; tidak ada berkas di dalam keahlian yang dieksekusi.
+
+Keahlian baru atau hasil suntingan mulai berlaku pada utas berikutnya. Keahlian tidak valid, misalnya tanpa deskripsi, akan dilewati.
+
+## Keahlian milik Proyek [#a-projects-skills]
+
+[Proyek](/id/docs/basics/files-and-formats#projects) dapat menyimpan keahlian bersama di `.hikari/skills` memakai format yang sama.
+
+Sebuah utas memakai keahlian Proyek dari jendela tempat utas dimulai, dan mempertahankan Proyek itu meski utas dibuka lagi di jendela lain; utas yang dimulai tanpa Proyek tidak menerimanya. Keahlian Proyek tetap dimuat meski folder belum dipercaya, karena hanya berupa teks dan tidak memberi izin. HikariSub memberi label asal tiap keahlian (Proyek atau pribadi) dan mengingatkan agen di atas setiap keahlian bahwa isinya sebatas panduan. Jika `.hikari` atau `.hikari/skills` berupa tautan simbolis, keahlian Proyek diabaikan.
+
+## Prioritas keahlian [#which-one-wins]
+
+Jika dua keahlian memakai nama sama, urutannya adalah Proyek, lalu pribadi, lalu bawaan. Keahlian berprioritas lebih tinggi menyembunyikan nama yang sama di bawahnya:
+
+- Keahlian pribadi dengan nama keahlian bawaan akan menimpanya, sehingga keahlian bawaan bisa disesuaikan dengan menyalinnya ke folder pengguna.
+- Keahlian Proyek menimpa keahlian pribadi maupun bawaan.
+- Keahlian yang tidak valid tidak pernah menimpa keahlian yang valid.
+
+## Di Pengaturan [#in-settings]
+
+**Berkas › Pengaturan › AI › Keahlian** mendaftar keahlian yang aktif untuk utas di jendela tersebut (pada tab **Pribadi** di jendela Proyek). Daftar ini bersifat baca-saja.
+
+- Keahlian dikelompokkan di bawah **Proyek ini** (`.hikari/skills`, saat Proyek terbuka), **Pribadi** (`ai/skills`), dan **Bawaan**, masing-masing menampilkan cip **Proyek**, **Pribadi**, atau **Bawaan**, deskripsi, dan jumlah berkasnya.
+- Keahlian yang tertimpa tetap tampil dengan coretan, disertai catatan *Disembunyikan oleh proyek ini.* atau *Digantikan oleh milik Anda.*
+- Keahlian tidak valid tampil disertai peringatan dan alasannya, seperti *SKILL.md tidak memiliki deskripsi.*, beserta jumlah keahlian yang dilewati di bawah daftar.
+- Keahlian yang melebihi batas berkas menampilkan jumlah berkas yang disertakan.
+- **Buka folder** membuka `ai/skills` (membuatnya jika belum ada), dan **Buka folder proyek** melakukan hal sama untuk `.hikari/skills`. Hanya pengguna yang dapat menulis di sana, bukan AI.
+- **Baca ulang folder** menyegarkan daftar; daftar juga otomatis disegarkan setiap kali halaman dibuka.
+- **Tentang keahlian** membuka halaman panduan ini.
+
+## Agen di luar HikariSub [#agents-outside-hikarisub]
+
+Agen yang [terhubung melalui MCP](/id/docs/ai/connect-an-agent) tidak melihat keahlian secara bawaan. Centang **Berkas › Pengaturan › AI › MCP › Izinkan mereka membaca keahlian Anda** (muncul setelah **Izinkan agen di luar HikariSub menyunting melalui MCP** dinyalakan) untuk membuka akses ke keahlian pribadi, sembilan keahlian bawaan, dan keahlian Proyek jendela aktif lewat metode MCP SEP-2640 (`skills/list`, `skills/get`, dan `skill://<name>/<path>`, dengan cadangan `read_skill`). Keahlian juga tidak memberi izin apa pun bagi agen eksternal.
+
+## Batas [#limits]
+
+Per folder, HikariSub memuat hingga 100 keahlian, maksimal 100 berkas per keahlian, kedalaman maksimal empat folder, dan 256 KiB per berkas. Berkas tersembunyi, folder tersembunyi, dan tautan simbolis dilewati agar keahlian tidak menjangkau luar direktorinya. Jika satu keahlian punya lebih dari 100 berkas, berkas terawal menurut urutan abjad yang diambil dan `SKILL.md` selalu disertakan, sehingga hasilnya identik di Linux dan Windows.
+
+## Data yang dikirim [#what-is-sent]
+
+Nama dan deskripsi setiap keahlian selalu ikut dikirim bersama setiap permintaan utas; isi berkas keahlian baru dikirim saat agen membacanya. Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai).

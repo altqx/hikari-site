@@ -1,0 +1,193 @@
+---
+title: "Folder pengguna"
+description: "Temukan lokasi folder pengguna HikariSub, kenali isi tiap berkas dan subfoldernya, serta cadangkan atau pindahkan konfigurasi."
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+Seluruh pengaturan, pintasan, skrip dan modul otomatisasi, kamus, katalog, tata letak tersimpan, serta simpan otomatis berada di satu **folder pengguna**. Cukup cadangkan folder ini untuk menyimpan seluruh konfigurasi. Memperbarui atau mencopot pemasangan HikariSub tidak pernah menghapusnya.
+
+Di dalam skrip otomatisasi, `?user` merujuk ke folder ini, sama seperti di Aegisub.
+
+## Lokasinya [#where-it-is]
+
+| Versi | Folder pengguna |
+| --- | --- |
+| Pemasang Windows | `%APPDATA%\HikariSub` |
+| Linux: AppImage, deb, rpm | `~/.config/hikarisub`, atau `$XDG_CONFIG_HOME/hikarisub` jika ditetapkan |
+| Linux: Flatpak | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| Portabel zip atau tar.gz | `user` di dalam folder hasil ekstrak |
+
+Buka folder ini lewat **Bantuan › Buka folder pengguna**, lewat **Berkas › Pengaturan › Umum › Folder › Folder pengguna** (**Buka**), atau tombol **Buka folder** di langkah **Berkas Anda** pada [jendela mulai cepat](/id/docs/get-started/getting-started-window#your-files).
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="Menu Bantuan terbuka di atas halaman Beranda: Mulai cepat, Panduan pengguna pada F1, Yang baru, Laporkan masalah…, Buka folder pengguna (tersorot), Periksa pembaruan, Tentang, dan Kredit"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>Bantuan › Buka folder pengguna.</figcaption>
+</figure>
+
+Indeks video dan tembolok audio disimpan di luar folder pengguna karena HikariSub dapat membuatnya kembali: `%LOCALAPPDATA%\HikariSub\cache` di Windows dan `~/.cache/hikarisub` di Linux (termasuk salinan portabel). Folder tembolok ini juga menyimpan [laporan eror fatal dan laporan macet](/id/docs/help/reporting-problems#crash-and-freeze-reports) serta antrean [data penggunaan](/id/docs/help/what-is-sent).
+
+Untuk mengubah lokasinya, jalankan HikariSub dengan variabel lingkungan `HIKARISUB_USER_DIR` yang menunjuk ke folder lain.
+
+## Isinya [#whats-in-it]
+
+```text
+settings.toml           pengaturan
+hotkeys.toml            pintasan
+state.json              keadaan yang diingat HikariSub: posisi jendela, berkas terbaru, dan lainnya
+layout.json             tata letak panel saat ini
+last-session.json       sesi terakhir
+shapes.toml             bentuk dari Sunting bentuk
+tags.toml               tag dari Sunting tag
+AGENTS.md               instruksi untuk agen, jika dibuat
+ai/                     data milik AI HikariSub: utas, token MCP, dan lainnya
+  skills/               keahlian untuk agen, satu folder per keahlian berisi SKILL.md
+  scripts/              skrip Lua yang ditulis agen dan sempat dijalankan
+automation/
+  autoload/             skrip yang dimuat saat mulai: bawaan dan buatan sendiri
+  include/              modul yang dipanggil skrip
+dictionaries/           kamus ejaan (.dic dan .aff) dan UserDic.udic
+Harper/                 kamus dan data pemeriksa tata bahasa milik harper-ls
+Import/                 cuplikan impor pengaturan versi lama, untuk Kembalikan…
+ReplaceBackup/          salinan cadangan sebelum Ganti di berkas mengubah berkas
+catalogs/               katalog gaya (.sty) dan fonts.toml (katalog fon)
+presets/                layouts.json, tata letak tersimpan
+node-effects/           pustaka efek simpul: satu berkas per graf dari Simpan ke pustaka
+recovery/               salinan simpan otomatis berkas, dan simpanan sebelumnya di saves/
+automation-backup-<date>/  folder otomatisasi dan config lama dari pengaturan ulang folder otomatisasi
+config/  cache/         data milik skrip, termasuk pengaturan dan feed DependencyControl
+log/  temp/  autosave/  folder tempat skrip menulis berkas
+.bundled-files          catatan versi bawaan asal tiap berkas yang disalin
+.old-folders            tersembunyi: penanda folder lama sudah dipindahkan agar tidak diulang
+.automation-reset       tersembunyi: penanda pengaturan ulang folder otomatisasi sudah dijalankan
+```
+
+Sebagian entri baru muncul setelah fiturnya digunakan. Pemasangan yang diperbarui dari versi sebelumnya mungkin masih memuat salinan `.old`, seperti `hikari.ini.old` atau `ShapesSettings.txt.old`.
+
+[Kembalikan…](/id/docs/get-started/moving-from-legacy) membaca dari `Import`, sedangkan [Ganti di berkas](/id/docs/basics/find-and-replace#searching-a-folder) menyimpan cadangan di `ReplaceBackup` (cadangan lama di sana aman dihapus bila sudah tidak dibutuhkan). Biarkan `.old-folders` tetap ada agar HikariSub tidak menjalankan ulang [migrasi folder](#moving-in-from-earlier-versions). `node-effects` menyimpan [pustaka efek simpul](/id/docs/karaoke/node-effects#the-library), tempat **Simpan ke pustaka** menulis `<name>.json` dan **Dari pustaka…** memuat graf.
+
+Letakkan skrip muat otomatis buatan sendiri di `automation/autoload` dan kamus Hunspell tambahan (`.dic` dan `.aff`) di `dictionaries`. Lihat [Menulis skrip](/id/docs/automation/writing-scripts#where-scripts-live) dan [Ejaan](/id/docs/checking/spelling#dictionaries).
+
+## Berkas pengaturan [#settings-files]
+
+Pengaturan tersebar di tiga berkas yang masing-masing hanya menyimpan nilai yang berbeda dari bawaan:
+
+| Berkas | Isi |
+| --- | --- |
+| `settings.toml` | Pilihan pengguna: halaman Pengaturan, tombol tag, bilah alat, dan prasetel dialog skrip |
+| `hotkeys.toml` | Pintasan yang diubah per cakupan: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]`, dan `[automation]` untuk skrip |
+| `state.json` | Status antarmuka yang diingat: posisi jendela dan dialog, folder pemilih berkas, berkas terbaru, riwayat pencarian, warna, jawaban terakhir dialog skrip, pembaruan yang dilewati, dan ID data penggunaan |
+
+Tiap berkas dimulai dengan `version = 1` (`"version": 1` di `state.json`). Di `settings.toml`, kunci bertitik menjadi bagian, sehingga `audio.cacheFilesLimit` tertulis sebagai `cacheFilesLimit` di bawah `[audio]`. Di `hotkeys.toml`, setiap baris memasangkan perintah dengan pintasannya beserta komentar nama perintahnya:
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+`""` menghapus pintasan bawaan. Tiap perintah menerima satu pintasan per jendela; jika diberi daftar, hanya entri pertama yang dipakai dan sisanya dicatat di Log sebagai diabaikan. Mengubah pintasan lewat **Berkas › Pengaturan › Pintasan** biasanya lebih praktis; lihat [Pintasan](/id/docs/customize/hotkeys).
+
+### Menyunting secara manual [#editing-them-by-hand]
+
+HikariSub memantau `settings.toml` dan langsung menerapkan perubahan tanpa mulai ulang, termasuk memperbarui jendela Pengaturan. Tombol **Buka berkas pengaturan** di **Berkas › Pengaturan** membuka `settings.toml` (atau `hotkeys.toml` dari halaman **Pintasan**). HikariSub menghapus komentar tambahan saat berikutnya menulis berkas, tetapi mempertahankan kunci yang tidak dikenal.
+
+Jika suntingan menghasilkan kesalahan sintaksis di `settings.toml`, HikariSub mempertahankan nilai valid terakhir, menampilkan "settings.toml has an error on line N." di jendela Pengaturan, dan menahan perubahan dari UI sampai berkas dapat diurai kembali.
+
+Hanya `settings.toml` yang dipantau. Sunting `hotkeys.toml` dan `state.json` saat HikariSub tertutup, karena aplikasi yang sedang berjalan akan menimpa perubahan tersebut dari memori.
+
+Jika salah satu berkas gagal diurai saat startup (termasuk `version` yang hilang atau lebih baru dari `1`), HikariSub tidak menimpanya. Berkas diganti nama menjadi `settings.toml.broken` (atau `.broken-2`, dst.), pengaturan kembali ke bawaan, dan pemberitahuan menampilkan "settings.toml could not be read, so its settings are back at their defaults. The file is kept as settings.toml.broken: fix it while HikariSub is closed and give it its name back to use it again." disertai detail baris dan kolom. Tutup HikariSub, perbaiki berkasnya, lalu kembalikan namanya.
+
+### Dari hikari.ini [#from-hikariini]
+
+Versi terdahulu menyimpan pengaturan dan pintasan di `hikari.ini`. Saat versi baru dijalankan pertama kali tanpa `settings.toml`, `hikari.ini` dikonversi satu kali menjadi tiga berkas tersebut, diganti nama menjadi `hikari.ini.old`, dan Log mencatat "Your settings moved from hikari.ini to settings.toml, hotkeys.toml and state.json. The old file is kept as hikari.ini.old." Hapus `hikari.ini.old` setelah memastikan semua pengaturan sesuai.
+
+**Berkas › Pengaturan › Umum › Versi lama › Impor pengaturan…** tetap dapat mengimpor pengaturan HikariSub 0.0.x ke berkas-berkas ini, sekaligus membaca pintasan Aegisub; lihat [Pintasan dari Aegisub](/id/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
+
+### Berkas daftar [#list-files]
+
+Daftar tersimpan juga memakai format TOML dengan `version = 1`:
+
+| Berkas | Isi | Sebelumnya |
+| --- | --- | --- |
+| `shapes.toml` | Bentuk dari [Sunting bentuk](/id/docs/typesetting/shapes-and-tags-editors), satu `[[shape]]` per entri | `ShapesSettings.txt` |
+| `tags.toml` | Tag dari [Sunting tag](/id/docs/typesetting/shapes-and-tags-editors), satu `[[tag]]` per entri | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [Katalog fon](/id/docs/typesetting/fonts#where-catalogues-are-kept), satu `[[catalog]]` per entri, beserta cadangan `fonts.autosave-0.toml` hingga `fonts.autosave-2.toml` | `FontCatalogs.txt` dan `FontCatalogsAutosave0.txt` hingga `2.txt` |
+
+Saat berkas daftar TOML belum ada, HikariSub mengonversi berkas `.txt` pasangannya satu kali saat startup, mengganti nama berkas lama dengan akhiran `.old` (seperti `ShapesSettings.txt.old`), dan mencatat pemindahannya (misalnya "ShapesSettings.txt moved to shapes.toml. The old file is kept as ShapesSettings.txt.old."). Jika berkas lama gagal diurai, berkas dibiarkan utuh, nilai bawaan dimuat, dan konversi dicoba lagi pada startup berikutnya.
+
+Sunting berkas daftar hanya saat HikariSub tertutup. Berkas daftar yang tidak terbaca mengikuti alur pemulihan `.broken` yang sama ("shapes.toml could not be read, so its list is back at its defaults."). Jika berkas daftar rusak saat HikariSub sedang berjalan, penyimpanan berikutnya memindahkan berkas rusak itu ke `.broken` lalu menyimpan daftar dari memori dengan pemberitahuan "shapes.toml could not be read, so it is kept as shapes.toml.broken and a new one is saved."
+
+## Skrip dan kamus bawaan [#bundled-scripts-and-dictionaries]
+
+HikariSub menyalin skrip, modul, dan kamus ejaan bawaannya ke folder pengguna agar dapat disunting dan diperbarui oleh [DependencyControl](/id/docs/automation/dependencycontrol). Setiap kali mulai, HikariSub membandingkan berkas bawaan dengan salinan di folder pengguna:
+
+- Berkas yang hilang disalin kembali. Untuk menonaktifkan skrip bawaan tanpa menghapus berkasnya, hapus centangnya di [panel Otomatisasi](/id/docs/automation/automation-panel#script-rows).
+- Berkas yang tidak diubah akan diperbarui ketika HikariSub merilis versi lebih baru.
+- Berkas yang disunting pengguna atau diperbarui DependencyControl dipertahankan, dan Log mencatat satu kali: "Kept your changed …; the new bundled version was not copied over it."
+- Berkas yang dihapus dari rilis baru ikut dihapus jika tidak diubah, atau dibiarkan jika pernah disunting.
+
+Untuk mengembalikan berkas bawaan yang sempat diubah, pindahkan salinan tersebut keluar dari folder pengguna lalu mulai ulang HikariSub.
+
+HikariSub juga memeriksa folder program setelah folder pengguna, sehingga salinan di folder pengguna mengesampingkan salinan program bernama sama. [Kamus furigana](/id/docs/karaoke/furigana#the-reading-dictionary) tidak disalin dan tetap berada di folder program.
+
+## Migrasi dari versi sebelumnya [#moving-in-from-earlier-versions]
+
+Versi sebelumnya membagi berkas pengguna ke dua direktori:
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Pengaturan | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| Data: simpan otomatis dan skrip | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+Saat pertama kali dijalankan dengan folder pengguna yang belum memiliki pengaturan (`settings.toml`, `hikari.ini`, atau `hikari.ini.old`), HikariSub memigrasikan kedua folder itu satu kali dan menampilkan "Your settings and files moved to …" dengan daftar folder asal di **Detail**:
+
+- `hikari.ini` dikonversi [seperti di atas](#from-hikariini). `Dictionary` pindah ke `dictionaries`, `Catalog` dan katalog fon ke `catalogs`, tata letak tersimpan ke `presets`, `Recovery` ke `recovery`, dan isi folder Automation ke tingkat atas dengan `automation/Autoload` serta `Include` digabungkan ke `autoload` dan `include`.
+- Indeks video dan tembolok audio dipindahkan ke folder tembolok.
+- Berkas yang bentrok dengan berkas yang sudah ada di folder pengguna dibiarkan di tempatnya dan tercatat di **Tidak dipindahkan** pada **Detail**.
+- Berkas DependencyControl lama ditinggalkan ("The old DependencyControl stayed behind: HikariSub brings a newer one.").
+- Folder lama yang kosong dihapus. Sisa yang tertinggal tidak lagi dipakai dan aman dihapus setelah diperiksa. Di Windows, folder data lama berada di dalam folder pengguna baru, sehingga subfolder `HikariSub` yang tersisa mungkin memuat berkas yang dilewati.
+
+Salinan portabel dan peluncuran dengan `HIKARISUB_USER_DIR` melewati migrasi ini. Folder HikariSub 0.0.x tidak pernah dipindahkan atau diubah; impor lewat **Berkas › Pengaturan › Umum › Versi lama › Impor pengaturan…** (lihat [Pindah dari versi lama](/id/docs/get-started/moving-from-legacy)).
+
+## Pengaturan ulang folder otomatisasi [#the-automation-folder-reset]
+
+HikariSub 0.1.0-beta.4 melakukan pengaturan ulang satu kali pada folder `automation` dan `config` karena pemroses templat karaoke dan sejumlah skrip kini menjadi fitur bawaan, sehingga salinan lama dapat bentrok dengannya.
+
+Pada peluncuran pertama 0.1.0-beta.4 atau lebih baru, HikariSub memindahkan folder `automation` dan `config` yang ada ke `automation-backup-<date>` di folder pengguna (dengan tambahan `-2`, `-3`, dst. bila nama sudah terpakai), membuat folder `automation` baru berisi skrip bawaan, dan membiarkan isi folder pengguna lainnya utuh. Tidak ada berkas yang dihapus. Jika folder lama hanya berisi skrip bawaan HikariSub, berkas diperbarui langsung tanpa membuat cadangan atau memunculkan dialog.
+
+Jika ada berkas tambahan yang dipindahkan, dialog *Pengaturan ulang folder otomatisasi* menampilkannya di **Dipindahkan** beserta lokasi cadangan di **Cadangan**, dengan tombol **Buka folder cadangan** dan **OK**:
+
+- Jika DependencyControl pernah memasang skrip, tombol **Pasang ulang** (menampilkan jumlah skrip) memasang ulang skrip beserta pustaka wajibnya dalam versi terkini, menampilkan progres per skrip dan tombol **Coba lagi** bila gagal.
+- Skrip yang kini digantikan fitur bawaan tampil di bawah **Kini bawaan** lengkap dengan nama perintah bawaannya dan tidak dipasang ulang.
+- Skrip yang disalin secara manual tetap berada di folder cadangan; salin kembali mana yang masih diperlukan.
+
+Penanda tersembunyi `.automation-reset` memastikan pengaturan ulang hanya berjalan sekali, termasuk setelah pemasangan ulang atau pengaturan ulang setelan. Jika pemindahan folder gagal, tidak ada yang diubah, dialog melaporkan *Folder otomatisasi tidak diatur ulang* beserta alasannya, dan HikariSub mencoba lagi pada startup berikutnya.
+
+## Mencadangkan dan memindahkan ke komputer lain [#backing-up-and-moving-to-another-computer]
+
+1. Tutup HikariSub.
+2. Salin seluruh folder pengguna, termasuk berkas tersembunyi.
+3. Di komputer tujuan, tutup HikariSub lalu ganti folder penggunanya dengan salinan tersebut.
+
+Sertakan `.bundled-files` dalam cadangan; tanpanya, berkas bawaan dari versi lama akan dianggap suntingan lokal dan tidak ikut diperbarui.
+
+Untuk salinan portabel, cukup salin folder `user` ke dalam direktori hasil ekstrak versi baru.
+
+## Jika terjadi kendala [#when-something-goes-wrong]
+
+| Masalah | Solusi |
+| --- | --- |
+| Setelah pembaruan, pengaturan kembali ke bawaan | Salinan portabel tidak memigrasikan berkas dari folder lama, dan migrasi melewati folder pengguna yang sudah memiliki pengaturan. Salin berkas secara manual saat HikariSub tertutup |
+| Pemberitahuan menampilkan "settings.toml could not be read" (atau berkas pengaturan/daftar lain) | Berkas mengandung kesalahan sintaksis; lihat [Menyunting secara manual](#editing-them-by-hand) |
+| Pemberitahuan menyebut sebagian item dibiarkan di tempatnya | Folder pengguna sudah memiliki berkas dengan nama yang sama. Periksa **Tidak dipindahkan** di **Detail** dan salin yang dibutuhkan |
+| Skrip bawaan yang pernah disunting tidak mendapat perbaikan terbaru HikariSub | Salinan yang diubah selalu dipertahankan; pindahkan salinan tersebut keluar dari folder pengguna lalu mulai ulang untuk memulihkan versi bawaan |
+| Skrip bawaan yang dihapus terus muncul kembali | Startup memulihkan berkas bawaan yang hilang. Hapus centangnya di [panel Otomatisasi](/id/docs/automation/automation-panel#script-rows) saja |
+| Log mencatat "Could not copy the bundled … into the user folder." | Periksa sisa ruang disk dan izin tulis folder; HikariSub akan mencoba lagi saat startup berikutnya |

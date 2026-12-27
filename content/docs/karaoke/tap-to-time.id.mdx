@@ -1,0 +1,166 @@
+---
+title: "Ketuk untuk atur waktu"
+description: "Atur waktu suku kata karaoke dengan mengetuk Space mengikuti lagu, lengkap dengan pemutaran diperlambat dan kalibrasi latensi."
+---
+
+import tappingLight from './images/tap-tapping-light.webp';
+import tappingDark from './images/tap-tapping-dark.webp';
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+import needsSplitLight from './images/tap-needs-split-light.webp';
+import needsSplitDark from './images/tap-needs-split-dark.webp';
+import calibrationLight from './images/tap-calibration-light.webp';
+import calibrationDark from './images/tap-calibration-dark.webp';
+
+Ketuk untuk atur waktu memungkinkan pengaturan waktu baris karaoke langsung berdasarkan pendengaran. Selagi lagu diputar, ketuk <kbd>Space</kbd> pada tiap suku kata yang dinyanyikan dan HikariSub menuliskan tag `\k`-nya. Begitu satu baris selesai, baris itu langsung diterapkan dan pemutaran berlanjut ke baris berikutnya tanpa berhenti.
+
+Pilih salah satu dari dua mode di menu Ketuk di bawah **Setiap suku kata**:
+
+- **Tahan tombol: melepasnya menyisakan jeda** (bawaan): menekan <kbd>Space</kbd> memulai suku kata, melepasnya mengakhirinya, dan rentang antara pelepasan serta penekanan berikutnya menulis suku kata jeda kosong.
+- **Tekan tombol: tanpa jeda**: tiap penekanan mengakhiri suku kata sebelumnya sekaligus memulai suku kata berikutnya.
+
+Penekanan pertama menetapkan waktu mulai baris, dan akhir suku kata terakhir menetapkan waktu selesai baris. Daftar suku kata diambil dari hasil pemisahan baris (lihat [Pisah dan gabung](/id/docs/karaoke/split-and-join)). Stempel waktu mengikuti waktu lagu, sehingga mengetuk pada kecepatan putar lebih lambat menghasilkan waktu yang sama persis.
+
+## Memulai [#starting]
+
+Ketuk untuk atur waktu memerlukan audio terbuka di mode **Karaoke** panel Audio (aktif otomatis di [tata letak Karaoke](/id/docs/customize/layouts)). Mulai dengan salah satu dari tiga cara:
+
+- Klik **Ketuk** di sebelah **Pisah otomatis** pada bilah panel Audio (tombol tetap aktif selama mode berjalan).
+- Tekan <kbd>Y</kbd> saat panel Audio memegang fokus papan ketik.
+- Centang **Ketuk untuk atur waktu** di **Opsi ketuk** (menu panah di tombol Ketuk).
+
+Pada panel sempit, Ketuk dilipat ke **»** sebagai **Ketuk untuk atur waktu** dan **Opsi ketuk**. <kbd>Shift</kbd>+klik tombol Ketuk untuk mengganti pintasannya.
+
+Pengetukan dimulai dari baris aktif, memindahkan fokus ke panel Audio, dan memutar mulai satu detik sebelum awal baris hingga akhir audio.
+
+<figure>
+  <ThemedImage
+    light={tappingLight}
+    dark={tappingDark}
+    alt="Panel Audio saat mengetuk: bilah ketuk bertuliskan Mengetuk, Baris 2, suku kata ki mi no na mae dengan no sedang ditahan, dan › koro; di bawah hurufnya, ki dan mi tampil sebagai blok yang sudah diketuk, diikuti jeda berarsir, dan no memanjang mengikuti kepala putar"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+  <figcaption>Menahan *no*, setelah *ki*, *mi*, dan satu jeda singkat.</figcaption>
+</figure>
+
+## Bilah ketuk [#the-tap-bar]
+
+Selama aktif, bilah di atas bentuk gelombang menampilkan dari kiri ke kanan: status (titik merah **Mengetuk**, kotak **Berhenti**, atau cincin **Siap**), nomor **Baris**, chip suku kata (redup jika sudah diketuk, terisi saat ditahan, bergaris tepi untuk berikutnya), baris selanjutnya setelah **›**, pesan status bila ada, dan tombol tindakan di sebelah kanan (**Urungkan** dan **Hentikan** saat mengetuk; **Lanjutkan** dan **Kembalikan baris** saat berhenti).
+
+Di atas bentuk gelombang di bawahnya, suku kata yang sudah diketuk tampil sebagai blok berlabel, suku kata yang sedang ditahan memanjang bersama kepala putar, dan jeda tampil berarsir.
+
+## Pintasan [#keys]
+
+Saat mode ketuk aktif, panel Audio menangkap <kbd>Space</kbd>, <kbd>Backspace</kbd>, dan <kbd>Esc</kbd> lebih dulu daripada pintasan lain (termasuk <kbd>Space</kbd> video). Tombol yang ditahan tidak memicu pengulangan otomatis.
+
+| Tombol | Saat mengetuk | Siap atau Berhenti |
+| --- | --- | --- |
+| <kbd>Space</kbd> | Ketuk suku kata | Mulai atau lanjutkan |
+| <kbd>Backspace</kbd> | Batalkan suku kata yang ditahan dan ketukan terakhir, lalu putar ulang dari 2 detik sebelumnya | Sama, tanpa memutar ulang |
+| <kbd>Shift</kbd>+<kbd>Backspace</kbd> | Hapus semua ketukan baris ini dan putar ulang dari 2 detik sebelum baris | Sama |
+| <kbd>Esc</kbd> atau <kbd>H</kbd> | Hentikan sambil menyimpan ketukan | <kbd>Esc</kbd> keluar dari mode ketuk |
+| <kbd>Y</kbd> | Keluar dari mode ketuk | Keluar dari mode ketuk |
+| <kbd>[</kbd> <kbd>]</kbd> | Perlambat / percepat pemutaran | Perlambat / percepat pemutaran |
+
+Hanya <kbd>Space</kbd> yang dicatat sebagai ketukan. Tombol panel Audio lain, perintah suku kata, serta tombol Terapkan perubahan, Baris sebelumnya, Baris berikutnya, Tambahkan awalan, dan Tambahkan akhiran menunggu hingga pengetukan berhenti. Jika panel Audio kehilangan fokus saat <kbd>Space</kbd> ditahan (misalnya karena mengklik Daftar subtitel), suku kata yang ditahan langsung diakhiri.
+
+## Cara ketukan menjadi waktu [#how-taps-become-times]
+
+- Setiap ketukan mencatat waktu pemutaran dikurangi latensi hasil kalibrasi, dibulatkan ke kelipatan 10 ms.
+- Jeda yang lebih pendek dari 30 ms digabungkan ke suku kata sebelumnya.
+- Setiap suku kata berdurasi minimal 10 ms.
+- Stempel waktu tidak pernah mundur: mengetuk lebih awal dari batas terakhir (misalnya saat pemutaran ulang urungkan) dijepit ke batas tersebut.
+- Setiap suku kata mempertahankan jenis tagnya (`\k`, `\kf`, atau `\ko`), dan jeda mewarisi jenis tag suku kata sebelumnya.
+
+Contoh mengetuk *ki*, *mi*, dan *no* (suku kata `\kf`) dengan jeda singkat sesudah *mi*:
+
+```
+Ketukan  ki 1.20–1.50 s, mi 1.50–1.80 s, no 1.90–2.25 s
+Baris    0:00:01.20 hingga 0:00:02.25
+Teks     {\k30}ki{\k30}mi{\k10}{\kf35}no
+```
+
+Pada mode Tahan, baris selesai saat tombol suku kata terakhir dilepas. Pada mode Tekan, baris selesai pada penekanan setelah awal suku kata terakhir, yang sekaligus memulai suku kata pertama baris berikutnya.
+
+Mengganti antara mode Tahan dan Tekan selagi menahan suku kata membatalkan suku kata yang ditahan tersebut.
+
+## Baris demi baris [#line-after-line]
+
+Setiap baris yang selesai diterapkan sebagai satu langkah urungkan *Pengaturan waktu ketuk*, mengaktifkan baris berikutnya, memperbarui bilah, dan terus memutar. Setelah baris terakhir selesai, pemutaran berhenti dan bilah menampilkan *Semua baris sudah diketuk.*
+
+Memilih baris lain di tengah pengetukan (di Daftar subtitel atau lewat Baris sebelumnya/berikutnya) memulai ulang pengetukan pada baris tersebut dari satu detik sebelumnya.
+
+Jika sebuah baris tidak dapat menerima waktu baru (misalnya karena Penyunting baris menyimpan suntingan yang tidak valid), tidak ada yang ditulis, pemutaran berhenti, dan bilah melaporkan *Tidak diterapkan: baris tidak dapat menerima waktu ini dalam keadaannya sekarang.*
+
+Saat pemutaran mencapai akhir audio, suku kata yang masih ditahan berakhir tepat di sana.
+
+## Berhenti dan memperbaiki [#stopping-and-correcting]
+
+- **Hentikan** (<kbd>Esc</kbd>) membuang suku kata yang sedang ditahan, menyimpan ketukan yang sudah selesai, menghentikan pemutaran, dan menampilkan progres seperti *3 dari 5 diketuk*.
+- **Lanjutkan** (<kbd>Space</kbd>) memutar ulang dari dua detik sebelum akhir suku kata terakhir yang diketuk (atau satu detik sebelum baris jika belum ada yang diketuk).
+- **Kembalikan baris** membuang semua ketukan pada baris saat ini tanpa mengubah subtitel.
+- <kbd>Backspace</kbd> membatalkan suku kata yang ditahan (bila ada) dan ketukan terakhir (*Membatalkan “mi”*), lalu memutar ulang dari dua detik sebelum ketukan paling awal yang dibatalkan. <kbd>Shift</kbd>+<kbd>Backspace</kbd> menghapus ketukan satu baris penuh (*Membatalkan baris*). Pemutaran ulang tidak pernah melompat sebelum awal audio.
+
+Semua tindakan ini hanya berlaku pada baris yang sedang diketuk. Untuk membatalkan baris yang sudah diterapkan, gunakan **Sunting › Urungkan** (satu langkah *Pengaturan waktu ketuk* per baris).
+
+## Keluar dari mode ketuk [#leaving-tap-mode]
+
+Tekan <kbd>Y</kbd>, matikan tombol Ketuk, pilih **Hentikan pengetukan**, atau tekan <kbd>Esc</kbd> dari status Siap atau Berhenti. Pemutaran berhenti dan baris yang belum selesai mempertahankan waktu lamanya. Keluar dari mode Karaoke maupun menutup/mengganti audio juga mengakhiri mode ketuk.
+
+## Yang diketuk [#what-you-tap]
+
+Ketuk untuk atur waktu memakai pemisahan baris dengan dua penyesuaian: suku kata kosong dilewati (sehingga pengetukan ulang menggantikan jeda lama), dan suku kata berisi spasi saja digabungkan ke suku kata sebelumnya.
+
+Baris satu suku kata tidak dapat diketuk karena hanya akan mengatur awal dan akhir baris; bilah menampilkan *Baris ini hanya satu suku kata. Pisahkan dulu, lalu ketuk.* Klik **Pisah otomatis** di bilah, lalu tekan <kbd>Space</kbd>.
+
+<figure>
+  <ThemedImage
+    light={needsSplitLight}
+    dark={needsSplitDark}
+    alt="Bilah ketuk bertuliskan Siap, Baris 1, hibiku, Baris ini hanya satu suku kata. Pisahkan dulu, lalu ketuk., dengan tombol Pisah otomatis di sebelah kanan"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+</figure>
+
+## Pemutaran lebih lambat [#slower-playback]
+
+Perlambat pemutaran ke 25, 33, 50, 75, atau 100% tanpa mengubah tinggi nada. Kecepatan putar berlaku di seluruh panel Audio (termasuk mode Baris) dan diingat antarsesi. Ubah lewat **Kecepatan** di menu Ketuk, lewat **Kecepatan** di menu pengeras suara (**Volume dan perangkat keluaran**), atau dengan <kbd>[</kbd> (**Lebih lambat**) dan <kbd>]</kbd> (**Lebih cepat**) bahkan selagi mengetuk. Di bawah 100%, tombol pengeras suara menampilkan persentasenya (misalnya *50*).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Menu Ketuk: Ketuk untuk atur waktu dengan pintasan Y, judul Setiap suku kata dengan Tahan tombol: melepasnya menyisakan jeda terpilih dan Tekan tombol: tanpa jeda, Tempel otomatis ke awal vokal, Kecepatan di 50%, dan Kalibrasi latensi… di 0 ms"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu Ketuk dengan kecepatan pada 50%.</figcaption>
+</figure>
+
+Menu Ketuk juga memuat **Tempel otomatis ke awal vokal** untuk menyelaraskan penekanan ke awal vokal (lihat [Tempel ke awal vokal](/id/docs/karaoke/onset-snap)).
+
+## Kalibrasi latensi [#calibrating-the-latency]
+
+Penyangga keluaran audio dan reaksi manusia menimbulkan jeda kecil antara mendengar ketukan dan menekan tombol. Ukur sekali agar HikariSub menguranginya dari setiap ketukan.
+
+Buka **Kalibrasi latensi…** di menu Ketuk (yang menampilkan nilai ofset saat ini). **Kalibrasi latensi ketukan** memutar 16 bunyi bip pada 100 BPM; tekan <kbd>Space</kbd> pada setiap ketukan. Empat bunyi bip pertama adalah pemanasan dan tidak dihitung.
+
+<figure>
+  <ThemedImage
+    light={calibrationLight}
+    dark={calibrationDark}
+    alt="Jendela Kalibrasi latensi ketukan: Tekan Space pada setiap bunyi bip, deretan 16 lingkaran dengan sembilan terisi, pita penekanan dari 0 hingga 200 ms dengan garis pada median, kolom Latensi, sebaran nilai, serta Mulai lagi, Terapkan, dan Batal"
+    width={480}
+    height={237}
+    className="rounded-lg border"
+  />
+</figure>
+
+Pita grafik memetakan jeda setiap penekanan dalam milidetik setelah bunyi bipnya, membuang pencilan, lalu mengambil mediannya sebagai **Latensi** beserta sebarannya. Begitu enam bunyi bip terukur masuk, **Latensi** diperbarui otomatis kecuali nilainya sudah diketik manual.
+
+Klik **Terapkan** (<kbd>Enter</kbd>) untuk menyimpan nilai, **Batal** (<kbd>Esc</kbd>) untuk membuangnya, atau **Mulai lagi** untuk mengulang bunyi bip. Setelah bunyi bip selesai, nilai berapa pun dari −200 hingga 500 ms juga dapat diketik manual (bawaan 0 ms).

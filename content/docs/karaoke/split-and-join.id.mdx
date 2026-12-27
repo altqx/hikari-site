@@ -1,0 +1,171 @@
+---
+title: "Pisah dan gabung"
+description: "Pisahkan baris karaoke menjadi suku kata di atas bentuk gelombang audio, seret batasnya, gabungkan suku kata, dan tulis tag karaoke secara otomatis."
+---
+
+import karaokeLight from './images/karaoke-mode-light.webp';
+import karaokeDark from './images/karaoke-mode-dark.webp';
+
+Dalam mode **Karaoke** di panel Audio, baris aktif ditampilkan di atas bentuk gelombang dalam bentuk suku kata. Seret batas di antara suku kata, klik satu huruf untuk memecah suku kata, atau klik tengah pada batas untuk menggabungkan dua suku kata. Setiap suntingan otomatis memperbarui tag `\k`, `\kf`, `\ko`, atau `\K` sehingga durasi tidak perlu diketik satu per satu.
+
+Suku kata selalu mengikuti baris aktif di Penyunting baris. Dalam Mode terjemahan, mode Karaoke membaca dan menulis ke teks terjemahan baris jika tersedia.
+
+<figure>
+  <ThemedImage
+    light={karaokeLight}
+    dark={karaokeDark}
+    alt="Panel Audio dalam mode Karaoke di atas bentuk gelombang: suku kata baris aktif (So, no, to, ki, da, ke, dan seterusnya) tersusun dalam kotak di bagian atas rentang baris, dan Penyunting baris di bawahnya memuat baris yang sama dengan tag \k sebelum tiap suku kata"
+    width={897}
+    height={533}
+    className="rounded-lg border"
+  />
+  <figcaption>Baris romaji dalam mode Karaoke dan tag `\k`-nya di Penyunting baris. Subtitel: Jibrill.</figcaption>
+</figure>
+
+## Mengaktifkan mode Karaoke [#turning-karaoke-mode-on]
+
+Saat audio terbuka, bilah tombol panel Audio menyediakan sakelar dua bagian: **Baris** (*Pengaturan waktu baris*) dan **Karaoke** (*Aktifkan / nonaktifkan pembuatan karaoke*). Klik **Karaoke** untuk masuk ke mode ini dan **Baris** untuk kembali. Sakelar ini belum memiliki pintasan bawaan, dan HikariSub mengingat pilihan terakhir.
+
+Memilih [tata letak Karaoke](/id/docs/customize/layouts#karaoke-mode-and-folding) mengaktifkan mode Karaoke secara otomatis, dan berpindah ke tata letak lain mematikannya kembali jika sebelumnya dinyalakan oleh tata letak. Sakelarnya sendiri tetap bekerja di tata letak mana pun. Pada tata letak Karaoke, Penyunting baris juga [menerapkan suntingan selagi mengetik](/id/docs/customize/layouts#typing-applies-itself), menjaga bilah suku kata tetap sinkron.
+
+Masuk ke mode Karaoke langsung memisahkan baris aktif, memindahkan fokus papan ketik ke panel Audio, dan memperbesar bentuk gelombang. Kembali ke mode Baris mengembalikan tingkat zum sebelumnya.
+
+Dua tombol tambahan muncul setelah sakelar di mode Karaoke: **Pisah otomatis** dan **Ketuk** (lihat [Ketuk untuk atur waktu](/id/docs/karaoke/tap-to-time)). Pada panel yang sempit, kontrol dilipat ke **Opsi audio lainnya** (**⋯**): pertama tiga tombol sakelar di belakang, lalu panah menu Pisah otomatis (biasanya sudah terlipat pada lebar panel standar sehingga kedua perintahnya berada di bagian atas **⋯**), dan pada panel yang sangat sempit termasuk sakelar mode, Pisah otomatis, serta Ketuk.
+
+## Cara baris dipisahkan [#how-a-line-is-split]
+
+Saat sebuah baris dibuka di mode Karaoke, HikariSub memisahkannya dalam urutan berikut:
+
+1. Baris yang sudah memiliki tag karaoke dimuat langsung dari tag beserta durasinya.
+2. Jika belum, dengan **Pisah otomatis** aktif, HikariSub memisahkan menurut aturan bahasa.
+3. Jika tidak, HikariSub memisahkan pada spasi serta `\N`, `\h`, dan `\n`.
+
+Baris tanpa titik pemisah menjadi satu suku kata utuh.
+
+Pemisahan awal tidak mengubah teks baris sampai ada suku kata yang disunting (menyeret batas, memisah, menggabung, menekan <kbd>K</kbd> atau <kbd>Shift</kbd>+<kbd>K</kbd>, atau menggeser awal baris). Menekan <kbd>Enter</kbd> hanya menerapkan waktu baris tanpa menulis tag, sehingga baris Pisah otomatis yang belum disunting tetap berupa teks biasa.
+
+### Pisah otomatis [#auto-split]
+
+**Pisah otomatis** aktif secara bawaan. Mengubah statusnya langsung memisah ulang baris yang belum diberi waktu. Baris yang sudah memuat tag karaoke selalu dimuat dari tagnya; hapus tagnya terlebih dahulu untuk memisah ulang dari awal.
+
+| Teks | Hasil pemisahan | Aturan |
+| --- | --- | --- |
+| Romaji: `karaoke`, `shinjitsu`, `Tōkyō` | `ka\|ra\|o\|ke`, `shi\|n\|ji\|tsu`, `Tō\|kyō` | Per mora; makron dan sirkumfleks menandai vokal panjang |
+| `sempai`, `zen'in`, `hon` | `se\|m\|pa\|i`, `ze\|n'\|in`, `hon` | `n` silabis berdiri sebagai mora sendiri, kecuali di akhir kata yang menyatu dengan suku kata sebelumnya |
+| Kana: `きょう`, `ラーメン` | `きょ\|う`, `ラ\|ー\|メ\|ン` | Per mora; kana kecil menyatu dengan kana sebelumnya, dan tanda vokal panjang berdiri sebagai mora sendiri (termasuk kana setengah lebar) |
+| Kanji dan Hangul: `東京`, `사랑해` | `東\|京`, `사\|랑\|해` | Satu karakter tiap suku kata |
+| Thai: `กินน้ำ` | `กิ\|น\|น้ำ` | Satu klaster karakter tiap suku kata, menjaga tanda vokal dan nada tetap menempel pada huruf dasarnya (klaster, bukan suku kata linguistik) |
+| Inggris: `beautiful`, `happy story` | `beau\|ti\|ful`, `hap\|py \|sto\|ry` | Pemenggalan bahasa Inggris minimal dua huruf per sisi; kata pendek dibiarkan utuh |
+| Campuran: `kimi wo love shiteru`, `君とdance` | `ki\|mi \|wo \|love \|shi\|te\|ru`, `君\|と\|dance` | Pergantian aksara memulai suku kata baru; kata non-romaji di dalam romaji dipisah ala bahasa Inggris |
+
+Baris digolongkan sebagai bahasa Inggris jika jumlah kata Latin non-romaji lebih banyak daripada kata romaji (seri dianggap romaji). Kata dengan diakritik selain makron atau sirkumfleks (seperti *café*) dihitung sebagai non-romaji. Karena deteksi bahasa bersifat heuristik, baris dengan jumlah sama antara kata Inggris yang mirip romaji (*take*, *home*) dan kata Inggris lainnya akan dipisah sebagai romaji. Aturan pemenggalan hanya berlaku untuk bahasa Inggris.
+
+Spasi, tanda baca, `\N`, `\h`, dan `\n` menempel pada suku kata sebelumnya (`sakura, sakura` dipisah menjadi `sa|ku|ra, |sa|ku|ra`). Tanda kutip buka setelah spasi menyatu dengan kata berikutnya, angka dan simbol memulai suku kata berikutnya (`2kara` dipisah menjadi `2ka|ra`), dan blok tag menempel pada suku kata sesudahnya.
+
+Baris yang melampaui 4096 karakter terlihat beralih ke pemisahan menurut spasi saja, sama seperti saat Pisah otomatis mati.
+
+Dua pengaturan di **Berkas › Pengaturan › Audio › Karaoke** menyesuaikan Pisah otomatis bahasa Jepang (keduanya nonaktif secara bawaan, berlaku pada pemisahan berikutnya seperti saat berpindah baris atau menyalakan/mematikan Pisah otomatis):
+
+| Opsi | Nonaktif | Aktif |
+| --- | --- | --- |
+| **Gabungkan setiap “n” dengan suku kata sebelumnya** | `ko\|n\|ni\|chi\|wa` | `kon\|ni\|chi\|wa` (sama untuk ん) |
+| **Beri konsonan ganda suku kata sendiri (so\|ma\|t\|ta)** | `so\|mat\|ta`, `gak\|ko\|u` | `so\|ma\|t\|ta`, `ga\|k\|ko\|u` (sama untuk っ) |
+
+Opsi **Pisahkan bahasa Thai per klaster karakter** di bagian yang sama aktif secara bawaan; hapus centangnya agar bahasa Thai hanya dipisah pada spasi saat pemisahan berikutnya.
+
+### Waktu untuk suku kata baru [#time-for-new-syllables]
+
+Suku kata yang baru dipisahkan membagi durasi baris secara proporsional menurut jumlah huruf (mengabaikan spasi dan tanda baca; suku kata tanpa huruf dihitung 1). Setiap batas dibulatkan ke bawah ke kelipatan 10 ms, dan suku kata terakhir berakhir tepat di akhir baris. Misalnya, `sakura saku` sepanjang 1,00 detik terbagi menjadi *sa ku ra sa ku* yang berakhir di 200, 400, 600, 800, dan 1000 ms.
+
+## Di atas bentuk gelombang [#on-the-waveform]
+
+Kotak-kotak di atas bentuk gelombang menampilkan setiap suku kata sesuai lebar waktunya, menyorot dan membingkai suku kata aktif, serta meredupkan suku kata yang sudah terlewati selama pemutaran. Garis batas vertikal turun di bawah kotak-kotak tersebut dengan suku kata aktif diberi bingkai.
+
+| Lokasi | Tindakan | Hasil |
+| --- | --- | --- |
+| Kotak suku kata | Klik | Menjadikannya suku kata aktif |
+| Huruf suku kata aktif | Arahkan kursor | Menandai titik pisah sebelum huruf tersebut; bilah status menampilkan *Klik untuk memisah di sini* |
+| Huruf suku kata aktif | Klik | Memisah sebelum huruf tersebut (satu langkah urungkan), membagi waktu menurut jumlah huruf, dan memilih paruh pertama tanpa menggeser tampilan |
+| Batas di bawah huruf | Seret | Memindahkan batas di antara batas tetangganya, dibulatkan ke bawah ke 10 ms; menyeret batas terakhir juga memindahkan akhir baris |
+| Batas di bawah huruf | Seret kanan | Menggeser batas beserta semua suku kata sesudahnya kecuali yang terakhir secara bersamaan |
+| Batas di bawah huruf | Klik tengah atau <kbd>Shift</kbd>+klik | Menggabungkan dua suku kata yang bersebelahan (klik tengah juga memindahkan video ke waktu tersebut) |
+| Suku kata di bawah huruf | Klik | Menjadikannya suku kata aktif |
+| Suku kata di bawah huruf | Klik kanan | Memilih lalu memutarnya |
+| Di mana saja | Klik tengah ganda | Memutar suku kata aktif |
+
+Batas dapat ditarik dalam jarak 6 piksel. Mengklik tepat sebelum huruf pertama atau tepat sesudah huruf terakhir suku kata aktif akan memisahkan suku kata kosong; suku kata tanpa huruf tidak bisa dipisah.
+
+Saat **Pindahkan garis suku kata setelah klik** diaktifkan di **Berkas › Pengaturan › Audio › Karaoke** (nonaktif secara bawaan), mengklik di dalam suku kata aktif atau tetangganya memindahkan batas suku kata aktif yang terdekat ke lokasi klik.
+
+Batas suku kata tidak menempel otomatis ke bingkai kunci atau baris lain (hanya pegangan awal dan akhir baris yang melakukannya). Untuk menempelkan batas yang diseret ke awal vokal, aktifkan **Tempel otomatis ke awal vokal** (lihat [Tempel ke awal vokal](/id/docs/karaoke/onset-snap)).
+
+### Memindahkan awal baris [#moving-the-lines-start]
+
+Menyeret tepi kiri baris menjaga suku kata yang ada tetap tertambat pada audio:
+
+- Memajukan awal baris menyisipkan **suku kata awalan** kosong (`{\k20}`) sebelum suku kata pertama, atau memperpanjang suku kata awalan yang sudah ada.
+- Memundurkan awal baris memangkas suku kata yang terlewati menjadi durasi nol dan membuang suku kata awalan yang menjadi kosong.
+
+Seret kanan tepi awal untuk ikut menggeser seluruh suku kata kecuali yang terakhir. <kbd>C</kbd> (**Tambahkan awalan**) juga menaruh tambahan waktu ke dalam suku kata awalan (`{\k20}{\k40}sakura{\k120}hana`).
+
+Memindahkan awal satu baris karaoke dalam mode Baris menjaga keselarasan suku kata dengan cara yang sama.
+
+## Menggabungkan [#joining]
+
+Penggabungan menyatukan satu suku kata dengan suku kata berikutnya, mempertahankan jenis tag suku kata pertama, dan menghapus kurung kurawal kosong di antaranya:
+
+```
+Sebelum  {\kf20}ka{\ko30}ra{\K50}o
+Sesudah  {\kf50}kara{\K50}o        (ka dan ra digabung)
+```
+
+Suku kata terakhir tidak dapat digabungkan ke depan.
+
+Mode Karaoke tidak memperlakukan [furigana](/id/docs/karaoke/furigana) secara khusus: tanda `|` dan karakter bacaannya diperlakukan seperti huruf biasa, sehingga menggabungkan `君|きみ` dengan `の` menghasilkan `君|きみの` (dibaca きみの).
+
+Suku kata sorotan `#` dari [Pengatur waktu kanji](/id/docs/karaoke/kanji-timer#multi-highlight-) (berlabel `#` di mode Karaoke) tetap menjadi `#` hanya jika kedua bagian yang digabung sama-sama `#`. Jika tidak, `#` dibuang: `撃` + `#` menjadi `撃`, `#` + `腐` menjadi `腐`, dan `#` + `#` tetap `#`. Tanda `#` yang menyatu dalam teks lain (seperti `#b`) digabungkan sebagai teks biasa.
+
+## Pintasan [#keys]
+
+Saat panel Audio memegang fokus papan ketik dalam mode Karaoke, tombol pemutaran dan navigasi melangkah per suku kata:
+
+| Tombol | Dalam mode Karaoke |
+| --- | --- |
+| <kbd>K</kbd> | **Pisahkan suku kata di kursor** |
+| <kbd>Shift</kbd>+<kbd>K</kbd> | **Tukar suku kata panjang antara \k dan \kf** |
+| <kbd>↓</kbd> | Putar suku kata aktif |
+| <kbd>↑</kbd> | Putar seluruh baris |
+| <kbd>→</kbd> | Maju ke dan putar suku kata berikutnya (atau suku kata pertama baris berikutnya setelah suku kata terakhir) |
+| <kbd>←</kbd> | Kembali ke dan putar suku kata sebelumnya (atau suku kata terakhir baris sebelumnya; saat **Jangan putar setelah mengganti baris** aktif, berpindah baris tanpa memutar) |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>D</kbd> | Putar 500 ms sebelum, sesudah, 500 ms awal, atau 500 ms akhir suku kata aktif |
+| <kbd>C</kbd> | Tambahkan awalan sebagai suku kata awalan |
+| <kbd>B</kbd> | Gulir hingga suku kata aktif terlihat |
+| <kbd>Enter</kbd> atau <kbd>G</kbd> | Terapkan perubahan |
+
+**Pisahkan suku kata di kursor** memisah suku kata di bawah kursor tepat sebelum huruf yang disorot, atau memisah suku kata di bawah kursor bentuk gelombang (garis kursor atau kepala putar) pada stempel waktu tersebut, atau memisah suku kata aktif di titik tengahnya tanpa menggulir.
+
+**Tukar suku kata panjang antara \k dan \kf** mengubah setiap suku kata `\k` yang minimal sepanjang **Suku kata panjang untuk \kf** (bawaan 100 cs, di **Berkas › Pengaturan › Audio › Karaoke**) menjadi `\kf`; jika tidak ada lagi suku kata `\k` panjang, perintah ini mengubahnya kembali menjadi `\k`. Tag `\ko` dan `\K` tidak disentuh.
+
+Kedua perintah tersebut juga tersedia di menu panah Pisah otomatis (**Perintah suku kata**, atau di dalam **⋯** saat dilipat) dan dijeda selama mengetuk. Sakelar Karaoke dan Pisah otomatis belum memiliki pintasan bawaan; lihat [Pintasan](/id/docs/reference/hotkeys#audio) untuk mengatur ulang tombol audio.
+
+## Yang ditulis ke baris [#what-is-written]
+
+Suku kata yang tidak diubah mempertahankan format tag asli beserta tag di sekitarnya sampai durasinya berubah:
+
+```
+Sebelum  {\k020}ka{\k12.5}ra{\k30}o
+Sesudah  {\k020}ka{\k22}ra{\k20}o      (ra diperpanjang 10 cs)
+```
+
+- Suku kata yang baru dipisahkan mendapat tag `\k`.
+- Durasi berupa bilangan bulat sentidetik yang diukur dari akhir suku kata sebelumnya.
+- `\kt` tidak dihitung sebagai suku kata dan dibiarkan di tempatnya.
+- Pemisahan bekerja per klaster grafem, tidak pernah membelah tanda aksen gabung, jamo Hangul, emoji, atau urutan bendera.
+
+Saat beberapa baris dipilih, suntingan dengan tetikus menuliskan teks karaoke baris aktif ke seluruh baris terpilih. <kbd>K</kbd> dan <kbd>Shift</kbd>+<kbd>K</kbd> hanya mengubah baris aktif. Penambahan awalan dan pemindahan awal banyak baris dalam mode Baris tidak menyentuh tag karaoke.
+
+## Urungkan [#undo]
+
+Saat **Terapkan perubahan otomatis** aktif (bawaan di menu **Terapkan perubahan**), setiap pemisahan, penggabungan, seretan batas, <kbd>K</kbd>, dan <kbd>Shift</kbd>+<kbd>K</kbd> langsung diterapkan sebagai satu langkah urungkan *Mengubah waktu pada spektrum audio* (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
+
+Jika opsi tersebut dimatikan, suntingan ditampung dulu di Penyunting baris sampai diterapkan dengan <kbd>Enter</kbd> di panel Audio atau Penyunting baris.

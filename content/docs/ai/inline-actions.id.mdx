@@ -1,0 +1,115 @@
+---
+title: "Tindakan sebaris"
+description: "Tulis ulang, ringkas, periksa, atau terjemahkan baris terpilih dalam sekali jalan dari Daftar subtitel atau Penyunting baris."
+---
+
+Tindakan sebaris menjalankan satu tugas AI pada baris terpilih, seperti penulisan ulang atau penerjemahan, tanpa membuka utas di [panel Agen](/id/docs/ai/agent). Kecuali [Terjemahkan](#translating), setiap baris dikirim dalam permintaannya sendiri, dan setiap tindakan hanya mengubah teks baris. Tindakan sebaris tidak pernah muncul di panel Agen. Untuk mengirim pilihan baris dan posisi putar langsung ke utas Agen, tekan <kbd>Ctrl</kbd>+<kbd>K</kbd> atau pilih **Tanya AI tentang pilihan…** di menu klik kanan Daftar subtitel: lihat [Tindakan AI cepat](/id/docs/ai/agent#quick-ai-actions).
+
+## Letak tindakan sebaris [#where-they-are]
+
+- **Tindakan AI ›** di menu klik kanan Daftar subtitel (dikelompokkan sebelum **Pilih baris yang terlihat di video**) berjalan pada baris terpilih.
+- **Tindakan AI ›** di menu klik kanan teks [Penyunting baris](/id/docs/basics/line-editor), atau tombol AI di ujung bilah tag-nya, berjalan pada baris aktif. Jika sebagian teks diseleksi di dalam kotak, hanya bagian terseleksi yang diubah sedangkan sisa baris dikirim sebagai konteks.
+
+Dua perintah tidak memiliki pintasan bawaan; atur di **Berkas › Pengaturan › Pintasan**:
+
+- **Tindakan AI** membuka menu tindakan AI pada baris aktif, atau pada tombol AI Penyunting baris saat sedang mengetik.
+- **Ulangi tindakan AI terakhir** mengulang tindakan terakhir pada pilihan saat ini.
+
+Menu dan perintah disembunyikan saat AI mati (mati secara bawaan pada pemasangan baru: lihat [Menyalakan AI](/id/docs/ai/settings#turning-ai-on)). Suatu tindakan tersedia apabila perannya punya model di **Berkas › Pengaturan › AI › Model**, atau saat peran Obrolan sudah terisi (peran tanpa model sendiri otomatis memakai model Obrolan). Agen eksternal seperti Claude Code tidak berlaku di sini. Jika belum ada model yang diatur, menu ditutup dengan **Tambah model di Pengaturan › AI**; setelah model ada, menu ditutup dengan **Sunting tindakan**. Keduanya membuka **Berkas › Pengaturan › AI**.
+
+## Daftar tindakan [#the-actions]
+
+| Tindakan | Model | Meminta masukan |
+| --- | --- | --- |
+| **Tulis ulang…** | Obrolan | Arahan penulisan ulang, misalnya *kurangi kesan formal, lebih ringkas*. Lima arahan terakhir tetap tersimpan untuk dipilih ulang |
+| **Ringkas hingga 15 CPS** | Obrolan | Tidak ada. Hanya mengirim baris di atas 15 karakter per detik, sesuai batas yang tampil di Daftar subtitel dan Penyunting baris |
+| **Perbaiki ejaan dan tata bahasa** | Peninjau | Tidak ada |
+| **Sarankan sinonim ›** | Obrolan | Tidak ada. Khusus Penyunting baris, untuk satu kata saja: lihat [Menyarankan sinonim](#suggesting-synonyms) |
+| **Terjemahkan ke bahasa Inggris** | Penerjemah, lalu Peninjau | Tidak ada. Bahasa tujuan mengikuti **Terjemahkan ke** di [Pengaturan](#settings) |
+| **Terjemahkan ke…** | Penerjemah, lalu Peninjau | Bahasa tujuan |
+| Tindakan buatan sendiri | Model yang dipilih | Tidak ada, atau arahan jika **Tanyakan setiap kali** aktif. Tampil di bawah tindakan bawaan; tindakan yang meminta masukan diakhiri **…** |
+
+Setiap peran menggunakan model yang ditetapkan di **Berkas › Pengaturan › AI › Model**, dan kembali ke model Obrolan bila kosong.
+
+Baris komentar, baris kosong, baris khusus tag, gambar vektor, dan baris karaoke dilewati, dan HikariSub melaporkan jumlah baris yang dilewati. Tag ASS tetap utuh: tiap blok tag diganti penanda bernomor yang wajib dikembalikan model tepat satu kali sesuai urutan. Jika ada penanda tag yang hilang, baris dibiarkan utuh dengan catatan *Tidak diubah, karena jawaban menghilangkan tag*. Jawaban yang identik dihitung sebagai tidak ada perubahan.
+
+## Menyarankan sinonim [#suggesting-synonyms]
+
+**Sarankan sinonim ›**, di menu **Tindakan AI** milik Penyunting baris (antara **Perbaiki ejaan dan tata bahasa** dan **Terjemahkan ke**), menawarkan padanan untuk satu kata pada baris aktif. Opsi ini muncul saat kursor berada pada satu kata atau tepat satu kata utuh diseleksi di luar blok tag, dan tidak tersedia di menu Daftar subtitel.
+
+Membuka submenu ini mengirim kata tersebut, baris tanpa tag, serta baris konteks di sekitarnya ke model **Obrolan**. Menu menampilkan *Mencari sinonim…*, lalu memuat hingga 8 pilihan (atau *Tidak ada sinonim untuk* diikuti kata tersebut).
+
+Memilih satu kata langsung mengganti kata itu sebagai satu langkah urungkan (*AI: Sinonim*) dan menempatkannya di [Tinjauan](/id/docs/ai/review), termasuk dalam mode Manual karena kata dipilih sendiri. Jika baris sempat diubah sebelum saran tiba, tidak ada perubahan yang diterapkan. Permintaan ini dihitung ke [batas biaya harian](/id/docs/ai/agent#cost-caps); bila batas tercapai, submenu menampilkan *Batas biaya hari ini tercapai.*
+
+## Menerjemahkan [#translating]
+
+Terjemahkan menjalankan model penerjemah dan peninjau pada baris pilihan sambil menjaga konsistensi nama dan istilah dari berkas `GLOSSARY.md` dan `CHARACTERS.md` milik Honya. Kedua tindakan **Terjemahkan ke** bekerja dengan cara ini, baik untuk satu baris maupun banyak baris:
+
+- Baris diproses mengikuti urutan Daftar subtitel dalam potongan sekitar 1.000 token tanpa memotong satu baris. Setiap potongan menyertakan istilah glosarium dan karakter yang cocok, catatan gaya, serta lima baris terjemahan sebelumnya.
+- HikariSub memeriksa tiap respons lebih dulu (seluruh baris hadir, semua penanda tag utuh sesuai urutan, istilah glosarium tetap terjaga). Peninjau kemudian menyetujui potongan tersebut atau mengembalikan koreksi hingga tiga kali; bila percobaan habis, draf terbaik disimpan dan ditandai untuk ditinjau.
+- Pada terjemahan multi-potongan, peninjau memeriksa keseluruhan hasil untuk menemukan ketidakkonsistenan nama, sapaan kehormatan, atau istilah.
+- Potongan yang disetujui menambahkan istilah dan karakter baru ke glosarium tanpa mengubah entri yang sudah ada.
+
+Model **Penerjemah** menerjemahkan dan model **Peninjau** meninjau (kembali ke Penerjemah jika Peninjau belum diatur). Terjemahkan mengirim kolom pemeran tiap baris alih-alih baris konteks di sekitarnya. [Bahasa sumber](/id/docs/basics/project-tiers#export-format-and-translation-languages) Proyek disertakan jika diatur; bila tidak, model mendeteksinya sendiri. Perkiraan biaya mengasumsikan tiga lintasan atas baris, dan percobaan ulang menambah biaya tersebut.
+
+### Hasil terjemahan [#the-result]
+
+- Di [Mode terjemahan](/id/docs/translation/translation-mode), hasil mengisi kolom Terjemahan dan membiarkan Teks asli utuh. Baris yang tidak disetujui peninjau ditandai **Belum dikonfirmasi**, disertai pemberitahuan: *Peninjau tidak menyetujui baris 4, sehingga ditandai Belum dikonfirmasi.*
+- Di luar Mode terjemahan, hasil menggantikan teks baris dan bilah menampilkan daftar baris yang belum disetujui dengan catatan *Periksa sebelum digunakan.*
+- Di mode Manual, setiap baris yang belum disetujui menampilkan *Tidak disetujui peninjau:* beserta alasannya.
+
+Berkas glosarium baru diperbarui setelah baris ditulis: saat proses selesai, atau saat menekan **Terapkan** di mode Manual.
+
+### Glosarium [#the-glossary]
+
+Terjemahkan berbagi berkas proyek Honya (`PROJECT.md`, `GLOSSARY.md`, `CHARACTERS.md`, dan `STYLE.md`) serta membiarkan bagian yang tidak digunakannya tetap utuh. HikariSub mencarinya di:
+
+- folder Proyek terbuka, atau subfolder yang dinamai oleh `glossary` di bawah `[translation]` pada `.hikari/project.toml` (dibatasi di dalam Proyek);
+- di luar Proyek, folder yang ditulis pada `Honya Project` di `[Script Info]`, relatif terhadap berkas subtitel (seperti `Honya Project: ../honya`).
+
+Jika keduanya tidak ada, Terjemahkan berjalan tanpa glosarium dan tidak menyimpan istilah baru.
+
+### Model milik Proyek [#a-projects-models]
+
+Proyek dapat menetapkan model penerjemah dan peninjau di `.hikari/project.toml` dengan format `"<id penyedia>/<model>"`, tanpa kunci apa pun:
+
+```toml
+version = 1
+
+[translation]
+glossary = "honya"
+translator = "openrouter/google/gemini-3-flash"
+```
+
+Di sini `glossary` menunjuk ke folder `honya` milik Proyek, dan `reviewer` mengikuti format yang sama dengan `translator`. Id penyedia adalah **Id** yang tampak di bawah **Nama** pada **Berkas › Pengaturan › AI**: `openrouter`, `openai`, `anthropic`, `gemini`, atau `custom`, diikuti `-2`, `-3`, dst. untuk penyedia tambahan berjenis sama (seperti `openrouter-2`).
+
+- Penyedia tersebut harus sudah dikonfigurasi di **Berkas › Pengaturan › AI**; jika belum, model pribadi yang dijalankan.
+- Model Proyek baru dipakai setelah folder Proyek dipercaya. Sebelum itu, model pribadi dijalankan disertai pemberitahuan *Model penerjemah dan peninjau proyek ini digunakan setelah Anda mempercayai foldernya; model pribadi Anda yang dijalankan.*
+- Entri yang namanya menyerupai kunci, token, kata sandi, URL, atau titik akhir (atau nilainya memuat alamat atau kunci) diabaikan dan dicatat sebagai peringatan. Kunci selalu tetap berada di gantungan kunci.
+
+## Menerapkan hasil [#applying-the-results]
+
+Tindakan sebaris mengikuti **Berkas › Pengaturan › AI › Agen › Mode untuk utas baru**:
+
+- **Otomatis dan Akses penuh:** saat proses selesai, seluruh perubahan diterapkan bersamaan sebagai satu giliran di [Tinjauan](/id/docs/ai/review) dan satu langkah urungkan (seperti *AI: Tulis ulang (10 baris)*), lalu tiap baris menunggu **Pertahankan** atau **Urungkan**.
+- **Manual:** hasil menunggu di daftar bercentang di atas Daftar subtitel. Klik satu baris untuk memilihnya di Daftar subtitel, tekan **Terapkan 3** (menampilkan jumlah baris tercentang) untuk menerapkannya, atau tekan **Buang** untuk membatalkan semuanya. Baris yang sempat disunting setelah dikirim ditandai *Kedaluwarsa* dan tidak dapat diterapkan.
+
+## Saat berjalan [#running]
+
+Hanya satu tindakan sebaris yang berjalan dalam satu waktu. Bilah di atas Daftar subtitel melacak kemajuan (misalnya *4 dari 10 selesai*) dan biaya sejauh ini. Menekan **Hentikan** atau <kbd>Esc</kbd> menyimpan baris yang sudah selesai dan membatalkan sisanya. Menyunting baris saat permintaannya sedang berjalan akan mengeluarkannya dari proses.
+
+Tindakan atas lebih dari 50 baris meminta konfirmasi lebih dulu, menampilkan jumlah permintaan, penyedia, model, perkiraan biaya, dan sisa batas harian. Tindakan sebaris dihitung ke [batas biaya harian](/id/docs/ai/agent#cost-caps), bukan batas utas; mencapai batas harian menghentikan proses sama seperti **Hentikan**.
+
+Baris yang gagal tampil di bawah bilah beserta galatnya dan tombol **Coba lagi**.
+
+## Pengaturan [#settings]
+
+**Berkas › Pengaturan › AI › Tindakan sebaris**:
+
+| Pengaturan | Bawaan | Fungsi |
+| --- | --- | --- |
+| Tindakan Anda | Tidak ada | **Tambah tindakan** mengatur **Nama**, **Instruksi**, **Model** (Obrolan, Penerjemah, atau Peninjau), dan **Tanyakan setiap kali, mulai dari instruksi ini**. Kelola daftar dengan **Pindah ke atas**, **Pindah ke bawah**, **Sunting**, dan **Hapus** |
+| **Terjemahkan ke** | Inggris | Bahasa tujuan bawaan untuk **Terjemahkan ke**. [Bahasa tujuan](/id/docs/basics/project-tiers#export-format-and-translation-languages) milik Proyek diutamakan di jendelanya |
+| **Baris konteks** | 2 | Jumlah baris sebelum dan sesudah tiap baris yang dikirim sebagai konteks (0 hingga 5; 0 berarti tidak mengirim konteks). Terjemahkan tidak mengirim baris konteks |
+
+Perubahan langsung berlaku. Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai) untuk seluruh isi yang disertakan dalam permintaan.

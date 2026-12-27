@@ -1,0 +1,230 @@
+---
+title: "Menjalankan skrip"
+description: "Muat skrip otomatisasi Lua dan MoonScript, jalankan makro dari menu Otomatisasi, serta kelola dialog dan prasetel skrip."
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+Skrip otomatisasi adalah berkas Lua atau MoonScript yang mendaftarkan **makro** untuk menyunting subtitel, seperti menambahkan gradien atau mengatur ulang waktu karaoke. HikariSub menjalankan skrip Automation 4 milik Aegisub bersama skrip bawaannya sendiri. Untuk membuat skrip, lihat [Menulis skrip](/id/docs/automation/writing-scripts).
+
+Jalankan makro dari menu **Otomatisasi** atau [panel Otomatisasi](/id/docs/automation/automation-panel), yang juga menampilkan status setiap skrip dan log eksekusinya.
+
+## Skrip buatan untuk Aegisub [#scripts-written-for-aegisub]
+
+Skrip berjalan di atas API Lua Aegisub 3.5.1 ditambah ekstensi fork arch1t3cht, sehingga skrip Aegisub yang sudah ada (termasuk yang memakai [DependencyControl](/id/docs/automation/dependencycontrol)) berjalan tanpa diubah:
+
+- Bingkai video menyediakan warna piksel lewat `getPixel` dan penyangga piksel mentah untuk skrip FFI.
+- `frame_from_ms` dan `ms_from_frame` mengikuti pembulatan Aegisub agar skrip berbasis bingkai jatuh pada bingkai yang sama.
+- Extradata per baris dapat dibaca, ditulis, dan disimpan bersama berkas.
+- Skrip ILL (seperti ILL.SplitText dan ILL.ChangeAlign) serta skrip yang bergantung pada ILL (phos.RemoveTags, pengguna phos.AssfPlus lain, aka.99PercentTags, autoclip) dapat dimuat di Linux dan Windows. HikariSub membundel pustaka native Clipper2 yang dibutuhkan ILL; pasang ILL sendiri lewat [DependencyControl](/id/docs/automation/dependencycontrol#installing-a-script) atau secara manual.
+
+Perbedaan yang masih ada tercantum di [Beralih dari Aegisub](/id/docs/automation/writing-scripts#coming-from-aegisub).
+
+## Menu Otomatisasi [#the-automation-menu]
+
+| Item | Fungsi |
+| --- | --- |
+| **Muat skrip…** | Memuat berkas `.lua` atau `.moon` untuk berkas subtitel aktif |
+| **Segarkan skrip muat otomatis** | Memuat ulang skrip muat otomatis dan memuat skrip baru |
+| **Jalankan skrip terakhir yang dimuat** | Menjalankan makro pertama dari skrip terakhir yang ditambahkan ke berkas subtitel ini |
+| **Jalankan lagi makro terakhir** | Menjalankan kembali makro terakhir bersama dialognya |
+| **Ulangi eksekusi terakhir** | Menjalankan kembali makro terakhir memakai jawaban sebelumnya tanpa membuka dialog yang tidak berubah; nama makronya tampil di sampingnya |
+| **Batalkan makro** | Hanya muncul saat ada makro yang sedang berjalan |
+| **Tampilkan panel** | Membuka panel Otomatisasi |
+| **Plugin** | Membuka pengelola plugin; lihat [Menggunakan plugin](/id/docs/plugins/using-plugins) |
+
+Di bawahnya tercantum submenu milik tiap plugin yang berjalan, diikuti makro semua skrip termuat sesuai urutan muat. Tanda `/` pada nama makro membentuk submenu: *Typesetting/Move* tampil sebagai **Typesetting › Move**, dan awalan yang sama berbagi satu submenu. Panel Otomatisasi, pintasan, dan **Pengaturan › Pintasan** tetap menampilkan nama lengkapnya. Makro dinonaktifkan selama makro lain berjalan. Tahan <kbd>Shift</kbd> lalu klik makro untuk menetapkan pintasan alih-alih menjalankannya.
+
+Membuka menu ini juga menjalankan fungsi validasi tiap skrip pada pilihan saat ini (lihat [Makro yang tidak dapat dijalankan di sini](#macros-that-cant-run-here)), memuat skrip yang tercantum di berkas aktif setelah [meminta konfirmasi](#scripts-a-subtitle-file-names), serta memuat ulang skrip termuat yang berkasnya berubah di disk.
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="Menu Otomatisasi terbuka: Muat skrip…, Segarkan skrip muat otomatis, Jalankan skrip terakhir yang dimuat, Jalankan lagi makro terakhir dan Ulangi eksekusi terakhir (keduanya nonaktif), Tampilkan panel dan Plugin, diikuti makro dari skrip termuat dengan Group › Sub › Deep membentuk submenu dari nama makro"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>Tanda <code>/</code> pada nama makro membentuk submenu.</figcaption>
+</figure>
+
+Tidak satu pun item ini memiliki pintasan bawaan. **Muat skrip…**, **Segarkan skrip muat otomatis**, **Jalankan skrip terakhir yang dimuat**, **Jalankan lagi makro terakhir**, dan **Ulangi eksekusi terakhir** dapat diberi pintasan di [Pintasan](/id/docs/customize/hotkeys).
+
+## Memuat skrip [#loading-scripts]
+
+Skrip dimuat dengan dua cara:
+
+- Skrip **muat otomatis** dimuat saat aplikasi mulai dan tersedia untuk semua berkas. HikariSub membundel Aegisub-Motion, [DependencyControl](/id/docs/automation/dependencycontrol) Toolbox, serta makro gradien, edgeblur, dan strip-tags. Hapus centang skrip di [panel Otomatisasi](/id/docs/automation/automation-panel#script-rows) untuk menonaktifkannya; lihat [Letak skrip](/id/docs/automation/writing-scripts#where-scripts-live) untuk menambahkan skrip sendiri. Proyek tepercaya juga dapat menyediakan skrip; lihat [Skrip proyek](/id/docs/basics/files-and-formats#project-scripts).
+- **Skrip subtitel** menempel pada berkas tertentu. Muat lewat **Otomatisasi › Muat skrip…**, tombol di panel Otomatisasi, atau dengan menyeret berkas `.lua` maupun `.moon` ke jendela. Memuat skrip subtitel menuliskan lokasinya ke tajuk `Automation Scripts` pada berkas sebagai satu langkah urungkan (*Mengubah tajuk subtitel*), sehingga skrip ikut dimuat saat berkas dibuka kembali.
+
+<Callout type="warn">
+  Memuat skrip langsung menjalankan kodenya. Skrip tidak dibatasi sandbox: skrip dapat membaca dan menulis berkas serta menjalankan program dengan hak akses pengguna. Muat hanya skrip yang tepercaya.
+</Callout>
+
+### Skrip yang tercantum di berkas subtitel [#scripts-a-subtitle-file-names]
+
+Saat membuka berkas yang mencantumkan skrip yang belum dimuat, panel Otomatisasi menampilkannya bersama tombol **Muat**. Tidak ada kode yang berjalan sebelum menekan **Muat**, membuka menu Otomatisasi, memilih **Jalankan skrip terakhir yang dimuat**, atau memakai **Muat skrip…**.
+
+Mulai 0.1.0-beta.3, HikariSub meminta konfirmasi satu kali per berkas per sesi: "Berkas subtitel ini ingin menjalankan 2 skrip di komputer ini." Hingga delapan jalur lengkap ditampilkan, dan sisanya berada di **Detail**:
+
+- **Muat** memuat skrip untuk berkas ini hingga HikariSub ditutup.
+- **Jangan muat** (bawaan, atau <kbd>Esc</kbd>) melewatinya selama sisa sesi, meski menekan **Muat** di panel akan menanyakan lagi.
+- **Selalu muat skrip ini** (atau **Selalu muat skrip-skrip ini**) memuatnya dan mengingat pilihan untuk sesi mendatang.
+
+Kelola folder tepercaya di **Berkas › Pengaturan › Umum › Folder tepercaya** (**Hapus** mencabut kepercayaan). Mempercayai sebuah folder mencakup seluruh subfolder di dalamnya dan mengizinkan berkas subtitel di dalam [Proyek](/id/docs/basics/files-and-formats#a-file-in-a-project-folder) membuka proyek tersebut tanpa konfirmasi. Di Windows, jalur berbagi jaringan yang tepercaya mencocokkan pemisah `\` maupun `/`. Skrip di folder bawaan HikariSub, folder `autoload` pengguna, serta skrip yang dipilih lewat **Muat skrip…** tidak pernah memunculkan konfirmasi.
+
+<Callout type="warn" title="Perbarui dari beta.1 atau beta.2">
+  Versi 0.1.0-beta.1 dan 0.1.0-beta.2 memuat skrip yang tercantum di berkas subtitel tanpa bertanya. Ini merupakan celah keamanan karena membuka berkas dari orang lain dapat menjalankan kode mereka. Perbarui ke 0.1.0-beta.3 atau yang lebih baru. Lihat advisori [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+Jika skrip gagal dimuat, barisnya di panel Otomatisasi menampilkan **Gagal dimuat** beserta pesan galatnya.
+
+Skrip yang mendaftarkan filter ekspor (`aegisub.register_filter`) tampil sebagai langkah di **Berkas › Ekspor sebagai… › Sebelum ekspor**; lihat [Sebelum ekspor](/id/docs/basics/export#before-export).
+
+## Memuat ulang skrip [#reloading-scripts]
+
+Skrip dimuat ulang saat mengklik **Muat ulang** di panel Otomatisasi, memilih ulang skrip subtitel lewat **Muat skrip…** (tanpa menyentuh tajuk berkas), memilih **Otomatisasi › Segarkan skrip muat otomatis**, atau membuka menu Otomatisasi / memilih **Jalankan skrip terakhir yang dimuat** setelah berkas skrip berubah di disk.
+
+Setiap skrip berjalan di prosesnya sendiri. Memuat ulang memulai proses baru, menjalankan kembali kode tingkat atas, dan menghapus state dari eksekusi sebelumnya. Skrip tidak dapat dimuat ulang saat salah satu makronya sedang berjalan. Jika proses skrip mengalami crash, hanya skrip itu yang berhenti dengan status **Berhenti** sampai dimuat ulang.
+
+## Menjalankan makro [#running-a-macro]
+
+Jalankan makro dari menu Otomatisasi, panel Otomatisasi, atau pintasannya. Hanya satu makro yang dapat berjalan pada satu waktu.
+
+Sebelum mulai, HikariSub menerapkan suntingan yang masih terbuka di penyunting baris. Jika tidak bisa diterapkan atau belum ada berkas yang terbuka, makro tidak dijalankan dan pemberitahuan menjelaskan alasannya. Selama makro berjalan, berkas target berstatus hanya baca, sementara berkas lain yang terbuka tetap dapat disunting.
+
+### Makro yang tidak dapat dijalankan di sini [#macros-that-cant-run-here]
+
+Skrip dapat memeriksa apakah suatu makro berlaku pada pilihan saat ini. Membuka menu Otomatisasi menjalankan pemeriksaan validasi tersebut:
+
+- Makro yang tidak tersedia tampak nonaktif dengan alasan di bawahnya (pesan dari skrip atau *Tidak dapat dijalankan pada pilihan ini*; fungsi validasi yang galat menampilkan *Fungsi validasinya berhenti karena galat*).
+- Selama pemeriksaan masih berlangsung, makro tetap bisa diklik dengan tulisan *Memeriksa…* di bawahnya.
+- Makro yang tersedia dapat menampilkan teks bantuan di bilah status saat kursor diarahkan ke sana.
+- Makro yang melaporkan diri aktif (misalnya tombol alih) menampilkan tanda centang dan tetap berjalan normal saat diklik.
+
+Setiap pemeriksaan dibatasi 500 ms; pemeriksaan yang lebih lambat membiarkan makro tetap aktif. Hasilnya disimpan di tembolok hingga pilihan atau dokumen berubah, dan [palet perintah](/id/docs/basics/command-palette) ikut memakainya.
+
+Validasi dijalankan sekali lagi saat makro dipicu dari mana pun. Jika ditolak pada tahap itu, eksekusi berakhir dengan pesan "Validasinya tidak mengizinkannya berjalan; tidak ada yang diubah."
+
+Makro dapat memproses berkas subtitel hingga sekitar 64 MB. Berkas yang lebih besar ditolak tanpa perubahan dengan dialog *Otomatisasi*: "*…* tidak dapat dijalankan pada dokumen ini: membutuhkan … MB, sedangkan makro memakai maksimal 64 MB." disertai saran "Jalankan makro pada berkas yang lebih kecil, misalnya salinan yang hanya berisi baris yang diperlukan." Makro yang suntingannya melampaui 64 MB akan gagal dan mencatat penyebabnya di log.
+
+Suntingan yang selesai diterapkan sebagai **satu langkah urungkan** bernama *Automation: * diikuti nama makro. Skrip yang menetapkan titik urungkan eksplisit menghasilkan satu langkah per titik (*Automation: * diikuti deskripsi titik), ditambah satu langkah akhir untuk suntingan sesudah titik terakhir. Makro yang dibatalkan atau gagal tidak mengubah apa pun, begitu pula jika berkasnya disunting, dimuat ulang, atau ditutup di tengah eksekusi (kartu melaporkan "tidak ada yang diubah").
+
+Jika skrip membutuhkan resolusi skrip sementara berkas belum memilikinya, HikariSub membuka jendela **Resolusi skrip** yang menyarankan 384 × 288 (nilai cadangan standar pemutar) atau dimensi video jika berkas belum memiliki baris dialog. **Atur** menuliskan resolusi itu dalam satu langkah urungkan bersama perubahan makro; jika dibatalkan atau gagal, resolusi tetap kosong. Aktifkan **Berkas › Pengaturan › Video › Atur resolusi skrip yang kosong dari video tanpa bertanya** untuk memakai ukuran video secara otomatis.
+
+### Kartu progres [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="Kartu progres untuk Retime karaoke pada 26 %: tugas Retiming line 31 of 120 dengan bilah progres, catatan episode.ass hanya baca sampai makro selesai, empat baris log bertanda petunjuk, peringatan, dan galat, Log · 4 baris, serta tombol Batal"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>Makro yang sedang berjalan dengan log terbuka.</figcaption>
+</figure>
+
+Saat makro dimulai, bilah tipis muncul di sudut pemberitahuan. Setelah sekitar satu detik, atau segera setelah skrip menulis log, bilah melebar menjadi kartu berisi nama makro, tugas dan progres saat ini, pemberitahuan berkas hanya baca, bagian **Log** yang bisa dilipat, **Buka di panel** (melompat ke **Eksekusi** di panel Otomatisasi), dan **Batal**.
+
+**Batal** meminta skrip berhenti. Jika perulangan rapat belum memeriksa pembatalan setelah tiga detik, kartu memperingatkan "Skrip belum berhenti. Hentikan paksa akan menutup proses pembantunya; tidak ada yang diubah." dan menyediakan **Hentikan paksa**. HikariSub tidak pernah mematikan skrip tanpa diminta; muat ulang skrip sesudahnya untuk memakainya lagi.
+
+Setelah eksekusi selesai, judul kartu mencatat hasilnya (hanya nama makro bila bersih, atau *dibatalkan*, *gagal*, maupun *ada masalah*). Kartu yang memuat log, masalah, atau galat tetap terbuka sampai ditutup; eksekusi berhasil tanpa log menutup otomatis.
+
+Kartu tidak pernah merebut fokus kibor. Tekan <kbd>F6</kbd> untuk menjangkaunya dan <kbd>Esc</kbd> untuk meninggalkannya.
+
+### Menjalankan makro kembali [#running-a-macro-again]
+
+- **Jalankan lagi makro terakhir** menjalankan ulang makro terakhir pada pilihan saat ini lengkap dengan dialognya.
+- **Ulangi eksekusi terakhir** menjalankannya kembali dengan jawaban sebelumnya, melewati dialog yang kontrolnya tidak berubah. Dialog yang berubah terbuka dengan isian sebelumnya dan catatan alasannya; pertanyaan yang hanya berupa tombol selalu muncul kembali.
+
+**Ulangi eksekusi terakhir** mengingat eksekusi terakhir yang tuntas tanpa dialog dibatalkan hingga aplikasi ditutup, menampilkan nama makronya di samping item menu Otomatisasi serta nama makro dan tombol di kiat alat panel (misalnya *Ulangi eksekusi terakhir: Gradient, sebagai Apply dengan jawaban yang sama*). Mengeluarkan skrip menghapus status pengulangan ini.
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="Menu Otomatisasi dengan Ulangi eksekusi terakhir tersorot dan makro yang diulang, Two dialogs, tampil di sampingnya; Jalankan lagi makro terakhir berada tepat di atasnya"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>Ulangi eksekusi terakhir mencantumkan nama makro yang diulangnya.</figcaption>
+</figure>
+
+**Jalankan skrip terakhir yang dimuat** menjalankan makro pertama dari skrip terakhir yang ditambahkan ke berkas ini, memuat ulang lebih dulu jika berkasnya berubah di disk. Jika tidak ada skrip terlampir, muncul pesan "Berkas subtitel ini belum memiliki skrip yang ditambahkan". Jika gagal dimuat, pemberitahuan menampilkan "*nama* gagal dimuat. Galatnya ada di Detail." lalu membuka skrip di penyunting; jika tidak memiliki makro (seperti berkas pustaka), muncul pesan "*nama* tidak memiliki makro untuk dijalankan". Bila dipicu lewat pintasan saat makro lain berjalan, perintah ini menunggu eksekusi yang aktif selesai.
+
+## Dialog skrip [#a-scripts-dialog]
+
+Banyak makro meminta opsi lewat dialog berjudul nama makronya:
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="Dialog skrip dengan kolom Tags, Start dan End colours, Strip width, Accel, dan Mode. Menu ⋯ di kiri bawah memuat Terakhir dipakai, Prasetel, dan Kembalikan ke nilai skrip; Prasetel terbuka dan mendaftar Soft pink fade, Blue to clear, dan Karaoke glow, lalu Simpan sebagai prasetel… serta Hapus prasetel di bawahnya"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu ⋯ pada dialog skrip dengan tiga prasetel.</figcaption>
+</figure>
+
+- Ukuran dialog dapat diubah, dan HikariSub mengingat ukuran serta posisinya per skrip dan dialog. Dialog yang tinggi dapat digulir sambil menjaga tombol tindakan tetap terlihat.
+- Bilah di atas tombol menampilkan petunjuk kontrol yang sedang disorot atau difokuskan, ditambah rentang angka jika ada seperti "10 hingga 500".
+- Kolom angka menerima ketikan bebas, membatasi nilai di luar rentang saat fokus berpindah (dengan pratinjau sebelumnya, mis. "5000 menjadi 500 saat meninggalkan kolom."), dan dapat diubah bertahap memakai panah, roda tetikus, <kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>Page Up</kbd>, dan <kbd>Page Down</kbd>.
+- Kolom warna memadukan pemilih warna dengan masukan teks yang menerima `#RRGGBB`, `RRGGBB`, atau `&HBBGGRR&`.
+- Daftar dengan lebih dari 10 item menyaring isi saat mengetik.
+
+Navigasi kibor konsisten di semua platform:
+
+| Pintasan | Fungsi |
+| --- | --- |
+| <kbd>Tab</kbd> | Berpindah baris demi baris melintasi kontrol, lalu tombol |
+| <kbd>Enter</kbd> | Menekan tombol yang difokuskan atau tombol bawaan skrip (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> di dalam kotak multibaris) |
+| <kbd>Space</kbd> | Mencentang kotak centang atau menekan tombol |
+| <kbd>Alt</kbd>+huruf | Mengaktifkan kontrol yang labelnya menggarisbawahi huruf tersebut (garis bawah tampil saat menahan <kbd>Alt</kbd>) |
+| <kbd>Esc</kbd> | Menutup dialog tanpa menekan tombol |
+
+Menutup jendela bertindak sama seperti <kbd>Esc</kbd>. Tekan <kbd>F1</kbd> atau klik **?** di bilah judul untuk membuka halaman ini.
+
+### Jawaban dan prasetel [#answers-and-presets]
+
+Menu **⋯** (**Jawaban dan prasetel**) di kiri bawah menyediakan:
+
+- **Terakhir dipakai** mengisi jawaban dari eksekusi sebelumnya.
+- **Prasetel** memuat jawaban tersimpan untuk dialog ini, dengan **Simpan sebagai prasetel…** (menanyakan **Ganti** jika nama sudah dipakai) dan **Hapus prasetel ›** (dengan konfirmasi) di bagian bawah.
+- **Kembalikan ke nilai skrip** memulihkan nilai bawaan skrip.
+
+Pilihan ini hanya memperbarui isi formulir; tidak ada yang dijalankan sebelum salah satu tombol dialog ditekan. Folder [Proyek](/id/docs/basics/project-tiers#presets) yang terbuka juga dapat menyimpan prasetel dialognya sendiri.
+
+Kontrol yang nilainya berbeda dari bawaan skrip menampilkan bilah tipis berwarna di sampingnya: arahkan kursor untuk melihat nilai bawaan, atau klik untuk mengembalikannya.
+
+Dialog selalu terbuka dengan nilai bawaan skrip kecuali **Berkas › Pengaturan › Otomatisasi › Isi jawaban terakhir saya** diaktifkan (nilai yang dihitung skrip sendiri, misalnya dari pilihan baris, tetap diutamakan). **Hapus jawaban terakhir…** di halaman yang sama melupakan jawaban tersimpan dan menonaktifkan **Ulangi eksekusi terakhir** sampai makro dijalankan lagi, tanpa menghapus prasetel.
+
+## Pintasan untuk makro [#shortcuts-for-macros]
+
+Atur pintasan untuk makro mana pun dengan mengklik **Tambah pintasan** di barisnya pada panel Otomatisasi, atau tahan <kbd>Shift</kbd> lalu klik di menu Otomatisasi. Pintasan makro berlaku di seluruh HikariSub; lihat [Pintasan](/id/docs/automation/automation-panel#shortcuts) dan [Pintasan makro](/id/docs/customize/hotkeys#macro-keys).
+
+**Berkas › Pengaturan › Pintasan** menampilkannya di bawah **Pintasan otomatisasi**, dan **Impor pintasan versi lama…** mengimpor pintasan makro dari HikariSub 0.0.x.
+
+## Pengaturan [#settings]
+
+**Berkas › Pengaturan › Otomatisasi** menyediakan:
+
+| Pengaturan | Fungsi |
+| --- | --- |
+| **Isi jawaban terakhir saya** | Membuka dialog skrip dengan jawaban sebelumnya (mati secara bawaan) |
+| **Hapus jawaban terakhir…** | Menghapus jawaban tersimpan di seluruh dialog skrip |
+| **Level jejak Lua** | Level maksimum `aegisub.debug.out` / `aegisub.log` yang direkam, dari 0 hingga 5 (bawaan 3, petunjuk). Mengubahnya memuat ulang seluruh skrip yang sedang diam |
+
+Lihat [Referensi pengaturan](/id/docs/reference/settings#automation) untuk daftar lengkapnya.

@@ -1,0 +1,197 @@
+---
+title: "Mux MKV dan bab"
+description: "Mux video, subtitel, fon, dan bab ke dalam berkas MKV, sunting bab di berkas .hss, dan kelola lampiran subtitel."
+---
+
+HikariSub melakukan mux video, audio, subtitel, fon, dan bab ke dalam berkas MKV, serta menyunting bab di dalam dokumen `.hss`. Aplikasi ini juga membaca fon yang terlampir di berkas video MKV terbuka untuk pratinjau, sekaligus mengelola fon dan grafik yang dilampirkan ke berkas ASS.
+
+## Mux ke MKV [#muxing-to-mkv]
+
+Untuk melakukan mux subtitel terbuka ke berkas MKV:
+
+1. Buka berkas subtitel dan videonya.
+2. Pilih **Berkas › Mux ke MKV…** (belum ada pintasan bawaan; atur di **Berkas › Pengaturan › Pintasan** jika sering dipakai).
+3. Periksa empat kartu bernomor: **Video**, **Subtitel**, **Bab**, dan **Keluaran** (atau beralih dari **Sederhana** ke **Lanjutan** di bagian atas jendela untuk trek dari berkas lain, penyambungan, pemecahan, lampiran, dan penyuntingan di tempat).
+4. Klik **Mux** untuk langsung menjalankannya, atau **Tambahkan ke antrean** untuk menjalankannya lewat [Antrean mux](#mux-queue).
+
+Di Windows, baik pemasang (136 MiB / 142.5 MB) maupun zip portabel (229 MiB / 240.2 MB) menyertakan **MKVToolNix 104.0** (di folder `mkvtoolnix` di samping program, bersama Git dan Git LFS). Di Linux, MKVToolNix memakai instalasi sistem. Proses mux memerlukan **MKVToolNix 54.0 atau lebih baru**. HikariSub memeriksa folder yang diatur di **Berkas › Pengaturan › Konversi › Muxing › Folder MKVToolNix** (atau yang disimpan lewat **Cari MKVToolNix…**), lalu `PATH` dan folder pemasangan standar (seperti `Program Files\MKVToolNix` di Windows), dan terakhir salinan bawaan di Windows. Jika tidak ditemukan salinan yang bisa dipakai, jendela menampilkan petunjuk pemasangan dan tombol **Cari MKVToolNix…** untuk memilih foldernya lewat **Pilih folder MKVToolNix**. Lihat [Persyaratan](#requirements) untuk fitur yang memerlukan rilis MKVToolNix lebih baru.
+
+### Empat langkah utama [#the-four-steps]
+
+Setiap kartu bernomor merangkum pilihan pada tajuknya dan menampilkan ikon centang atau peringatan. Klik kartu untuk membentangkannya.
+
+1. **Video:** dimulai dari video terbuka pada tab aktif bila ada; klik **Telusuri…** untuk memilih berkas lain. Centang trek video, audio, dan tombol yang ingin dipertahankan, lalu atur **Nama** dan **Bahasa** tiap trek. Kolom **Bahasa** menerima tag BCP 47 apa pun dan membuka pemilih bahasa ISO 639-1/639-2 yang bisa dicari (**Cari bahasa…**), dikelompokkan dalam **Terbaru**, **Umum**, dan **Semua bahasa** dengan validasi langsung.
+2. **Subtitel:** menampilkan trek subtitel dari video sumber berdampingan dengan dokumen aktif (ditandai *Berkas ini*). Klik **Tambahkan subtitel…** untuk menambahkan berkas subtitel, video, atau audio dari tempat lain. Trek yang terdeteksi berasal dari mux HikariSub sebelumnya ditandai *Dari mux sebelumnya · diganti* dan dimatikan secara bawaan agar tidak terduplikasi. Tiap trek yang dipertahankan memiliki **Nama** dan **Bahasa** sendiri.
+
+   Saat video terbuka, baris pemeriksaan fon tampil di bawah daftar trek (**Memeriksa fon…**, lalu **N fon, semua ditemukan**, **tidak ada fon dipakai**, atau peringatan seperti **1 fon kekurangan karakter** / **N fon kekurangan karakter**). Klik **Tampilkan** untuk memeriksa fon, atau **Sembunyikan** untuk melipat daftarnya. Lihat [Rincian pemeriksaan fon](#font-check-details) untuk semua pesan status.
+
+3. **Bab:** pilih bab yang dimasukkan ke berkas keluaran, atau klik **Sunting bab…** untuk membuka [Penyunting bab](#chapter-editor):
+   - **Bab .hss** (tidak tersedia jika dokumen bukan `.hss` atau belum punya bab: *Konversi ke .hss untuk menyimpan bab bersama subtitel* atau *Berkas ini tidak memiliki bab*).
+   - **Bab dari video** (tidak tersedia jika video tidak punya bab: *Tidak ada bab di video*).
+   - **Tidak ada**.
+4. **Keluaran:** tentukan **Berkas** (klik **Telusuri…** untuk memilih tujuan) dan **Judul**. Secara bawaan, keluaran disimpan ke `mux/{video}.mkv` di samping dokumen, atau di samping video bila dokumen belum disimpan. Ringkasan kartu menandai apakah keluaran berupa *berkas baru* atau *sudah ada*. Bila berkas `.hss` atau proyek dapat menyimpan setelan, **Ingat pilihan ini di `<file>`** (atau **Ingat pilihan ini di proyek**) menyimpan pilihan untuk mux berikutnya.
+
+### Menjalankan dan memeriksa keluaran [#running-and-checking-the-output]
+
+Klik **Mux** untuk mulai. Jika berkas tujuan sudah ada (atau ada pekerjaan di antrean yang menghasilkan berkas yang sama), HikariSub meminta konfirmasi (**Ganti** atau **Batal**).
+
+Selama proses berlangsung, bilah kemajuan menampilkan persentase selesai. Pada 100%, label berubah menjadi **Memeriksa berkas…** sementara HikariSub memverifikasi judul keluaran, jumlah trek, jenis/kodek/nama/bahasa/bendera trek, lampiran, edisi bab, fon, dan hash masukan terhadap rencana mux.
+
+Mengklik **Batal**, menekan <kbd>Esc</kbd>, atau mencoba menutup jendela saat mux berjalan memunculkan konfirmasi (*Hentikan muxing? Berkas yang belum selesai akan dihapus.*) dengan **Lanjutkan mux** dan **Hentikan**.
+
+Setelah selesai, jendela melaporkan:
+
+- *`<file>` siap* (atau *`<count>` berkas siap* untuk keluaran yang dipecah menjadi beberapa berkas)
+- *`<file>` siap, dengan peringatan dari MKVToolNix* (diikuti baris peringatannya)
+- *`<file>` tidak dibuat* (diikuti rincian galat atau ketidaksesuaian; jika keluaran yang belum selesai tetap disimpan, tertera *Berkas yang belum selesai dipertahankan, dan tidak ada yang ditimpa.*)
+
+Gunakan **Tampilkan di folder** untuk membuka lokasi berkas keluaran, **Kembali** untuk kembali ke langkah-langkah, atau **Tutup** untuk menutup jendela.
+
+### Rincian pemeriksaan fon [#font-check-details]
+
+Baris ringkasan di bawah daftar trek **Subtitel** melaporkan salah satu status berikut:
+
+- **Memeriksa fon…** saat membaca fon tersemat di video, fon terlampir di dokumen, dan folder fon eksternal.
+- **N fon, semua ditemukan** atau **tidak ada fon dipakai**.
+- Peringatan: **N fon hilang**, **N fon diganti fon lain**, **1 fon kekurangan karakter** / **N fon kekurangan karakter**, **Fon yang dipakai subtitel tidak disertakan**, **Subtitel terlihat berbeda jika hanya memakai fon ini**, atau **Fon tidak diperiksa. MKV mempertahankan fon yang sudah ada di video.**
+
+Saat mengklik **Tampilkan**, peringatan tingkat keluarga fon (*Tidak ada di komputer ini*, *Digambar dengan fon lain*, atau *Tidak memiliki `<characters>`*) tampil lebih dulu sebagai baris biasa tanpa kotak centang. Di bawahnya, setiap berkas fon memiliki kotak centang untuk memilih apakah ikut dilampirkan beserta statusnya (*Di video*, *Untuk subtitel*, *Hanya karakter yang dipakai*, *Tidak dapat di-subset, dilampirkan utuh*, *Tidak terpakai*, atau *Lisensinya tidak mengizinkan penyematan*).
+
+## Panel Bab [#the-chapters-panel]
+
+Buka panel **Bab** dari **Tampilan › Panel › Bab**. Perintah ini belum memiliki pintasan bawaan.
+
+Bab disimpan di dalam dokumen `.hss`. Saat membuka berkas `.ass` atau format lain, panel menampilkan *Konversi ke .hss untuk menyimpan bab bersama subtitel* dan menonaktifkan tombol penyuntingannya. Pada `.hss` yang belum memiliki bab, tampil *Berkas ini tidak memiliki bab*.
+
+Panel mendaftar bab dari edisi bawaan lengkap dengan penanda waktu milidetik (seperti `0:01:30.090`) dan namanya (atau *Bab N* bila belum dinamai). Bab bersarang menjorok ke dalam di bawah induknya, dan bab tersembunyi menampilkan ikon sembunyi.
+
+Bab dari edisi bawaan juga tampil sebagai garis tipis vertikal di sepanjang bilah pencari [panel Video](/id/docs/basics/video#the-panel). Mengarahkan penunjuk ke tanda tersebut menampilkan nama bab (atau *Bab N*), dan tombol <kbd>N</kbd> / <kbd>M</kbd> di panel Video melompat ke bab sebelumnya atau berikutnya.
+
+Dua tombol tersedia di bagian atas panel:
+
+- **Tambah bab di sini:** menambah bab tepat pada bingkai video saat ini. Nonaktif jika tidak ada video terbuka atau dokumen tidak mendukung bab. Jika sudah ada bab yang mulai di bingkai tersebut (*Sudah ada bab yang dimulai di bingkai ini.*) atau edisi bawaan bersifat berurutan (*Edisi bawaan bersifat berurutan, sehingga bab baru memerlukan waktu selesai dan posisi urutan.*), pemberitahuan menjelaskan mengapa tidak ada bab ditambahkan.
+- **Sunting bab…:** membuka [Penyunting bab](#chapter-editor).
+
+| Tindakan | Tetikus atau pintasan |
+| --- | --- |
+| Pilih bab | Klik, <kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> |
+| **Ke bab** (lompat di video) | Klik ganda atau <kbd>Enter</kbd> |
+| **Ganti nama bab** di tempat | <kbd>F2</kbd> (<kbd>Enter</kbd> menerapkan, <kbd>Esc</kbd> membatalkan) |
+| **Hapus bab** | <kbd>Delete</kbd> |
+| Buka menu bab | Klik kanan, <kbd>Menu</kbd>, atau <kbd>Shift</kbd>+<kbd>F10</kbd> |
+
+Menu klik kanan memuat **Ke bab**, **Ganti nama bab**, **Tersembunyi** (mengubah status sembunyi/tampil bab), dan **Hapus bab**. Semua perubahan dapat diurungkan.
+
+### Mengimpor bab [#importing-chapters]
+
+Menu panel **Bab** berisi **Sunting bab…** dan empat perintah impor:
+
+- **Impor berkas bab…:** membuka berkas bab Matroska XML (`.xml`) dan teks OGM (`.txt`, `.ogm`) hingga 4 MiB, dengan batas total 1.000 bab. Pengodean UTF-8, pengodean XML yang dideklarasikan, dan pengodean teks terdeteksi didukung. Saat video terbuka, waktu mulai menempel ke awal bingkai terdekat.
+- **Dari video:** mengimpor bab dari video terbuka dan menempelkan waktu mulai ke awal bingkai terdekat. Jika MKVToolNix ditemukan dan mengembalikan bab, HikariSub membaca struktur bab lengkap (termasuk edisi, sarang bab, dan bahasa); jika tidak, dipakai bab dari linimasa video. Memerlukan video terbuka.
+- **Dari baris bertanda bab:** membuat bab dari baris tak terkunci (pada `.hss`, baris yang tidak dikunci berkas sertaan atau blok karaoke) dengan kolom **Efek** bernilai `chapter` atau `chptr` (tidak peka huruf besar/kecil), berdiri sendiri atau diikuti spasi dan nama. Teks setelah penanda menjadi nama bab; jika tidak ada, teks barisnya (tanpa blok tag, dengan `\N`, `\n`, dan `\h` diganti spasi) yang dipakai. Waktu mulai menempel ke bingkai pertama pada atau setelah awal baris. Setelah impor, HikariSub menanyakan apakah baris asalnya dihapus (**Hapus baris** atau **Pertahankan baris**).
+- **Setiap N menit…:** membuka dialog dengan **Jarak menit** (1 sampai 600, bawaan 5) dan **Nama** (dengan `{n}` diganti nomor bab, bawaan `Chapter {n}`). Klik **Tambahkan** untuk menghasilkan bab yang menempel ke bingkai video. Memerlukan video terbuka.
+
+Jika dokumen sudah memiliki bab, proses impor menanyakan apakah ingin **Pertahankan keduanya**, **Ganti**, atau **Batal**. Saat hanya mengganti edisi bawaan, edisi lainnya tetap utuh.
+
+## Penyunting bab [#chapter-editor]
+
+Klik **Sunting bab…** di panel **Bab** (atau menunya) untuk membuka **Sunting bab · `<filename>`** di jendela tersendiri yang dapat diubah ukurannya.
+
+Perubahan tersimpan sebagai draf di dalam jendela sampai tombol **Simpan** diklik (atau <kbd>Enter</kbd> ditekan ketika tidak ada formulir massal atau konfirmasi yang terbuka). Jika menutup penyunting, menutup berkas, atau keluar dari HikariSub saat ada perubahan bab belum tersimpan, muncul pertanyaan **Simpan**, **Buang**, atau **Batal**. Jika bab berkas sempat berubah dari tempat lain selama penyunting terbuka, HikariSub menanyakan apakah ingin **Ganti** dengan draf (**Ganti** atau **Batal**).
+
+### Waktu dan nama per bahasa [#times-and-names-per-language]
+
+Kolom kanan menampilkan properti item terpilih. Untuk **Bab**, atur **Mulai** dan **Selesai** (berformat `0:01:30.090`), **Tersembunyi**, dan **Aktif**. Untuk **Edisi**, atur **Bawaan**, **Tersembunyi**, dan **Berurutan**.
+
+Di bawah **Nama**, tiap baris berisi judul dan tag bahasa BCP 47 (memakai pemilih ISO 639-1/639-2 yang sama dengan **Mux ke MKV**). Klik **Tambah bahasa** untuk menambahkan nama terlokalisasi, atau **Hapus** untuk menghapusnya. HikariSub menandai waktu yang tidak terbaca (tulis dalam format `0:01:30.090`), tag bahasa tidak valid, bahasa ganda pada item yang sama, waktu selesai yang sama atau lebih awal dari mulai, dan waktu selesai yang kosong pada edisi berurutan. Tombol **Simpan** tetap nonaktif sampai semua kesalahan diperbaiki (serta saat **Nomori ulang nama…** atau **Geser waktu…** sedang terbuka, atau jika berkas sudah ditutup).
+
+### Menomori ulang, menggeser, dan menempelkan [#renumber-shift-and-snap]
+
+Tiga tindakan massal berada di kiri bawah penyunting:
+
+- **Nomori ulang nama…:** mengganti nama bab di edisi terpilih memakai pola dengan `{n}` sebagai nomor bab, lalu klik **Terapkan**.
+- **Geser waktu…:** memindahkan bab di semua edisi lebih awal atau lebih lambat dengan waktu bertanda seperti `-0:00:01.5` atau `+2` (tanda minus berarti lebih awal). Klik **Terapkan**. Pergeseran ditolak jika akan menumpuk beberapa bab di `0:00`.
+- **Tempelkan ke bingkai:** menempelkan waktu mulai dan selesai bab ke bingkai video terbuka. Nonaktif bila tidak ada video terbuka.
+
+### Edisi dan sarang bab [#editions-and-nesting]
+
+Kolom kiri menampilkan struktur semua edisi dan bab (mendukung kedalaman sarang hingga 64 tingkat).
+
+- **Tambah bab** menambah bab pada bingkai video aktif (atau memilih bab yang sudah ada jika sudah mulai di bingkai itu). Tanpa video terbuka, bab baru dimulai dari waktu bab terpilih (atau `0:00:00.000` jika edisi yang dipilih) dan maju satu detik demi satu detik sampai menemukan waktu mulai yang kosong.
+- **Tambah edisi** membuat edisi baru. Setiap bab di edisi **Berurutan** memerlukan waktu **Selesai**.
+- **Sarangkan** memindahkan bab terpilih ke dalam bab di atasnya.
+- **Keluarkan** memindahkan bab terpilih naik satu tingkat.
+- **Hapus** menghapus bab atau edisi terpilih. Menghapus edisi yang berisi bab ketika masih ada edisi lain akan meminta konfirmasi dulu.
+
+Bab juga dapat diseret ke atas bab atau edisi lain untuk memindahkan atau menyarangkannya. Saat fokus di pohon daftar, <kbd>Up</kbd>/<kbd>Down</kbd>/<kbd>Home</kbd>/<kbd>End</kbd> memindahkan pilihan, <kbd>Alt</kbd>+<kbd>Right</kbd> menyarangkan, <kbd>Alt</kbd>+<kbd>Left</kbd> mengeluarkan, dan <kbd>Delete</kbd> menghapus.
+
+## Lampiran [#attachments]
+
+Pilih **Subtitel › Lampiran…** untuk membuka jendela **Lampiran** pada berkas ASS. Format lain tidak menyimpan lampiran (*Hanya subtitel ASS yang menyimpan lampiran.*).
+
+Daftar menampilkan **Nama**, **Jenis** (*Fon* atau *Grafik*), dan **Ukuran** tiap lampiran.
+
+- **Lampirkan fon…** menambahkan berkas fon `.ttf`, `.ttc`, `.otf`, atau `.otc`.
+- **Lampirkan grafik…** menambahkan grafik `.bmp`, `.gif`, `.jpg`, `.jpeg`, `.ico`, `.png`, `.wmf`, atau `.emf`.
+- **Ekstrak…** menyimpan salinan lampiran terpilih tanpa mengubah subtitel. Memilih satu lampiran membuka dialog Simpan; memilih beberapa membuka **Ekstrak ke folder**. Jika berkas bernama sama sudah ada di tujuan, muncul konfirmasi **Ganti**.
+- **Hapus** menghapus lampiran terpilih.
+
+Fon terlampir dipakai untuk merender subtitel pada pratinjau dan ikut terbawa di dalam berkas `.ass`. Sebelum melampirkan, HikariSub memberi peringatan jika satu berkas melebihi **10 MB**, total lampiran akan melebihi **50 MB**, atau lisensi fon membatasi penyematan ke berkas lain, lalu menanyakan **Tetap lampirkan?** (**Lampirkan** atau **Batal**).
+
+## Fon di dalam MKV [#fonts-inside-an-mkv]
+
+Saat membuka video `.mkv` (atau membuka maupun mengimpor trek subtitel dari MKV tanpa membuka videonya), HikariSub membaca lampiran fon di dalamnya untuk pratinjau subtitel agar tampilannya selaras dengan pemutar media. Kompilasi atau mux berkas `.hss` tersimpan juga mengukur teks menggunakan fon yang terlampir di videonya.
+
+**Subtitel › Kumpulkan fon…** turut memeriksa MKV di setiap tab terbuka, menunjukkan fon mana yang berasal dari video, dan dapat menyalin atau menyimpan fon yang hanya ada di dalam video.
+
+Fon dibaca saat tab yang memakai MKV tersebut pertama kali ditampilkan, dibagikan antar-tab terbuka yang memakai video sama, dan dilepaskan setelah tidak ada lagi tab yang membukanya.
+
+- **Tipe MIME yang didukung:** `font/ttf`, `font/otf`, `font/sfnt`, `font/collection`, `application/font-sfnt`, `application/x-font-otf`, `application/x-font-ttf`, `application/x-truetype-font`, dan `application/vnd.ms-opentype`.
+- **Batas per MKV:** 64 MiB per lampiran, total 256 MiB, dan maksimal 2.048 lampiran.
+
+## Lanjutan dan referensi [#advanced-and-reference]
+
+### Persyaratan [#requirements]
+
+Muxing memerlukan **MKVToolNix 54.0 atau lebih baru** (`mkvmerge` dan `mkvextract`, ditambah `mkvpropedit` bila tersedia di folder yang sama). Paket Windows menyertakan MKVToolNix 104.0; Linux menggunakan pemasangan sistem. Atur jalurnya di **Berkas › Pengaturan › Konversi › Muxing › Folder MKVToolNix**, atau kosongkan agar HikariSub mencarinya sendiri. Beberapa fitur MKV memerlukan versi lebih baru:
+
+| Fitur | MKVToolNix minimum |
+| --- | --- |
+| Muxing | 54.0 |
+| Bendera **Aktif** pada trek | 65.0 |
+| Tipe MIME fon versi lama | 67.0 |
+| Nama tampilan edisi di XML bab | 71.0 |
+| Berhenti setelah video berakhir | 76.0 |
+
+### Melakukan mux berkas `.hss` [#muxing-hss-files]
+
+Baik dokumen `.ass` maupun `.hss` didukung. Berkas `.hss` terbuka dikompilasi dulu bersama suntingan belum tersimpan, sehingga hasil kompilasi ASS yang masuk ke MKV, bukan berkas `.hss` mentahnya. Jika berkas sertaan memiliki bab, catatan peringatan di atas langkah-langkah menjelaskan bahwa bab tersebut tidak disertakan.
+
+Jika `.hss` terbuka memiliki galat, membutuhkan waktu bingkai video yang tidak tersedia, berisi Lua yang belum diizinkan, bersifat baca-saja karena memerlukan HikariSub lebih baru, atau tidak dapat disimpan dalam kondisi saat ini, HikariSub menolak melakukan mux dan menjelaskan alasannya.
+
+Beralih dari **Sederhana** ke **Lanjutan** membuka kontrol mux tambahan pada pohon **Trek** serta tab **Keluaran**, **Lampiran**, dan **Bab**:
+
+- **Trek dari berkas lain dan penyambungan:** klik **Tambahkan berkas…** untuk mengambil trek video, audio, atau subtitel dari berkas lain, atau **Sambung berkas…** untuk menyambung berkas video ujung ke ujung (ditampilkan sebagai *Lalu `<file>`*). MKVToolNix tidak dapat meregangkan trek pada video yang memiliki berkas sambungan.
+- **Memecah keluaran:** di **Keluaran › Pecah**, pilih **Jangan pecah**, **Setelah ukuran**, **Setelah durasi**, **Pada penanda waktu**, **Hanya bagian, menurut waktu**, **Hanya bagian, menurut bingkai**, **Setelah bingkai**, atau **Sebelum bab**, lalu isi **Titik pemecahan**.
+- **Menyunting berkas di tempat:** di bawah **Keluaran**, klik **Sunting berkas ini di tempat…** (memerlukan `mkvpropedit`) untuk memperbarui judul, nama trek, bahasa, bendera, bab, atau lampiran pada salinan lebih dulu, memverifikasi salinannya, lalu menggantikan berkas sumber. HikariSub menanyakan *Ubah `<file>` itu sendiri?* (**Sunting di tempat** atau **Batal**) dan memperingatkan jika berkas memiliki tautan keras atau berapa ruang kosong yang dibutuhkan salinan. Perubahan yang memerlukan penulisan ulang aliran menampilkan **Memerlukan mux penuh**.
+- **Opsi keluaran dan fon lainnya:** **Berkas tag global**, **Berkas info segmen**, **UID segmen**, **UID segmen sebelumnya**, **UID segmen berikutnya**, **Opsi tambahan**, **Mode WebM**, **Berhenti setelah video berakhir** (MKVToolNix 76.0+), **Tambah lampiran…**, **Subset fon**, dan **Tipe fon lama, untuk pemutar lawas** (MKVToolNix 67.0+).
+
+Untuk membawa setelan dari MKVToolNix GUI, klik **Impor pengaturan MKVToolNix…** di bagian atas jendela **Mux ke MKV…** lalu pilih berkas `.mtxcfg` (item yang tidak didukung seperti daftar putar, penekanan audio, atau berkas yang disambung ke selain video dilaporkan di atas langkah-langkah). Klik **Ekspor resep…** di kiri bawah untuk menyimpan **Resep (.mux.hss), untuk disertakan episode lain**, **Opsi untuk mkvmerge (.options.json)**, atau **Baris perintah (.command.txt)** (PowerShell di Windows).
+
+### Prasetel dan templat [#presets-and-templates]
+
+Saat prasetel tersedia, daftar tarik-turun **Prasetel** muncul di atas langkah-langkah. Isinya mencakup **Bawaan**, prasetel dari proyek terbuka (**Proyek ini** atau prasetel proyek bernama di `.hikari/project.toml`), dan prasetel pribadi (ditandai *`<name>` (pribadi)*, dibaca dari berkas `<name>.toml` di direktori `mux-presets/` folder pengguna).
+
+Jika proyek belum dipercaya, HikariSub mengabaikan opsi tambahan MKVToolNix dari prasetel proyek maupun pilihan mux tersimpan serta mencegah penulisan di luar folder proyek, sambil menampilkan catatan peringatan di atas langkah-langkah.
+
+Klik **Simpan sebagai templat…** di kiri bawah untuk menyimpan setelan saat ini. Tersedia pilihan **Ganti “…”** (saat menyunting prasetel yang sudah ada) atau **Templat baru**, mengisi **Nama**, lalu memilih **Simpan di**: **Proyek ini** atau **Pribadi** (ketika keduanya tersedia).
+
+### Antrean mux [#mux-queue]
+
+Buka panel **Antrean mux** dari **Tampilan › Panel › Antrean mux**. Pekerjaan dalam antrean disimpan di `mux-queue/queue.json` pada folder pengguna sehingga bertahan meski aplikasi dimulai ulang. Hanya satu instans HikariSub aktif yang menjalankan antrean pada satu waktu.
+
+Untuk mengantrekan berkas, klik **Tambahkan ke antrean** di jendela **Mux ke MKV…**. Di tajuk panel, **Mux semua** dan **Mux yang berubah** mengantrekan episode dalam proyek terbuka yang memiliki resep mux tersimpan (di berkas `.hss` atau di proyek). Gunakan menu panel untuk **Bersihkan yang selesai**, dan atur jumlah pekerjaan bersamaan di **Berkas › Pengaturan › Konversi › Muxing › Pekerjaan sekaligus** (1 hingga 4, bawaan 1).
+
+Setiap pekerjaan menampilkan salah satu status berikut: **Menunggu**, **Berjalan**, **Selesai**, **Selesai dengan peringatan**, **Gagal**, dan **Dibatalkan**. Saat antrean kosong, panel bertuliskan *Belum ada pekerjaan mux di antrean*. Tindakan tiap baris mencakup **Batal** (saat **Menunggu** atau **Berjalan**), **Sunting** (saat **Menunggu**, **Gagal**, atau **Dibatalkan**), **Coba lagi** (saat **Gagal** atau **Dibatalkan**), **Tampilkan di folder** (saat berkas keluaran ada), dan **Tampilkan log** untuk membentangkan atau melipat log pekerjaan.
+
+Mux tunggal, batch, serta impor atau ekspor resep juga bisa dijalankan dari terminal dengan `hikarisub mux` (`--all`, `--changed`, `--dry-run`, `--force`, `--trust`, `--preset`, `--jobs`, `--export-recipe`, dan `--import-mtxcfg`). Lihat [Referensi baris perintah](/id/docs/reference/command-line).

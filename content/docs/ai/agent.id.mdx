@@ -1,0 +1,554 @@
+---
+title: "Panel Agen"
+description: "Bekerja dengan agen AI HikariSub dalam utas percakapan, atur mode persetujuan dan batas biaya, serta koordinasikan swarm multi-agen."
+---
+
+Panel **Agen** adalah tempat bekerja bersama agen AI HikariSub dalam utas percakapan terpisah. Agen membaca dan menyunting subtitel, dan setiap suntingan menunggu di [panel Tinjauan](/id/docs/ai/review) sampai dipertahankan atau diurungkan.
+
+HikariSub tidak memiliki server AI sendiri. Agen berjalan pada penyedia yang dikonfigurasi sendiri (memakai kunci API, akun ChatGPT atau OpenRouter, maupun model lokal), atau pada agen yang terpasang di komputer ini seperti [Claude Code atau Codex](#agents-on-this-computer).
+
+## Membuka panel [#opening-the-panel]
+
+Buka panel melalui **Tampilan › Panel › Agen**; panel ini dimulai di [bilah sisi AI](/id/docs/customize/layouts#side-bars) sebelah kiri bersama Tinjauan. Tekan <kbd>F1</kbd> di dalam panel untuk membuka halaman panduan ini.
+
+Dua perintah tidak memiliki pintasan bawaan; atur di **Berkas › Pengaturan › Pintasan**:
+
+| Perintah | Fungsi |
+| --- | --- |
+| **Panel agen** | Menampilkan panel Agen |
+| **Utas agen baru** | Membuka panel dengan utas baru, seperti tombol **+** |
+
+AI dimulai dalam keadaan mati pada pemasangan baru. Selama mati, panel hanya menampilkan *AI mati* dan **Nyalakan AI**, serta kedua perintah tersebut disembunyikan; **Sunting › Nyalakan AI…** membuka panel ini. Menekan **Nyalakan AI** langsung mengaktifkan AI dan mengunduh komponen AI bila belum ada, menampilkan kemajuan (serta **Coba lagi** bila gagal) pada bilah di bagian atas: lihat [Menyalakan AI](/id/docs/ai/settings#turning-ai-on).
+
+Sebelum penyedia dengan model obrolan ditambahkan, atau sebelum Claude Code maupun Codex terpasang, panel menampilkan *Tambahkan penyedia untuk menggunakan agen* dengan tombol **Buka Pengaturan › AI**, dan tidak mengirim apa pun. Utas memakai model **Obrolan** dari **Berkas › Pengaturan › AI › Model**, lalu otomatis beralih ke [agen di komputer ini](#agents-on-this-computer) (Claude Code lebih dulu, disusul Codex) jika model Obrolan belum diatur.
+
+## Bertanya [#asking]
+
+Ketik di kotak bagian bawah panel lalu tekan <kbd>Enter</kbd> atau **Kirim** (<kbd>Shift</kbd>+<kbd>Enter</kbd> menyisipkan baris baru). Kotak membesar hingga enam baris sebelum bergulir.
+
+- **Dokumen aktif dan konteks (`@` mention):** cip di atas kotak menampilkan tab aktif (*tab aktif*). Agen membaca tab tersebut beserta semua lampiran yang ditambahkan, lalu meminta lampiran bila membutuhkan tab terbuka lainnya. Klik **Tambah konteks (@)**, ketik `@`, atau seret-lepas maupun tempel gambar dari papan klip untuk melampirkan konteks (tiap cip menampilkan perkiraan jumlah token `~N tok`):
+  - `@lines` (**Baris**): rentang baris (seperti `120-180`)
+  - `@selection` (**Pilihan**): baris subtitel yang sedang terpilih
+  - `@style` (**Gaya**): definisi gaya ASS
+  - `@hss` (**HSS**): blok efek simpul `.hss`
+  - `@frame` (**Bingkai**): bingkai video saat ini atau pada waktu tertentu
+  - `@video` (**Klip video**): rentang klip video dan audio (beralih ke bingkai kunci bila model tidak mendukung video asli: *Cadangan bingkai kunci (model tidak mendukung video asli)*)
+  - `@audio` (**Potongan audio**): segmen audio dan awal vokal
+  - `@glossary` (**Glosarium**): glosarium terjemahan proyek
+  - `@skill` (**Keahlian**): mengaktifkan `SKILL.md` terpasang
+  - `@thread` (**Utas**): merujuk ringkasan utas sebelumnya
+  - `@tab` (**Tab terbuka**): melampirkan dokumen subtitel terbuka lainnya
+- **Perintah garis miring (`/`):** ketik `/` untuk `/new` (utas baru), `/mode` (menu mode izin), `/workflow` (ganti **Mode alur kerja**), `/run <slug>` (jalankan [alur kerja Studio](#studio-workflows) tersimpan), `/workflows` (buka **Kelola alur kerja**), `/compact` ([padatkan percakapan](#long-conversations)), `/rewind` (buka **Mundurkan titik periksa**), `/fork` (cabangkan dari giliran terakhir), dan `/clear-queue` (kosongkan antrean pesan lanjutan).
+- **Bilah anggaran konteks:** bilah bersegmen di atas kotak pesan menampilkan pemakaian token (`terpakai / jendela (persen%)`, dengan rincian *Sistem & alat*, *Percakapan*, *Konteks*, dan *Tersisa* saat diarahkan kursor) di sebelah tombol **Padatkan**.
+- **Menghentikan:** tekan <kbd>Esc</kbd> di kotak atau **Hentikan** untuk menghentikan giliran berjalan setelah pemanggilan alat saat ini selesai (*Anda menghentikan giliran ini.*).
+- **Antrean lanjutan dan pengarahan ulang:** saat agen sedang berjalan, kolom input bertuliskan *Lanjutkan (Enter mengantre, Ctrl+Enter mengarahkan ulang)…*. Menekan <kbd>Enter</kbd> (atau **Antrekan**) menambahkan pesan ke daftar **Mengantre (N)** di atas kotak, tempat antrean dapat diatur ulang (**Naikkan**, **Turunkan**), disunting, dihapus, atau **Kosongkan antrean**; menekan <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (atau **Arahkan ulang**) membelokkan giliran aktif tepat setelah langkah berikutnya.
+
+Di bawah kotak terdapat [pemilih model](#choosing-a-model) (dengan **Tingkat penalaran** bernilai **Rendah**, **Sedang**, atau **Tinggi** untuk model penalaran), pemilih **Mode alur kerja** (**Tanya**, **Sunting**, **Rencana**, **Honya**, **Swarm**, terpisah dari mode izin), dan tombol [mode](#modes) izin. Di bilah sisi yang sempit, kontrol-kontrol ini membungkus ke baris bawah agar tidak terpotong.
+
+| Mode alur kerja | Fokus |
+| --- | --- |
+| **Tanya** | Pertanyaan dan pemeriksaan baca-saja; tidak membuat suntingan |
+| **Sunting** | Suntingan langsung pada subtitel, gaya, pengaturan waktu, dan typesetting |
+| **Rencana** | Meneliti lebih dulu dan menyusun rencana sebelum mengubah berkas |
+| **Honya** | Terjemahan berpanduan glosarium, TLC, dan tinjauan kitab karakter |
+| **Swarm** | Mengoordinasikan agen spesialis lintas adegan dan tugas |
+
+Menu `/`, `@`, dan mode terbuka di atas kontrolnya masing-masing agar tetap berada di dalam panel.
+
+## Memilih model [#choosing-a-model]
+
+Klik tombol model untuk membuka pemilih model dengan pencarian. Model menampilkan lencana kemampuan (**Visi**, **Video+Audio**, **Penalaran**, **Cepat**), dan model penalaran menambahkan pemilih **Tingkat penalaran** (**Rendah**, **Sedang**, **Tinggi**). Dari atas ke bawah, pemilih mendaftar:
+
+- **Terbaru:** lima model terakhir yang dipakai di utas mana pun (terbaru di atas), lengkap dengan nama penyedia atau agennya; model yang sudah dihapus otomatis hilang.
+- **Setiap [agen di komputer ini](#agents-on-this-computer):** Claude Code, Codex, lalu agen ACP, diawali **Bawaan agen** lalu model milik agen tersebut.
+- **Setiap penyedia** sesuai urutan di **Berkas › Pengaturan › AI** (menampilkan id model di samping namanya bila berbeda).
+- **Pengaturan › AI…** di paling bawah untuk membuka **Berkas › Pengaturan › AI › Model**.
+
+Model aktif ditandai di **Terbaru** dan di kelompoknya. **Berkas › Pengaturan › AI › Model** memakai pemilih yang sama untuk setiap peran.
+
+Ketik untuk memfilter menurut nama model, id model, penyedia, atau agen (**Terbaru** disembunyikan saat mencari; pencarian kosong menampilkan *Tidak ada model yang cocok*). Gunakan <kbd>Up</kbd> dan <kbd>Down</kbd> untuk bernavigasi, <kbd>Enter</kbd> untuk memilih item tersorot (atau hasil teratas saat mengetik), dan <kbd>Esc</kbd> untuk membatalkan. Pilihan berlaku mulai pesan berikutnya.
+
+Penyedia dengan kunci ditolak atau berstatus keluar menampilkan satu baris aksi alih-alih daftar model (*Tambahkan kunci untuk* `<nama>`, *Masuk dengan OpenRouter…*, atau *Masuk dengan ChatGPT…* untuk Codex). Mengeklik baris masuk langsung menuju **Agen eksternal** dan baris kunci menuju **Penyedia** di **Berkas › Pengaturan › AI**. Arahkan kursor ke daftar model yang gagal dimuat untuk membaca galat lengkapnya. Menambah, masuk ke, atau menghapus penyedia langsung memperbarui daftar meski pemilih sedang terbuka.
+
+## Isi tampilan utas [#what-the-thread-shows]
+
+**Linimasa percakapan** menampilkan tiap giliran:
+
+- **Pesan pengguna** disertai penanda waktu dan **Pulihkan titik periksa**. Tekan <kbd>Esc</kbd> dua kali atau jalankan `/rewind` untuk membuka **Mundurkan titik periksa** (`Giliran X dari Y`, **Giliran sebelumnya**, **Giliran berikutnya**) dengan tiga cakupan: **Subtitel dan obrolan**, **Subtitel saja**, atau **Cabangkan utas di sini**: lihat [Titik periksa](/id/docs/ai/review#checkpoints).
+- **Balasan agen** mengalir dalam format Markdown dengan blok kode bersorotan sintaksis dan tombol **Salin** (*Disalin*).
+- **Pil navigasi:** mengeklik kode waktu seperti `04:12.40` (*Lompat video ke …*) menggeser video ke waktu itu, dan pil baris seperti `L142` (*Pilih baris …*) memilih baris tersebut di Daftar subtitel.
+- **Ringkasan penalaran:** proses berpikir dilipat di bawah *Berpikir…* / *Berpikir selama …* (**Tampilkan/sembunyikan detail penalaran**).
+- **Rangkaian baca/periksa terkelompok:** pemanggilan alat baca-saja yang berurutan dilipat menjadi satu baris (*Memeriksa N item…* / *Memeriksa N item*) yang dapat dibuka untuk melihat argumen dan hasil tiap panggilan.
+- **Kartu diff sebaris, QA visual, dan suntingan kode massal:**
+  - Suntingan subtitel menampilkan diff per kata dengan tombol **Pertahankan** (*Dipertahankan*) dan **Urungkan** (*Diurungkan*) di sebelah **Tinjau** (suntingan mode Otomatis yang lolos hakim bertanda *disetujui hakim*).
+  - Kartu **Perbandingan bingkai** membandingkan **Sebelum**, **Sesudah**, dan **Belahan** yang bisa digeser (**Lebih sempit** / **Lebih lebar**) langsung di linimasa.
+  - Kartu **Klip pratinjau terbakar** memutar klip sementara (`hikari://clips/<id>`) langsung di tempat dengan **Putar** / **Jeda**, **Buka pratinjau**, dan **Lompat ke awal**.
+  - Kartu **Suntingan kode massal** (**Skrip**, **Tambalan HSS**, **Suntingan massal**, *Uji coba*) meringkas baris, gaya, dan blok yang terdampak dengan **Pratinjau skrip**, **Pratinjau diff**, dan **Urungkan atomik** yang dapat diperluas.
+- **Ikuti AI** (*Mengikuti AI* / *Mengikuti `<worker>`*): melacak apa yang sedang diperiksa atau disunting agen di panel Video, Daftar subtitel, Audio, Penyunting simpul, dan Gaya (diperbarui hingga 4 Hz tanpa mencuri fokus, serta otomatis terjeda saat pengguna berinteraksi, dengan **Dijeda — lanjutkan mengikuti AI** dan **Berhenti mengikuti AI**).
+- **Rencana tugas** yang dicentang satu per satu saat pekerjaan bertahap berjalan.
+- **Dok tindakan tertunda:** pertanyaan, usulan, konfirmasi skrip Lua, dan persetujuan sub-agen (*Dari `<worker>`*, **Buka `<worker>`**) menempel pada bilah **Tindakan tertunda** berpindah-halaman di atas kotak pesan (*1 / N*, **Tindakan tertunda sebelumnya**, **Tindakan tertunda berikutnya**) agar tidak pernah hilang saat menggulir.
+- **Pemberitahuan** seperti *Giliran gagal* beserta alasan galatnya dan **Ulangi giliran**.
+- **Pencarian web**, kutipan, dan sumber ketika agen [mencari di web](#searching-the-web).
+
+## Keahlian [#skills]
+
+Keahlian adalah instruksi teks yang dimuat agen saat permintaan cocok dengan salah satunya. Sembilan keahlian sudah terpasang di HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting**, dan **video-cut-mux-burn**. Keahlian pribadi dapat ditambahkan di folder pengguna dan keahlian Proyek di `.hikari/skills`. Keahlian tidak memberi izin apa pun: lihat [Keahlian](/id/docs/ai/skills) untuk cara menulis keahlian, urutan prioritas, keahlian MCP SEP-2640, dan **Berkas › Pengaturan › AI › Keahlian**.
+
+## Instruksi AGENTS.md [#agentsmd-instructions]
+
+Agen mengikuti instruksi yang ditulis di `AGENTS.md`:
+
+- `AGENTS.md` di [folder pengguna](/id/docs/automation/user-folder#whats-in-it) berlaku untuk setiap utas.
+- `AGENTS.md` di akar [Proyek](/id/docs/basics/files-and-formats#projects) terbuka berlaku untuk utas yang dimulai di jendela tersebut (tetap berlaku meski utas dibuka di jendela lain).
+
+Instruksi dimuat berurutan: bawaan HikariSub, milik pribadi, lalu milik Proyek. Tiap berkas dibaca hingga 32 KiB, sedangkan berkas kosong atau tidak ada dilewati. `AGENTS.md` milik Proyek tetap dimuat tanpa memandang status kepercayaan folder karena hanya teks biasa dan tidak memberi izin. Claude Code, Codex, dan [agen ACP](#acp-agents) menerima instruksi yang sama ini menggantikan berkas instruksi mereka sendiri; Claude Code dan Codex memuat ulang saat sesi dilanjutkan, dan agen ACP menerimanya sebelum pesan pertama serta pada sesi baru.
+
+Jika Proyek utas aktif memiliki `AGENTS.md` berisi teks, spanduk di atas utas mencatat *Instruksi AGENTS.md proyek ini aktif* beserta tombol **Buka**.
+
+## Berkas proyek [#project-files]
+
+Di jendela dengan [Proyek](/id/docs/basics/files-and-formats#projects), agen dapat membaca, mengubah, dan membuat berkas di dalam folder Proyek. Perubahan menunggu di [panel Tinjauan](/id/docs/ai/review#project-files) dan baru masuk ke disk setelah menekan **Pertahankan**, terlepas dari status kepercayaan folder; hingga saat itu, agen membaca versi tertundanya. Berkas yang sedang terbuka di tab disunting lewat operasi subtitel.
+
+Berkas yang dikecualikan di pengaturan atau Proyek mana pun yang melingkupinya disembunyikan dari agen. Jika `project.toml` atau `project.local.toml` milik Proyek ada tetapi tidak dapat dibaca, seluruh berkas dalam Proyek tersebut disembunyikan dari AI, dan balasan melaporkan *Berkas pengaturan Proyek ini tidak dapat dibaca, sehingga berkas-berkasnya disembunyikan dari AI:* beserta jalurnya.
+
+Setiap penulisan ke dalam `.hikari` selalu meminta persetujuan di semua mode: lihat [Daftar selalu tanya](#the-always-ask-list). [Data yang dikirim](/id/docs/help/what-is-sent#ai) mencantumkan berkas yang tidak pernah dikirim ke AI.
+
+## Typesetting rambu dan tulisan layar [#typesetting-signs]
+
+Saat diminta melakukan typesetting rambu atau tulisan di layar, agen mengikuti keahlian bawaan **typesetting**. Agen memeriksa bingkai video bersih tanpa subtitel, mengambil contoh warna tulisan, menemukan keempat sudutnya, lalu menyerahkan tag penempatan ke [alat visual](/id/docs/typesetting/visual-tools) HikariSub:
+
+- **Perspektif** mengepaskan baris ke empat sudut tulisan memakai `\pos`, `\org`, rotasi, `\fax`, dan skala.
+- Alat klip dan gambar menghasilkan klip persegi panjang, klip vektor, atau bentuk.
+- **Penggeser posisi** menggeser posisi, titik `\move`, klip, dan `\org` serentak untuk tulisan yang bergerak.
+- **Hydra** menyetel, menambah, mengalikan, atau menginterpolasi satu tag lintas beberapa baris.
+
+Agen menulis sendiri tag gaya seperti fon, warna, dan garis tepi.
+
+Sebelum menerapkan apa pun, HikariSub menjalankan pemeriksaan render pada tiap baris secara terpisah terhadap bingkai dan membandingkan batas rendernya dengan tulisan sasaran. Suatu baris lolos jika setiap tepinya berada dalam 4 piksel video. Agen menempatkan hingga 100 baris sekaligus dan hanya menerapkannya jika semua baris lolos (bila tidak, tidak ada yang diterapkan dan agen melihat baris mana yang meleset). Baris yang lolos masuk sebagai satu langkah urungkan dan menunggu di [Tinjauan](/id/docs/ai/review).
+
+Penempatan baris mengikuti [mode](#modes) utas: di mode Manual muncul sebagai [pertanyaan](#questions) bukan usulan, dan di mode Otomatis ditinjau oleh hakim. Typesetting membutuhkan video yang terbuka.
+
+## Pengaturan waktu karaoke [#timing-karaoke]
+
+Saat diminta mengatur waktu karaoke atau menerapkan templat, agen mengikuti keahlian bawaan **karaoke-templater** dengan rutin karaoke milik HikariSub sendiri:
+
+- **Pemisahan:** [memisahkan](/id/docs/karaoke/split-and-join) baris menjadi suku kata sesuai aturan bahasa, selaras dengan mode karaoke di panel Audio.
+- **Pengaturan waktu:** menetapkan durasi suku kata dan [menempelkan otomatis](/id/docs/karaoke/onset-snap) batas internal ke awal vokal terdekat dalam rentang 100 ms, menjaga tiap suku kata minimal 10 ms.
+- **[Pengatur waktu kanji](/id/docs/karaoke/kanji-timer):** menyalin suku kata romaji bertanda waktu ke baris kanji yang sesuai.
+- **Pemeriksaan:** memeriksa [kamus bacaan](/id/docs/karaoke/furigana#the-reading-dictionary) dan menjalankan [Pemeriksaan karaoke](/id/docs/karaoke/karaoke-check).
+
+Operasi-operasi tersebut mengembalikan teks ke agen tanpa menyunting berkas; penulisan hasilnya ke baris kemudian meminta izin sesuai [mode](#modes) utas.
+
+Untuk [templat](/id/docs/karaoke/templater), agen mempratinjau keluaran satu baris tanpa menyunting berkas, lalu menjalankan pemroses templat karaoke pada seluruh baris karaoke atau baris tertentu yang disebutkan. Hasil ini menggantikan keluaran templat sebelumnya dalam satu langkah urungkan yang menunggu di [Tinjauan](/id/docs/ai/review), mengikuti mode utas.
+
+Pada berkas `.hss`, templat karaoke dan graf simpul adalah blok `[template]` dan `[graph]` terpisah, bukan baris Komentar. Belum ada alat AI yang menulis blok `[template]`: menulis templat atau graf ASS sebagai baris Komentar di dalam `.hss` hanya menjadikannya komentar diam, yang dilaporkan `document.apply` pada `idleTemplates`. Untuk blok graf, agen memakai `effects.save`.
+
+### WhisperX dan Montreal Forced Aligner [#whisperx-and-the-montreal-forced-aligner]
+
+Jika `whisperx` atau `mfa` terpasang di `PATH`, agen dapat menjalankannya untuk menyelaraskan kata yang dinyanyikan. Keduanya tidak dibundel; bila tidak ada, agen diberi tahu bahwa program tidak terpasang.
+
+Setiap eksekusi selalu meminta izin di semua mode, termasuk Akses penuh, sama seperti [daftar selalu tanya](#the-always-ask-list). HikariSub menulis audio baris dan daftar kata ke folder sementara, menjalankan penyelarasan secara lokal, membaca stempel waktu kata, lalu menghapus folder sementara. Audio tidak pernah diunggah, agen hanya menerima stempel waktu, dan penulisan waktu ke baris mengikuti aturan penyuntingan biasa.
+
+## Membangun efek simpul [#building-node-effects]
+
+Agen dapat memeriksa graf yang ada dan simpul yang tersedia, menyusun atau menyunting [efek simpul](/id/docs/karaoke/node-effects) langkah demi langkah, serta mempratinjau baris hasil generasinya tanpa mengubah berkas. Setelah itu agen menyimpan graf atau menerapkannya (setara tombol **Terapkan** di bilah mode), masing-masing sebagai satu langkah urungkan yang tunduk pada mode utas (ditanyakan di Manual, diperiksa hakim di Otomatis, langsung diterapkan di Akses penuh).
+
+Graf yang memuat simpul Lua tidak pernah dijalankan lewat agen; baik pratinjau maupun Terapkan tidak menulis apa pun. Buka graf tersebut di [efek simpul](/id/docs/karaoke/node-effects#lua-nodes) untuk menjalankannya dengan dialog kepercayaan Lua biasa.
+
+Agen yang terhubung lewat MCP dapat membaca dan mempratinjau graf, tetapi tidak dapat menyimpan atau menerapkannya.
+
+## Fon [#fonts]
+
+Agen memeriksa, mengaudit, dan mengelola fon dokumen lewat enam alat fon bawaan (ditambah `hikari://fonts/active`):
+
+- `fonts.list`, `fonts.search`: mendaftar dan mencari fon sistem, folder proyek, serta fon terlampir, termasuk ciri gaya, dukungan aksara, dan sumbu fon variabel (SFNT `fvar`).
+- `fonts.audit`, `fonts.check_coverage`: memeriksa gaya dan baris untuk mencari keluarga fon yang hilang, glif yang tidak tersedia (lengkap dengan ID baris terdampak), ketidaksesuaian tebal/miring tiruan, serta fon terlampir yang tidak terpakai.
+- `fonts.collect`, `fonts.attach`: mengumpulkan berkas fon yang dibutuhkan atau melampirkannya ke dokumen sebagai satu langkah atomik di [panel Tinjauan](/id/docs/ai/review).
+
+## Suntingan kode massal dan tambalan `.hss` [#bulk-code-edits-and-hss-patching]
+
+- **`document_script` terisolasi:** untuk suntingan massal (misalnya mengubah lebih dari 5 baris sekaligus), agen dapat menjalankan skrip JavaScript atau TypeScript di sandbox terisolasi tanpa akses sistem berkas maupun jaringan (tanpa `import` atau `require`; maksimal skrip 256 KB, batas waktu 2.000 ms, 50.000 mutasi, 200.000 baris, 10.000 gaya) dengan bantuan `doc`, `tags`, `time`, dan `log`. Mendukung pratinjau `dry_run` dan menerapkan perubahan sebagai satu langkah urungkan atomik di [Tinjauan](/id/docs/ai/review).
+- **Pemeriksaan dan tambalan `.hss` (`hss.check`, `hss.patch`):** memvalidasi sumber `.hss` dan menerapkan tambalan tingkat blok (dibatasi pada dokumen atau folder proyek) ke dalam Tinjauan.
+
+## Video, audio, klip, dan muxing [#video-audio-clips-and-muxing]
+
+Agen dapat memeriksa media, mengekstrak potongan audio pendek, merender klip pratinjau, serta merencanakan atau menjalankan pemotongan dan mux MKV:
+
+- **Periksa dan ekstrak (`media.inspect`, `media.extract_audio`):** membaca metadata wadah, video, audio, subtitel, dan bingkai kunci, atau mengekstrak potongan WAV, MP3, maupun Opus ke **ClipStore** sementara terbatas (`hikari://clips/<id>`, dikelola lewat `clips.list`, `clips.read`, dan `clips.delete`).
+- **Bakar klip verifikasi (`media.burn_clip`):** merender klip hardsub pendek memakai FFmpeg `libass` cepat atau rendering BGRA berpipa yang persis sama dengan viewport menggunakan `libass` atau `VSFilterMod`.
+- **Potong dan mux (`mux.plan`, `mux.cut`, `mux.run`):** merencanakan resep mux, memotong klip, atau menjalankan mux MKV secara asinkron lewat MCP Tasks.
+- **Pengiriman video dan audio multimodal:** pengiriman `@video` dan `@audio` menyesuaikan kemampuan model: `gpt-6.3-astra` memeriksa klip lewat `video_read` melalui HA1; Google Gemini (2.5 / 3.x / 4.x) menerima video dan audio mentah (`inlineData` di bawah 20 MiB, atau streaming File API lewat relay host terbatas milik HikariSub); OpenRouter mengikuti `input_modalities` yang dideklarasikan tiap model; sedangkan Claude atau model non-video lain menerima rangkaian bingkai PNG berstempel waktu terbatas ditambah `audio_peaks`.
+
+## Alat studio lengkap (pengaturan waktu, QC, typesetting visual, dan ruang kerja) [#full-studio-tools-timing-qc-visual-typesetting-and-workspace]
+
+Melalui 170 operasi HA1, agen juga menangani tugas pengaturan waktu, QC, typesetting visual, dan ruang kerja:
+
+- **Pengaturan waktu, audio, dan penyelarasan paksa:** `audio.silence_segments`, `video.keyframes` diperluas (`includeDetails`) dan `audio.peaks` (`includeDb`), `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead`, dan `align.run`.
+- **QC, ejaan, tata bahasa, bahasa Jepang, dan perbandingan:** `qc.audit` deterministik (CPS, CPL, batas baris, kilatan singkat, tumpang tindih, tag rusak, gaya hilang, posisi luar bingkai, dan duplikat), `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab), dan `document.compare`.
+- **Typesetting visual dan penelusuran gambar:** `visual.sample_frame_color` (pengambilan sampel warna), `visual.measure_text_bbox`, `visual.solve_perspective` (penyelesai perspektif 4 titik), `motion.inspect`, `motion.apply_tracking`, dan `node.trace_image` (penelusuran vektor dari gambar raster).
+- **Ruang kerja, penyesuaian ulang resolusi, ekspor, dan VCS ASS semantik:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` (multi-format, termasuk `lineIds` `.hss`), serta `vcs.status`, `vcs.diff`, `vcs.stage`, dan `vcs.commit` yang terbatas ruang lingkupnya.
+
+## Bingkai kunci dan makro [#keyframes-and-macros]
+
+Agen dapat mengganti bingkai kunci video seperti **Video › Buka bingkai kunci…**, meminta persetujuan sesuai [mode](#modes) utas. Agen dapat mendaftar makro Otomatisasi yang dimuat, tetapi tidak dapat menjalankannya (hanya plugin yang bisa). [Skrip Lua](#lua-scripts) buatan agen selalu meminta persetujuan setiap kali dijalankan di mode apa pun.
+
+Penanda baris daftar subtitel dan batch bingkai video mentah hanya tersedia untuk [plugin](/id/docs/plugins/write-your-first-plugin#grid-row-marks); agen memeriksa video melalui gambar bingkai.
+
+## Git dan permintaan tarik [#git-and-pull-requests]
+
+Di folder tepercaya, agen dapat membaca status repositori, diff baris, komit, riwayat baris, dan permintaan tarik. Berkas yang dikecualikan pengaturan atau Proyek yang melingkupinya tidak disertakan (termasuk lintas perubahan nama pada riwayat baris), dan `project.toml` atau `project.local.toml` yang tidak dapat dibaca menyembunyikan seluruh berkas Proyek itu dari AI.
+
+Agen juga dapat melakukan stage, unstage, membuang perubahan, komit, mengelola cabang dan stash, menyelesaikan konflik, fetch, pull, push, mengklon repositori, membuka permintaan tarik, mengirim komentar dan tinjauan, menyelesaikan atau membuka kembali utas tinjauan, menggabungkan permintaan tarik, serta menjalankan ulang pemeriksaan yang gagal:
+
+- **Sebagian besar aksi tulis selalu bertanya:** setiap mutasi repositori selain stage dan unstage biasa, ditambah seluruh aksi tulis ke host Git, masuk ke [daftar selalu tanya](#the-always-ask-list) di semua mode. Tiap kartu bertanya dengan bahasa jelas (seperti *Hapus cabang?*, *Hapus perubahan di stash?*, *Klon repositori?*, *Selesaikan konflik?*, *Kirim komentar?*, *Kirim tinjauan?*, *Ubah utas tinjauan?*, *Gabungkan permintaan tarik?*, dan *Jalankan ulang pemeriksaan yang gagal?*) dan mencantumkan sasaran persisnya sebelum disetujui (**Repositori**, **Cabang**, **Cabang baru**, **Pesan**, **Alamat**, **Berkas**, **Menghapus versi ter-stage dari**, **Menandai konflik selesai pada**, **Mengganti komit yang sudah ada di**, **Memindahkan ke tempat sampah sebagaimana sekarang**, **Komit terakhir di atasnya**, **Stash**, **Ke cabang**, **Sebagai draf, ke cabang**, **Judul**, **Teks**, **Baris teks**, dan **Utas**). Jika komit, cabang, berkas, atau sasaran berubah setelah jawaban diberikan, tindakan ditolak.
+- **Stage dan unstage** mengikuti [mode](#modes) utas, kecuali jika berkas punya perubahan ter-stage yang ditimpa suntingan lebih baru, atau bila staging menandai konflik selesai: keduanya selalu bertanya di semua mode.
+
+Agen yang [terhubung lewat MCP](/id/docs/ai/connect-an-agent) dapat membaca repositori (tanpa berkas yang disembunyikan dari AI), tetapi tidak dapat memutasi repositori atau membuka permintaan tarik.
+
+## Mencari di web [#searching-the-web]
+
+Utas mengikuti **Berkas › Pengaturan › AI › Pencarian web › Izinkan AI mencari di web** mulai pesan berikutnya setiap kali sakelar diubah.
+
+- **Baris pencarian:** pencarian muncul sebagai *Mencari di web*, *Mencari dengan Google*, atau *Mencari dengan* `<layanan>` (misalnya *Mencari dengan Brave Search*) diikuti kuerinya; halaman yang diambil tampil sebagai *Membaca* diikuti situsnya. Buka baris untuk melihat URL lengkap.
+- **Kutipan:** cip bernomor mengikuti pernyataan yang dikutip. Arahkan kursor ke cip untuk melihat judul halaman, situs, kutipan bagian (bila ada), dan **Buka di peramban**.
+- **Sumber:** terdaftar di bawah balasan yang memiliki kutipan; jika lebih dari lima, sisanya terlipat di bawah **Tampilkan 2 lagi**.
+- **Saran Google:** balasan Gemini yang melakukan pencarian menyertakan cip saran pencarian Google yang terbuka di peramban saat diklik.
+- **Galat layanan:** kuota habis atau kunci ditolak dilaporkan langsung di tempat (seperti *Brave Search kehabisan kuota pencarian* atau *Brave Search menolak kunci HikariSub*, diikuti *Layanan pencarian menjawab 429. Jawaban dilanjutkan tanpa pencarian web.*) beserta tombol **Buka Pengaturan › AI**.
+
+Hanya tautan `http` dan `https` yang dapat dibuka, dan selalu di peramban. Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai) untuk rincian data yang dikirim dan disimpan oleh pencarian.
+
+## Server MCP [#mcp-servers]
+
+Tambahkan server MCP eksternal di **Berkas › Pengaturan › AI › MCP › Server MCP** untuk memberi alat tambahan ke agen HikariSub. Ini kebalikan dari [menghubungkan agen](/id/docs/ai/connect-an-agent), di mana agen eksternal memanggil HikariSub. Hanya utas penyedia yang memakai server ini; Claude Code, Codex, agen ACP, dan klien MCP eksternal tidak.
+
+Saat kosong, daftar menampilkan *Belum ada server MCP. Tambahkan satu agar agen dapat memakai alatnya.* Tekan **Tambah server…** untuk mengatur:
+
+- **Nama**
+- **Berjalan sebagai:** *Perintah di komputer ini* atau *URL (streamable HTTP)*
+- Untuk perintah: **Perintah** (kata terpisah gaya shell) dan **Lingkungan** (satu `NAMA=nilai` per baris)
+- Untuk URL: **URL** (`http` atau `https`) dan **Token pembawa** opsional (dikirim lewat `http` polos hanya ke localhost atau rekan Tailscale)
+- **Percayai keterangan server ini tentang alat-alatnya** (mati secara bawaan: lihat [Yang meminta izin](#what-asks))
+
+Variabel lingkungan dan token disimpan di gantungan kunci sistem, tidak pernah di `settings.toml`, dan tidak ditampilkan lagi. Biarkan kosong saat menyunting untuk mempertahankan nilai tersimpan; **Hapus** menghapus server beserta rahasianya. Perubahan langsung berlaku.
+
+Server berbasis perintah berjalan sebagai pengguna sistem operasi di luar sandbox AI, di direktori home dengan lingkungan pengguna, dan berhenti saat komponen AI berhenti.
+
+Server dinyalakan saat dibutuhkan utas. Tiap baris menampilkan perintah atau URL dan statusnya (*Menyala saat agen membutuhkan*, *Memulai…*, *Terhubung · 3 alat*, atau *Gagal:* beserta alasannya). Utas menunggu hingga 5 detik saat penyalaan; server yang lebih lambat tersambung begitu siap, dan server gagal dicoba lagi pada utas berikutnya.
+
+Utas tidak memuat alat setiap server sejak awal: agen hanya melihat nama tiap server (40 karakter pertama) lalu menemukan alat saat diperlukan lewat `search_tools`.
+
+### Server MCP dari plugin [#mcp-servers-from-plugins]
+
+[Plugin](/id/docs/plugins/using-plugins) yang aktif dapat menyertakan server MCP. Server ini muncul di **Server MCP** berlabel nama plugin dalam tanda kurung siku dan *Dari plugin, di dalam sandbox-nya*, memakai sakelar hidup/mati alih-alih tombol **Sunting** dan **Hapus**:
+
+- Masing-masing dimulai dalam keadaan mati sampai dinyalakan, lalu menampilkan status, kotak centang kepercayaan, dan daftar alat seperti server tambahan pengguna.
+- Server MCP plugin berjalan di dalam sandbox program milik plugin dengan lingkungan plugin saja, tidak pernah sebagai pengguna OS, dan menolak menyala jika sandbox penuh tidak dapat diterapkan (atau jika program belum diunduh, menampilkan *Gagal:* dan alasannya).
+- Mematikan plugin menyingkirkan servernya dari utas; mencopot plugin melupakan status hidup/matinya.
+
+### Yang meminta izin [#what-asks]
+
+Persetujuan alat bergantung pada petunjuk baca-saja dan destruktif milik server, yang hanya dihormati HikariSub jika **Percayai keterangan server ini tentang alat-alatnya** dicentang. Server yang tidak dipercaya meminta persetujuan sebelum setiap pemanggilan alat di semua mode.
+
+| Alat | Perilaku |
+| --- | --- |
+| Hanya membaca | Berjalan tanpa bertanya |
+| Dapat merusak sesuatu, atau server tidak menyatakan petunjuk | Bertanya di semua mode termasuk Akses penuh, hanya dengan **Izinkan sekali** dan **Tolak** |
+| Mengubah sesuatu tanpa merusak | Mengikuti [mode](#modes) utas; **Izinkan di utas ini** mencakup alat tersebut |
+| Sama, dengan **Jalankan … tanpa bertanya** dicentang pada baris servernya | Berjalan tanpa bertanya |
+
+Setelah server terhubung, barisnya mendaftar alat-alatnya dengan kotak centang **Jalankan … tanpa bertanya** untuk operasi tulis non-destruktif, serta *hanya membaca, tidak pernah bertanya* atau *selalu bertanya* untuk sisanya. Kartu persetujuan alat menyebut nama server dan alatnya; alat yang selalu bertanya mencantumkan *Server MCP-nya tidak menjamin bahwa alat ini hanya membaca atau tidak membuat perubahan yang tak bisa dibatalkan.* Setelah giliran dihentikan, hanya alat baca-saja yang tetap berjalan.
+
+Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai) untuk data yang diterima server MCP eksternal.
+
+## Agen di komputer ini [#agents-on-this-computer]
+
+Alih-alih penyedia API, utas dapat berjalan pada agen yang terpasang di komputer ini: Claude Code, atau (di Linux dan sandbox yang didukung) Codex serta [agen ACP](#acp-agents). Bila `claude` tersedia di `PATH`, [pemilih model](#choosing-a-model) mendaftar **Claude Code** paling atas, disusul **Codex** (bila `codex` ada di `PATH`) dan agen ACP. Penyedia API tidak diperlukan.
+
+Tiap agen memiliki kelompok di pemilih model diawali **Bawaan agen**, diikuti daftar modelnya sendiri. HikariSub mengambil daftar model saat pertama kali pemilih dibuka (*Memuat model…*) dan menyimpannya di tembolok antarsesi. Jika gagal, daftar tembolok dipertahankan bersama *Tidak dapat memuat model* beserta alasannya (seperti *Memakan waktu lebih dari 30 detik.*) dan **Coba lagi**. Model dapat diganti di dalam agen yang sama di tengah utas.
+
+Agen eksternal menerima [AGENTS.md](#agentsmd-instructions) dan instruksi Proyek (termasuk saat dilanjutkan). Alat berkas bawaan mereka tetap dimatikan agar semua pembacaan dan penyuntingan berkas melewati HikariSub.
+
+Jika `claude` atau `codex` di `PATH` berupa shim mise atau asdf, HikariSub menelusurinya hingga menemukan biner asli di bagian belakang `PATH` atau yang dilaporkan mise/asdf. Jika gagal ditelusuri, agen dianggap belum terpasang dan **Berkas › Pengaturan › AI › Agen eksternal** melaporkan alasannya (seperti *Menemukan shim mise yang tidak dapat diselesaikan mise:* beserta jalur shim).
+
+### Claude Code [#claude-code]
+
+Utas Claude Code berjalan menggunakan biner `claude` lokal dengan status masuk dan model bawaannya yang sudah ada:
+
+- Alat milik Claude Code sendiri (perintah shell, suntingan berkas, sub-agen), pengaturan, dan server MCP tetap dinonaktifkan; agen hanya memakai alat HikariSub.
+- Suntingan menunggu di [panel Tinjauan](/id/docs/ai/review) seperti biasa.
+- Biaya giliran yang dilaporkan ikut dihitung ke [batas biaya](#cost-caps) utas dan harian.
+- Giliran yang gagal menambahkan keluaran `claude` setelah *Claude berkata:*.
+
+Pada pemakaian pertama, HikariSub mengunduh Claude Agent SDK untuk berkomunikasi dengan `claude`: lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai).
+
+### Codex [#codex]
+
+Utas Codex berjalan pada biner `codex` lokal memakai akun masuk ChatGPT khusus HikariSub (**Masuk dengan ChatGPT…** di **Berkas › Pengaturan › AI › Agen eksternal**), disimpan terpisah dari `~/.codex` agar tidak saling mengeluarkan sesi. Codex tidak akan menyala tanpa ini. Di Windows, Codex berjalan dengan hak akses rendah ([Di Windows](#on-windows)), dan hanya ditawarkan di sistem yang memiliki sandbox OS untuk membatasi penulisannya ([Saat agen tidak ditawarkan](#when-an-agent-isnt-offered)):
+
+- Codex hanya memakai alat HikariSub; perintah shell, penulisan berkas, dialog izin, sub-agen, dan pengaturan `~/.codex` miliknya dinonaktifkan.
+- Suntingan menunggu di [Tinjauan](/id/docs/ai/review).
+- Codex melaporkan jumlah token tetapi bukan biaya dolar, sehingga utas menampilkan *biaya tidak dilaporkan* dan melewati [batas biaya](#cost-caps); batas paket ChatGPT yang berlaku.
+
+### Agen ACP [#acp-agents]
+
+Utas dapat berjalan pada agen apa pun yang mendukung Agent Client Protocol (ACP), dikelola di **Berkas › Pengaturan › AI › Agen eksternal**:
+
+- **OpenCode:** terdeteksi bila `opencode` ada di `PATH` (menjalankan `opencode acp`).
+- **Antigravity:** terdeteksi bila `agy` versi 1.5.0 atau lebih baru ada di `PATH` (menjalankan `agy acp`; versi lama menampilkan perintah pembaruan `agy update`).
+- **Agen ACP kustom:** tekan **Tambah agen** untuk agen ACP stdio mana pun dengan mengisi **Nama**, **Perintah**, dan **Argumen**. Tiap baris menampilkan jalur perintah hasil resolusi bersama tombol **Sunting** dan **Hapus**.
+
+Agen ACP bekerja seperti Claude Code dan Codex: hanya menerima alat HikariSub (tanpa akses berkas atau terminal), dan suntingan masuk ke [Tinjauan](/id/docs/ai/review). Masing-masing memiliki akses jaringan namun hanya bisa menulis ke foldernya sendiri (folder `opencode` di direktori home untuk OpenCode; `ai/agents` di folder pengguna untuk Antigravity dan agen kustom). Di Linux dengan Landlock, akses baca dibatasi pada foldernya sendiri dan pustaka sistem sehingga berkas pengguna hanya dapat diakses lewat alat HikariSub. Di Windows, agen ini dapat membaca berkas pengguna ([Di Windows](#on-windows)); bila sandbox tidak tersedia, agen tidak ditawarkan ([Saat agen tidak ditawarkan](#when-an-agent-isnt-offered)).
+
+Jika tidak ada Claude Code, Codex, maupun penyedia yang dikonfigurasi, utas baru dimulai dengan agen ACP pertama yang tersedia.
+
+#### Masuk ke Antigravity [#signing-in-to-antigravity]
+
+Antigravity memerlukan akun Google. Tekan **Masuk dengan Google…** pada barisnya, selesaikan proses masuk di peramban, tempelkan kode ke **Kode dari halaman Google**, lalu tekan **Lanjutkan** (*Memeriksa kode…*, lalu *Masuk dengan Google*). **Keluar** menghapus sesi masuk tersebut.
+
+HikariSub menyimpan kredensial ini di gantungan kunci dan tidak pernah membaca `~/.gemini`, sehingga sesi masuk Antigravity di luar HikariSub tidak terganggu.
+
+Untuk menghubungkan sesi Claude Code atau Codex mandiri ke HikariSub, lihat [Menghubungkan Claude Code atau Codex](/id/docs/ai/connect-an-agent).
+
+### Di Windows [#on-windows]
+
+Di Windows, Codex dan agen ACP (OpenCode, Antigravity, serta agen kustom) berjalan dengan hak akses rendah alih-alih di dalam app container. Mereka dapat membaca berkas pengguna dan kata sandi tersimpan milik aplikasi lain, tetapi hanya dapat menulis ke foldernya sendiri, tidak dapat membaca kunci HikariSub, dan menyunting subtitel hanya melalui alat HikariSub. Agen berhak akses rendah yang berjalan bersamaan dapat mengakses folder satu sama lain. **Berkas › Pengaturan › AI › Agen eksternal** memberi peringatan di barisnya: *Di Windows, agen ini berjalan dengan hak akses rendah. Agen dapat membaca berkas Anda dan kata sandi tersimpan aplikasi lain, tetapi tidak kunci HikariSub.*
+
+Claude Code tetap berjalan di dalam app container dan tidak membawa peringatan ini.
+
+Jika folder pengguna berada di luar profil pengguna Windows (seperti salinan portabel di `D:\Tools`), agen eksternal seperti Codex tidak dapat menyala, dan panel Agen menjelaskan alasannya. Pemasangan standar bekerja normal.
+
+Di Windows, HikariSub menyimpan kunci AI dan kredensial masuk di folder privat, bukan Windows Credential Manager: lihat [Kunci di Windows](/id/docs/ai/settings#keys-on-windows).
+
+### Saat agen tidak ditawarkan [#when-an-agent-isnt-offered]
+
+Codex dan agen ACP memerlukan sandbox OS untuk mengisolasi foldernya. Di sistem tanpa dukungan itu (misalnya kernel Linux tanpa Landlock), keduanya disembunyikan dari pemilih model dan **Agen eksternal** menampilkan *Tidak ditawarkan: sistem ini tidak dapat membatasinya ke foldernya sendiri.* Jika HikariSub gagal membuka saluran alat privat, baris menampilkan *Tidak ditawarkan: HikariSub tidak dapat membuka saluran alat privat untuk agen ini di sistem ini.* Claude Code tetap tersedia karena seluruh alat bawaannya dimatikan.
+
+Utas lama yang tertaut ke agen tidak tersedia akan gagal dengan pesan *Agen ini tidak dapat dimulai di sini* dan tombol **Buka Pengaturan › AI**.
+
+Agen ACP kustom yang perintahnya berada di dalam Proyek terbuka juga diblokir (*Tidak ditawarkan: perintahnya berada di dalam proyek terbuka yang bisa dibacanya.*).
+
+## Mode [#modes]
+
+Mode izin setiap utas mengatur apa yang boleh diubah agen tanpa bertanya. Membaca, memilih baris, dan membuka, menutup, atau memfokuskan panel tidak pernah meminta izin.
+
+| Mode | Yang meminta persetujuan |
+| --- | --- |
+| **Manual** | Semua [suntingan subtitel](#proposals) harus disetujui sebelum diterapkan, begitu juga perubahan lain. Membaca tidak pernah bertanya |
+| **Otomatis** | Model hakim menyetujui tiap perubahan, atau bertanya kepada pengguna beserta alasannya |
+| **Akses penuh** | Tidak ada, kecuali [daftar selalu tanya](#the-always-ask-list), [skrip Lua](#lua-scripts), dan [pemasangan plugin](#plugins) |
+
+Utas baru dimulai dalam mode **Otomatis**. Ganti mode lewat tombol mode atau `/mode`. **Berkas › Pengaturan › AI › Agen › Mode untuk utas baru** (juga bisa diakses lewat **Bawaan untuk utas baru** di bagian bawah menu mode) mengatur bawaannya.
+
+**Akses penuh** berwarna merah dan menambahkan lencana *Akses penuh* pada judul utas. Pertama kali dipilih, HikariSub menampilkan *Nyalakan Akses penuh?* yang merinci hal-hal yang tetap meminta izin, disertai opsi **Jangan ingatkan lagi**.
+
+### Hakim [#the-judge]
+
+Di mode Otomatis, model **Hakim** dari **Berkas › Pengaturan › AI › Model** memeriksa setiap perubahan yang diajukan sebelum dijalankan. Hakim hanya melihat permintaan perubahan (termasuk teks yang akan ditulis) dan pesan pengguna, bukan isi berkas atau keluaran alat yang dibaca agen, sehingga konten tidak tepercaya tidak dapat memanipulasinya agar menyetujui. Jika hakim menolak atau gagal merespons, HikariSub bertanya langsung disertai alasan hakim setelah *Alasan:*. Biaya hakim dihitung ke biaya utas.
+
+### Pertanyaan [#questions]
+
+Ketika persetujuan diperlukan, sebuah kartu menyatakan tindakan dalam bahasa lugas (*Ubah subtitel?*, *Gunakan plugin?*, *Gunakan* `<alat MCP>`, atau *Izinkan tindakan ini?*). Suntingan satu baris mempratinjau teks barunya (*Ubah baris 1 menjadi “Lebih singkat.”*); suntingan banyak baris menampilkannya dalam daftar. Pengaturan tampil sesuai label di **Berkas › Pengaturan** (*Matikan “Periksa ejaan”*), atau sebagai *Ubah pengaturan* beserta id dan nilainya (`audio.autoScroll → false`). **Detail** menampilkan isi permintaan persisnya.
+
+Kartu yang dialihkan dari hakim menyertakan alasan hakim setelah *Alasan:*.
+
+- **Izinkan sekali** (atau **Izinkan** pada kartu hakim) menyetujui tindakan ini saja.
+- **Izinkan di utas ini** menyetujui tindakan (atau perintah) yang sama untuk sisa utas.
+- **Tolak** menolak dan menginstruksikan agen agar tidak mencoba lagi.
+- **Beri tahu agen gantinya…** membuka *Apa yang sebaiknya dilakukan?* (<kbd>Enter</kbd> atau **Tolak** mengirim balasan; <kbd>Esc</kbd> kembali ke tombol). Tidak tersedia pada kartu [selalu tanya](#the-always-ask-list).
+
+Kartu mencatat pilihan yang diambil, atau menampilkan *Tidak lagi diperlukan* jika giliran terhenti lebih dulu.
+
+### Usulan [#proposals]
+
+Di mode Manual, suntingan subtitel datang sebagai kartu usulan (*Diusulkan:* `<nama>`). Tidak ada perubahan yang masuk ke berkas sampai **Terapkan** ditekan. Ini berlaku pula untuk utas Claude Code dan Codex; usulan menunggu hingga satu hari sementara agen menjeda menunggu jawaban.
+
+Tiap baris menampilkan teks lama bercoret di samping teks baru, atau *Disisipkan*, *Dihapus*, atau *Dipindahkan*. Lima baris tampil di awal, dengan **Tampilkan semua** untuk sisanya. Mengeklik baris memilih baris tersebut di Daftar subtitel tanpa menerapkan apa pun.
+
+- **Terapkan** memasukkan seluruh usulan sebagai satu langkah urungkan di [Tinjauan](/id/docs/ai/review), tempat perubahan masih bisa dipertahankan atau diurungkan.
+- **Tolak** tidak menulis apa pun dan meminta agen tidak mengusulkannya lagi kecuali diminta. **Beri tahu agen gantinya…** menolak sambil memberi arahan, seperti pada [pertanyaan](#questions).
+
+Usulan diterapkan atau ditolak sebagai satu kesatuan dan tidak punya opsi **Izinkan di utas ini**.
+
+Jika subtitel berubah sementara usulan menunggu, statusnya menjadi *kedaluwarsa* (*Subtitel berubah setelah agen membacanya.*) dan tombol **Terapkan** dinonaktifkan; tekan **Tanya lagi** agar agen membaca dan mengusulkan ulang, atau **Tolak**.
+
+Usulan baru hanya memfokuskan tombol **Terapkan** apabila fokus berada di dalam panel Agen di luar kotak teks, sehingga menekan <kbd>Enter</kbd> saat mengetik tidak pernah menerimanya secara tidak sengaja. Menghentikan giliran, menyentuh [batas biaya](#cost-caps), atau menghapus utas akan membuang usulan tertunda.
+
+Agen yang [terhubung lewat MCP](/id/docs/ai/connect-an-agent), plugin, dan tindakan AI sebaris melewati usulan dan langsung menulis ke Tinjauan.
+
+### Daftar selalu tanya [#the-always-ask-list]
+
+Tindakan berikut meminta persetujuan di semua mode, termasuk Akses penuh. Kartu bertepi merahnya bertuliskan *bertanya di semua mode* dan hanya menyediakan **Izinkan sekali** dan **Tolak**:
+
+- Menghapus atau menimpa berkas di luar folder subtitel, folder Proyek terbuka, dan [folder pengguna](/id/docs/automation/user-folder) (seperti membersihkan berkas sementara).
+- Menyunting folder `.hikari` milik Proyek (penulisan tetap menunggu **Pertahankan** di [Tinjauan](/id/docs/ai/review#project-files)).
+- Menjalankan program eksternal: memuat atau menjalankan ulang skrip Otomatisasi, perintah plugin, pengaturan penyunting skrip, pemasangan pembaruan, serta [WhisperX atau Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
+- Memasang atau mempercayai plugin, dan mengubah pembaruan plugin, akses jaringan plugin, atau folder tepercaya.
+- Mengubah pengaturan privasi (laporan eror fatal, data penggunaan) atau teks status Discord.
+- Memutasi repositori Git atau bertukar komit dengan remote: komit, membuang perubahan, membuat cabang, menghapus cabang, berpindah cabang, stash, menghapus stash, menyelesaikan konflik, fetch, pull, push, klon, serta membuat, mengomentari, meninjau, menggabungkan, atau menjalankan ulang pemeriksaan pada permintaan tarik (ditambah stage atau unstage yang akan menimpa perubahan ter-stage atau menandai konflik selesai): lihat [Git dan permintaan tarik](#git-and-pull-requests).
+- Mengubah pengaturan AI seperti izin, kunci, dan anggaran.
+
+Perintah yang membuka dialog pemilih berkas (simpan, ekspor, dll.) dikecualikan karena pengguna sendiri yang memilih berkasnya.
+
+Agen sama sekali tidak dapat mengatur status Discord; hanya [plugin yang diizinkan](/id/docs/plugins/using-plugins#discord-status) yang dapat melakukannya.
+
+### Skrip Lua [#lua-scripts]
+
+Agen dapat menulis skrip [Otomatisasi](/id/docs/automation/running-scripts) dalam bahasa Lua dan menjalankannya sebagai makro. Setiap eksekusi bertanya di semua mode (termasuk Akses penuh) lewat kartu bertepi merah (*Jalankan skrip Lua ini?*, *bertanya di semua mode*) yang menampilkan:
+
+- nama skrip, makro sasaran (bila ditentukan), dan tab sasaran;
+- kode sumber skrip bernomor baris (12 baris pertama, dengan **Tampilkan semua … baris** untuk sisanya);
+- modul [DependencyControl](/id/docs/automation/dependencycontrol) yang diperlukan beserta versi terpasangnya (modul yang hilang memunculkan peringatan *… belum terpasang, sehingga skrip akan berhenti saat dimuat.*).
+
+Pilih **Jalankan**, **Jangan jalankan**, atau **Beri tahu agen gantinya…** (tidak ada **Izinkan di utas ini**; menjalankan skrip yang sama lagi akan bertanya lagi).
+
+Skrip yang disetujui berjalan pada pilihan di tab aktif sebagai satu langkah urungkan (*Otomatisasi:* `<makro>`), dengan tombol **Hentikan paksa** saat berjalan. Skrip tidak mulai bila ada makro lain berjalan atau tidak ada berkas terbuka.
+
+HikariSub menyimpan skrip di `ai/scripts` dalam [folder pengguna](/id/docs/automation/user-folder) (menimpa berkas sebelumnya bernama sama) disertai tombol **Buka** pada kartu. Skrip tidak pernah ditaruh di `autoload`.
+
+### Plugin [#plugins]
+
+Pada versi ini agen belum dapat menulis plugin baru karena plugin dikompilasi ke WebAssembly dan HikariSub tidak menyertakan kompilernya. Agen dapat mendaftar plugin terpasang, memeriksa manifes, dan menawarkan pemasangan berkas `.hikariplugin` yang diberikan pengguna.
+
+Setiap pemasangan bertanya di semua mode (termasuk Akses penuh; hakim tidak pernah memutuskan). Kartunya (*Pasang plugin ini?*, *bertanya di semua mode*) menampilkan detail yang sama seperti [memasang dari berkas](/id/docs/plugins/using-plugins#from-a-file):
+
+- tingkat (*Terbatas: berjalan di dalam sandbox.* atau *Kepercayaan penuh: dapat menampilkan panel web sendiri di dalam HikariSub.*);
+- status tanda tangan ([Belum terverifikasi](/id/docs/plugins/using-plugins#trust) dan kunci penandatangan bila ada);
+- izin yang diminta dan perintah yang ditambahkan;
+- pratinjau isi berkas paket dengan **Tampilkan semua … berkas**.
+
+Pilih **Pasang**, **Jangan pasang**, atau **Beri tahu agen gantinya…**. Paket kepercayaan penuh mengubah warna kartu menjadi merah (*Pasang dengan kepercayaan penuh?*) dengan tombol non-bawaan **Pasang dengan kepercayaan penuh**. Ketidakcocokan kunci terhadap pemasangan yang sudah ada memunculkan peringatan beserta **Percayai dan pasang**.
+
+Jika berkas paket berubah setelah kartu muncul, pemasangan dibatalkan. Agen hanya boleh memasang `.hikariplugin` yang diberikan langsung (tidak dari bursa, dan maksimal 1 MiB). Plugin terpasang langsung aktif dan dapat dinonaktifkan atau dihapus di **Otomatisasi › Plugin**; utas mencatat *Terpasang … · terbatas* beserta **Buka di Plugin**, atau *Tidak memasang …* bersama pesan penolakan. Menjalankan perintah plugin di luar entri alat AI masuk ke [daftar selalu tanya](#the-always-ask-list).
+
+#### Alat AI dari plugin [#ai-tools-from-plugins]
+
+[Plugin](/id/docs/plugins/using-plugins#ai-tools) yang aktif dapat membuka perintah sebagai alat AI bagi agen melalui gerbang persetujuan terpisah:
+
+- Tiap plugin menyatakan apakah suatu alat bersifat baca-saja atau menulis data. Sebelum **Percayai penanda alat dari …** dinyalakan di detail plugin, semua alat plugin bertanya atau mengikuti [mode](#modes) utas layaknya operasi tulis. Setelah dipercaya, alat baca-saja berjalan tanpa bertanya sementara HikariSub memblokir penulisan, permintaan jaringan, penulisan berkas, dan perubahan pengaturan selama alat berjalan.
+- **Izinkan di utas ini** berlaku hingga utas dihapus.
+- HikariSub memvalidasi argumen terhadap skema input alat sebelum meminta izin dan memvalidasi respons terhadap skema hasil sesudahnya. Alat hanya berjalan dengan izin milik plugin itu sendiri.
+- Sub-agen hanya boleh memanggil alat baca-saja dari plugin yang penandanya dipercaya.
+
+Agen yang [terhubung lewat MCP](/id/docs/ai/connect-an-agent) tidak dapat memasang plugin, menjalankan perintah plugin, atau memanggil alat tulis plugin; mereka hanya melihat alat baca-saja dari plugin tepercaya.
+
+## Utas dan tata letak adaptif [#threads]
+
+Panel Agen menyesuaikan diri dengan lebarnya dalam tiga tingkat tata letak:
+
+| Tingkat | Lebar | Tata letak |
+| --- | --- | --- |
+| **Ringkas** | Di bawah 480 px | Percakapan dan kotak pesan, dengan Rel Utas sebagai laci tumpang-tindih (**Tampilkan/sembunyikan rel utas** / **Tutup utas**) |
+| **Belah** | 480–839 px | Rel Utas yang dapat diciutkan di samping percakapan |
+| **Studio** | 840 px ke atas | Tata letak 3 panel: Rel Utas yang dapat diciutkan, linimasa percakapan, dan inspektor **Konteks** yang dapat dibuka/tutup (**Tampilkan/sembunyikan inspektor konteks**) menampilkan **Dokumen aktif**, **Berkas terlampir**, dan **Detail utas** (termasuk *Dicabangkan dari giliran N* untuk utas cabang) |
+
+**Rel Utas** (**Semua utas** atau *Proyek ini*) menata dan mencari percakapan:
+
+- **Filter dan jenis:** filter berdasarkan **Semua**, **Berjalan**, **Perlu perhatian**, **Disematkan**, atau **Diarsipkan**, dengan lencana jenis utas (**Obrolan**, **Honya**, **Typeset**, **Swarm**), *berjalan*, *batas tercapai*, atau *Akses penuh*.
+- **Pencarian teks penuh:** **Cari utas** mencari judul, nama berkas, dan isi pesan lintas aksara Unicode, CJK, Thai, Korea, dan Latin (*Tidak ada utas yang cocok* bila kosong). Tekan <kbd>Esc</kbd> untuk mengosongkan pencarian atau keluar dari daftar.
+- **Tindakan utas:** klik kanan utas (atau buka **⋯** di sebelah **+**) untuk **Sematkan utas** / **Lepas sematan utas**, **Arsipkan utas** / **Buka arsip utas**, **Cabangkan utas** (membuat cabang dari satu giliran tanpa mengubah utas induk), mengatur **Grup** (**Tanpa grup**, **Grup baru…**, **Kelompokkan episode otomatis**), **Ganti nama utas…**, **Ekspor sebagai Markdown…**, **Padatkan utas**, **Utas baru dari ringkasan**, atau **Hapus utas…** (*Pesan-pesannya dihapus. Perubahan yang dibuatnya tetap ada di subtitel dan di Tinjauan.*). Utas dikelompokkan di bawah **Disematkan**, grup kustom atau episode, **Terlipat**, dan **Diarsipkan**.
+
+Klik kanan balasan mana pun untuk **Salin** atau **Pilih semua**.
+
+Utas disimpan di `ai/threads` dalam folder pengguna (format Thread Store v2), mempertahankan mode, mode alur kerja, model, biaya, grup, antrean, dan izin utas antar-peluncuran. Gambar yang dilihat agen tidak disimpan.
+
+## Tindakan AI cepat [#quick-ai-actions]
+
+Tekan <kbd>Ctrl</kbd>+<kbd>K</kbd> di Daftar subtitel atau Penyunting baris, atau pilih **Tanya AI tentang pilihan…** di menu klik kanan Daftar subtitel, untuk membuka sembulan **Tindakan AI cepat** di tempat. Sembulan ini menampilkan jumlah baris terpilih (*N baris terpilih*) serta *Posisi putar `<kode waktu>`*, melampirkan `@selection` dan posisi putar video aktif secara otomatis.
+
+Gunakan <kbd>Up</kbd> dan <kbd>Down</kbd> untuk memilih tindakan, <kbd>Enter</kbd> untuk mengirim ke **Utas aktif**, <kbd>Shift</kbd>+<kbd>Enter</kbd> (atau sakelar tujuan) untuk membuka **Utas sampingan baru**, dan <kbd>Esc</kbd> untuk menutup.
+
+Enam prasetel sudah tersedia:
+
+- **Terjemahkan pilihan**: *Terjemahkan baris terpilih sambil mempertahankan tag ASS dan pengaturan waktu*
+- **Poles dengan Honya**: *Poles dialog memakai glosarium proyek dan aturan gaya bicara*
+- **Perbaiki waktu dan CPS**: *Perbaiki tumpang tindih, tempel otomatis bingkai kunci, dan kecepatan baca tinggi*
+- **Typeset rambu di posisi putar**: *Periksa bingkai di posisi putar dan typeset tulisan yang tampak*
+- **Periksa dan jelaskan tag**: *Jelaskan tag ASS dan efek gaya tanpa menyunting baris*
+- **Instruksi kustom…**: *Kirim instruksi sendiri dengan pilihan ini terlampir*
+
+## Alur kerja Studio [#studio-workflows]
+
+Saat utas kosong, panel Agen menampilkan **Alur kerja Studio**, yakni templat berulang yang juga dapat dijalankan lewat `/run <slug>` atau disunting lewat `/workflows` (**Kelola alur kerja**).
+
+Lima templat tersedia secara bawaan:
+
+| Templat | Slug | Fungsi |
+| --- | --- | --- |
+| **Swarm Honya dan typeset satu episode penuh** | `full-episode-honya-typeset-swarm` | Mengoordinasikan terjemahan Honya, TLC, typesetting tulisan, dan QC akhir lintas adegan (terhubung ke `episode-swarm`) |
+| **QC dan perbaiki CPS serta tumpang tindih** | `qc-fix-cps-overlaps` | Mengaudit CPS tinggi, tumpang tindih, dan kilatan singkat, lalu merapikan baris bertanda |
+| **Typeset rambu di adegan aktif** | `typeset-signs-active-scene` | Memeriksa bingkai di sekitar posisi putar dan men-typeset tulisan layar yang tampak |
+| **Audit dan perbaiki fon yang hilang** | `audit-fix-missing-fonts` | Memeriksa fon gaya dan tag terhadap fon terpasang serta terlampir |
+| **Potong dan bakar klip pratinjau 15 detik** | `cut-burn-15s-preview-clip` | Merender klip pratinjau hardsub 15 detik di sekitar posisi putar aktif |
+
+Buka **Kelola alur kerja** (atau **Alur kerja baru**) untuk **Jalankan**, **Sunting**, **Duplikat**, atau **Hapus** templat lintas tiga cakupan: **Bawaan**, **Pengguna tersinkronisasi** (`presets/ai-workflows/<slug>.json` di folder pengguna), dan **Proyek** (`.hikari/workflows/<slug>.json`). Setiap templat menentukan **Nama**, **Deskripsi**, **Cakupan penyimpanan**, **Mode alur kerja**, **Model pilihan (opsional)**, **Rujukan keahlian (dipisah koma)**, **Prasetel swarm (opsional)**, dan **Templat prompt**.
+
+Templat **Pengguna tersinkronisasi** disinkronkan antarkomputer di bawah **Prasetel karaoke dan templat** (`ai-workflows`, maksimal 128 templat / total 64 KB) bila [Akun dan sinkronisasi](/id/docs/customize/accounts) aktif, divalidasi terhadap skema daftar izin ketat dengan rahasia, token, dan jalur lokal dibersihkan sebelum diunggah.
+
+## Swarm dan tampilan Swarm [#swarms-and-the-swarm-view]
+
+Untuk pekerjaan episode multi-tahap, alihkan **Mode alur kerja** ke **Swarm** (atau panggil keahlian bawaan **`episode-swarm`**) untuk menjalankan `$swarm` terkoordinasi yang berisi pekerja spesialis (`glossary-bible`, `honya-translator` terpecah, `tlc-editor`, `typesetter` terpecah, `karaoke-kfx`, `qc-verifier` baca-saja, `muxer`, dan `monitor`).
+
+- **Koordinasi:** pekerja berkomunikasi di papan bersama `#seq`, tidur tanpa biaya diam hingga dibangunkan lewat `@mention`, mendukung pergantian model per pekerja secara langsung, memegang izin tulis `SwarmScope` bertipe (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) dengan rebase tambalan tak bertumpuk otomatis, dan dilengkapi pemantau macet.
+- **Pengalih tampilan Swarm (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** selama swarm berjalan dalam utas, beralihlah antara **Utas**, **Ringkasan**, dan **Papan**:
+  - **Ringkasan (*Ringkasan swarm*):** menampilkan spanduk tujuan (kemajuan tugas, pekerja aktif, batas anggaran token/biaya, **Jeda semua**, **Lanjutkan semua**, **Hentikan darurat semua**), **Kelompok kerja** per tahap (**Terjemahan**, **TLC**, **Typesetting**, **Pengaturan waktu**, **QC**, **Mux**) dengan aksi per pekerja (**Jeda**, **Lanjutkan**, **Arahkan ulang**, **Model**, **Periksa**, **Hentikan**), laci **Kitab Honya** yang dapat dibuka/tutup (**Semua**, **Konflik**, **Glosarium**, **Karakter**, dengan kebijakan **Terkunci** / **Diutamakan** / **Dilarang** / **Biarkan apa adanya** serta **Kunci** sekali klik pada konflik), dan **Linimasa QA visual** (**Tangkapan layar** / **Klip**, filter **Semua** / **Menunggu** / **Disetujui** / **Minta perbaikan**, aksi **Lompat**, **Setujui**, **Minta perbaikan** › **Kirim perbaikan**).
+  - **Papan (*Papan bersama*):** papan pesan `#seq` dengan filter kanal dan pekerja untuk mengirim pesan atau `@mention` pekerja guna mengarahkannya.
+
+Jika komponen AI berhenti di tengah giliran, utas menampilkan *Komponen AI berhenti*. Suntingan yang sudah selesai tetap berada di Tinjauan, dan giliran tidak otomatis diulang; gunakan **Ulangi giliran** atau **Tampilkan log**.
+
+## Sub-agen [#sub-agents]
+
+Sebuah utas dapat mendelegasikan potongan pekerjaan ke sub-agen yang masing-masing berjalan di utas sendiri menggunakan model obrolan penyedia, Claude Code, Codex, atau agen ACP (memakai model atau agen induk bila tidak disebutkan).
+
+- **Suntingan terbatas cakupan:** sub-agen hanya menyunting baris yang ditugaskan kepadanya (serta baris yang disisipkannya) di dokumen aktif atau terlampir, tidak pernah menyentuh gaya atau Script Info. Sub-agen yang berjalan bersamaan tidak pernah tumpang tindih barisnya.
+- **Tinjauan:** suntingan menunggu di [Tinjauan](/id/docs/ai/review) di bawah giliran induk, dikelompokkan per sub-agen sebagai *Sub-agen* `<judul>` (dan dinamai sama di Riwayat, Urungkan, serta keterangan lencana tab).
+- **Persetujuan:** pertanyaan, usulan, dan dialog skrip Lua dari sub-agen muncul di linimasa induk sebagai *… bertanya kepada Anda* (*Hanya Anda yang bisa menjawab; agen induk tidak bisa.*).
+- **Mode:** sub-agen mewarisi mode induk atau mode yang lebih ketat, tidak pernah lebih longgar. Memperketat mode induk langsung memperketat sub-agen yang sedang berjalan.
+- **Batas:** sub-agen tidak dapat memanggil sub-agen baru. Paling banyak 4 sub-agen berjalan serentak per utas; permintaan tambahan ditolak alih-alih diantrekan.
+- **Biaya:** biaya sub-agen dan hakim masuk ke meteran induk serta batas utas induk dan harian. Mencapai batas menghentikan induk beserta semua sub-agen.
+
+Kartu di linimasa induk seperti *3 sub-agen · 2 berjalan · 1 perlu Anda* menyediakan **Hentikan semua** beserta status tiap sub-agen, **Buka**, dan **Hentikan**. **Buka** melihat sub-agen dalam mode baca-saja (*Sub-agen dari* `<induk>`, *Baca-saja; komunikasikan lewat utas induk.*), dengan catatan kaki menampilkan modenya (*dibatasi induk*), cakupan baris, dan **Hentikan**. Tekan <kbd>Esc</kbd> atau **Kembali ke utas induk** untuk pulang.
+
+Sebelum satu giliran menjalankan sub-agen ketiga, HikariSub menampilkan estimasi satu kali (*Estimasi untuk 3 sub-agen*) berisi perkiraan token dan biaya. Tekan **Jalankan** untuk melanjutkan, atau **Batal** untuk memblokir sub-agen tambahan pada giliran tersebut (*Dibatalkan. Tidak ada sub-agen tambahan yang dimulai di giliran ini.*).
+
+Sub-agen yang selesai mengembalikan hasilnya ke induk. Sub-agen disimpan bersama induknya (tidak terdaftar terpisah di **Utas**) dan ikut terhapus bersamanya. Sub-agen yang masih berjalan saat HikariSub ditutup akan terbuka kembali dalam keadaan terhenti, dengan suntingan yang sudah jadi tetap utuh di Tinjauan.
+
+## Batas biaya [#cost-caps]
+
+Setiap utas dimulai dengan batas biaya $2,00, dan setiap hari memiliki batas $10,00 berdasarkan biaya yang dilaporkan penyedia. Mencapai salah satu batas menghentikan giliran setelah langkah aktifnya selesai dan menutup dialog terbuka:
+
+- **Batas utas** (*Utas ini mencapai batas $2,00*): tekan **Naikkan ke $4,00 dan lanjutkan** untuk menambah batas utas bawaan dan terus berjalan.
+- **Batas harian** (*Batas harian $10,00 tercapai*): semua utas terjeda hingga hari berikutnya atau sampai batas dinaikkan di **Berkas › Pengaturan › AI › Agen**.
+
+Agen tidak pernah bisa menaikkan batas sendiri. Model tanpa pelaporan biaya atau harga menampilkan *biaya tidak dilaporkan* dan tidak dihitung ke batas.
+
+Meteran di atas kotak input melacak penggunaan konteks (seperti *12,4K dari 200K token*, berubah kuning dengan ikon peringatan pada 90%) serta pengeluaran terhadap batas utas (seperti *$0,42 dari $2,00*, berubah merah saat mencapai batas).
+
+## Percakapan panjang [#long-conversations]
+
+Panel Agen memadatkan utas panjang agar percakapan dapat melampaui jendela konteks model. Saat mencapai 90% jendela sebelum permintaan berikutnya, HikariSub membersihkan keluaran alat lama lebih dulu (agen dapat menjalankan ulang alat jika perlu). Jika ruang masih sempit, model utas meringkas giliran lama sambil mempertahankan pesan pertama, dua pesan terakhir, dan segala hal sesudahnya secara utuh. Bila giliran aktif melewati 90%, meteran mencatat *dipadatkan pada pemanggilan alat berikutnya*.
+
+Setiap pemadatan menyisipkan pemisah seperti *Konteks dipadatkan 313K → 21,2K token*; klik untuk membuka ringkasan model sementara riwayat penuh tetap terlihat di atasnya.
+
+- **Pemadatan manual:** jalankan `/compact` (boleh diikuti arahan fokus) atau **Padatkan utas** di menu utas. Jika ada giliran berjalan, pemadatan menunggu sampai giliran selesai.
+- **Utas baru dari ringkasan** (di menu utas) membuka utas baru dengan judul, mode, dan model yang sama, diisi ringkasan seluruh percakapan (*Dilanjutkan dari ringkasan* `<judul>`).
+- **Kegagalan:** ringkasan yang gagal dicoba ulang satu kali, lalu menampilkan *Tidak dapat memadatkan percakapan* dengan **Coba lagi** dan **Utas baru dari ringkasan** tanpa menghilangkan pesan; kegagalan pemadatan otomatis juga menghentikan giliran.
+
+Permintaan ringkasan dikenai biaya seperti giliran biasa dan masuk ke batas utas serta harian. Claude Code dan Codex menangani pemadatannya sendiri, sehingga kontrol ini tidak berlaku untuk keduanya.
+
+Mematikan **Padatkan percakapan panjang secara otomatis** menonaktifkan pemadatan otomatis; pada pemakaian 97%, panel menampilkan *Percakapan ini hampir penuh* beserta **Padatkan utas** dan **Utas baru dari ringkasan**.
+
+## Pengaturan [#settings]
+
+**Berkas › Pengaturan › AI › Agen**:
+
+| Baris | Bawaan | Fungsi |
+| --- | --- | --- |
+| **Mode untuk utas baru** | Otomatis | Manual, Otomatis, atau Akses penuh |
+| **Batas biaya per utas** | $2,00 | Batas utas baru dengan kelipatan $0,50 (`0` = *Tanpa batas*) |
+| **Batas biaya per hari** | $10,00 | Batas harian bersama untuk semua utas (`0` = *Tanpa batas*) |
+| **Tampilkan meteran biaya** | Aktif | Menampilkan meteran konteks dan biaya di atas kotak input |
+| **Padatkan percakapan panjang secara otomatis** | Aktif | Memadatkan utas pada 90% jendela konteks: lihat [Percakapan panjang](#long-conversations) |
+
+Perubahan batas tidak mengubah utas yang sudah ada, kecuali batas harian yang langsung berlaku untuk semua utas.
+
+Server MCP eksternal berada di **Berkas › Pengaturan › AI › MCP › Server MCP**: lihat [Server MCP](#mcp-servers). Lihat [Data yang dikirim](/id/docs/help/what-is-sent#ai) untuk data yang dikirimkan HikariSub ke penyedia.

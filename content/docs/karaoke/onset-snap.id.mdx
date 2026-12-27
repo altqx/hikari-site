@@ -1,0 +1,70 @@
+---
+title: "Tempel ke awal vokal"
+description: "Tempel otomatis batas suku kata yang diseret dan suku kata yang diketuk ke awal vokal yang terdeteksi."
+---
+
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+
+Saat **Tempel otomatis ke awal vokal** aktif, menyeret batas suku kata di panel Audio atau menekan tombol di [Ketuk untuk atur waktu](/id/docs/karaoke/tap-to-time) otomatis menempel ke *awal vokal* terdekat (titik mulainya suku kata dinyanyikan) bila ada yang berdekatan.
+
+Opsi ini nonaktif secara bawaan karena deteksi awal vokal sulit membaca vokal yang sangat halus saat suku kata mengalir menyatu tanpa kenaikan volume. Coba aktifkan pada sebuah trek, lalu matikan jika terasa mengganggu.
+
+## Mengaktifkannya [#turning-it-on]
+
+Di mode **Karaoke** panel Audio, buka **Opsi ketuk** dari panah di samping Ketuk lalu pilih **Tempel otomatis ke awal vokal** (di panel sempit, buka **» › Opsi ketuk**).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Menu Ketuk, dengan Tempel otomatis ke awal vokal di antara pilihan Setiap suku kata dan Kecepatan"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+</figure>
+
+Opsi ini tidak memiliki pintasan dan tidak muncul di Pengaturan; HikariSub mengingat status sakelarnya. Fungsinya hanya aktif di mode Karaoke dan tidak mengubah batas yang sudah terpasang.
+
+## Mencari awal vokal [#finding-the-onsets]
+
+Begitu audio dimuat dengan opsi ini aktif di mode Karaoke, HikariSub memindai di latar belakang selagi penyuntingan berjalan. Penempelan mulai bekerja setelah pemindaian selesai. Bilah status menampilkan *Mencari awal vokal…*, lalu *Awal vokal ditemukan* selama lima detik, tanpa persentase progres maupun penanda pada bentuk gelombang.
+
+Awal vokal yang terdeteksi disimpan di tembolok per berkas audio hingga aplikasi ditutup, sehingga membuka ulang audio yang sama tidak perlu memindai ulang. Menutup atau mengganti audio, mematikan opsi, atau keluar dari mode Karaoke membatalkan pemindaian yang sedang berjalan.
+
+Awal vokal adalah lonjakan kenyaringan mendadak dalam pita vokal (150 hingga 4000 Hz) yang diukur pada kisi 10 ms:
+
+- Nada panjang dengan vibrato hanya memicu satu kali; ayunan nada dalam satu seminada tidak menciptakan awal vokal baru.
+- Lonjakan dalam rentang 50 ms digabungkan menjadi satu awal vokal.
+- Setiap awal vokal disejajarkan ke lonjakan kenyaringan paling tajam dari 50 ms sebelum hingga 30 ms sesudahnya; luncuran vokal lembut tanpa lonjakan tajam tetap di titik deteksi awalnya.
+- Suara yang lebih pelan dari sekitar −48 dBFS dan bas rendah di bawah pita vokal diabaikan.
+
+Pemindaian mencakup enam jam pertama audio.
+
+## Menyeret batas [#dragging-a-boundary]
+
+Batas yang diseret menempel otomatis ke awal vokal terdekat dalam jarak 100 ms dari kursor atau 16 piksel pada tingkat zum saat ini, mana yang lebih kecil (memperbesar tampilan mempersempit jangkauannya). Jika jaraknya seri, awal vokal yang lebih awal dipilih.
+
+Saat diseret, batas melompat ke awal vokal terdekat dan lepas lagi begitu kursor menjauh. Misalnya, dengan awal vokal di 3,87, 4,53, dan 5,00 detik, menyeret ke 3,90 atau 3,96 detik menempel ke 3,87 detik, sementara menyeret ke 4,08 detik tetap di 4,08 detik.
+
+- Awal vokal harus berada di antara dua batas tetangganya; jika tidak, HikariSub mencoba awal vokal terdekat berikutnya atau membiarkan batas mengikuti kursor.
+- Batas terakhir juga ikut menempel dan ikut menggeser waktu selesai baris.
+- Seret kanan menggeser suku kata-suku kata berikutnya sesuai selisih hasil tempel tanpa menempelkan batas-batas sesudahnya satu per satu.
+
+Pegangan awal dan akhir baris tidak menempel ke awal vokal; keduanya mempertahankan penempelan standar ke bingkai kunci dan baris berdekatan.
+
+## Mengetuk [#tapping]
+
+Di Ketuk untuk atur waktu, setiap penekanan menempel ke awal vokal terdekat dalam rentang 100 ms pada atau sesudah batas sebelumnya (penekanan menandai awal suku kata di mode Tahan, atau batas antarsuku kata di mode Tekan). Pelepasan tombol tidak pernah menempel, sehingga suku kata berakhir dan jeda dimulai pada mode Tahan tepat saat tombol dilepas.
+
+## Yang tidak menempel otomatis [#what-doesnt-snap]
+
+- Mengklik batas, atau memindahkannya lewat **Pindahkan garis suku kata setelah klik**.
+- Pelepasan tombol di Ketuk untuk atur waktu.
+- Pisah otomatis, **Pisahkan suku kata di kursor**, dan penggabungan suku kata.
+- Batas yang sudah ditempatkan sebelum opsi ini diaktifkan.
+
+## Urungkan [#undo]
+
+Penempelan tidak menambah entri urungkan terpisah: seretan yang menempel diurungkan bersama seretannya, dan ketukan yang menempel diurungkan bersama langkah *Pengaturan waktu ketuk* barisnya. Menyalakan atau mematikan opsi tidak mengubah subtitel.

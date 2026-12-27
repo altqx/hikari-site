@@ -1,0 +1,80 @@
+---
+title: "Periksa karaoke"
+description: "Temukan baris karaoke dengan total durasi tidak cocok, suku kata berdurasi nol atau di luar rentang, tag tidak tertutup, atau perbedaan dengan penyunting audio."
+---
+
+**Subtitel › Periksa karaoke** membuka jendela **Periksa karaoke** yang mendaftar setiap masalah karaoke di dokumen aktif (satu baris per masalah). Pilih salah satu baris untuk melompat ke baris subtitelnya, perbaiki di Penyunting baris, Daftar subtitel, atau panel Audio, lalu klik **Periksa lagi**.
+
+Jendela ini bersifat baca-saja: tidak pernah mengubah berkas dan tidak menambah entri ke riwayat urungkan.
+
+## Membuka jendela [#opening-the-window]
+
+Pilih **Subtitel › Periksa karaoke** (di bawah **Periksa ejaan**) saat dokumen subtitel terbuka. **Periksa karaoke** belum memiliki pintasan bawaan; <kbd>Shift</kbd>+klik item menu atau atur pintasannya di [Pintasan](/id/docs/customize/hotkeys).
+
+Memilih perintah ini menjalankan pemeriksaan baru dan mengangkat jendela jika sudah terbuka. Penyuntingan tetap dapat dilanjutkan selagi jendela terbuka; HikariSub mengingat ukuran dan posisinya. Klik **Bantuan** di bilah judul atau tekan <kbd>F1</kbd> untuk membuka panduan ini.
+
+## Daftar masalah [#the-list]
+
+Baris tampil sesuai urutan di dokumen dengan tiga kolom: **Baris** (nomor baris di Daftar subtitel), **Pemeriksaan** (aturan yang dilanggar), dan **Detail** (letak kesalahannya). Jika tidak ada masalah, jendela menampilkan *Tidak ada masalah karaoke ditemukan*.
+
+Hingga 1000 masalah ditampilkan sekaligus. Di atas jumlah itu, catatan di bawah melaporkan sisanya, misalnya *1234 masalah lagi tidak ditampilkan; perbaiki ini lalu periksa lagi*.
+
+## Jenis pemeriksaan [#the-checks]
+
+| Pemeriksaan | Detail | Arti |
+| --- | --- | --- |
+| **Suku kata tidak tertutup** | Tag karaoke tidak punya durasi, atau blok tag tidak pernah ditutup | Tag seperti `{\k}` tidak memiliki angka, atau `{` tidak memiliki penutup `}` |
+| **Tidak dibaca penyunting audio** | Tidak ada durasi tag karaoke yang diawali angka, seperti `\k50`, sehingga penyunting audio memisah ulang baris | Semua tag memakai sintaksis seperti `\k+50`, `\k(50)`, atau `\k.5`; pemutaran video membacanya, tetapi mode Karaoke Audio mengabaikannya dan memisah ulang dari awal |
+| **Suku kata berbeda di penyunting audio** | Penyunting audio memisah di tiap tag `\k` dan membaca angkanya dengan caranya sendiri, sehingga tag seperti `\keep`, `\kfo50`, atau `\k(50)` memberi suku kata berbeda dari pemutaran | Panel Audio akan menampilkan jumlah atau panjang suku kata yang berbeda dari pemutaran video |
+| **Suku kata tidak cocok dengan baris** | Suku kata berlangsung 0,70 d; baris berlangsung 1,00 d | Jumlah durasi suku kata tidak sama dengan durasi baris |
+| **Suku kata berdurasi nol** | Suku kata 2 | Ada suku kata berdurasi nol, misalnya `{\k0}` |
+| **Suku kata di luar baris** | Suku kata 1, 2 | Ada suku kata yang mulai sebelum baris, berakhir sesudah baris, atau mundur (misalnya `{\k-20}`) |
+
+Satu baris yang melanggar beberapa pemeriksaan memunculkan satu baris daftar per pemeriksaan. Penomoran suku kata dimulai dari 1 dan menampilkan hingga 20 nomor sebelum "…". Durasi ditampilkan dalam detik, memakai tiga angka desimal bila bukan kelipatan sentidetik utuh (misalnya *1,001*).
+
+Contoh pada baris berdurasi 1,00 detik:
+
+| Teks | Baris hasil pemeriksaan |
+| --- | --- |
+| `{\k50}fi{\k50}ne` | Tidak ada |
+| `{\k100}un{\k0closed` | **Suku kata tidak tertutup** |
+| `{\k50}too {\k20}short` | **Suku kata tidak cocok dengan baris**: *Suku kata berlangsung 0,70 d; baris berlangsung 1,00 d* |
+| `{\k0}zero {\k100}length` | **Suku kata berdurasi nol**: *Suku kata 1* |
+| `{\k-10}out{\k110}side` | **Suku kata di luar baris**: *Suku kata 1, 2* |
+| `{\k100}are{\k30} so` | **Suku kata tidak cocok dengan baris**, dan **Suku kata di luar baris**: *Suku kata 2* |
+
+### Cara suku kata dihitung [#how-syllables-are-counted]
+
+Pemeriksaan mengurai suku kata dengan cara yang sama seperti pemutaran video:
+
+- `\k`, `\K`, `\kf`, dan `\ko` masing-masing memulai suku kata yang berlangsung sampai tag karaoke berikutnya; `\kt` bukan suku kata.
+- Beberapa tag dalam satu blok dihitung sebagai suku kata terpisah (`{\k50\k50}a{\kf50}b` adalah tiga suku kata dengan total 1,50 detik).
+- Durasi boleh bertanda (`\k+12`) atau memakai tanda kurung (`\k(50)`). Pecahan dipotong ke bawah, sehingga `\k50.5` dihitung 50 cs.
+- Tag non-karaoke yang diawali `k` (seperti `\keep`) dan `\k` di luar kurung kurawal diabaikan.
+- Setelah `{` yang tidak tertutup, sisa baris dianggap teks biasa.
+- Durasi baris adalah waktu selesai dikurangi waktu mulai dalam milidetik utuh; suku kata yang berakhir tepat di akhir baris dihitung masih di dalam baris.
+
+Mode Karaoke panel Audio mengurai tag secara berbeda: mode ini hanya mengenali karaoke jika angkanya langsung mengikuti nama tag (`\k50`, `\kf50`), lalu memisah di setiap `\k` atau `\K` dan membaca hingga `\` atau `}` berikutnya, sehingga `\keep` atau `\k(50)` berubah menjadi suku kata berdurasi nol. Kedua pemeriksaan penyunting audio menandai segala ketidaksesuaian antara panel Audio dan pemutaran.
+
+### Baris yang diperiksa [#which-lines-are-checked]
+
+- Semua baris yang memuat `\k`, `\K`, `\kf`, atau `\ko` (baris tanpa tag karaoke dilewati).
+- Baris komentar, termasuk baris karaoke yang dijadikan komentar dengan Efek `karaoke` oleh pemroses templat.
+- Baris templat, kode, dan mixin (Efek diawali `template`, `code`, atau `mixin`) dilewati.
+- Baris hasil generasi non-komentar (Efek `fx` dari [pemroses templat](/id/docs/karaoke/templater), dan baris hasil generasi di [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss)) dilewati karena selalu dibangun ulang dari baris sumbernya.
+- Dalam Mode terjemahan, pemeriksaan membaca teks terjemahan (teks yang diputar).
+- Baris aktif diperiksa memakai teksnya di Penyunting baris saat ini, bahkan sebelum suntingan diterapkan.
+
+Baris yang ditulis [Pengatur waktu kanji](/id/docs/karaoke/kanji-timer) dengan **Sorot ganda (#)** lolos pemeriksaan: setiap suku kata `#` dihitung sebagai suku kata berwaktunya sendiri.
+
+## Menuju baris [#going-to-a-line]
+
+Klik sebuah baris atau pindah dengan <kbd>↑</kbd> dan <kbd>↓</kbd> untuk memilih baris itu saja sebagai baris aktif di Daftar subtitel. Tekan <kbd>Enter</kbd> untuk memilih ulang baris yang sedang disorot.
+
+Jika baris target tidak lagi bisa ditampilkan (karena tab lain aktif, baris telah dihapus, atau Penyunting baris menahan suntingan yang tidak dapat diterapkan), jendela menjalankan pemeriksaan ulang.
+
+## Memeriksa lagi [#checking-again]
+
+Daftar tidak diperbarui secara otomatis saat menyunting atau mengganti tab: baris yang sudah diperbaiki tetap tampil dan masalah baru belum terlihat sampai tombol **Periksa lagi** diklik atau **Subtitel › Periksa karaoke** dijalankan ulang.
+
+Klik **Tutup** atau tekan <kbd>Esc</kbd> untuk menutup jendela.

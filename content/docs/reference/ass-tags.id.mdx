@@ -1,0 +1,273 @@
+---
+title: "Tag ASS"
+description: "Referensi seluruh tag ASS yang dirender libass, lengkap dengan pratinjau langsung yang bisa disunting."
+---
+
+Tag ASS mengubah tampilan sebagian teks pada satu baris. Tulis tag di dalam kurung kurawal diawali garis miring terbalik: `{\b1\fs80}Big and bold`. Pratinjau dirender dengan libass, sama seperti HikariSub. Sunting baris mana pun untuk mencoba variasi, lalu tekan **Salin baris** untuk menempelkannya ke dalam skrip.
+
+Seluruh pratinjau memakai skrip 1280×720 dengan gaya Default berfon K2D SemiBold 64, warna putih bergaris tepi gelap, rata tengah bawah.
+
+## Cara kerja tag [#how-tags-work]
+
+- Sebuah tag mengubah teks mulai dari titik penulisannya hingga akhir baris, atau sampai tag lain mengubah sifat yang sama. `{\b1}Bold {\b0}regular` menebalkan satu kata saja.
+- Tag tanpa nilai kembali ke gaya baris: `{\fs}` mengembalikan ukuran fon gaya.
+- Beberapa tag berlaku untuk seluruh baris di mana pun ditulis, dan hanya yang pertama yang dihitung: `\pos`, `\move`, `\org`, `\an`, `\a`, `\fad`, `\fade`, serta `\clip` vektor. Untuk `\clip` dan `\iclip` persegi panjang, yang terakhir yang dihitung.
+- Posisi, ukuran, dan gambar diukur dalam piksel skrip, yaitu kisi PlayResX × PlayResY milik skrip, tanpa memandang resolusi video.
+- Warna ditulis berurutan biru, hijau, merah: `&HBBGGRR&`. `&H0000FF&` adalah merah. Transparansi (alpha) diatur lewat tag terpisah, dari `&H00&` (buram penuh) sampai `&HFF&` (tak terlihat).
+- Nama tag peka huruf besar/kecil, dan tag tak dikenal diabaikan. Teks di dalam kurung kurawal yang bukan tag dianggap komentar dan tidak tampil.
+
+<AssPreview line="{\b1}Bold {\b0}regular {\i1}italic {\i0}and back" />
+
+## Teks [#text]
+
+### `\b`: tebal [#b-bold]
+
+`\b1` menebalkan teks dan `\b0` menormalkannya. Nilai 100 ke atas meminta bobot fon tertentu, seperti `\b300` untuk ringan (light).
+
+<AssPreview line="{\fnK2D\b0}Regular {\b1}Bold" />
+
+### `\i`: miring [#i-italic]
+
+`\i1` memiringkan teks dan `\i0` menegakkannya. Fon tanpa varian miring dimiringkan secara buatan.
+
+<AssPreview line="{\i1}Slanted{\i0} upright" />
+
+### `\u`, `\s`: garis bawah dan coret [#u-s-underline-and-strikeout]
+
+`\u1` memberi garis bawah dan `\s1` mencoret teks; `0` mematikannya.
+
+<AssPreview line="{\u1}Underlined{\u0} and {\s1}struck out" />
+
+### `\fn`: fon [#fn-font]
+
+`\fn<nama>` menetapkan keluarga fon. Nama fon dibaca hingga garis miring terbalik atau kurung kurawal berikutnya, termasuk spasi. **Kumpulkan fon** di HikariSub menghimpun seluruh fon yang dipakai skrip.
+
+<AssPreview line="{\fnFira Sans}Fira Sans {\fnK2D}and K2D" />
+
+### `\fs`: ukuran fon [#fs-font-size]
+
+`\fs<ukuran>` dalam piksel skrip. `\fs+<n>` dan `\fs-<n>` mengubah ukuran sebesar n persepuluh: `\fs+2` memperbesar 20%.
+
+<AssPreview line="{\fs40}Small {\fs64}normal {\fs100}large" />
+
+### `\fsp`: jarak huruf [#fsp-letter-spacing]
+
+`\fsp<n>` menambah n piksel skrip di antara huruf; nilai negatif merapatkannya.
+
+<AssPreview line="{\fsp16}Spaced out {\fsp-4}tight" />
+
+### `\fe`: pengodean [#fe-encoding]
+
+`\fe<n>` menetapkan pengodean fon (charset) baris. libass hanya memakainya untuk menentukan arah teks: `\fe-1` mendeteksinya dari isi teks. Jarang diperlukan.
+
+### `\q`: bungkus baris [#q-wrapping]
+
+Cara baris panjang dibungkus, berlaku untuk seluruh baris: `\q0` membungkus merata dengan baris atas lebih lebar, `\q1` membungkus di akhir baris, `\q2` tidak membungkus otomatis (hanya `\N` dan `\n` yang memutus baris), dan `\q3` membungkus merata dengan baris bawah lebih lebar. Tanpa tag ini, **Gaya bungkus baris** skrip yang berlaku.
+
+<AssPreview line="{\q3\fs80}A long line that wraps so that its lower line is the wider of the two" />
+
+### `\r`: atur ulang [#r-reset]
+
+`\r` mengembalikan tag sebelumnya ke gaya baris; `\r<gaya>` mengatur ulang ke gaya lain. Tag tingkat baris (`\pos`, `\move`, `\clip`, `\an`, dan sejenisnya) tidak tersentuh.
+
+<AssPreview line="{\1c&H00D7FF&\fs80\i1}Gold and big, {\r}back to the style" />
+
+## Skala, rotasi, dan kemiringan [#scale-rotation-and-shear]
+
+### `\fscx`, `\fscy`: skala [#fscx-fscy-scale]
+
+Skala horizontal dan vertikal dalam persen; 100 adalah ukuran normal.
+
+<AssPreview line="{\fscx160}Wide {\fscx100\fscy160}tall" />
+
+### `\frz`: rotasi [#frz-rotation]
+
+`\frz<derajat>` memutar teks pada bidang layar; nilai positif berputar berlawanan arah jarum jam. `\fr` adalah tag yang sama. Putaran berporos pada titik perataan baris atau pada `\org`.
+
+<AssPreview line="{\an5\pos(640,360)\frz20}Turned 20 degrees" />
+
+### `\frx`, `\fry`: rotasi 3D [#frx-fry-3d-rotation]
+
+`\frx` memutar teks mengelilingi sumbu horizontal sehingga mencondong menjauh; `\fry` memutarnya mengelilingi sumbu vertikal. Keduanya berporos pada titik perataan atau `\org` dengan perspektif tetap.
+
+<AssPreview line="{\an5\pos(640,360)\frx50}Tilted on X" frame="sprites" />
+
+<AssPreview line="{\an5\pos(640,360)\fry50}Turned on Y" frame="sprites" />
+
+### `\fax`, `\fay`: kemiringan [#fax-fay-shear]
+
+`\fax<faktor>` memiringkan teks secara horizontal dan `\fay<faktor>` secara vertikal. Nilainya berupa faktor, bukan sudut: `\fax0.5` menggeser tiap baris sejauh setengah tingginya.
+
+<AssPreview line="{\an5\pos(640,300)\fax0.4}Sheared on X" />
+
+<AssPreview line="{\an5\pos(640,360)\fay0.15}Sheared on Y" />
+
+### `\org`: titik poros rotasi [#org-origin-of-rotation]
+
+`\org(x,y)` menetapkan titik poros putaran untuk `\frx`, `\fry`, dan `\frz`. Hanya `\org` pertama yang berlaku. Putar contoh ini untuk melihat teks mengayun mengelilingi titik di sebelah kirinya:
+
+<AssPreview line="{\an5\pos(760,360)\org(300,360)\t(\frz-40)}Turning about a point" duration={3000} />
+
+## Posisi dan perataan [#position-and-alignment]
+
+### `\pos`: posisi [#pos-position]
+
+`\pos(x,y)` meletakkan titik perataan baris di koordinat (x, y). Hanya `\pos` atau `\move` pertama yang berlaku. Baris yang diposisikan tidak bergeser menghindari baris lain.
+
+<AssPreview line="{\an7\pos(80,80)}Up here" />
+
+### `\move`: pergerakan [#move-movement]
+
+`\move(x1,y1,x2,y2)` menggerakkan baris dari (x1, y1) ke (x2, y2) sepanjang seluruh durasinya. `\move(x1,y1,x2,y2,t1,t2)` menggerakkannya di antara t1 dan t2 dalam milidetik sejak baris mulai; sebelum t1 baris diam di titik awal dan sesudah t2 diam di titik akhir.
+
+<AssPreview line="{\move(300,650,980,300)}On the move" duration={3000} />
+
+### `\an`: perataan [#an-alignment]
+
+`\an1` hingga `\an9` memosisikan baris mengikuti letak tombol numpad: 1–3 di bawah, 4–6 di tengah, 7–9 di atas, masing-masing kiri, tengah, dan kanan. Margin tetap berlaku. Tag ini juga menentukan titik mana pada teks yang diletakkan oleh `\pos`. Hanya `\an` pertama yang berlaku.
+
+<AssPreview line="{\an9}Top right" />
+
+### `\a`: perataan gaya lama [#a-alignment-old-style]
+
+Penomoran warisan SSA: `\a1`, `\a2`, `\a3` adalah kiri, tengah, dan kanan bawah; tambahkan 4 untuk atas (`\a5` hingga `\a7`) dan 8 untuk tengah (`\a9` hingga `\a11`). Sebaiknya gunakan `\an`.
+
+<AssPreview line="{\a6}Top centre" />
+
+## Warna dan transparansi [#colour-and-transparency]
+
+### `\1c`, `\2c`, `\3c`, `\4c`: warna [#1c-2c-3c-4c-colours]
+
+`\1c` adalah warna utama (isi), `\2c` warna karaoke sebelum suku kata dinyanyikan, `\3c` garis tepi, dan `\4c` bayangan. `\c` sama dengan `\1c`. Tulis warna dalam format `&HBBGGRR&`.
+
+<AssPreview line="{\1c&H00D7FF&}Gold fill {\1c&HFFFFFF&\3c&H4C5C14&\bord6}green border" />
+
+<AssPreview line="{\4c&HE6A040&\4a&H00&\shad8}Blue shadow" frame="ellie" />
+
+### `\alpha`, `\1a` hingga `\4a`: transparansi [#alpha-1a-to-4a-transparency]
+
+`\alpha` menetapkan transparansi keempat warna sekaligus; `\1a` sampai `\4a` mengatur masing-masing warna. `&H00&` buram penuh dan `&HFF&` tak terlihat. Tag warna tidak pernah mengubah transparansi, jadi atur dengan tag ini alih-alih di dalam `\c`.
+
+<AssPreview line="{\alpha&H80&}Half see-through {\alpha&H00&\1a&HFF&\3c&HFFFFFF&\bord3}only the border" />
+
+## Garis tepi, bayangan, dan buram [#border-shadow-and-blur]
+
+### `\bord`: garis tepi [#bord-border]
+
+`\bord<lebar>` mengatur ketebalan garis tepi; `\bord0` menghilangkannya. `\xbord` dan `\ybord` mengaturnya secara horizontal dan vertikal.
+
+<AssPreview line="{\bord8}Thick {\bord0}none {\bord3\xbord10}wide" />
+
+### `\shad`: bayangan [#shad-shadow]
+
+`\shad<jarak>` menggeser bayangan ke bawah dan kanan; `\shad0` menghilangkannya. `\xshad` dan `\yshad` mengatur tiap arah secara terpisah dan boleh bernilai negatif.
+
+<AssPreview line="{\shad8}Long shadow {\shad0\xshad-8\yshad8}to the left" />
+
+### `\be`: tepi halus [#be-soft-edges]
+
+`\be<n>` menghaluskan tepi sebanyak n kali. Nilai berupa bilangan bulat hingga 127. Jika ada garis tepi, efek menghaluskan garis tepinya alih-alih teksnya.
+
+<AssPreview line="{\fs110\bord0\shad0}Sharp {\be3}soft {\be10}softer" />
+
+### `\blur`: buram [#blur-blur]
+
+`\blur<radius>` menerapkan buram Gaussian pada tepi; menerima bilangan desimal hingga 100. Bila ada garis tepi, efek memburamkan garis tepinya, sehingga efek pendar dibuat dari garis tepi tebal, berwarna, dan diburamkan. Buram memakan banyak daya render: **Video › Biaya render** menghitung jumlah baris yang memakainya.
+
+<AssPreview line="{\bord8\3c&HFFC870&\blur8}Glowing" frame="night" />
+
+## Animasi [#animation]
+
+### `\t`: animasi tag [#t-animated-tags]
+
+`\t(t1,t2,accel,\tag)` mengubah tag di dalamnya secara bertahap dari t1 ke t2 dalam milidetik sejak baris mulai. Nilai t2 sebesar 0 berarti akhir baris. Hilangkan t1 dan t2 untuk menganimasikan sepanjang seluruh baris, serta hilangkan accel untuk kecepatan konstan; accel di atas 1 mulai lambat, di bawah 1 mulai cepat. Beberapa `\t` dapat disusun berurutan.
+
+Tag yang dapat dianimasikan: `\fs`, `\fsp`, `\fscx`, `\fscy`, `\frx`, `\fry`, `\frz`, `\fax`, `\fay`, warna dan alpha, `\bord`, `\xbord`, `\ybord`, `\shad`, `\xshad`, `\yshad`, `\be`, `\blur`, serta `\clip` dan `\iclip` persegi panjang.
+
+<AssPreview line="{\an5\pos(640,360)\t(0,1500,\fscx140\fscy140\1c&H00D7FF&)\t(1500,3000,2,\frz-15)}Growing, then turning" duration={3000} />
+
+### `\fad`: pudar masuk dan keluar [#fad-fade-in-and-out]
+
+`\fad(masuk,keluar)` memudarkan baris masuk selama `masuk` milidetik pertama dan keluar selama `keluar` milidetik terakhir. Tidak membutuhkan `\t`.
+
+<AssPreview line="{\fad(800,800)}Fading in and out" duration={3000} time={400} />
+
+### `\fade`: pudar terperinci [#fade-fade-in-detail]
+
+`\fade(a1,a2,a3,t1,t2,t3,t4)` berubah dari transparansi a1 ke a2 antara t1 dan t2, lalu ke a3 antara t3 dan t4. Nilainya memakai angka desimal, 0 (buram penuh) hingga 255 (tak terlihat).
+
+<AssPreview line="{\fade(255,0,160,0,1000,2000,3000)}In, then half out" duration={3000} time={1500} />
+
+## Karaoke [#karaoke]
+
+Setiap tag karaoke mengawali satu suku kata dan menetapkan durasinya dalam **sentidetik**: `\k50` adalah setengah detik. Suku kata berjalan berurutan sejak awal baris. Sebelum waktunya tiba, suku kata memakai warna sekunder (`\2c`), lalu berubah ke warna utama (`\1c`) saat dinyanyikan. Panel Audio HikariSub membantu mengatur waktu suku kata; lihat panduan karaoke.
+
+### `\k`: karaoke [#k-karaoke]
+
+Warna suku kata berubah seketika.
+
+<AssPreview line="{\k50}Ka{\k50}ra{\k50}o{\k50}ke" duration={2500} time={1200} />
+
+### `\kf`, `\K`: isi karaoke [#kf-k-karaoke-fill]
+
+Warna menyapu suku kata dari kiri ke kanan sepanjang durasinya. `\K` adalah tag yang sama.
+
+<AssPreview line="{\kf80}Fill{\kf80}ing {\kf80}in" duration={2600} time={1200} />
+
+### `\ko`: garis tepi karaoke [#ko-karaoke-outline]
+
+Seperti `\k`, tetapi garis tepi suku kata baru muncul ketika dinyanyikan.
+
+<AssPreview line="{\ko50}Out{\ko50}line {\ko50}first" duration={1800} time={700} />
+
+### `\kt`: waktu mulai karaoke [#kt-karaoke-start-time]
+
+`\kt<cs>` memulai suku kata berikutnya tepat sekian sentidetik sejak awal baris, bukan tepat setelah suku kata sebelumnya berakhir.
+
+## Klip [#clipping]
+
+### `\clip`, `\iclip`: persegi panjang [#clip-iclip-rectangle]
+
+`\clip(x1,y1,x2,y2)` hanya menampilkan bagian baris di dalam persegi panjang; `\iclip` justru menyembunyikan bagian itu. Nilainya berupa bilangan bulat piksel skrip. Keduanya dapat dianimasikan dengan `\t`.
+
+<AssPreview line="{\clip(0,0,640,720)}Only the left half shows" />
+
+### `\clip`, `\iclip`: bentuk [#clip-iclip-shape]
+
+`\clip(<gambar>)` memotong tampilan mengikuti bentuk yang dibuat dengan perintah gambar `\p`, sedangkan `\iclip(<gambar>)` menyembunyikan bentuk tersebut. `\clip(<skala>,<gambar>)` menskalakan gambar seperti halnya `\p`. Hanya klip bentuk pertama yang berlaku, dan klip bentuk tidak dapat dianimasikan.
+
+<AssPreview line="{\an5\pos(640,360)\fs260\fnK2D\b1\1c&H00D7FF&\clip(m 0 0 l 1280 0 0 720)}HIKARI" frame="night" />
+
+## Gambar [#drawing]
+
+### `\p`: mode gambar [#p-drawing-mode]
+
+`\p1` mengubah teks sesudahnya menjadi bentuk gambar hingga `\p0`. Gambar mewarisi warna, garis tepi, bayangan, buram, skala, dan rotasi baris, serta ditempatkan oleh `\pos`. `\p2` ke atas menggambar dengan ukuran setengah, seperempat, dan seterusnya agar koordinat lebih halus.
+
+| Perintah | Menggambar |
+| --- | --- |
+| `m x y` | Pindah ke (x, y) dan memulai bentuk baru. |
+| `n x y` | Pindah ke (x, y) tanpa menutup bentuk. |
+| `l x y …` | Garis lurus ke tiap titik. |
+| `b x1 y1 x2 y2 x3 y3 …` | Kurva Bézier kubik. |
+| `s x1 y1 x2 y2 x3 y3 …` | B-spline melalui tiga titik atau lebih; `p …` memperpanjangnya dan `c` menutupnya. |
+
+<AssPreview line="{\an5\pos(640,360)\1c&H00D7FF&\bord3\p1}m 0 -90 b 50 -90 90 -50 90 0 b 90 50 50 90 0 90 b -50 90 -90 50 -90 0 b -90 -50 -50 -90 0 -90" frame="night" />
+
+### `\pbo`: garis dasar gambar [#pbo-drawing-baseline]
+
+`\pbo<n>` menggeser gambar ke bawah sebanyak n satuannya agar sejajar dengan teks.
+
+## Pemutus baris dan spasi [#line-breaks-and-spaces]
+
+Tulis di dalam teks, bukan di dalam kurung kurawal:
+
+- `\N` selalu memutus baris.
+- `\n` hanya memutus baris pada gaya bungkus 2 (`\q2`); selain itu berfungsi sebagai spasi.
+- `\h` adalah spasi yang tidak pernah memutus baris.
+
+<AssPreview line="First line\NSecond line" />
+
+## Tag yang tidak dirender libass [#tags-libass-does-not-draw]
+
+VSFilterMod menambahkan tag seperti `\fsvp`, `\frs`, `\rnd`, `\z`, `\distort`, `\jitter`, `\moves3`, `\1img`, serta tag gradien `\1vc` dan `\1va`. libass tidak merendernya, dan salah menafsirkan sebagian di antaranya sebagai tag sendiri (`\frs` sebagai `\frz0`, `\rnd` sebagai `\r`). Paket Windows maupun Linux menyertakan `vsfiltermod_textsub` bersama `libass` (sejak `0.1.0-beta.8`): beralih ke sana lewat **Berkas › Pengaturan › Video › Subtitel di video › Filter tampilan subtitel**, atau ganti perender dengan **Video › Perender subtitel berikutnya** (lebih lambat daripada `libass`, jadi gunakan hanya untuk skrip yang memerlukan tag VSFilterMod). Daftar tag di Penyunting baris HikariSub menampilkan tag-tag ini saat **Tampilkan tag VSFilterMod** menyala.

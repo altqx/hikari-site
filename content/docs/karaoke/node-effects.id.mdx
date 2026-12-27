@@ -1,0 +1,623 @@
+---
+title: "Efek simpul"
+description: "Susun efek karaoke dan typesetting sebagai graf simpul, pratinjau langsung di video, lalu terapkan atau ekspor."
+---
+import addNodeLight from './images/ne-add-node-light.webp';
+import addNodeDark from './images/ne-add-node-dark.webp';
+import modeLight from './images/ne-mode-light.webp';
+import modeDark from './images/ne-mode-dark.webp';
+import warningsLight from './images/ne-warnings-light.webp';
+import warningsDark from './images/ne-warnings-dark.webp';
+import compareLight from './images/ne-compare-light.webp';
+import compareDark from './images/ne-compare-dark.webp';
+import severalTagsLight from './images/ne-several-tags-light.webp';
+import severalTagsDark from './images/ne-several-tags-dark.webp';
+
+Efek simpul adalah graf berisi simpul bertipe yang dihubungkan di atas kanvas untuk mengubah baris karaoke atau baris biasa menjadi baris hasil generasi, menggantikan tugas [templat](/id/docs/karaoke/templater) tanpa harus menulis sintaksis templat. Tiap simpul menangani satu tahap: memilih unit, menghitung waktu atau nilai, menulis tag, atau mengeluarkan baris.
+
+Pada berkas `.ass`, graf tersimpan sebagai baris komentar dengan Efek `graph <name>`, dan **Terapkan** menggantikan baris hasil generasinya (Efek `fx <name>`). Pada [Berkas Sumber HikariSub (`.hss`)](/id/docs/basics/hss), graf tersimpan sebagai blok `[graph]` yang baris hasil generasinya langsung diperbarui saat disunting, membiarkan baris sumber tetap utuh tanpa tombol **Terapkan**. Di kedua format, baris hasil generasi dapat dilipat dengan [Lipat baris hasil generasi](/id/docs/customize/layouts#karaoke-mode-and-folding), satu berkas dapat memuat beberapa graf, dan satu graf tidak pernah menimpa keluaran graf lain maupun keluaran pemroses templat.
+
+## Mode efek simpul [#the-mode]
+
+Mode efek simpul dibuka lewat **Tampilan › Efek simpul**, tombol efek simpul di samping pemilih tata letak pada bilah judul, atau <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> ([Shift+klik](/id/docs/customize/hotkeys#shiftclick) **Tampilan › Efek simpul** atau gunakan Pintasan untuk menggantinya). Mode ini memerlukan berkas terbuka dan nonaktif selama [tata letak dikunci](/id/docs/customize/layouts#locking-the-layout).
+
+Klik **Keluar dari efek simpul** di ujung bilah mode (atau ulangi item menu, tombol, atau pintasannya) untuk mengembalikan tata letak tab sebelumnya tanpa dialog konfirmasi.
+
+Mode ini memiliki tata letak tersendiri: Video dan **Baris sumber** di kiri, **Graf** di tengah, serta **Simpul** setinggi layar di kanan. Daftar subtitel, Penyunting baris, panel Audio, dan bilah sisi disembunyikan hingga keluar dari mode. Penataan ulang panel diingat untuk sesi berikutnya; **Tampilan › Tata letak › Atur ulang tata letak ini** mengembalikan susunan bawaan.
+
+<figure>
+  <ThemedImage
+    light={modeLight}
+    dark={modeDark}
+    alt="Mode efek simpul pada bingkai Sprite Fright: bilah mode menampilkan graf Sign glow, Seed 0, Sumber: 1 baris dipilih, Tidak ada masalah, dan Terapkan; video mempratinjau baris 2 dengan tulisan Brambleden Woods serta Baris sumber di bawahnya; Graf berisi For each, Source tags, Audio peaks, Several tags, Build, dan Emit (6 simpul dan 6 kabel); dan panel Simpul terbuka pada Several tags"
+    width={1600}
+    height={960}
+    className="rounded-lg border"
+  />
+  <figcaption>Tata letak mode efek simpul.</figcaption>
+</figure>
+
+## Bilah mode [#the-mode-bar]
+
+Bilah mode memilih graf mana dalam dokumen yang sedang disunting. Menu **⋯** (**Opsi lainnya**) menyediakan:
+
+- **Graf baru**;
+- **Dari prasetel ›** ([prasetel](#presets), dikelompokkan di bawah *Untuk baris karaoke* dan *Untuk baris terpilih*);
+- **Dari pustaka** ([pustaka pribadi](#the-library));
+- **Ubah nama…** (tampil di bagian atas jendela dan menjelaskan nama tidak valid secara langsung);
+- **Duplikat**;
+- **Simpan ke pustaka** (di dalam Proyek, menanyakan **Proyek ini** atau **Pribadi**);
+- **Ekspor sebagai baris templat** (mengonversi ke [baris templat](#exporting-as-template-lines));
+- **Hapus graf** (menghapus graf beserta baris hasil generasinya, menampilkan pemberitahuan dengan **Urungkan**).
+
+Nama graf harus unik di dalam berkas dan tidak boleh kosong, diawali atau diakhiri spasi, diakhiri titik, atau mengandung `karaoke`.
+
+Kontrol lain pada bilah mode:
+
+- **Gaya** menyaring baris karaoke yang disasar graf (atau **Semua gaya**). [Graf typesetting](#typesetting-graphs) tidak menampilkan pemilih ini.
+- **Seed** mengatur benih graf yang dipakai bersama oleh simpul Random (**Seed baru** mengacak nilai baru).
+- Pil masalah (misalnya **2 masalah**) mencantumkan galat dan peringatan graf menurut simpul dan port; mengklik salah satunya memilih dan menggulir ke simpul terkait. Pil dan tepi simpul diwarnai berdasarkan tingkat keparahan: **galat** menonaktifkan **Terapkan** di berkas `.ass` (*2 masalah · Terapkan menunggu sampai diperbaiki*, meski menu tarik-turun di samping Terapkan tetap bisa dibuka), sedangkan **peringatan** (seperti *Tidak ada audio untuk dibaca, jadi levelnya 0.*) tetap membiarkan pratinjau dan Terapkan aktif.
+- **Sumber** (misalnya **Sumber: 24 baris dipilih**) menampilkan jumlah baris sasaran dan memfokuskan [Baris sumber](#source-lines).
+- Pada berkas `.ass`, **Terapkan** menulis keluaran untuk semua baris yang dicentang di **Baris sumber**. Menu tarik-turunnya menyediakan **Terapkan ke setiap baris karaoke** (tidak ada di graf typesetting), **Terapkan ke baris terpilih** (hanya membangun ulang baris yang dipilih di **Baris sumber**), dan **Terapkan ke baris di kepala putar**.
+- Pada berkas `.hss`, **Terapkan** diganti teks *diterapkan saat menyunting*, dan baris hasil generasi tetap aktif.
+
+<figure>
+  <ThemedImage
+    light={warningsLight}
+    dark={warningsDark}
+    alt="Bilah mode dengan pil kuning 1 masalah di sebelah tombol Terapkan yang tetap aktif"
+    width={1600}
+    height={37}
+    className="rounded-lg border"
+  />
+  <figcaption>Peringatan tetap membiarkan tombol Terapkan aktif.</figcaption>
+</figure>
+
+## Panel [#panels]
+
+- **Graf** menampung kanvas. Bagian kepalanya menampilkan **Tambah simpul**, jumlah simpul, kontrol zum (**Perkecil**, persentase yang dapat diklik untuk kembali ke 100 %, **Perbesar**), **Paskan graf ke tampilan**, dan **⋯ › Peta mini** (ringkasan di kanan bawah yang bisa diseret untuk menggeser tampilan).
+- **Simpul** menyunting simpul yang dipilih (lihat [Panel Simpul](#the-node-panel)).
+- **Baris sumber** memilih baris mana saja yang diproses graf (lihat [Baris sumber](#source-lines)).
+
+### Panel Simpul [#the-node-panel]
+
+Menampilkan judul simpul terpilih, **Nama** (ID simpul) yang bisa disunting, deskripsi, serta:
+
+- **Kolom nilai:** seret angka untuk menggesernya (<kbd>Shift</kbd> untuk langkah halus), klik **‹** / **›**, atau ketik nilai langsung. Satuan (`ms`) dan batas (*Minimal 1*) tampil sebaris; nilai di luar rentang ditolak dengan alasannya (*Antara 10 dan 400*). Kolom yang diubah menampilkan **Atur ulang ke bawaan**.
+- **Pilih di video** (pada kolom titik): mengubah kursor menjadi garis bidik sehingga mengklik video menetapkan koordinatnya; klik kanan atau <kbd>Esc</kbd> membatalkan (berlaku juga di layar penuh).
+- **Tersambung:** mengganti kontrol masukan dengan nama simpul sumber, **Buka**, dan **Putuskan**.
+- **Pada baris 46:** menampilkan nilai evaluasi langsung pada baris sumber pratinjau serta waktu eksekusinya.
+- **Keluaran**, ditambah **Masalah** bila ada.
+
+Memilih beberapa simpul bertipe sama (seperti *3 simpul Fade*) menyunting semuanya bersamaan, menandai kolom yang berbeda sebagai *Campuran* sampai diisi. Pilihan ganda menaruh **Grup** dan **Hapus** di bawah **Pilihan** dan menampilkan nilai eksekusi satu simpul dalam satu waktu.
+
+Suntingan di panel Simpul berbagi langkah urungkan **Sunting graf** yang sama dengan suntingan kanvas.
+
+### Baris sumber [#source-lines]
+
+Mendaftar baris kandidat: baris karaoke yang gayanya cocok dengan graf, atau seluruh baris untuk [graf typesetting](#typesetting-graphs). Setiap baris memiliki kotak centang, nomor baris, waktu mulai, gaya, dan teks. Pilihan centang tersimpan bersama graf di dalam berkas. Pada berkas `.hss`, baris tercentang yang sudah memiliki gradien, lapisan, bingkai, atau gerak akan dilewati dan dicatat di kepala panel (*1 baris pilihan memiliki efek atau gerak, jadi graf melewatinya*).
+
+- **Bawaan:** graf karaoke mulai dengan semua baris tercentang; graf typesetting mulai dengan pilihan Daftar subtitel (graf typesetting lama mulai dengan baris yang sebelumnya diterapkan).
+- **Pemilihan:** klik satu baris untuk mempratinjaunya, navigasi dengan <kbd>Up</kbd> / <kbd>Down</kbd>, perluas pilihan dengan <kbd>Ctrl</kbd> / <kbd>Shift</kbd>, lalu tekan <kbd>Space</kbd> untuk mencentang atau menghapus centang baris terpilih.
+- **Filter:** saring menurut **Gaya** (jika ada lebih dari satu), **Teks, pemeran, atau waktu**, serta **Semua** / **Dipilih**.
+- **Tindakan massal:** **Pilih semua** (atau **Pilih semua Romaji** untuk gaya tersaring), **Kosongkan**, dan **Gunakan pilihan Daftar subtitel**.
+
+Bagian kepala meringkas total (*24 baris karaoke, Default* atau *3 baris dipilih*). Graf mencocokkan ulang baris menurut waktu, gaya, dan teks sehingga suntingan teks tetap mempertahankan centangannya; baris yang hilang memunculkan peringatan di kepala (*1 baris pilihan tidak ditemukan*).
+
+## Penyambungan kabel [#wiring]
+
+Masukan berada di kiri simpul dan keluaran di kanan; seret keluaran ke masukan untuk menyambungkannya.
+
+- **Port bertipe:** Units berbentuk belah ketupat, Tags berbentuk persegi, dan tipe lain berbentuk lingkaran. Number, Time, dan Alpha berbagi satu warna karena saling terhubung. **Texture** membawa resep pola prosedural alih-alih piksel dan memakai warnanya sendiri (kembali ke warna gambar bila tema tidak menyediakannya; lihat [Tekstur prosedural](/id/docs/karaoke/procedural-textures)). Kabel mengikuti warna port-nya dan beralih ke warna aksen pada simpul terpilih. Tema kontras tinggi membedakan hanya lewat bentuk.
+- **Pemeriksaan tipe dan siklus:** masukan yang tidak cocok meredup saat kabel diseret, dan melepasnya di atas port tidak cocok menjelaskan alasannya (*Text tidak dapat tersambung ke masukan Number.*). Kabel yang akan menciptakan siklus ditolak.
+- **Satu kabel per masukan:** melepas kabel ke masukan yang sudah tersambung mengganti kabel lama; seret keluar dari masukan untuk menyambungkan ulang atau lepas di ruang kosong untuk memutus. Masukan tanpa kabel tampil berlubang dengan nilai sebarisnya.
+- **Tambah cepat saat melepas:** melepas kabel di ruang kosong membuka **Tambah simpul** yang langsung disaring untuk simpul yang menerima keluaran tersebut.
+- **Menyisipkan ke kabel:** mengarahkan kursor menebalkan kabel dan memunculkan **+** di tengah kabel panjang untuk menyisipkan simpul yang cocok langsung di jalurnya. Menjatuhkan simpul ke kabel yang cocok juga menyisipkannya (simpul tidak cocok melaporkan *Simpul itu tidak cocok untuk kabel ini.*). Klik kabel untuk memilihnya, <kbd>Delete</kbd> untuk menghapusnya, <kbd>Esc</kbd> untuk membatalkan pilihan.
+
+Buka **Tambah simpul** dari kepala panel Graf, dengan klik ganda di kanvas kosong, dengan <kbd>Shift</kbd>+<kbd>A</kbd>, atau dengan mengetik huruf apa pun di kanvas. Isinya meliputi:
+
+- **Cari simpul, cuplikan, dan plugin** di seluruh nama dan deskripsi (hasil yang hanya cocok di deskripsi ditandai *di deskripsinya*).
+- Chip kategori: **Semua**, **Units**, **Maths**, **Colour**, **Tags**, **Text**, **Cuplikan**, serta **Plugin** bila terpasang (<kbd>Tab</kbd> berpindah antarchip).
+- **Baru ditambahkan** di atas, diikuti kategori (Lua di paling akhir), lengkap dengan panel pratinjau berisi deskripsi dan daftar port.
+- **Cuplikan** dari [pustaka](#the-library) dan plugin (**Cuplikan · Pribadi**, **Cuplikan · Proyek ini**, atau nama plugin), disisipkan sebagai grup simpul dengan lokasi dan jumlah simpul ditampilkan di pratinjau.
+
+<kbd>Enter</kbd> menyisipkan simpul yang disorot; <kbd>Shift</kbd>+<kbd>Enter</kbd> menyisipkan sekaligus membiarkan **Tambah simpul** tetap terbuka.
+
+<figure>
+  <ThemedImage
+    light={addNodeLight}
+    dark={addNodeDark}
+    alt="Tambah simpul terbuka di atas graf: kotak Cari simpul, cuplikan, dan plugin, filter Semua (dipilih), Units, Maths, Colour, Tags, Text, dan Cuplikan, daftar berisi Tag (disorot), Transform, dan Number di bawah Baru ditambahkan serta simpul Units di bawahnya, dan di sampingnya deskripsi Tag beserta masukannya"
+    width={534}
+    height={633}
+    className="rounded-lg border"
+  />
+  <figcaption>Tambah simpul menurut kategori.</figcaption>
+</figure>
+
+### Memilih dan bernavigasi [#selecting-and-moving-around]
+
+- **Memilih:** klik simpul, seret kotak di kanvas kosong, <kbd>Shift</kbd> untuk menambah, <kbd>Ctrl</kbd> untuk menukar pilihan.
+- **Memindahkan:** seret salah satu simpul terpilih untuk memindahkan seluruh pilihan.
+- **Menggeser dan memperbesar:** seret tengah atau <kbd>Space</kbd>+seret untuk menggeser; roda tetikus memperbesar ke arah kursor.
+- **Salin, tempel, dan duplikat:** **Salin**, **Potong**, dan **Tempel** mempertahankan kabel internal, bingkai, dan titik belok, menempelkannya di posisi kursor dan menamai ulang nama bentrok (`fade` menjadi `fade_2`). **Duplikat** menyalin dalam satu langkah.
+- **Hapus:** <kbd>Delete</kbd> menghapus simpul terpilih disertai pemberitahuan yang bisa diurungkan (*2 simpul dihapus*).
+
+### Bingkai, lewati, dan nilai di kartu [#on-the-canvas]
+
+- **Bingkai:** pilih beberapa simpul lalu tekan <kbd>Ctrl</kbd>+<kbd>J</kbd> (atau **Masukkan ke bingkai**) untuk membungkusnya dalam bingkai berjudul *Bingkai*. Tanpa pilihan, <kbd>Ctrl</kbd>+<kbd>J</kbd> menaruh bingkai kosong 240×160 di posisi kursor (atau pakai **Tambah bingkai** dari menu kanvas). Seret judul untuk memindahkan bingkai beserta simpul di dalamnya, seret tepi atau sudut kanan bawah untuk mengubah ukuran, klik ganda judul untuk mengubah nama (<kbd>Enter</kbd> mengonfirmasi, <kbd>Esc</kbd> membatalkan), dan hapus lewat klik kanan atau <kbd>Delete</kbd> (menghapus bingkai tetap mempertahankan simpul-simpulnya).
+- **Titik belok:** klik ganda kabel atau pilih **Tambah titik belok** untuk menambah titik tekuk; seret untuk memindahkan, atau pilih lalu tekan <kbd>Delete</kbd> untuk menghapus.
+- **Lewati (<kbd>B</kbd>):** melompati eksekusi simpul dan meneruskan tiap keluaran dari masukan pertama bertipe sama (atau kosong jika tidak ada). Kartu yang dilewati meredup hingga separuh opasitas dengan garis putus-putus dan lencana *Dilewati*.
+- **Ciutkan (<kbd>H</kbd>):** mengecilkan kartu menjadi baris judulnya saja dengan satu port ringkas per sisi. Jika semua simpul terpilih sudah berstatus dilewati atau diciutkan, <kbd>B</kbd> atau <kbd>H</kbd> memulihkannya; jika tidak, status tersebut diterapkan ke semuanya.
+- **Nilai di kartu:** klik kanan sebuah masukan lalu centang **Tampilkan di simpul** agar nilainya dapat disunting langsung di kartu (tanpa label atau Atur ulang). Masukan yang tersambung kabel menyembunyikan kontrol ini. Nilai di luar rentang menyorot tepi kartu dan menampilkan alasannya (*Antara 10 dan 400*) saat diarahkan kursor atau difokuskan; <kbd>Esc</kbd> atau nilai valid menghilangkannya.
+
+### Menu klik kanan [#right-click-menus]
+
+Klik kanan simpul, kanvas, kabel, port, atau judul bingkai, atau tekan <kbd>Menu</kbd> / <kbd>Shift</kbd>+<kbd>F10</kbd> untuk pilihan aktif:
+
+| Menu | Baris menu |
+| --- | --- |
+| Satu simpul, atau *3 simpul* untuk pilihan ganda | **Ubah nama…** (<kbd>F2</kbd>, satu simpul), **Duplikat**, **Salin**, **Potong**, **Putuskan semua**, **Lewati** (<kbd>B</kbd>), **Ciutkan** (<kbd>H</kbd>), **Grup** (<kbd>Ctrl</kbd>+<kbd>G</kbd>), **Masukkan ke bingkai** (<kbd>Ctrl</kbd>+<kbd>J</kbd>), **Tentang** + nama simpul (<kbd>F1</kbd>, bawaan saja), **Hapus** |
+| Kanvas | **Tambah simpul…** (di lokasi klik), **Tempel**, **Pilih semua**, **Tambah bingkai**, **Paskan graf**, **Zum ke 100 %** |
+| Kabel (berjudul ujung-ujungnya, mis. *sweep › colour → pop › colour*) | **Sisipkan simpul di sini…**, **Tambah titik belok**, **Buka** salah satu ujung, **Putuskan** |
+| Judul bingkai | **Ubah nama…**, **Hapus bingkai** (mempertahankan simpul) |
+| Port (berjudul simpul, nama, dan tipe, mis. *pop › scale · Number*) | **Sambungkan ke…** / **Sambungkan dari…** (daftar port cocok yang bisa dicari), **Putuskan** (bila tersambung), **Atur ulang ke** bawaan (bila diubah), **Tampilkan di simpul** (pada masukan nilai) |
+
+**Ubah nama…** menyunting nama langsung di kartu, menolak nama terpakai atau tidak valid sampai diperbaiki; kabel yang tersambung otomatis mengikuti perubahan nama.
+
+### Tentang simpul ini [#about-this-node]
+
+Saat satu simpul bawaan dipilih, tekan <kbd>F1</kbd> atau pilih **Tentang** di menunya untuk melompat langsung ke entrinya di [Referensi simpul](#node-reference). Saat tidak ada atau banyak simpul dipilih, <kbd>F1</kbd> membuka halaman ini. Simpul plugin tidak memiliki entri **Tentang**.
+
+Pilih beberapa simpul lalu tekan <kbd>Ctrl</kbd>+<kbd>G</kbd> untuk menggabungkannya menjadi satu simpul **Group** yang bisa diganti namanya. **Unit info** hanya menampilkan keluaran yang tersambung secara bawaan dan melipat sisanya di balik **3 keluaran lainnya**.
+
+## Papan ketik [#keyboard]
+
+Pintasan graf berada di bawah **Graf simpul** pada **Berkas › Pengaturan › Pintasan** dan bekerja saat **Graf** memegang fokus.
+
+| Tombol | Fungsi |
+| --- | --- |
+| Panah | Pindahkan pilihan ke simpul terdekat di arah tersebut |
+| <kbd>Ctrl</kbd>+panah | Geser simpul terpilih |
+| <kbd>Delete</kbd> | Hapus simpul, kabel, bingkai (simpul tetap ada), atau titik belok terpilih |
+| <kbd>F2</kbd> | Ubah nama simpul terpilih |
+| <kbd>F1</kbd> | Buka entri [Referensi simpul](#node-reference) untuk simpul bawaan terpilih |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> | Buka menu konteks untuk bingkai, kabel, simpul, atau kanvas terpilih |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Pilih semua |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | Salin, potong, dan tempel simpul terpilih di posisi kursor |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplikat simpul terpilih |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Kelompokkan simpul terpilih menjadi grup |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Masukkan simpul terpilih ke bingkai, atau tambah bingkai kosong di posisi kursor |
+| <kbd>B</kbd> | Aktifkan/matikan lewati pada simpul terpilih |
+| <kbd>H</kbd> | Ciutkan/bentangkan simpul terpilih |
+| <kbd>Enter</kbd> | Masuk ke dalam grup terpilih (kepala panel Graf menampilkan jalur saat ini) |
+| <kbd>Backspace</kbd> | Keluar dari grup |
+| <kbd>Home</kbd> | Paskan graf ke tampilan |
+| <kbd>F</kbd> | Fokuskan tampilan ke simpul terpilih |
+| <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zum ke 100 % |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> | Perbesar dan perkecil |
+| <kbd>Space</kbd> + seret | Geser kanvas |
+| <kbd>\\</kbd> | Bandingkan pratinjau dengan baris sumber (berlaku juga di Video) |
+| <kbd>Shift</kbd>+<kbd>A</kbd> | Buka **Tambah simpul** |
+| Karakter apa pun | Buka **Tambah simpul** dengan karakter tersebut di kolom cari |
+
+Tiap simpul mengekspos nama aksesibel untuk pembaca layar (seperti *Choose, palette: 1 dari 1 masukan tersambung*), dan panel Simpul mencantumkan seluruh kabel pada simpul terpilih.
+
+## Pratinjau dan Terapkan [#preview-and-apply]
+
+Selama mode Efek simpul aktif, setiap suntingan mengevaluasi ulang baris sumber saat ini di video menggantikan baris hasil generasinya, menampilkan *Pratinjau · baris 4 · belum diterapkan* di `.ass` atau *Pratinjau · baris 4 · diterapkan saat menyunting* di `.hss`. **Baris sumber** menyediakan sakelar pratinjau video dan pengulangan baris. Mengubah centang memindahkan pratinjau ke baris yang dicentang (baris aktif Daftar subtitel jika dicentang, atau yang pertama jika tidak). Saat terjadi galat, pratinjau terakhir yang berhasil tetap tampil redup bertanda *eksekusi terakhir yang berhasil*.
+
+Keadaan pratinjau kosong menjelaskan sebabnya pada lencana: *Pratinjau · tidak ada baris sumber di sini* (tidak ada baris pilihan pada kepala putar), *Pratinjau · perbaiki masalah untuk melihatnya* (galat tanpa hasil eksekusi sebelumnya), dan *Pratinjau nonaktif sampai Anda memercayai berkas ini* (menunggu [Kepercayaan Lua](#lua-trust)).
+
+Tanpa resolusi skrip, lencana mencatat *Pratinjau · tanpa resolusi skrip · Terapkan mengatur 384×288*. **Terapkan** menulis resolusi tersebut dalam langkah urungkan yang sama, atau klik **Atur ke 384×288** di samping **Pratinjau** di **Baris sumber** sebagai langkah urungkan tersendiri (lihat [Berkas tanpa resolusi](/id/docs/basics/files-and-formats#a-file-without-a-resolution)).
+
+**Bandingkan dengan sumber:** tekan <kbd>\\</kbd> atau klik lencana untuk beralih ke *Sumber · baris 4* (ketuk untuk beralih, tahan untuk mengintip). Menggeser waktu membatalkan pratinjau yang sedang berjalan.
+
+<figure>
+  <ThemedImage
+    light={compareLight}
+    dark={compareDark}
+    alt="Video dengan lencana Sumber · baris 2: bingkai Sprite Fright dengan tulisan Brambleden Woods persis seperti baris sumbernya tanpa efek graf"
+    width={478}
+    height={368}
+    className="rounded-lg border"
+  />
+</figure>
+
+Pada berkas `.ass`, dokumen belum berubah sebelum **Terapkan** ditekan. Proses berjalan di latar belakang (menampilkan *Menerapkan efek simpul · 120 dari 480 baris karaoke* dengan tombol **Hentikan**), mengganti keluaran graf sebelumnya, dan menjadikan baris karaoke yang diproses sebagai komentar dengan Efek `karaoke`. Setelah selesai, ringkasan tampil (*Diterapkan: 960 baris dari 480 baris karaoke dalam 38 ms*). Jika dokumen berubah di tengah proses, suntingan tidak ditimpa (*Berkas berubah saat menerapkan; tidak ada yang diubah.* dengan **Terapkan lagi**).
+
+Pada [berkas `.hss`](/id/docs/basics/hss), blok `[graph]` (bersama `[template]`, `[effect]`, dan `[motion]`) diperbarui secara langsung tanpa tombol Terapkan. Gunakan **Subtitel › Baris hasil generasi** (**Tampilkan baris hasil generasi** dengan <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Salin efek**, **Tempel efek**, **Patenkan semua**, **Acak ulang semua**, **Perbarui aturan…**, dan **Jalankan templat**). Di Daftar subtitel, lencana di ujung sel Teks baris sumber (misalnya *52 · graph glow*) membentangkan baris hasil generasi sekaligus memuat sakelar mata untuk menyembunyikannya di pratinjau; baris sumber yang berat menampilkan ikon jam untuk membuka **Lambat diputar** berisi prasetel lebih ringan (**Gunakan**). Klik kanan baris sumber untuk **Sunting graf simpul…**, **Acak ulang**, **Acak ulang…** (enam pratinjau benih bergerak), **Patenkan**, **Sembunyikan di pratinjau**, **Salin efek**, dan **Tempel efek**. Klik kanan satu baris hasil generasi untuk **Ubah baris ini saja…** (<kbd>F2</kbd>) atau **Kecualikan baris ini** (tetap dipertahankan saat dibangun ulang).
+
+Suntingan kanvas dan seretan beruntun digabung menjadi satu langkah urungkan **Sunting graf**. **Graf baru**, **Ubah nama…**, **Duplikat**, **Hapus graf**, dan **Terapkan** masing-masing satu langkah urungkan.
+
+## Karakter [#characters]
+
+Unit `char` mengikuti klaster grafem hasil render (sama seperti [Karakter](/id/docs/karaoke/templater#characters) di pemroses templat): tanda vokal dan nada bahasa Thai tetap menempel pada huruf dasarnya (`กินน้ำ` terpisah menjadi `กิ`, `น`, `น้ำ`), sementara aksen gabung dan emoji gabungan tetap utuh. Dukungan bahasa Thai oleh Jibrill.
+
+## Potongan, salinan, dan partikel [#strips-copies-and-particles]
+
+Tiga simpul di bawah **Units** menghasilkan banyak salinan per unit lengkap dengan indeks tiap salinan dan jumlah totalnya:
+
+- **Clip gradient** mengiris kotak pembatas unit menjadi potongan `\clip` horizontal atau vertikal berpiksel utuh (dengan `padding` opsional) yang tepinya berimpitan tanpa celah, ditambah warna hasil interpolasi dari daftar titik henti `#RRGGBB`.
+- **Array** menata salinan pada kisi terpusat, melingkar, atau merata sepanjang jalur gambar yang disambungkan, mengeluarkan ofset, posisi, dan sudut `\frz` (Array pada jalur tanpa gambar tersambung melaporkan masalah). Saat **Relative** aktif, **Rotation** dan **Scale** mentransformasi ofset salinan mengelilingi unit.
+- **Particles** menyebar salinan secara acak di dalam persegi panjang atau elips terpusat menggunakan benih graf dan benih simpul agar deterministik lintas platform (Linux dan Windows menghasilkan tata letak identik). **Scope** sama seperti di [Random](#node-math-random).
+
+## Satu baris dari banyak potongan [#build]
+
+**Build** (di bawah **Output**) menggabungkan banyak potongan (suku kata, huruf, partikel) ke dalam satu baris keluaran untuk menekan jumlah baris pada efek berat. Sambungkan potongan berisi tag dan teks/gambar ke Build, lalu sambungkan keluaran **units** milik Build ke **Emit** (teks potongan yang tidak tersambung otomatis memakai teks unit).
+
+- **Per** menentukan apakah satu baris gabungan menampung semua potongan dari satu baris sumber atau potongan dari satu unit saja.
+- **Waktu:** baris gabungan membentang dari awal potongan paling dini sampai akhir potongan paling akhir, mengekspos **piece_start** dan **piece_end** di dalam rentang itu untuk tag `\t`.
+- **Scope dan seed:** **Scope** pada Build menentukan arti **Each piece** bagi simpul Random dan Particles di hilir (tiap potongan, tiap unit, tiap baris, atau seluruh eksekusi), dan **Seed**-nya ditambahkan ke benih graf.
+- **Menggerakkan potongan:** di dalam Build, [Move](#node-tags-move) dalam mode **Pieces** menganimasikan tiap potongan sepanjang **Path** (`x1, y1, x2, y2…`) atau **Path expression** Lua (`u.x + t * 80, u.y`), membagi waktu menurut panjang segmen atau merata (**Timing**) di dalam **Timed**, **T1**, dan **T2**, lengkap dengan **Relative**, **Rotation**, dan **Scale**. Ekspresi jalur Lua memerlukan [Kepercayaan Lua](#lua-trust).
+
+## Puncak audio [#audio-peaks]
+
+**Audio peaks** (di bawah **Audio**) mengukur amplitudo audio pada rentang tiap suku kata atau rentang milidetik mana pun: **level** (`0` sampai `1`, sampel paling keras), serta **low** dan **high** (`-1` sampai `1`).
+
+**Smoothing** merata-ratakan nilai dalam jendela milidetik (menampilkan padanan bingkai seperti *≈ 3 bingkai* saat video terbuka). **Anchor** mengambil sampel dari seluruh **Span** atau tepat di titik **Start**, **Middle**, atau **End**.
+
+Tanpa audio terbuka, Audio peaks mengeluarkan 0 disertai peringatan (*Tidak ada audio untuk dibaca, jadi levelnya 0.*), sambil tetap membiarkan pratinjau dan **Terapkan** aktif. Memuat audio baru otomatis menjalankan ulang graf.
+
+## Tekstur prosedural dan penelusuran gambar [#procedural-textures]
+
+Simpul di bawah **Textures**, bersama **Texture levels** (di bawah **Units**) dan **Trace** (di bawah **Drawings**), membangkitkan derau berbenih, sel, garis, papan catur, cincin, dan gradien atau mengambil sampel berkas **Image** raster di samping skrip, lalu menelusurinya menjadi gambar ASS atau tag `\clip`. Memilih simpul tekstur memunculkan pratinjau skala abu-abu di atas area baris sumber pada panel **Simpul**, dan **Texture levels** melaporkan ukuran gambar hasil per baris. Lihat [Tekstur prosedural dan penelusuran gambar](/id/docs/karaoke/procedural-textures) untuk tabel kolom lengkap, batas, dan aturan ekspor.
+
+## Sorotan dan efek sebaris [#highlights-and-inline-fx]
+
+Dua simpul **Units** meniru pengubah `multi` dan `fx` dari pemroses templat:
+
+- **Highlights** mengeluarkan setiap suku kata sekali per sorotan `#` (`{\k20}空{\k20}#`), mengekspos awal, akhir, dan durasi tiap sorotan (karakter mewarisi sorotan suku katanya; furigana dan baris memiliki satu sorotan; sorotan berdurasi nol dilewati secara bawaan seperti `multi noblank`).
+- **Inline-fx** menyaring unit yang cocok dengan tag `{\-name}` tertentu (karakter mewarisi efek sebaris suku katanya; baris tidak punya; nama kosong hanya meloloskan unit tanpa tag).
+
+## Teks dan gambar vektor [#text-and-drawings]
+
+Dua simpul **Drawings** menghasilkan bentuk vektor untuk **Emit**:
+
+- **Text to drawing** mengubah teks unit (atau teks yang disambungkan) menjadi gambar `\p1` memakai fon gaya baris (ukuran, tebal, miring, garis bawah, coret, skala, dan spasi), berjangkar di kiri atas seperti `text_to_shape` milik Yutils (pasangkan dengan `\an7` dan `\pos` di kiri/atas unit), mengeluarkan **width** dan **height**. Simpul ini mengikuti resolusi fon video; fon gaya yang hilang menghasilkan gambar kosong dan mencatat masalah (*tidak dapat membaca fon Gaya "Missing", jadi menghasilkan gambar kosong*).
+- **Combine drawings** menjalankan operasi boolean (**unite**, **subtract** `b` dari `a`, **intersect**, **exclude**) pada gambar `a` dan `b` memakai aturan isi libass, mempertahankan skala `\p` tiap masukan dan mengeluarkan hasil pada `\p1`.
+
+## Prasetel [#presets]
+
+**Dari prasetel ›** menyisipkan salah satu dari sepuluh [prasetel](/id/docs/karaoke/presets) standar sebagai graf bebas Lua di bawah *Untuk baris karaoke* (**Isi klasik**, **Pudar berjenjang**, **Sapuan warna**, **Letup skala**, **Lompat**, **Pendar**, **Kilau**, **Gema**, **Huruf berjatuhan**, **Warna per baris**). Keluaran masing-masing identik bit demi bit dengan templatnya; Sapuan warna, Pendar, dan Gema memakai dua simpul **Emit** untuk kedua lapisannya.
+
+Sepuluh graf contoh berikutnya memperagakan simpul-simpul lebih baru ([potongan, salinan, dan partikel](#strips-copies-and-particles), [Audio peaks](#audio-peaks), [Sorotan dan efek sebaris](#highlights-and-inline-fx), [Teks dan gambar vektor](#text-and-drawings), dan [Tekstur prosedural](#procedural-textures)):
+
+- **Gradient strips:** delapan potongan `\clip` dari merah muda ke biru per baris.
+- **Ring of copies:** delapan salinan suku kata yang diputar melingkar saat dinyanyikan.
+- **Particle burst:** dua belas salinan suku kata beterbangan ke titik acak lalu memudar.
+- **Audio pulse:** menskalakan suku kata mengikuti kenyaringan audio saat dinyanyikan (memerlukan audio terbuka).
+- **Highlight flashes:** menyalakan kilatan garis tepi pada tiap sorotan `#` (seperti `multi`).
+- **Paint and cloud:** `{\-paint}` mengisi merah ke putih, `{\-cloud}` naik dan memburam, selebihnya diam.
+- **Text outlines:** gambar garis luar fon berongga yang tepinya menebal saat dinyanyikan.
+- **Striped letters:** mengiris huruf suku kata menjadi garis horizontal tipis yang pudar masuk saat dinyanyikan.
+- **Noise fill:** empat gradasi derau lembut dari `#5AB4FF` ke `#FFFFFF` per baris.
+- **Striped text:** garis miring dua warna melintasi setiap baris.
+
+Highlight flashes serta Paint and cloud dapat [diekspor sebagai baris templat](#exporting-as-template-lines), dan Noise fill serta Striped text diekspor melalui waktu jalan tekstur prosedural. Enam lainnya bergantung pada simpul tanpa padanan templat.
+
+Di bawah *Untuk baris terpilih* terdapat sepuluh [graf typesetting](#typesetting-graphs).
+
+## Graf typesetting [#typesetting-graphs]
+
+Efek simpul juga dapat menyasar baris biasa dari gaya apa pun, dengan atau tanpa tag karaoke. Pilih baris di Daftar subtitel lalu buka **Subtitel › Graf typesetting…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, juga tersedia di bawah **Typesetting ›** pada menu klik kanan Daftar subtitel) untuk masuk ke mode dengan baris-baris tersebut tercentang (tanpa pilihan, HikariSub menampilkan *Pilih baris yang akan diproses graf typesetting.*).
+
+Sepuluh graf siap pakai tersedia di bawah **Dari prasetel ›** (*Untuk baris terpilih*): **Shake**, **Typewriter**, **Fade by letter**, **Wobble**, **Bounce**, **Focus lines**, **Grain** (memerlukan fon Grain), **Chromatic aberration**, **Random move**, dan **Karaoke to alpha**. Parameternya (seperti `amplitude` pada Shake) tampil sebagai simpul nilai yang bisa dipilih dan diatur di panel **Simpul**.
+
+Di berkas `.ass`, **Terapkan** menyisipkan baris hasil generasi tepat setelah tiap baris sumber yang dicentang, menjadikan baris asli sebagai komentar sambil mempertahankan Efeknya, lalu mengganti keluaran lama saat diterapkan ulang. Di berkas `.hss`, graf tetap menjadi blok `[graph]` aktif dan melewati baris yang sudah memiliki blok efek atau gerak.
+
+- **Penempatan:** memakai `\pos` pertama atau titik awal `\move` baris, serta `\an` pertamanya (atau perataan gaya).
+- **Baris tanpa tag karaoke:** diperlakukan sebagai satu suku kata sepanjang baris dimulai dari awal baris.
+- **Baris yang dikecualikan:** baris graf, baris templat/kode, dan baris hasil generasi tidak pernah menjadi sumber.
+
+## Pustaka [#the-library]
+
+**Simpan ke pustaka** menulis `<name>.json` ke dalam `node-effects` di [folder pengguna](/id/docs/automation/user-folder#whats-in-it) (atau menanyakan **Proyek ini** `.hikari` vs **Pribadi** saat berada di dalam [Proyek](/id/docs/basics/files-and-formats#projects)), menampilkan *Tersimpan ke pustaka pribadi* atau *Tersimpan ke pustaka proyek ini* dan meminta konfirmasi sebelum menimpa. **Dari pustaka** menambahkan graf tersimpan ke dokumen aktif; **Tambah simpul** menampilkannya sebagai **Cuplikan** untuk disisipkan ke graf yang sedang terbuka.
+
+**Kelola pustaka…** di bagian bawah **Dari pustaka** mencantumkan graf tersimpan (di bawah **Proyek ini** dan **Pribadi** saat di Proyek, tidak termasuk graf plugin) dilengkapi **Ubah nama…** (<kbd>F2</kbd> atau klik ganda; nama ganda memperingatkan *Graf lain di pustaka ini sudah memakai nama tersebut.*), **Hapus** (<kbd>Delete</kbd>; meminta konfirmasi dulu dan membiarkan salinan di dalam berkas tetap utuh), serta **Pindahkan ke proyek** / **Pindahkan ke pribadi** (memperingatkan jika nama bentrok).
+
+[Plugin](/id/docs/plugins/using-plugins#styles-presets-and-more-from-plugins) dapat menyumbangkan graf dalam submenunya sendiri di bawah **Dari pustaka**. Menyisipkan salah satunya menambah baris graf normal yang bisa disunting dalam satu langkah urungkan; menonaktifkan atau mencopot plugin hanya menghapus entri submenunya.
+
+## Mengekspor sebagai baris templat [#exporting-as-template-lines]
+
+**Ekspor sebagai baris templat** menambahkan baris [pemroses templat karaoke](/id/docs/karaoke/templater) yang setara setelah baris graf (mempertahankan baris grafnya, dalam satu langkah urungkan *Ekspor sebagai baris templat*) agar efek tetap dapat dijalankan di Aegisub:
+
+- **Templat karaOK:** menulis sintaksis [karaOK](/id/docs/karaoke/templater#karaok-templates) dan mengatur berkas ke karaOK (memerlukan pemroses templat karaOK di Aegisub).
+- **Templat Aegisub 3.2.2:** menulis sintaksis Aegisub 3.2.2 standar.
+
+Misalnya, **Isi klasik** diekspor menjadi `line` + `lsyl` untuk karaOK atau `pre-line` + `line` untuk Aegisub 3.2.2. Seluruh sepuluh [prasetel](#presets) dapat diekspor.
+
+Ekspor mendukung Highlights (`multi`), Inline-fx (`fx`, atau `fxgroup` saat kosong), Random, Particles, semua operasi Calculate, Tag, Several tags, klip persegi panjang, simpul [tekstur prosedural](/id/docs/karaoke/procedural-textures#exporting-as-template-lines) (kecuali **Texture levels** di dalam perulangan lain, dan **Image**), serta [Build](#build) (termasuk scope, seed, `piece_start`/`piece_end`, Highlights, inline-fx, Retime, furigana, dan **Move** dalam mode **Pieces** dengan jalur titik atau ekspresi jalur Lua yang dipercaya). Setelah mengekspor graf Build, bilah mode mengingatkan bahwa metrik teks berasal dari fon HikariSub dan mungkin bergeser tipis di Aegisub.
+
+Graf yang memakai fitur non-templat tidak bisa diekspor: simpul Lua, [simpul plugin](#nodes-from-plugins), Emit bersyarat, Clip gradient, Array, Audio peaks, Text to drawing, Combine drawings, Source tags, For each dengan **Keep tags** di luar Build, Particles/Repeat dengan jumlah dinamis di luar Build, Move mode **Pieces** di luar Build, ekspresi jalur Lua yang belum dipercaya, serta Highlights pada baris utuh. Dialog (*Simpul-simpul ini tidak memiliki bentuk di templat karaoke, sehingga graf tidak dapat diekspor:*) mendaftar tiap simpul penghambat beserta alasannya (misalnya **glyphs:** menggambar teks dengan fon HikariSub, yang tidak bisa dilakukan pemroses templat) dan memungkinkan mengklik entri mana pun untuk langsung memilihnya.
+
+### Berkas karaOK [#karaok-files]
+
+Efek simpul mengikuti [bahasa templat](/id/docs/karaoke/template-editor#the-template-language) berkas: berkas karaOK membulatkan posisi ke 0,1 px dan menganggap suku kata berdurasi nol tidak kosong, sedangkan berkas Aegisub 3.2.2 memakai piksel bulat dan menganggap suku kata berdurasi nol sebagai kosong.
+
+## Dibangun oleh agen [#built-by-the-agent]
+
+[Panel Agen](/id/docs/ai/agent#building-node-effects) dapat membangun atau memodifikasi graf simpul langkah demi langkah, mempratinjau hasilnya, lalu menyimpan atau menerapkannya dalam satu langkah urungkan (meminta konfirmasi seperti suntingan agen lainnya).
+
+## Simpul Lua [#lua-nodes]
+
+Simpul **Lua** menjalankan kode Lua kustom sekali per baris melintasi semua unitnya, membaca masukan dan menuliskan keluaran sebagai variabel global (Number, Text, Colour, Alpha, Time, Point, Yes or no, atau Tags).
+
+- **Lingkungan terbatas:** hanya mengekspos fungsi dasar ditambah `string`, `table`, `math`, dan `bit` (tanpa `io`, `os`, atau `require`, memblokir akses berkas dan jaringan).
+- **Pembantu terisolasi:** berjalan di proses pembantu terpisah dalam sandbox sistem operasi tanpa akses jaringan (kembali ke pembatasan Lua yang sama saat sandbox OS tidak tersedia).
+- **Deterministik:** tidak menyertakan `math.random` (gunakan **Random** sebagai gantinya), dan status tidak pernah terbawa lintas unit maupun baris.
+- **Batas waktu 10 detik:** baris yang melampaui 10 detik dibatalkan dan Terapkan tidak menulis apa pun.
+
+Simpul Lua memerlukan [Kepercayaan Lua](#lua-trust), dan graf yang memuatnya tidak pernah dijalankan oleh [agen](#built-by-the-agent).
+
+## Kepercayaan Lua [#lua-trust]
+
+Karena kode Lua dalam berkas berjalan dengan hak akses pengguna, graf yang memuat simpul **Lua** atau ekspresi jalur **Move** meredupkan kanvas dan berhenti di balik bilah bertuliskan *Berkas ini menjalankan kode Lua dengan hak akses Anda.*
+
+- **Pratinjau** memercayai berkas untuk pratinjau dan penerapan.
+- **Detail** menjelaskan cakupan kepercayaan dan simpul mana yang mengandung Lua (*Di graf ini, kode Lua berjalan pada simpul “sweep”.*), serta menautkan ke halaman ini.
+
+Sebelum dipercaya, video menampilkan *Pratinjau nonaktif sampai Anda memercayai berkas ini* dan **Baris sumber** menampilkan *Tidak ada yang berjalan sebelum Lua berkas ini dipercaya: pilih Pratinjau di pemberitahuan atas.*
+
+Kepercayaan berbagi status dengan [Penyunting templat](/id/docs/karaoke/template-editor#trusting-a-file) selama berkas tetap terbuka. Di berkas `.hss`, bilah peringatan di atas menahan Lua di balik **Jalankan templat**, **Jalankan graf**, atau **Jalankan templat dan graf**, ditambah **Percayai folder…** (memercayai templat/graf Lua, skrip proyek, serta hook/filter Git di folder tersebut; dikelola di **Pengaturan › Umum › Folder tepercaya**). Graf tanpa Lua dan [simpul plugin](#nodes-from-plugins) tidak pernah menampilkan konfirmasi ini.
+
+## Simpul dari plugin [#nodes-from-plugins]
+
+[Plugin](/id/docs/plugins/using-plugins) dapat menambahkan simpul yang tampil di bawah nama pluginnya pada **Tambah simpul**:
+
+- **Dipercaya lewat plugin:** memasang dan mengaktifkan plugin langsung mengizinkan simpul-simpulnya tanpa perlu kepercayaan Lua per berkas.
+- **Sandbox yang sama:** berjalan di proses pembantu yang sama dengan batasan API dan batas waktu 10 detik yang sama.
+- **Kode tetap berada di plugin:** graf hanya menyimpan ID simpul dan nilai kolomnya, mengabaikan kode tersemat apa pun di berkas subtitel.
+
+Jika plugin hilang, dinonaktifkan, dicabut, atau kunci tanda tangannya tidak lagi cocok dengan kunci tersemat, simpul tetap terlihat dengan tanda masalah (*berasal dari plugin "Zigzag", yang dimatikan atau tidak dipercaya*) dan Terapkan tetap diblokir.
+
+Graf dengan simpul plugin tidak dapat [diekspor sebagai baris templat](#exporting-as-template-lines) (*berjalan di pembantu Lua HikariSub, bukan di pemroses templat*).
+
+## Referensi simpul [#node-reference]
+
+Seluruh simpul bawaan menurut kategori di **Tambah simpul** (dibuka lewat [Tentang simpul ini](#about-this-node); simpul plugin tidak dicantumkan).
+
+### Units [#units]
+
+#### For each [#node-units-for_each]
+
+Setiap unit dari tiap baris karaoke yang disasar graf: baris itu sendiri, suku katanya, karakternya, atau furigananya. `skip_blank`, aktif secara bawaan, melewati unit tanpa durasi atau hanya berisi spasi. `keep_tags` mempertahankan blok tag pertama baris sumber dan tag sebarisnya pada tiap unit. Jika graf menetapkan tag yang sama, nilai graf yang dipakai.
+
+#### Repeat [#node-units-repeat]
+
+Mengulang setiap unit sebanyak `count` kali, dengan `j` berjalan dari 1 sampai `count`.
+
+#### Frames [#node-units-frames]
+
+Mengeluarkan setiap unit sekali untuk tiap langkah waktu dari `start` hingga `end` dalam milidetik sejak awal berkas. Tanpa keduanya, memakai rentang unit sendiri. `step` adalah panjang satu langkah dalam milidetik.
+
+#### Clip gradient [#node-units-clip_gradient]
+
+Mengeluarkan setiap unit sekali per potongan kotaknya, berjajar kiri ke kanan atau bertumpuk atas ke bawah. Tiap salinan menerima persegi panjang `\clip` potongan dalam piksel utuh dengan tepi berimpitan, serta warnanya sepanjang gradien. `padding` menambah ruang di setiap sisi kotak.
+
+#### Array [#node-units-array]
+
+Mengeluarkan setiap unit sekali per salinan: pada kisi terpusat di unit, melingkar mengelilinginya, atau tersebar merata sepanjang jalur gambar yang ditarik dari posisinya. `angle` bersatuan derajat seperti `\frz`. Saat `relative` aktif, `rotation` memutar ofset berlawanan arah jarum jam dalam derajat dan menambahkannya ke `angle`, sedangkan `scale` menskalakannya dalam persen.
+
+#### Particles [#node-units-particles]
+
+Mengeluarkan setiap unit sekali per partikel, disebar acak pada persegi panjang atau elips terpusat di unit. `scope` membagi satu tata letak untuk seluruh eksekusi, per baris, atau per unit, atau memberi tata letak sendiri per potongan (bawaan), seperti di [Random](#node-math-random). Benih graf, benih simpul, dan baris yang sama selalu menghasilkan partikel identik di komputer mana pun.
+
+#### Highlights [#node-units-highlights]
+
+Mengeluarkan setiap suku kata atau karakter sekali per sorotan seperti pengubah `multi` pada pemroses templat, lengkap dengan awal, akhir, dan durasi sorotan. Unit furigana atau baris memiliki satu sorotan, yakni dirinya sendiri.
+
+#### Inline-fx [#node-units-inline_fx]
+
+Hanya meloloskan unit yang efek sebarisnya (`{\-name}`, berlaku sampai tag berikutnya) adalah `fx`, seperti pengubah `fx` di pemroses templat. Karakter mewarisi efek sebaris suku katanya, sedangkan unit baris tidak memilikinya.
+
+#### Texture levels [#node-units-texture_levels]
+
+Mengeluarkan setiap unit sekali per tingkat tekstur yang ditelusuri melintasi suatu area menjadi gambar: bertumpuk atau berpita, untuk `\an7\pos(0,0)`. Lihat [Texture levels](/id/docs/karaoke/procedural-textures#texture-levels).
+
+#### Unit info [#node-units-info]
+
+Memberikan nilai yang sama dengan variabel `$` di pemroses templat untuk unit aktif dan barisnya, dibulatkan mengikuti pemroses templat. Waktu suku kata diukur dari awal barisnya. `line_alignment` adalah `\an` pertama baris, atau perataan gayanya.
+
+#### Source tags [#node-units-source_tags]
+
+Nilai unit dari tag ASS baris sumber, atau dari gayanya bila baris tidak mengaturnya: keempat warna dan alfa, posisi, titik asal, ukuran, skala, rotasi, dan perataan. `has_position` menunjukkan apakah baris menetapkan posisi.
+
+### Values [#values]
+
+#### Number [#node-values-number]
+
+Sebuah angka.
+
+#### Text [#node-values-text]
+
+Sebuah teks.
+
+#### Colour [#node-values-colour]
+
+Sebuah warna.
+
+#### Point [#node-values-point]
+
+Sebuah titik dari koordinatnya.
+
+#### Choose [#node-values-choose]
+
+Memilih satu nilai dari daftar menurut posisinya, dihitung mulai dari 1. Posisi yang melewati ujung daftar berputar kembali ke awal.
+
+### Math [#math]
+
+#### Calculate [#node-math-calculate]
+
+Menghitung satu angka dari masukannya sesuai **Op**. Kartu dan panel Simpul hanya menampilkan masukan yang dipakai operasi terpilih dengan label deskriptif (seperti **From low**) dan menjelaskan operasinya di bawah **Op**. Masukan yang sudah tersambung kabel tetap terlihat saat **Op** diganti, sehingga pergantian operasi tidak pernah memutus kabel.
+
+| Op | Masukan | Hasil |
+| --- | --- | --- |
+| `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum` | A, B | Aritmetika Lua standar |
+| `modulo` | A, B | Sisa bagi: `a - floor(a/b)*b` |
+| `floor`, `ceil`, `round` | A | Pembulatan ke bawah, ke atas, atau terdekat (`floor(a + 0.5)`, setengah ke atas) |
+| `absolute`, `negate`, `sign`, `fraction` | A | Nilai mutlak; negatif; tanda `1`/`-1`/`0`; bagian pecahan |
+| `square_root`, `log`, `exp` | A | Akar kuadrat, logaritma natural, atau `e^A` (`square_root` negatif atau `log` tak positif memberi 0 dan masalah) |
+| `sine`, `cosine`, `tangent` | A | Trigonometri dari `A` derajat |
+| `atan2` | Y, X | Sudut `(X, Y)` dalam derajat berlawanan arah jarum jam dari kanan |
+| `angle` | From, To | Arah dari `From` ke `To` dalam derajat `\frz` (kanan atas adalah 45) |
+| `distance` | From, To | Jarak Euklides antartitik |
+| `clamp` | Value, Low, High | Menjepit `Value` ke `[Low, High]` |
+| `lerp` | A, B, T | Interpolasi linear dari `A` (`T=0`) ke `B` (`T=1`) |
+| `map_range` | Value, From low, From high, To low, To high | Memetakan ulang `Value` dari satu rentang ke rentang lain |
+| `snap` | Value, Step | Membulatkan `Value` ke kelipatan terdekat dari `Step` |
+| `wave_sine`, `wave_triangle`, `wave_square`, `wave_saw` | Phase, Low, High | Gelombang periodik yang berulang saat `Phase` berjalan `0`–`1`: sinus dan segitiga memuncak di `0.5`; persegi tetap Low pada paruh pertama dan High pada paruh kedua; gergaji naik ke High lalu kembali di `1` |
+| `ease` | T dan **Ease** | Menjepit `T` ke `0`–`1` lalu menerapkan pelambatan `linear`, `in`, `out`, atau `in_out` (kuadratik) |
+
+Hasil `sine`, `cosine`, `tangent`, `atan2`, `angle`, `log`, dan `exp` dibulatkan ke sepersejuta.
+
+#### Compare [#node-math-compare]
+
+Memeriksa apakah `a` memenuhi relasi yang dipilih terhadap `b`.
+
+#### Progress [#node-math-progress]
+
+Seberapa jauh `index` di antara `count`, dari 0 pada yang pertama sampai 1 pada yang terakhir, dengan kurva pelambatan.
+
+#### Random [#node-math-random]
+
+Bilangan acak berbenih dari `min` hingga `max`, dalam kelipatan `step` dari `min` bila `step` di atas 0. **Scope** menentukan seberapa luas satu angka dibagikan: **The graph’s seed** untuk seluruh eksekusi, **Each line**, **Each unit** (sama melintasi pengulangan dan bingkai), atau **Each piece** (bawaan: satu untuk tiap salinan yang dibuat simpul unit, seperti partikel, salinan, atau potongan). Di bawah [Build](#build), scope Build menentukan arti satu potongan. **Seed baru** berada di samping kolom **Seed**, yang ditambahkan ke benih graf yang tampil di bawahnya. Benih graf, simpul, dan scope yang sama selalu menghasilkan angka yang sama di komputer mana pun.
+
+### Time [#time]
+
+#### Retime [#node-time-retime]
+
+Waktu mulai dan selesai baris, seperti yang diatur `retime(mode, start_offset, end_offset)` pada pemroses templat.
+
+#### Stagger [#node-time-stagger]
+
+`step` dikalikan urutan unit: `index - 1` dari awal, `count - index` dari akhir, atau jarak dari tengah.
+
+### Tags [#tags]
+
+#### Tag [#node-tags-tag]
+
+Satu tag ASS setelah `before`. Pilih tagnya dan penyunting nilainya mengikuti: titik untuk `pos` dan `org`, tepi atau gambar untuk `clip` dan `iclip`, warna untuk tag warna dan `c`, alfa untuk tag alfa, daftar fon untuk `fn`, gaya untuk `r`, tujuh kolom untuk `fade` penuh, serta angka untuk lainnya termasuk `kt`, `fe`, `pbo`, `a`, dan `fr`. `raw` menulis teksnya apa adanya. Gambar klip berbentuk satu persegi panjang tegak bersudut bilangan bulat ditulis sebagai klip persegi panjang `\clip(x1,y1,x2,y2)`.
+
+#### Several tags [#node-tags-tags]
+
+Beberapa tag ASS setelah `before` secara berurutan. Setiap baris memegang satu tag beserta nilainya. **Tambah tag** menambah baris baru, dan **Tampilkan sebagai masukan** menjadikan satu baris sebagai port masukan bernama sesuai tagnya.
+
+<figure>
+  <ThemedImage
+    light={severalTagsLight}
+    dark={severalTagsDark}
+    alt="Panel Simpul pada simpul Several tags: baris pos dan c tersambung dari Source tags, blur 2 dan bord 4 sebagai nilai, shad tersambung dari level milik Audio peaks, lalu Tambah tag; di bawahnya, tag yang ditulis pada baris 2 dan keluarannya tersambung ke Build"
+    width={340}
+    height={530}
+    className="rounded-lg border"
+  />
+</figure>
+
+#### Move [#node-tags-move]
+
+`\move` setelah `before`, lengkap dengan waktunya jika berwaktu. Saat `relative` aktif, `from` dan `to` berupa ofset dari posisi unit yang diputar oleh `rotation` dan diskalakan oleh `scale`. Di dalam Build, mode **Pieces** menggerakkan tiap potongan sepanjang jalur sebagai gantinya: lihat [Satu baris dari banyak potongan](#build).
+
+#### Fade [#node-tags-fade]
+
+`\fad` setelah `before`.
+
+#### Transform [#node-tags-transform]
+
+`\t` atas `tags` setelah `before`, disertai `t1` dan `t2` saat berwaktu, serta `accel` bila bukan 1.
+
+### Colours [#colours]
+
+#### Gradient [#node-colours-gradient]
+
+Warna pada progres 0 hingga 1 di sepanjang titik henti yang berjarak merata.
+
+### Audio [#audio]
+
+#### Audio peaks [#node-audio-peaks]
+
+Level audio sepanjang rentang unit, atau dari `start` hingga `end` dalam milidetik sejak awal berkas, persis seperti `audio.peaks` pada Hikari API. `level` adalah sampel paling keras (0 sampai 1), sedangkan `low` dan `high` adalah nilai terendah dan tertinggi (-1 sampai 1). `smoothing` merata-ratakan dalam jendela milidetik, dan `anchor` membaca seluruh rentang atau titik pada awal, tengah, atau akhirnya. Tanpa audio nilainya 0 disertai peringatan. Lihat [Puncak audio](#audio-peaks).
+
+### Drawings [#drawings]
+
+#### Shape [#node-drawings-shape]
+
+Sebuah gambar vektor.
+
+#### Text to drawing [#node-drawings-text]
+
+Teks yang disambungkan, atau teks unit sendiri bila tidak tersambung, digambar memakai fon gaya baris pada `\p1` dari pojok kiri atas teks. `width` dan `height` adalah dimensi teksnya.
+
+#### Combine drawings [#node-drawings-combine]
+
+Menggabungkan `a` dan `b`, masing-masing diisi seperti cara libass mengisinya: unite, subtract (`b` dikurangkan dari `a`), intersect, atau exclude (bagian yang hanya dicakup salah satunya). Skala `\p` tiap masukan dipertahankan, dan hasilnya pada `\p1`.
+
+#### Trace [#node-drawings-trace]
+
+Menelusuri area tempat tekstur berada pada atau di atas ambang batas menjadi satu gambar vektor. Lihat [Trace](/id/docs/karaoke/procedural-textures#trace).
+
+### Textures [#textures]
+
+Lihat [Tekstur prosedural](/id/docs/karaoke/procedural-textures) untuk tabel kolom lengkap dan batasannya.
+
+#### Noise [#node-textures-noise]
+
+Derau gradien yang disempurnakan atau derau nilai berbenih dari 0 sampai 1, dijumlahkan melintasi oktaf, dengan animasi `time` opsional di sumbu ketiganya.
+
+#### Pattern [#node-textures-pattern]
+
+Pola matematis persis tanpa benih dari 0 sampai 1: **Stripes**, **Checkers**, **Rings**, **Linear gradient**, atau **Radial gradient**.
+
+#### Cells [#node-textures-cells]
+
+Derau sel berbenih dari 0 sampai 1: jarak ke titik terdekat, tepi antarsel, atau satu nilai rata per sel.
+
+#### Mix [#node-textures-mix]
+
+Menggabungkan dua tekstur titik demi titik, dijepit ke 0 sampai 1: **Mix**, **Add**, **Multiply**, **Minimum**, atau **Maximum**.
+
+#### Adjust [#node-textures-adjust]
+
+Memetakan ulang nilai tekstur dengan **Low** ke 0 dan **High** ke 1, dijepit, lalu dibalik jika diminta.
+
+#### Sample [#node-textures-sample]
+
+Membaca nilai tekstur pada satu titik piksel skrip, dari 0 sampai 1.
+
+### Text [#text]
+
+#### Join [#node-text-join]
+
+Menggabungkan semua unit pada baris aktif: tag tiap unit sebagai blok tag, diikuti teksnya, atau teks unit sendiri jika tidak tersambung.
+
+### Output [#output]
+
+#### Build [#node-output-build]
+
+Mengumpulkan potongan-potongan ke dalam satu baris, dari awal potongan paling dini sampai akhir potongan paling akhir, untuk diteruskan ke Emit. `per` berupa satu baris sumber utuh atau satu unit, sementara `scope` dan `seed` mengatur nilai acak di bawahnya. Lihat [Satu baris dari banyak potongan](#build).
+
+#### Emit [#node-output-emit]
+
+Satu baris untuk setiap unit: baris sumber dengan waktu, lapisan, tag, serta teks atau gambar tersebut, diberi Efek `fx` dan nama graf. Waktu yang tidak disambungkan memakai waktu baris sumber. Tiap waktu dibulatkan sekali ke bawah ke kelipatan sentidetik seperti di pemroses templat karaoke. Baris keluar mengikuti urutan pemroses templat: unit baris dulu, lalu per suku kata, lalu menurut `order`.
+
+### Groups [#groups]
+
+#### Group [#node-groups-group]
+
+Sebuah graf di dalam satu simpul. Masukannya berasal dari port Group input, dan keluarannya berasal dari Group output.
+
+#### Group input [#node-groups-input]
+
+Di dalam grup, menampilkan masukan grup sebagai keluaran.
+
+#### Group output [#node-groups-output]
+
+Di dalam grup, menampilkan keluaran grup sebagai masukan.
+
+### Lua [#lua]
+
+#### Lua [#node-lua-code]
+
+Kode Lua yang berjalan di pembantu otomatisasi sekali per baris untuk semua unitnya, dan hanya setelah Lua berkas ini dipercaya. Masukannya menjadi variabel global, dan keluarannya ditetapkan sebagai variabel global. Simpul ini tidak menyediakan bilangan acak. Lihat [Simpul Lua](#lua-nodes).
+
+<PageCredits />
