@@ -1,0 +1,165 @@
+---
+title: "DependencyControl"
+description: "同梱の DependencyControl Toolbox を使ってフィードから自動化スクリプトをインストール・更新・削除する方法を説明します。"
+---
+
+import updateLight from './images/dependencycontrol-update-light.webp';
+import updateDark from './images/dependencycontrol-update-dark.webp';
+
+DependencyControl は自動化スクリプト向けのパッケージマネージャーです。スクリプトが必要なモジュールを宣言しておくと、DependencyControl が**フィード**（通常は GitHub でスクリプト作者が公開している JSON ファイル）からモジュールをダウンロードし、アップデートの確認やインストールを自動で処理します。
+
+HikariSub には DependencyControl 0.9.1 と **DependencyControl Toolbox** 0.9.0、さらに ASSFoundation、Functional、Aegisub-Motion のモジュールといった代表的なライブラリが同梱されているため、追加のインストールは不要です。
+
+DependencyControl 自身のメッセージには「Aegisub」と表示されますが、HikariSub 上では HikariSub を指します。
+
+## Toolbox のマクロ [#the-toolbox-macros]
+
+Toolbox は**自動化 › DependencyControl** にある自動読み込みスクリプトです。
+
+| マクロ | 動作 |
+| --- | --- |
+| **DependencyControl › Install Script** | フィードからスクリプトやモジュールをインストールします |
+| **DependencyControl › Update Script** | インストール済みのスクリプトやモジュールの新しいバージョンを確認して更新します |
+| **DependencyControl › Uninstall Script** | インストール済みのスクリプトやモジュールを削除します |
+| **DependencyControl › Manage Feeds** | 既知のフィードを一覧表示し、信頼・ブロック・削除・追加を設定します |
+| **DependencyControl › Macro Configuration** | スクリプトごとに Menu Group と Custom Update Feed を設定します |
+| **DependencyControl › Package Source Configuration** | 更新を実行せずに、パッケージの次回更新元だけを切り替えます |
+| **DependencyControl › Global Configuration** | DependencyControl の全体設定を開きます（[設定](#settings)を参照） |
+
+他のマクロと同様に実行され、出力は進捗カードと自動化パネルの**実行履歴**に表示されます。詳しくは[スクリプトの実行](/ja/docs/automation/running-scripts)を参照してください。
+
+## スクリプトをインストールする [#installing-a-script]
+
+1. **自動化 › DependencyControl › Install Script** を選びます。
+2. DependencyControl が既知のすべてのフィードを取得し、「Scanning 21 available feeds...」（件数はその時点の数）と表示します。インターネット接続が必要で、1 分以上かかることがあります。
+3. ダイアログに **Automation Scripts:** と **Modules:** が `Abacus v1.1.0` のように名前とバージョンで並びます。既定以外のチャンネルは角括弧付きで表示され、すでにインストール済みのスクリプトは省かれます。
+4. スクリプトかモジュール（または両方から 1 つずつ）を選び、**OK** を押します。
+
+   DependencyControl が本体ファイルと必要なモジュールをダウンロードし、「Installation of automation script 'Abacus' (v1.1.0) complete.」および「Please rescan your autoload directory for the changes to take effect.」と出力して完了します。
+
+5. **自動化 › 自動読み込みスクリプトを更新**を選ぶと、新しいマクロがメニューに読み込まれます。
+
+パッケージが未信頼のフィードにしかない場合、DependencyControl は「The installation of module '…' can only be satisfied from a feed DependencyControl doesn't trust」とフィードの URL を表示します。**Trust this time**、**Always trust this feed**、**Never (block this feed)**、**Cancel** のいずれかを選んでください。
+
+パッケージが自身のフィードを指定しているのに別のフィードにしか存在しない場合は、「… can only be satisfied from a feed other than the one it names」と両方の URL が表示されます。**Install from this feed** または **Cancel** を選んでください。
+
+## スクリプトを更新する [#updating-scripts]
+
+<figure>
+  <ThemedImage
+    light={updateLight}
+    dark={updateDark}
+    alt="「Automation Scripts」と「Modules」の欄がある Update Script ダイアログ。「Modules」のドロップダウンが「入力して絞り込み」欄の下に開いており、a-mo.Log v1.0.0、a-mo.Math v1.0.0、ConfigHandler v1.1.4 [DepCtrl]、DataHandler v1.0.5 [DepCtrl]、DataWrapper v1.0.2 [DepCtrl]、DependencyControl v0.9.1 [stable]（選択中）、dkjson v0.8.0 [stable]、Line v1.5.5 [DepCtrl] が並んでいます"
+    width={416}
+    height={392}
+    className="rounded-lg border"
+  />
+  <figcaption>Update Script には DependencyControl がインストールまたは読み込んだ項目が一覧表示されます。</figcaption>
+</figure>
+
+DependencyControl は自動でアップデートを確認します。起動時には Toolbox が既知のすべてのモジュールを確認し（実行中は自動化パネルに**読み込み中**と表示されます）、DependencyControl を使う各スクリプトはマクロ実行時に自身の更新を確認します。各パッケージの確認頻度は最大で 3 日半に 1 回です（Global Configuration の **Check interval (s)**）。
+
+すぐ更新したいときは、**自動化 › DependencyControl › Update Script** を選んでスクリプトまたはモジュールを指定し、**OK** を押します。ログの末尾に「Update of module '…' (v…) complete.」または「The module '…' is up-to-date (v…).」と表示されます。完了したら**自動化 › 自動読み込みスクリプトを更新**を選ぶか、自動化パネルでそのスクリプトを再読み込みしてください。
+
+HikariSub は同梱スクリプトとモジュールを[ユーザーフォルダー](/ja/docs/automation/user-folder)へコピーするため、どのインストール形式でも DependencyControl から同梱スクリプトを更新できます。DependencyControl がすでに更新したファイルについて、新しい HikariSub リリースがさらに新しいバージョンを同梱している場合、HikariSub は更新済みのコピーを保持してログに記録します（[同梱スクリプトと辞書](/ja/docs/automation/user-folder#bundled-scripts-and-dictionaries)を参照）。
+
+インストール済みパッケージは、自身のフィードまたはインストール元のフィードからのみ更新されます。次回の更新元を変えるには **Package Source Configuration** を使ってください。
+
+スクリプトやモジュールを削除するには、**DependencyControl › Uninstall Script** で対象を選び（DependencyControl 本体と必須モジュールは除外されます）、そのあと**自動化 › 自動読み込みスクリプトを更新**を実行します。
+
+## ファイルの保存場所 [#where-its-files-are]
+
+DependencyControl のファイルはすべて[ユーザーフォルダー](/ja/docs/automation/user-folder)（**ヘルプ › ユーザーフォルダーを開く**）内に置かれます。
+
+| フォルダー | 保存内容 |
+| --- | --- |
+| `automation/autoload` | インストールされた自動読み込みスクリプト（同梱スクリプトや自作スクリプトと共有） |
+| `automation/include` | インストールされたモジュール（同梱モジュールや自作モジュールと共有） |
+| `config` | `l0.DependencyControl.json` とスクリプトごとの設定 |
+| `cache/l0.DependencyControl/feeds` | **Feed cache lifetime (s)** の間保持され、オフライン時にも再利用されるフィードキャッシュ |
+| `log` | ログファイル |
+| `temp` | ダウンロード中の作業ファイル |
+
+## ネットワークと証明書 [#network-and-certificates]
+
+DependencyControl は `http` と `https` でのみダウンロードします。Windows ではシステムのインターネット設定・プロキシ・証明書ストアを使い、Linux ではシステムの `libcurl` と証明書を使って `https_proxy` と `http_proxy` からプロキシ設定を読み取ります。
+
+Linux で同梱の `DM.DownloadManager` モジュール経由でダウンロードするスクリプトは、`SSL_CERT_FILE` に指定された証明書ファイル、または次のうち最初に存在するファイルを使用します。
+
+- `/etc/ssl/certs/ca-certificates.crt`（Debian、Ubuntu、Arch）
+- `/etc/pki/tls/certs/ca-bundle.crt`（Fedora、RHEL）
+- `/etc/ssl/ca-bundle.pem`（openSUSE）
+- `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`
+- `/etc/ssl/cert.pem`
+
+システムが別の場所に CA 証明書を置いている場合は、`SSL_CERT_FILE` にそのファイルを指定して HikariSub を起動してください。
+
+既定では **Block private hosts** がオンになっており、ローカルマシンやローカルネットワークからのダウンロードを遮断します。ローカルのフィードを使う場合は Global Configuration でオフにしてください。
+
+## うまくいかないとき [#when-something-goes-wrong]
+
+進捗カードまたは**実行履歴**のログでエラー内容を確認してください。
+
+| メッセージ | 原因・対処 |
+| --- | --- |
+| "Failed to download feed: … (Could not connect to server)" のあとに "no suitable package could be found" | ネットワーク未接続かプロキシが必要です。Windows では "an internet connection is currently not available" と出ることがあります |
+| "… can only be satisfied from a feed DependencyControl doesn't trust" | 確認ダイアログで許可するか、**Manage Feeds** でフィードを信頼してください |
+| "… because you blocked the feed (…)" | **Manage Feeds › Block List** でブロックを解除してください |
+| "Skipped update of … because its entry point (…) is in Aegisub's data automation directory" | ファイルがユーザーフォルダーではなくプログラムフォルダーにしかありません。HikariSub を再起動して同梱ファイルをコピーさせてから再試行してください |
+| "… another update initiated by … is already running" | 別のスクリプトが更新処理中です。完了してからもう一度試してください |
+| "… because the updater is disabled" | Global Configuration の **Update mode** が `off` になっています |
+| "Refusing to download from a private, loopback, or link-local address …" | 上記の **Block private hosts** を確認してください |
+| "No download backend available." | Linux ではディストリビューションの `libcurl` パッケージをインストールしてください |
+| "Please rescan your autoload directory for the changes to take effect." | エラーではありません。**自動化 › 自動読み込みスクリプトを更新**を実行してください |
+
+詳しい内容を知りたいときは、`log` フォルダー内の最新ファイルを確認してください。進捗カードには出ないトレース行も記録されています。
+
+## DependencyControl を使うスクリプト [#scripts-that-use-dependencycontrol]
+
+スクリプトはグローバル変数から名前・バージョン・作者を読み取り、`script_namespace` で自身を識別する DependencyControl レコードを使って依存関係を宣言します。
+
+```lua
+script_name = "Add edgeblur"
+script_description = "Adds \\be1 to the selected lines"
+script_version = "1.0.0"
+script_author = "you"
+script_namespace = "you.AddEdgeblur"
+
+local DependencyControl = require("l0.DependencyControl")
+local depctrl = DependencyControl{
+  feed = "https://example.com/you/DependencyControl.json",
+  {
+    "aegisub.util",
+    {"a-mo.LineCollection", version = "1.3.0",
+      feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
+  },
+}
+local util, LineCollection = depctrl:requireModules()
+
+depctrl:registerMacro(function(subs, sel)
+  -- ...
+end)
+```
+
+- 必要なモジュールはモジュール名単体か、名前・最小 `version`・`feed` を持つテーブルで指定します。`optional = true` を付けると、そのモジュールがなくてもスクリプトを読み込めます。
+- `requireModules` は不足や古いモジュールを先にインストール・更新したうえで、宣言順にモジュールを返します。
+- `registerMacro` はスクリプトの名前と説明を使ってマクロを登録し、実行前にアップデートを確認します。
+
+`script_namespace` には英数字・`-`・`_` から成るドット区切りの 2 つ以上の要素が必要で、`script_version` は `1.0.0` のようなバージョン番号にします。モジュールや `require` などの API については[スクリプトの作成](/ja/docs/automation/writing-scripts#modules)を参照してください。
+
+DependencyControl 0.6 向けに書かれたスクリプトもそのまま動作します。違いは 1 点だけで、新規プロファイルで自分の設定ファイルがないときだけサンプルプリセットを作るスクリプト（lyger 氏の FbfTransform や GradientEverything など）は、そのプリセットなしで起動します。
+
+## 設定 [#settings]
+
+**DependencyControl › Global Configuration** には 4 つのカテゴリの設定があります。既定値のままにした項目は将来の既定値変更に追従します。**Restore Defaults** は確認のあと、フィード一覧を残したまま全設定を初期値に戻します。
+
+| グループ | 設定項目 |
+| --- | --- |
+| Updates | **Update mode**（`off`、`user-requested`、`dependency-resolution`、`auto-update`（既定））。上位のモードほど下位を含み、`user-requested` は手動時のみ更新、`dependency-resolution` は必要モジュールのインストールも含みます。その他 **Check interval (s)**、**Update wait (s)**、**Stale-lock timeout (s)**、確認上限、**Offer all sources**、**Block private hosts** |
+| Feeds | **Fetch untrusted feeds**（`always`、`never`、`prompt`）、クロール制限、**Feed cache lifetime (s)**、**Max feed size (bytes)**、**Feed fetch timeout (s)** |
+| Logging | **Log level (2-5)**（既定は 3）、**Write logs to file**、ログの保持件数・保持期間・サイズ上限 |
+| Paths | **Config directory**、**Log directory**、**Cache directory**（`?user/config` のように指定。`?user` は自動化フォルダー） |
+
+各欄にポインターを合わせるかフォーカスを移すと、ダイアログのボタン上にヒントが表示されます。
+
+**Macro Configuration** ではスクリプトごとに 2 つの項目を設定できます。**Menu Group** は**自動化**メニュー内でその名前のサブメニューへマクロを配置し、**Custom Update Feed** は更新元をそのフィードだけに限定します。
