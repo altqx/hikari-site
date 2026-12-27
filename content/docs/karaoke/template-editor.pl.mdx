@@ -1,0 +1,183 @@
+---
+title: "Edytor szablonów"
+description: "Edytuj szablony karaoke z podglądem na żywo dla pojedynczej linijki i stosuj je do całej piosenki."
+---
+
+import editorLight from './images/template-editor-light.webp';
+import editorDark from './images/template-editor-dark.webp';
+import videoLight from './images/template-video-light.webp';
+import videoDark from './images/template-video-dark.webp';
+import problemLight from './images/template-problem-light.webp';
+import problemDark from './images/template-problem-dark.webp';
+import trustLight from './images/template-trust-light.webp';
+import trustDark from './images/template-trust-dark.webp';
+import variablesLight from './images/template-variables-light.webp';
+import variablesDark from './images/template-variables-dark.webp';
+
+W pliku `.ass` szablony karaoke to linijki komentarza z polem Efekt zaczynającym się od `template` lub `code`, które nie generują niczego aż do kliknięcia **Zastosuj szablony**. W [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss) szablony zapisują się w blokach `[template]` i odświeżają wygenerowane linijki na żywo podczas pisania, więc nie ma przycisku **Zastosuj szablony**. Edytor szablonów wyświetla listę szablonów dokumentu, pozwala edytować je po kolei i pokazuje wynik na bieżącej linijce karaoke w trakcie pisania.
+
+Szablony używają standardowej składni Karaoke Templatera zgodnej z Aegisubem 3.2.2 (oraz opcjonalnie składni karaOK).
+
+## Otwieranie panelu [#opening-the-panel]
+
+Wybierz **Widok › Panele › Edytor szablonów › Pokaż** (bez domyślnego skrótu). Panel otwiera się zadokowany obok Edytora linijki i można go przeciągać lub odpinać jak każdy inny panel. [Układ Karaoke](/pl/docs/customize/layouts) umieszcza go obok wideo przed Edytorem linijki.
+
+Panel uaktywnia się po wczytaniu wbudowanego [templatera karaoke](/pl/docs/karaoke/templater) przy starcie programu. Podglądy liczą się wyłącznie wtedy, gdy panel jest widoczny, więc ukryty na karcie w tle nie obciąża procesora.
+
+<figure>
+  <ThemedImage
+    light={editorLight}
+    dark={editorDark}
+    alt="Edytor szablonów: lista czterech szablonów, pola Efekt, Styl, Warstwa i tekst aktywnego szablonu, sześć linijek podglądu oraz przycisk Zastosuj szablony"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>Aktywna jest linijka szablonu 3, podglądana na linijce karaoke 5.</figcaption>
+</figure>
+
+Po lewej stronie znajduje się lista szablonów, a po prawej edytor bieżącej pozycji:
+
+- **Lista** pokazuje w kolejności z pliku każdą linijkę szablonu i kodu wraz z jej Efektem (np. `template syl`), Stylem i opcjonalnym Aktorem. Kropka oznacza zmiany od ostatniego zastosowania, a kolor czerwony wskazuje błąd. Najedź na wiersz, aby zobaczyć numer linijki i liczbę linijek w podglądzie, i kliknij wiersz (lub wybierz linijkę szablonu na Liście napisów), aby go edytować. Na dole widnieją liczniki linijek szablonów, kodu i karaoke oraz przycisk **Nowy**.
+- **Linijka N** pozwala edytować **Efekt**, **Styl**, **Warstwę** oraz treść aktywnego szablonu.
+- **Podgląd na linijce N** wypisuje linijki wygenerowane dla podglądanej linijki karaoke (warstwę, początek, koniec i tekst), zaznaczając paskiem po lewej wynik samego aktywnego szablonu.
+
+W nagłówku umieszczono przełączniki **Podgląd na wideo** (ikona oka) oraz **Zapętl linijkę** (powtarza linijkę karaoke, dopóki jej nie wstrzymasz, nie zatrzymasz ani nie przewiniesz). W pliku `.ass` po ich prawej stronie znajduje się **Zastosuj szablony** i menu **⋯** (**Zastosuj do zaznaczonych linijek** oraz **Język szablonów**).
+
+Pliki bez szablonów wyświetlają *Brak szablonów w tym pliku* (w `.ass` z dopiskiem *Szablony generują linijki efektów z linijek karaoke po ich zastosowaniu.*, a w `.hss`: *Szablony generują linijki efektów z linijek karaoke i aktualizują się automatycznie.*) wraz z przyciskami **Nowy szablon** i **Z presetu…**.
+
+## Język szablonów [#the-template-language]
+
+Pozycja **Język szablonów** w menu **⋯** panelu przełącza między regułami **karaOK** i **Aegisub 3.2.2** (zgodnie z [templaterem](/pl/docs/karaoke/templater#karaok-templates)), zapisując w `[Script Info]` wpis `Karaoke Templater: karaOK` lub `Karaoke Templater: Aegisub 3.2.2` jako jeden krok cofania. Podpowiedź wskazuje, czy język jest wpisany w pliku, czy wywnioskowany z szablonów.
+
+## Dodawanie szablonu [#adding-a-template]
+
+Menu **Nowy** wstawia linijkę szablonu lub kodu:
+
+| Pozycja | Zapisywany Efekt |
+| --- | --- |
+| Szablon dla każdej sylaby | `template syl` |
+| Szablon dla każdej linijki | `template line` |
+| Szablon przed każdą linijką | `template pre-line` |
+| Szablon dla każdego znaku | `template char` |
+| Szablon dla każdej sylaby furigany | `template furi` |
+| Kod uruchamiany raz | `code once` |
+| Kod dla każdej linijki | `code line` |
+| Kod dla każdej sylaby | `code syl` |
+| Kod dla każdej sylaby furigany | `code furi` |
+
+W plikach `.ass` nowa linijka trafia jako pusty komentarz nad pierwszą linijką karaoke z jej stylem i staje się aktywna. W plikach `.hss` dopisuje się za istniejącymi szablonami ze stylem pierwszej linijki karaoke (kliknij dowolny wiersz prawym przyciskiem, aby wybrać **Usuń szablon**). Szablony furigany działają na czytaniach `漢|かん` (zobacz [Furigana](/pl/docs/karaoke/furigana#furigana-templates)).
+
+W plikach karaOK menu oraz wybór **Działa dla** używają słów kluczowych karaOK: **Szablon dla każdej linijki** wpisuje `template lsyl`, a **Szablon przed każdą linijką** wpisuje `template line`. W nowym pliku bez szablonów dodanie pierwszej linijki dopisuje też `Karaoke Templater: karaOK` w tym samym kroku cofania.
+
+W plikach `.hss` menu **Nowy** zawiera również **Szablony karaoke…**, otwierające wizualną galerię renderowaną na Twojej linijce karaoke w sekcjach **W tym pliku**, **Twoje szablony**, **Z HikariSub** i **Z wtyczek**. Pozycja **Z presetu** na dole wstawia dowolny z 20 wbudowanych efektów lub presetów wtyczek jako edytowalne szablony (zobacz [Presety](/pl/docs/karaoke/presets)).
+
+## Edycja szablonu [#editing-a-template]
+
+Wpisz Efekt ręcznie albo kliknij strzałkę obok niego (**Wybierz, dla czego działa szablon**), aby dobrać opcje z listy:
+
+- **Działa dla** wybiera klasę, np. **Sylaba** (`syl`) lub **Linijka, przed jej sylabami** (`pre-line`). Dla linijek kodu dostępne są **Raz**, **Linijka**, **Sylaba** i **Sylaba furigany**.
+- **Modyfikatory:**
+
+| Modyfikator | Zapisuje | Także dla linijek kodu |
+| --- | --- | --- |
+| Pomijaj puste sylaby | `noblank` | Tak |
+| Zachowuj tagi linijki | `keeptags` | Nie |
+| Wszystkie style, nie tylko *styl linijki* | `all` | Tak |
+| Powtarzaj | `loop 2` | Tak |
+| Tylko sylaby oznaczone efektem | `fx name` | Nie |
+| Bez tekstu, tylko tagi | `notext` | Nie |
+
+Lista po prostu edytuje tekst pola Efekt — słowa kluczowe możesz wpisywać ręcznie w dowolnej poprawnej kolejności. Modyfikatory `multi` (wykonuje się raz na każde podświetlenie `#` z Timera kanji) i `fxgroup` wpisuje się ręcznie, bo nie ma ich w tym oknie wyboru.
+
+Pola **Styl** i **Warstwa** ustawiają styl oraz warstwę szablonu (dozwolone są także warstwy ujemne).
+
+Edytor tekstu koloruje składnię tak samo jak Edytor linijki. Wpisanie `$` otwiera podpowiedzi zmiennych z bieżącymi wartościami dla pierwszej sylaby podglądanej linijki, a `!` wewnątrz wyrażenia podpowiada funkcje szablonów (`retime`, `relayer` itd.). Po wpisaniu `ln.` lista pokazuje moduły i funkcje [ln.kara](/pl/docs/karaoke/templater#the-lnkara-library) z przykładowymi argumentami, gdy tylko linijka kodu ładuje `ln.kara` (a po wywołaniu `ln.init(tenv)` także skróty takie jak `st` i `sd`). Poruszaj się klawiszami <kbd>↑</kbd> <kbd>↓</kbd>, wstawiaj klawiszem <kbd>Enter</kbd> lub <kbd>Tab</kbd>, a zamykaj klawiszem <kbd>Esc</kbd>.
+
+<figure>
+  <ThemedImage
+    light={variablesLight}
+    dark={variablesDark}
+    alt="Lista zmiennych sylab otwarta pod tekstem szablonu, każda ze swoją wartością dla linijki 5, sylaby 1 i krótkim opisem"
+    width={672}
+    height={376}
+    className="rounded-lg border"
+  />
+  <figcaption>Lista zmiennych z wartościami dla pierwszej sylaby linijki 5.</figcaption>
+</figure>
+
+Zmiany zapisują się do linijki szablonu automatycznie: pisanie po 0,8 s przerwy, a zmiany stylu czy warstwy od razu. Każda zmiana tworzy jeden krok cofania (*Edytuj szablon*, *Nowy szablon* lub *Nowy szablon z presetu*). W plikach `.ass` wygenerowane linijki nadal czekają na Zastosuj, a w `.hss` aktualizują się same.
+
+## Podgląd [#the-preview]
+
+Po każdej zmianie (a także po zmianie stylów, właściwości skryptu, wideo lub wyboru audio) podgląd przelicza pojedynczą linijkę karaoke bez modyfikowania pliku:
+
+- aktywną linijkę, jeśli jest linijką karaoke (z jej bieżącą treścią z Edytora linijki);
+- źródłową linijkę karaoke, jeśli zaznaczyłeś wygenerowaną linijkę;
+- w przeciwnym razie ostatnio podglądaną linijkę karaoke albo pierwszą w pliku.
+
+W plikach `.ass` linijki podglądu zastępują na wideo wygenerowany wynik tej linijki i pokazują etykietę w rogu (przełączaną przyciskiem oka). W plikach `.hss` wygenerowane linijki są już na żywo na wideo, więc etykieta pojawia się tylko wtedy, gdy błąd utrzymuje wynik poprzedniego uruchomienia.
+
+<figure>
+  <ThemedImage
+    light={videoLight}
+    dark={videoDark}
+    alt="Wideo z etykietą Podgląd · linijka 5 · nie zastosowano w rogu oraz podglądaną linijką karaoke u góry"
+    width={661}
+    height={468}
+    className="rounded-lg border"
+  />
+</figure>
+
+Ponieważ podgląd uruchamia jedną linijkę karaoke w izolacji, stan przenoszony między linijkami przez linijki `code` (np. liczniki albo wartości `remember`) zeruje się przy każdym podglądzie. Pełne Zastosuj uruchamia się jak zwykle na całej piosence.
+
+### Zaufanie do pliku [#trusting-a-file]
+
+Szablony uruchamiają kod Lua z Twoimi uprawnieniami użytkownika, dlatego otwarcie pliku z szablonami wstrzymuje podgląd paskiem z napisem *Ten plik uruchamia kod Lua z Twoimi uprawnieniami.* Kliknij **Podgląd**, aby zaufać plikowi i uruchomić kod, albo **Szczegóły**, aby sprawdzić, ile szablonów uruchamia Lua, i otworzyć sekcję [Zaufanie do Lua](/pl/docs/karaoke/node-effects#lua-trust). Do czasu zaufania podgląd pokazuje komunikat *Kod Lua nie uruchomi się, dopóki nie zaufasz temu plikowi. Wybierz Podgląd na pasku powyżej.*
+
+<figure>
+  <ThemedImage
+    light={trustLight}
+    dark={trustDark}
+    alt="Edytor szablonów tuż po otwarciu pliku: górny pasek informuje, że plik uruchamia kod Lua z Twoimi uprawnieniami, obok przyciski Podgląd i Szczegóły, a sekcja podglądu czeka na zaufanie"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+</figure>
+
+Zaufanie obejmuje jednocześnie szablony i [efekty węzłowe](/pl/docs/karaoke/node-effects#lua-trust) przez cały czas otwarcia pliku. Ponowne wczytanie z dysku lub edycja szablonów poza tym panelem (np. wklejenie albo edycja w Edytorze linijki) przywraca ostrzeżenie; Twoje własne zmiany w tym panelu nie. W plikach `.hss` pasek ostrzeżenia nad dokumentem blokuje szablony i grafy Lua przyciskami **Uruchom szablony** (lub **Uruchom szablony i grafy**) oraz **Zaufaj folderowi…**.
+
+## Problemy [#problems]
+
+Błędny szablon podświetla się na liście na czerwono (podpowiedź *Problem*), podkreśla wadliwe wyrażenie na czerwono i wypisuje numer linijki oraz wyrażenie pod spodem (np. *Linijka szablonu: 3, w !math.rnd(1,5)!: Runtime error in template expression: attempt to call field 'rnd' (a nil value)*; najedź na długi komunikat, aby przeczytać resztę).
+
+<figure>
+  <ThemedImage
+    light={problemLight}
+    dark={problemDark}
+    alt="Szablon z problemem: jego nazwa na liście jest czerwona, wyrażenie podkreślone na czerwono, komunikat wskazuje linijkę szablonu 3, a przycisk Zastosuj szablony jest nieaktywny"
+    width={897}
+    height={556}
+    className="rounded-lg border"
+  />
+  <figcaption>`math.rnd` nie istnieje w Lua — właściwa funkcja to `math.random`.</figcaption>
+</figure>
+
+Podgląd zachowuje ostatni poprawny wynik, przyciemniony i oznaczony komunikatem *Z ostatniego udanego uruchomienia* (razem z etykietą na wideo). **Zastosuj szablony** pozostaje nieaktywne aż do usunięcia błędu, z podpowiedzią wyjaśniającą przyczynę.
+
+## Stosowanie [#applying]
+
+W plikach `.ass` przycisk **Zastosuj szablony** uruchamia **Zastosuj szablon karaoke** dla wszystkich linijek karaoke, zastępując wcześniejsze wygenerowane linijki i komentując źródłowe linijki karaoke z Efektem `karaoke`. **Zastosuj do zaznaczonych linijek** w menu **⋯** przelicza ponownie tylko linijki karaoke zaznaczone na Liście napisów.
+
+W [plikach `.hss`](/pl/docs/basics/hss) nie ma przycisku **Zastosuj szablony**, ponieważ wygenerowane linijki odświeżają się na żywo. Zarządzasz nimi z menu **Napisy › Wygenerowane linijki** (**Pokaż wygenerowane linijki** pod <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, **Kopiuj efekt**, **Wklej efekt**, **Utrwal wszystko**, **Wylosuj wszystko ponownie**, **Zaktualizuj reguły…** oraz **Uruchom szablony**) albo z menu kontekstowego Listy napisów (**Wylosuj ponownie**, **Wylosuj ponownie…** z sześcioma ruchomymi podglądami, **Utrwal**, **Ukryj w podglądzie**, **Zmień tylko tę linijkę** pod <kbd>F2</kbd> oraz **Wolne odtwarzanie** na wolnych linijkach źródłowych).
+
+Podczas uruchamiania w `.ass` pasek postępu pod nagłówkiem wyświetla *Stosowanie szablonów…* z przyciskiem **Zatrzymaj**, a po zakończeniu podaje liczbę wygenerowanych i źródłowych linijek. Każde uruchomienie to jeden krok cofania (*Automatyzacja: zastosuj szablon karaoke*).
+
+Jeśli szablon zgłosi błąd na części linijek, pozostałe i tak zostaną zapisane, a pasek stanu wymieni pierwszy błąd (np. *Zastosowano szablony z problemami: code once, wiersz 3: …*) wraz z przyciskami **Pokaż linijkę** i **Szczegóły** (otwierającymi [panel Automatyzacji](/pl/docs/automation/automation-panel)). Jeśli uruchomienie przerwie się wcześniej, pasek pokazuje *Nie zastosowano szablonów:* z powodem i nic nie zapisuje.
+
+Edycja dowolnego szablonu po zastosowaniu oznacza wygenerowane linijki jako nieaktualne aż do kolejnego pełnego zastosowania.
+
+## Wąski panel [#a-narrow-panel]
+
+Poniżej szerokości 520 px lista zwęża się, a sekcja podglądu składa się w jeden klikalny wiersz. Panel można zwęzić aż do 360 px.

@@ -1,0 +1,230 @@
+---
+title: "Uruchamianie skryptów"
+description: "Wczytuj skrypty automatyzacji w Lua i MoonScript, uruchamiaj makra z menu Automatyzacja i zarządzaj oknami dialogowymi oraz presetami skryptów."
+---
+
+import cardLight from './images/automation-card-light.webp';
+import cardDark from './images/automation-card-dark.webp';
+import dialogLight from './images/script-dialog-menu-light.webp';
+import dialogDark from './images/script-dialog-menu-dark.webp';
+import automationMenuLight from './images/automation-menu-light.webp';
+import automationMenuDark from './images/automation-menu-dark.webp';
+import repeatMenuLight from './images/repeat-menu-light.webp';
+import repeatMenuDark from './images/repeat-menu-dark.webp';
+
+Skrypty automatyzacji to pliki Lua lub MoonScript, które rejestrują **makra** do edycji napisów — na przykład nakładania gradientów albo poprawiania timingu karaoke. HikariSub uruchamia skrypty Aegisub Automation 4 obok własnych wbudowanych skryptów. Jeśli chcesz pisać własne skrypty, zobacz [Pisanie skryptów](/pl/docs/automation/writing-scripts).
+
+Makra uruchamiasz z menu **Automatyzacja** albo z [panelu Automatyzacja](/pl/docs/automation/automation-panel), w którym sprawdzisz też stan skryptów i dzienniki uruchomień.
+
+## Skrypty napisane dla Aegisuba [#scripts-written-for-aegisub]
+
+Skrypty korzystają z API Lua Aegisuba 3.5.1 z rozszerzeniami forka arch1t3chta, więc istniejące skrypty z Aegisuba (w tym używające [DependencyControl](/pl/docs/automation/dependencycontrol)) działają bez zmian:
+
+- Klatki wideo udostępniają kolory pikseli przez `getPixel` oraz surowe bufory pikseli dla skryptów FFI.
+- `frame_from_ms` i `ms_from_frame` zaokrąglają tak samo jak w Aegisubie, więc skrypty klatkowe trafiają dokładnie w te same klatki.
+- Dane `extradata` przypisane do linijek można odczytywać, modyfikować i zapisywać w pliku.
+- Skrypty ILL (takie jak ILL.SplitText czy ILL.ChangeAlign) oraz skrypty oparte na ILL (phos.RemoveTags, inne korzystające z phos.AssfPlus, aka.99PercentTags, autoclip) wczytują się w Linuksie i Windowsie. HikariSub zawiera wymaganą natywną bibliotekę Clipper2; same moduły ILL zainstaluj przez [DependencyControl](/pl/docs/automation/dependencycontrol#installing-a-script) albo ręcznie.
+
+Pozostałe różnice zebrano w sekcji [Przejście z Aegisuba](/pl/docs/automation/writing-scripts#coming-from-aegisub).
+
+## Menu Automatyzacja [#the-automation-menu]
+
+| Pozycja | Działanie |
+| --- | --- |
+| **Wczytaj skrypt…** | Wczytuje plik `.lua` lub `.moon` dla bieżącego pliku napisów |
+| **Odśwież skrypty autoload** | Przeładowuje skrypty autoload i wczytuje nowe |
+| **Uruchom ostatnio wczytany skrypt** | Uruchamia pierwsze makro z ostatniego skryptu dodanego do tego pliku napisów |
+| **Uruchom ostatnie makro ponownie** | Ponownie uruchamia ostatnie makro wraz z jego oknami dialogowymi |
+| **Powtórz ostatnie uruchomienie** | Ponownie uruchamia ostatnie makro z tymi samymi odpowiedziami, pomijając niezmienione okna dialogowe; obok podaje nazwę makra |
+| **Anuluj makro** | Pojawia się tylko wtedy, gdy działa jakieś makro |
+| **Pokaż panel** | Otwiera panel Automatyzacja |
+| **Wtyczki** | Otwiera menedżer wtyczek; zobacz [Korzystanie z wtyczek](/pl/docs/plugins/using-plugins) |
+
+Niżej znajdują się podmenu aktywnych wtyczek, a po nich makra wczytanych skryptów w kolejności wczytania. Znak `/` w nazwie makra tworzy podmenu: *Typesetting/Move* pojawia się jako **Typesetting › Move**, a makra o tym samym prefiksie dzielą podmenu. Panel Automatyzacja, skróty i **Ustawienia › Skróty klawiszowe** zachowują pełną nazwę. Makra są nieaktywne, gdy działa inne makro. Kliknięcie makra z klawiszem <kbd>Shift</kbd> pozwala przypisać mu skrót zamiast go uruchamiać.
+
+Otwarcie menu uruchamia również funkcję walidacji każdego skryptu dla bieżącego zaznaczenia (zobacz [Makra, których nie można tu uruchomić](#macros-that-cant-run-here)), wczytuje skrypty wymienione w bieżącym pliku po [uzyskaniu zgody](#scripts-a-subtitle-file-names) oraz przeładowuje wczytane skrypty zmienione na dysku.
+
+<figure>
+  <ThemedImage
+    light={automationMenuLight}
+    dark={automationMenuDark}
+    alt="Otwarte menu Automatyzacja: Wczytaj skrypt…, Odśwież skrypty autoload, Uruchom ostatnio wczytany skrypt, nieaktywne Uruchom ostatnie makro ponownie i Powtórz ostatnie uruchomienie, Pokaż panel i Wtyczki, a poniżej makra wczytanych skryptów z zagnieżdżonym podmenu Group › Sub › Deep utworzonym ze znaków ukośnika w nazwie"
+    width={860}
+    height={316}
+    className="rounded-lg border"
+  />
+  <figcaption>Znak <code>/</code> w nazwie makra tworzy podmenu.</figcaption>
+</figure>
+
+Żadna z tych pozycji nie ma domyślnego skrótu. Skróty dla **Wczytaj skrypt…**, **Odśwież skrypty autoload**, **Uruchom ostatnio wczytany skrypt**, **Uruchom ostatnie makro ponownie** i **Powtórz ostatnie uruchomienie** ustawisz w [Skrótach klawiszowych](/pl/docs/customize/hotkeys).
+
+## Wczytywanie skryptów [#loading-scripts]
+
+Skrypty wczytują się na dwa sposoby:
+
+- Skrypty **Autoload** ładują się przy starcie i są dostępne dla każdego pliku. HikariSub ma wbudowane Aegisub-Motion, [DependencyControl](/pl/docs/automation/dependencycontrol) Toolbox oraz makra do gradientów, rozmycia krawędzi (`edgeblur`) i usuwania tagów. Aby wyłączyć skrypt, odznacz go w [panelu Automatyzacja](/pl/docs/automation/automation-panel#script-rows); dodawanie własnych opisuje sekcja [Gdzie przechowywane są skrypty](/pl/docs/automation/writing-scripts#where-scripts-live). Skrypty może udostępniać także zaufany Projekt — zobacz [Skrypty projektu](/pl/docs/basics/files-and-formats#project-scripts).
+- **Skrypty napisów** są przypisane do konkretnego pliku. Wczytasz je przez **Automatyzacja › Wczytaj skrypt…**, przycisk w panelu Automatyzacja albo przeciągając pliki `.lua` lub `.moon` na okno. Wczytanie skryptu napisów dopisuje jego ścieżkę do nagłówka `Automation Scripts` w pliku jako jeden krok cofania, dzięki czemu plik wczyta go również przy kolejnym otwarciu.
+
+<Callout type="warn">
+  Wczytanie skryptu uruchamia jego kod. Skrypty nie działają w piaskownicy: mogą odczytywać i zapisywać pliki oraz uruchamiać programy z Twoimi uprawnieniami. Wczytuj wyłącznie skrypty z zaufanych źródeł.
+</Callout>
+
+### Skrypty wymienione w pliku napisów [#scripts-a-subtitle-file-names]
+
+Gdy otworzysz plik zawierający odwołania do niewczytanych skryptów, panel Automatyzacja wypisze je i pokaże przycisk **Wczytaj**. Nic nie uruchamia się samo, dopóki nie klikniesz **Wczytaj**, nie otworzysz menu Automatyzacja, nie wybierzesz **Uruchom ostatnio wczytany skrypt** albo **Wczytaj skrypt…**.
+
+Od wersji 0.1.0-beta.3 HikariSub pyta raz na plik w trakcie sesji, pokazując do ośmiu pełnych ścieżek (a resztę pod przyciskiem **Szczegóły**):
+
+- **Wczytaj** wczytuje je dla tego pliku do czasu zamknięcia HikariSub.
+- **Nie wczytuj** (domyślne lub <kbd>Esc</kbd>) pomija je do końca sesji, choć kliknięcie **Wczytaj** w panelu zapyta ponownie.
+- **Zawsze wczytuj ten skrypt** (lub **Zawsze wczytuj te skrypty**) wczytuje je i zapamiętuje zgodę na kolejne sesje.
+
+Zaufanymi folderami zarządzasz w **Plik › Ustawienia › Ogólne › Zaufane foldery** (**Usuń** cofa zaufanie). Zaufanie folderowi obejmuje jego podfoldery i pozwala plikom napisów wewnątrz [Projektu](/pl/docs/basics/files-and-formats#a-file-in-a-project-folder) otwierać ten Projekt bez pytania. W Windowsie zaufany udział sieciowy dopasowuje zarówno separatory `\`, jak i `/`. Skrypty z wbudowanych folderów HikariSub, folderu `autoload` oraz wskazane przez **Wczytaj skrypt…** nie wymagają potwierdzenia.
+
+<Callout type="warn" title="Zaktualizuj z beta.1 lub beta.2">
+  Wersje 0.1.0-beta.1 i 0.1.0-beta.2 wczytują skrypty wymienione w pliku napisów bez pytania. To luka bezpieczeństwa: otwarcie pliku od kogoś innego mogłoby uruchomić jego kod. Zaktualizuj do 0.1.0-beta.3 lub nowszej. Zobacz biuletyn bezpieczeństwa [GHSA-g2j7-9r6j-r28v](https://github.com/altqx/hikari/security/advisories/GHSA-g2j7-9r6j-r28v).
+</Callout>
+
+Jeśli wczytanie skryptu się nie powiedzie, jego wiersz w panelu Automatyzacja pokazuje **Nie udało się wczytać** wraz z komunikatem błędu.
+
+Skrypty rejestrujące filtry eksportu (`aegisub.register_filter`) pojawiają się jako kroki w **Plik › Eksportuj jako… › Przed eksportem**; zobacz [Przed eksportem](/pl/docs/basics/export#before-export).
+
+## Przeładowywanie skryptów [#reloading-scripts]
+
+Skrypt przeładowuje się, gdy klikniesz **Wczytaj ponownie** w panelu Automatyzacja, ponownie wskażesz skrypt napisów przez **Wczytaj skrypt…** (bez modyfikowania nagłówka pliku), wybierzesz **Automatyzacja › Odśwież skrypty autoload** albo otworzysz menu Automatyzacja / wybierzesz **Uruchom ostatnio wczytany skrypt** po zmianie pliku na dysku.
+
+Każdy skrypt działa w osobnym procesie. Przeładowanie uruchamia nowy proces, wykonuje ponownie kod główny i czyści stan zapamiętany z poprzednich uruchomień. Skryptu nie można przeładować w trakcie działania jednego z jego makr. Jeśli proces skryptu ulegnie awarii, zatrzymuje się tylko ten skrypt i ma status **Zatrzymano** do czasu ponownego wczytania.
+
+## Uruchamianie makra [#running-a-macro]
+
+Makro uruchomisz z menu Automatyzacja, z panelu Automatyzacja albo skrótem klawiszowym. Naraz może działać tylko jedno makro.
+
+Przed startem HikariSub zatwierdza niezapisaną edycję w Edytorze linijki. Jeśli zatwierdzenie się nie powiedzie lub żaden plik nie jest otwarty, makro nie startuje, a powiadomienie wyjaśnia przyczynę. Podczas działania makra jego plik jest tylko do odczytu; inne otwarte pliki można normalnie edytować.
+
+### Makra, których nie można tu uruchomić [#macros-that-cant-run-here]
+
+Skrypt może sprawdzać, czy makro nadaje się dla bieżącego zaznaczenia. Otwarcie menu Automatyzacja uruchamia te kontrole:
+
+- Niedostępne makro jest wyszarzone z podaniem przyczyny poniżej (komunikatem skryptu albo *Nie można uruchomić na tym zaznaczeniu*; w razie błędu walidatora pojawia się *Walidacja zakończyła się błędem*).
+- Dopóki sprawdzanie trwa, makra można klikać, a pod nimi widnieje *Sprawdzanie…*.
+- Dostępne makro może wyświetlać po najechaniu tekst pomocy na pasku stanu.
+- Makro zgłaszające się jako aktywne (np. przełącznik) ma znacznik wyboru i uruchamia się normalnie po kliknięciu.
+
+Każde sprawdzenie ma limit 500 ms; wolniejsze kontrole pozostawiają makro aktywne. Wyniki są buforowane do zmiany zaznaczenia lub dokumentu i korzysta z nich też [paleta poleceń](/pl/docs/basics/command-palette).
+
+Walidacja uruchamia się ponownie w chwili wywołania makra z dowolnego miejsca. Jeśli wtedy odrzuci uruchomienie, makro kończy się komunikatem „Walidacja skryptu nie pozwoliła na jego uruchomienie. Nic nie zostało zmienione.”
+
+Makro obsługuje pliki napisów do około 64 MB. Większe pliki są odrzucane bez zmian z komunikatem *Automatyzacja*: „Nie można uruchomić „…” na tym dokumencie. Potrzebuje … MB, powyżej limitu 64 MB.” i podpowiedzią „Spróbuj uruchomić makro na mniejszej kopii zawierającej tylko potrzebne linijki.” Jeśli zmiany makra przekroczą 64 MB, makro kończy się błędem i zapisuje powód w dzienniku.
+
+Ukończone zmiany zatwierdzają się jako **jeden krok cofania** o nazwie *Automation: * z nazwą makra. Skrypty ustawiające własne punkty cofania tworzą po jednym kroku na każdy punkt (*Automation: * z opisem punktu) oraz jeden końcowy krok dla zmian po ostatnim punkcie. Anulowane i nieudane makra niczego nie zmieniają — podobnie jak makro, którego plik został zmieniony, przeładowany lub zamknięty w trakcie pracy.
+
+Jeśli skrypt wymaga rozdzielczości skryptu, a plik jej nie ma, HikariSub otwiera okno **Rozdzielczość skryptu**, proponując 384 × 288 (standardowy rozmiar zastępczy odtwarzaczy) albo rozmiar wideo, gdy plik nie ma jeszcze linijek dialogowych. Przycisk **Ustaw** zapisuje rozdzielczość w tym samym kroku cofania co zmiany makra; anulowanie lub błąd zostawia ją pustą. Włącz **Plik › Ustawienia › Wideo › Ustawiaj brakującą rozdzielczość skryptu z wideo bez pytania**, aby wymiary wideo były przyjmowane automatycznie.
+
+### Karta postępu [#the-progress-card]
+
+<figure>
+  <ThemedImage
+    light={cardLight}
+    dark={cardDark}
+    alt="Karta postępu makra Retime karaoke na 26 %: zadanie Retiming line 31 of 120 z paskiem postępu, informacja episode.ass jest tylko do odczytu do zakończenia makra, cztery wiersze dziennika ze wskazówką, ostrzeżeniem i błędem, Dziennik · 4 wiersze oraz Anuluj"
+    width={408}
+    height={232}
+    className="rounded-lg border"
+  />
+  <figcaption>Działające makro z rozwiniętym dziennikiem.</figcaption>
+</figure>
+
+Po uruchomieniu makra w rogu powiadomień pojawia się wąski pasek. Po około sekundzie albo przy pierwszym wpisie w dzienniku rozwija się w kartę pokazującą nazwę makra, bieżące zadanie i postęp, informację o pliku tylko do odczytu, zwijany **Dziennik**, przycisk **Otwórz w panelu** (przenosi do widoku **Uruchomienia** w panelu Automatyzacja) oraz **Anuluj**.
+
+**Anuluj** prosi skrypt o zatrzymanie. Jeśli ciasna pętla przez trzy sekundy nie sprawdzi anulowania, karta wyświetla „Skrypt jeszcze się nie zatrzymał. Wymuszenie zatrzymania kończy jego proces pomocniczy bez zmieniania dokumentu.” i przycisk **Wymuś zatrzymanie**. HikariSub nigdy nie zabija skryptu bez pytania; po wymuszeniu zatrzymania trzeba skrypt ponownie wczytać.
+
+Po zakończeniu tytuł karty pokazuje wynik (samą nazwę przy czystym zastosowaniu albo dopisek o anulowaniu, niepowodzeniu lub zgłoszonych problemach). Karty z dziennikiem, problemami albo błędem zostają otwarte, dopóki ich nie zamkniesz; udane uruchomienie bez wpisów zamyka się samo.
+
+Karta nigdy nie zabiera fokusu klawiatury. Naciśnij <kbd>F6</kbd>, aby do niej przejść, i <kbd>Esc</kbd>, aby ją opuścić.
+
+### Ponowne uruchamianie makra [#running-a-macro-again]
+
+- **Uruchom ostatnie makro ponownie** uruchamia ostatnie makro na bieżącym zaznaczeniu wraz z jego oknami dialogowymi.
+- **Powtórz ostatnie uruchomienie** uruchamia je z poprzednimi odpowiedziami, pomijając okna dialogowe, których pola się nie zmieniły. Zmienione okna otwierają się wypełnione poprzednimi wartościami z wyjaśnieniem; pytania złożone z samych przycisków zawsze pojawiają się ponownie.
+
+**Powtórz ostatnie uruchomienie** pamięta do zamknięcia programu ostatnie uruchomienie zakończone bez anulowania okna dialogowego, pokazując nazwę makra obok siebie w menu Automatyzacja, a nazwę makra i przycisku w podpowiedzi panelu (np. *Powtórz ostatnie uruchomienie: Gradient, jako Apply z tymi samymi odpowiedziami*). Wyładowanie skryptu czyści zapamiętane uruchomienie.
+
+<figure>
+  <ThemedImage
+    light={repeatMenuLight}
+    dark={repeatMenuDark}
+    alt="Menu Automatyzacja z podświetloną pozycją Powtórz ostatnie uruchomienie i pokazaną obok nazwą powtarzanego makra Two dialogs; powyżej znajduje się Uruchom ostatnie makro ponownie"
+    width={700}
+    height={330}
+    className="rounded-lg border"
+  />
+  <figcaption>Powtórz ostatnie uruchomienie pokazuje nazwę powtarzanego makra.</figcaption>
+</figure>
+
+**Uruchom ostatnio wczytany skrypt** uruchamia pierwsze makro z ostatniego skryptu dodanego do bieżącego pliku, wcześniej przeładowując skrypt, jeśli zmienił się na dysku. Gdy do pliku nie dodano skryptów, wyświetla stosowny komunikat. W razie błędu wczytywania pokazuje powiadomienie z przyciskiem Szczegóły i otwiera skrypt w edytorze; jeśli skrypt nie ma makr (np. biblioteka), informuje, że nie ma makr do uruchomienia. Wywołane skrótem podczas działania innego makra czeka na jego zakończenie.
+
+## Okno dialogowe skryptu [#a-scripts-dialog]
+
+Wiele makr pyta o opcje w oknie dialogowym zatytułowanym nazwą makra:
+
+<figure>
+  <ThemedImage
+    light={dialogLight}
+    dark={dialogDark}
+    alt="Okno dialogowe skryptu z polami Tags, Start i End colours, Strip width, Accel oraz Mode. Otwarte menu ⋯ w lewym dolnym rogu pokazuje Ostatnio użyte, Presety i Przywróć wartości skryptu; rozwinięte podmenu Presety zawiera Soft pink fade, Blue to clear i Karaoke glow, a na dole Zapisz jako preset… oraz Usuń preset"
+    width={522}
+    height={317}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu ⋯ okna dialogowego skryptu z trzema presetami.</figcaption>
+</figure>
+
+- Rozmiar okna można zmieniać, a HikariSub pamięta rozmiar i położenie osobno dla każdego skryptu i okna dialogowego. Wysokie okna przewijają zawartość, zostawiając przyciski akcji widoczne u dołu.
+- Pasek nad przyciskami pokazuje podpowiedź pola pod kursorem lub z fokusem oraz zakres liczbowy, np. „Od 10 do 500”.
+- Pola liczbowe pozwalają wpisywać wartości swobodnie, przycinają wartości spoza zakresu po opuszczeniu pola (z podglądem, np. „Po opuszczeniu pola 5000 zmieni się na 500.”) i zmieniają wartość strzałkami, kółkiem myszy oraz klawiszami <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Page Up</kbd> i <kbd>Page Down</kbd>.
+- Pola koloru łączą próbkę wyboru koloru z polem tekstowym przyjmującym `#RRGGBB`, `RRGGBB` lub `&HBBGGRR&`.
+- Listy z ponad 10 pozycjami filtrują się podczas pisania.
+
+Obsługa klawiaturą działa tak samo na wszystkich systemach:
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>Tab</kbd> | Przechodzi wiersz po wierszu przez pola, a potem przyciski |
+| <kbd>Enter</kbd> | Naciska aktywny przycisk albo domyślny przycisk skryptu (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> wewnątrz pól wielowierszowych) |
+| <kbd>Space</kbd> | Przełącza pole wyboru albo naciska przycisk |
+| <kbd>Alt</kbd>+litera | Aktywuje element, którego etykieta ma podkreśloną tę literę (podkreślenia pojawiają się po przytrzymaniu <kbd>Alt</kbd>) |
+| <kbd>Esc</kbd> | Zamyka okno dialogowe bez naciskania przycisku |
+
+Zamknięcie okna działa jak <kbd>Esc</kbd>. Naciśnij <kbd>F1</kbd> albo kliknij **?** na pasku tytułu, aby otworzyć tę stronę.
+
+### Odpowiedzi i presety [#answers-and-presets]
+
+Menu **⋯** (**Zachowane odpowiedzi i presety**) w lewym dolnym rogu oferuje:
+
+- **Ostatnio użyte** wstawia odpowiedzi z poprzedniego uruchomienia.
+- **Presety** wczytuje zapisane zestawy odpowiedzi dla tego okna, a u dołu udostępnia **Zapisz jako preset…** (z pytaniem **Zastąp**, jeśli nazwa już istnieje) oraz **Usuń preset ›** (z potwierdzeniem).
+- **Przywróć wartości skryptu** przywraca wartości domyślne.
+
+Pozycje te zmieniają wyłącznie zawartość formularza — nic się nie uruchamia, dopóki nie klikniesz przycisku okna dialogowego. Własne presety okien dialogowych mogą przechowywać także otwarte foldery [Projektu](/pl/docs/basics/project-tiers#presets).
+
+Każde pole zmienione względem domyślnej wartości skryptu ma z boku cienki kolorowy pasek: najedź na niego, aby sprawdzić wartość domyślną, lub kliknij, aby ją przywrócić.
+
+Okna dialogowe otwierają się z wartościami domyślnymi skryptu, chyba że włączysz **Plik › Ustawienia › Automatyzacja › Wypełniaj moimi ostatnimi odpowiedziami** (wartości wyliczane przez sam skrypt, np. na podstawie zaznaczenia, nadal mają pierwszeństwo). Przycisk **Wyczyść ostatnie odpowiedzi…** na tej samej stronie usuwa zapamiętane odpowiedzi i wyłącza **Powtórz ostatnie uruchomienie** do kolejnego uruchomienia makra, zachowując presety.
+
+## Skróty dla makr [#shortcuts-for-macros]
+
+Skrót do dowolnego makra przypiszesz przyciskiem **Dodaj skrót** w panelu Automatyzacja albo klikając makro z klawiszem <kbd>Shift</kbd> w menu Automatyzacja. Skróty makr działają wszędzie w HikariSub; zobacz [Skróty](/pl/docs/automation/automation-panel#shortcuts) i [Skróty makr](/pl/docs/customize/hotkeys#macro-keys).
+
+W **Plik › Ustawienia › Skróty klawiszowe** znajdziesz je w sekcji **Skróty automatyzacji**, a przycisk **Importuj skróty ze starej wersji…** pozwala przenieść skróty makr z HikariSub 0.0.x.
+
+## Ustawienia [#settings]
+
+Strona **Plik › Ustawienia › Automatyzacja** zawiera:
+
+| Ustawienie | Działanie |
+| --- | --- |
+| **Wypełniaj moimi ostatnimi odpowiedziami** | Otwiera okna dialogowe skryptów z poprzednimi odpowiedziami (domyślnie wyłączone) |
+| **Wyczyść ostatnie odpowiedzi…** | Usuwa zapamiętane odpowiedzi ze wszystkich okien dialogowych skryptów |
+| **Poziom śledzenia Lua** | Maksymalny zapisywany poziom `aegisub.debug.out` / `aegisub.log`, od 0 do 5 (domyślnie 3, wskazówki). Zmiana przeładowuje wszystkie bezczynne skrypty |
+
+Pełną listę znajdziesz w [Odniesieniu ustawień](/pl/docs/reference/settings#automation).

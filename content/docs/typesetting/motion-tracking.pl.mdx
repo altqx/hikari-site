@@ -1,0 +1,124 @@
+---
+title: "Śledzenie ruchu"
+description: "Śledź napisy ekranowe za pomocą danych ruchu After Effects z programu Mocha lub Blendera, cofaj i kopiuj ścieżki, przedłużaj śledzenie oraz próbkuj kolory i zanikania z wideo."
+---
+
+Menu **Wideo › Śledzenie** sprawia, że napisy ekranowe podążają za ruchem na obrazie. Wbudowuje funkcje znane ze skryptów Aegisub-Motion, Derive Track, Derive Perspective Track, Extrapolate Move oraz Extrapolate Tracking:
+
+| Polecenie | Działanie |
+| --- | --- |
+| **Zastosuj dane ruchu…** | Przesuwa zaznaczone linijki według danych ruchu After Effects, po jednej linijce na klatkę |
+| **Zastosuj dane Power-Pin…** | Dopasowuje zaznaczone linijki do śledzonej płaszczyzny za pomocą danych Power-Pin. Zobacz [Śledzenie perspektywy](/pl/docs/typesetting/perspective#perspective-tracking) |
+| **Wycofaj dane ruchu** | Przywraca śledzone linijki z powrotem do pierwotnej linijki |
+| **Kopiuj dane ruchu z linijek** | Kopiuje ruch klatka po klatce z linijek jako dane klatek kluczowych After Effects |
+| **Kopiuj dane Power-Pin z linijek** | Kopiuje płaszczyzny perspektywy z linijek jako dane Power-Pin |
+| **Przedłuż śledzone linijki…** | Rozszerza śledzone linijki o dodatkowe klatki przed lub po ścieżce |
+| **Ekstrapoluj \move na linijkę** | Rozciąga tag `\move` z czasami ze stałą prędkością na cały czas trwania linijki |
+
+Każde z tych poleceń poza **Wycofaj dane ruchu** i **Ekstrapoluj \move na linijkę** wymaga otwartego wideo, ponieważ dane śledzenia są przypisane do pojedynczych klatek. Żadne nie ma domyślnego skrótu — przypisz je w **Plik › Ustawienia › Skróty klawiszowe**.
+
+Każde polecenie modyfikujące napisy tworzy jeden krok cofania i zaznacza wynikowe linijki.
+
+## Stosowanie danych ruchu [#applying-motion-data]
+
+1. Wyśledź napis w programie Mocha lub Blender i skopiuj wynik jako dane klatek kluczowych After Effects (ten sam format, który odczytuje Aegisub-Motion).
+2. Zrób typesetting napisu na jednej klatce i zaznacz jego linijki, ustawione czasowo na klatki obejmowane przez dane.
+3. Otwórz **Wideo › Śledzenie › Zastosuj dane ruchu…**.
+4. Wprowadź dane do pola **Dane ruchu**, wklejając je, klikając **Wklej** albo wybierając plik `.txt` przyciskiem **Otwórz plik…**. Jeśli w schowku są już poprawne dane ruchu, HikariSub wypełnia pole automatycznie.
+5. Ustaw **Względem klatki** na klatkę, na której wykonałeś typesetting. Liczenie zaczyna się od 1 (pierwsza klatka zaznaczenia), a obok widać numer klatki wideo; domyślnie pole ustawia się na bieżącą klatkę wideo, jeśli mieści się ona w zaznaczeniu.
+6. Wybierz właściwości, które mają podążać za ścieżką, i kliknij **Zastosuj**.
+
+W pliku `.ass` każda zaznaczona linijka dzieli się na jedną linijkę na klatkę z pozycją, skalą i obrotem dla tej klatki. W [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss) dane zapisują się jako żywy blok `[motion]`, dzięki czemu linijka źródłowa pozostaje edytowalna, a śledzone linijki odświeżają się przy każdej zmianie; kliknij linijkę źródłową prawym przyciskiem, aby wybrać **Edytuj ruch…**, **Kopiuj efekt**, **Wklej efekt**, **Usuń ruch** lub **Utrwal**. Cała operacja tworzy jeden krok cofania (*Zastosuj dane ruchu*).
+
+Wejściem są dane klatek kluczowych After Effects 6.0 zawierające **Pozycję**, **Skalę** i **Obrót**. Pod polem tekstowym okno podaje liczbę klatek, klatkaż i rozdzielczość śledzenia, zakres objętych klatek zaznaczenia oraz ewentualne błędy. Przycisk **Zastosuj** pozostaje nieaktywny, dopóki dane nie pokryją zaznaczenia.
+
+Wybrane opcje są zapamiętywane do kolejnego uruchomienia.
+
+### Co podąża za danymi [#what-follows-the-data]
+
+| Opcja | Działanie | Domyślnie |
+| --- | --- | --- |
+| **Pozycja**, z **x** i **y** | Przesuwa linijki według śledzonej pozycji w obu osiach lub w jednej | Włączone, obie |
+| **Bezwzględna** | Umieszcza linijki dokładnie we współrzędnych ze śledzenia zamiast dodawać przesunięcie względem klatki odniesienia | Wyłączone |
+| **Skala** | Skaluje linijki razem ze ścieżką; **Obwódka**, **Cień** i **Rozmycie** skalują się wraz z nimi (rozmycie zgodnie z **%** obok) | Włączone, wszystkie trzy, 100% |
+| **Obrót** | Obraca linijki razem ze ścieżką | Wyłączone |
+| **Środek obrotu** | Przesuwa `\org` każdej linijki razem ze ścieżką | Wyłączone |
+| **Wycinki prostokątne**, **Wycinki wektorowe** | Przesuwa wycinki razem ze ścieżką | Włączone, oba |
+| **Prostokątne na wektorowe** | Zamienia wycinki prostokątne na wektorowe podczas śledzenia | Wyłączone |
+| **Tylko wycinki** | Przesuwa same wycinki bez przesuwania tekstu | Wyłączone |
+| **Użyj osobnych danych śledzenia dla wycinków** | Dodaje pole **Dane wycinków** do osobnego śledzenia wycinków (muszą mieć tę samą liczbę klatek i klatkę odniesienia) | Wyłączone |
+| **Utrwal przekształcenia i zanikania** | Przelicza tagi `\t` oraz zanikania na wartości klatkowe; po wyłączeniu zachowuje je, przesuwając ich czasy do każdej klatki | Włączone |
+| **Jedna linijka z \move i \t** | Zapisuje jedną linijkę z `\move` i `\t` zamiast osobnych linijek na klatkę (działa też z karaoke) | Wyłączone |
+| **Ekstrapoluj poza dane** | Rozszerza krótsze dane śledzenia na resztę zaznaczenia (szczegóły poniżej) | Wyłączone |
+
+### Dane krótsze niż linijki [#data-shorter-than-the-lines]
+
+Gdy dane śledzenia obejmują mniej klatek niż zaznaczenie, zaznacz **Ekstrapoluj poza dane**, aby dociągnąć ruch do pozostałych klatek. Ustaw **Dane zaczynają się od klatki**, żeby osadzić dane we właściwym miejscu zaznaczenia — klatki przed i po nich zostaną wyekstrapolowane. Okno podaje, ile klatek wyekstrapolowano z każdej strony, i ostrzega przy słabym dopasowaniu krzywej, na przykład: *Pozycja słabo pasuje na końcu; sprawdź klatki 1210–1214.*
+
+Przy wyłączonej ekstrapolacji nie da się zastosować danych krótszych ani dłuższych od zaznaczenia, a okno wypisuje obie liczby klatek.
+
+## Wycofywanie danych ruchu [#reverting]
+
+**Wideo › Śledzenie › Wycofaj dane ruchu** przywraca każdą zaznaczoną śledzoną linijkę do pierwotnej postaci obejmującej cały zakres klatek w jednym kroku cofania. Cofnie także linijki utworzone skryptem Aegisub-Motion, a Aegisub-Motion potrafi cofnąć linijki wyśledzone przez HikariSub.
+
+## Kopiowanie danych śledzenia z linijek [#copying-tracking-out-of-lines]
+
+Oba polecenia kopiowania umieszczają dane w schowku i wyświetlają powiadomienie z liczbą skopiowanych klatek.
+
+- **Kopiuj dane ruchu z linijek** odczytuje zaznaczone jednoklatkowe linijki jednego napisu (kolejne klatki z tym samym tekstem i warstwą) i kopiuje ich `\pos` (lub `\move`), `\fscx`, `\fscy` oraz `\frz` jako dane klatek kluczowych After Effects w klatkażu wideo. Ponowne zastosowanie tych danych na pierwszej linijce odtwarza dokładnie te same linijki.
+- **Kopiuj dane Power-Pin z linijek** kopiuje płaszczyzny perspektywy zaznaczonych linijek jako dane Power-Pin dla [Śledzenia perspektywy](/pl/docs/typesetting/perspective#perspective-tracking). Linijki bez zapisanej płaszczyzny eksportują zamiast tego czworokąt samego tekstu. Nie można kopiować linijek nakładających się na siebie ani linijek z `\move` — kopiuj po jednym napisie naraz.
+
+## Przedłużanie śledzonych linijek [#extending-tracked-lines]
+
+**Wideo › Śledzenie › Przedłuż śledzone linijki…** kontynuuje ścieżkę przed jej początkiem albo za końcem, gdy tracker zgubił napis za wcześnie lub za późno.
+
+1. Zaznacz co najmniej dwie kolejne jednoklatkowe linijki jednego napisu, z których każda jest statyczna na swojej klatce i ma `\pos`.
+2. Otwórz **Przedłuż śledzone linijki…**.
+3. W polu **Dodaj** wpisz liczbę dodawanych klatek (domyślnie 4) i wybierz **przed pierwszą linijką** lub **po ostatniej linijce**.
+4. Pozostaw zaznaczoną opcję **Przesuń środek obrotu (\org)** (domyślnie włączoną), aby `\org` nowych linijek również podążało za krzywą.
+5. Kliknij **Przedłuż**.
+
+HikariSub dopasowuje krzywą do pozycji, skali i obrotu wybranych linijek, a następnie dopisuje nowe klatki na początku lub na końcu. Okno podaje jakość dopasowania, na przykład *Dopasowuje pozycję, skalę i obrót do 12 zaznaczonych linijek (stopień 2, błąd 0,41 px).* (lub *…do 12 klatek danych ruchu…* w pliku `.hss`), i ostrzega przy słabym dopasowaniu. Cała operacja tworzy jeden krok cofania (*Przedłuż śledzone linijki*).
+
+## Ekstrapolacja \move [#extrapolating-move]
+
+**Wideo › Śledzenie › Ekstrapoluj \move na linijkę** wydłuża w każdej zaznaczonej linijce tag `\move` z podanymi czasami tak, aby tekst poruszał się z tą samą prędkością przez cały czas trwania linijki, po czym wyświetla liczbę zmienionych linijek.
+
+## Śledzenie koloru [#tracking-a-colour]
+
+**Wideo › Śledź kolor…** próbkuje kolor jednego piksela obrazu w kolejnych klatkach zaznaczonych linijek i zapisuje odpowiednie tagi, dzięki czemu napis podąża za zmianami oświetlenia lub barwy w ujęciu. Wymaga otwartego wideo i nie ma domyślnego skrótu (<kbd>Shift</kbd>+kliknij pozycję w menu lub ustaw skrót w **Plik › Ustawienia › Skróty klawiszowe**).
+
+Polecenie wstrzymuje odtwarzanie i otwiera się na bieżącej klatce (próbkowanej bez napisów). Kliknij na obrazie, aby wskazać punkt, wpisz współrzędne **X** i **Y** albo przesuń punkt strzałkami. Opcja **Podążaj za danymi śledzenia** przesuwa punkt między klatkami według danych ruchu After Effects ze schowka (jeden wiersz na każdą klatkę aktywnej linijki, względem bieżącej klatki).
+
+- **Kolor** zapisuje zaznaczone kanały spośród `\c`, `\2c`, `\3c` i `\4c` (domyślnie zaznaczone jest `\c`).
+- **Alfa** zapisuje `\alpha` albo zaznaczone tagi `\1a`–`\4a` na podstawie tego, jak blisko próbkowany piksel leży między wartościami **Kolor napisu** (`&H00&`) a **Kolor tła** (`&HFF&`) — odcień szarości dokładnie pośrodku czerni i bieli daje `&H7F&`. Domyślnie ustawione są czerń i biel, a przycisk **Użyj koloru punktu** kopiuje kolor z bieżącej klatki.
+- **Pomijaj powtórzone kolory** (domyślnie włączone) nie dopisuje tagów dla klatek o takiej samej wartości jak poprzednia.
+
+Każda zaznaczona linijka dostaje wartości z własnych klatek: zwykłe tagi dla pierwszej klatki, a dla kolejnych tagi `\t` (na przykład `\alpha&H00&\t(40,40,\alpha&H7F&)`). Klatki, dla których nie da się odczytać punktu, nic nie zapisują. Nowe tagi trafiają do pierwszego bloku tagów linijki i zastępują tam dotychczasowe tagi tego samego typu. Okno pokazuje podgląd próbkowanych kolorów oraz wynikowych tagów, a obraz wideo aktualizuje się na żywo jeszcze przed kliknięciem **Zastosuj** (jeden krok cofania: *Śledź kolor*).
+
+## Wykrywanie pojawiania i zanikania [#finding-a-fade]
+
+**Wideo › Znajdź pojawianie i zanikanie…** wyznacza tag `\fad` dla aktywnej linijki, wykrywając na wideo momenty, w których napis pojawia się i znika. Tak jak **Śledź kolor…**, wymaga otwartego wideo i nie ma domyślnego skrótu.
+
+Najpierw przejdź do klatki linijki, na której napis jest w pełni widoczny. Narzędzie wstrzymuje odtwarzanie i próbkuje klatkę bez napisów. Wskaż punkt na napisie tak samo jak w [Śledzeniu koloru](#tracking-a-colour). Jeśli linijka zawiera już jednopunktowy wycinek (np. `\clip(m 385 93)`), narzędzie automatycznie wykorzysta ten punkt i usunie wycinek przy stosowaniu zanikania. Opcja **Podążaj za danymi śledzenia** działa tak samo jak w Śledź kolor.
+
+- **Pojawianie** kończy się na pierwszej klatce linijki (do bieżącej klatki włącznie), której próbkowany kolor mieści się w zakresie **Tolerancji** od koloru bieżącej klatki.
+- **Zanikanie** zaczyna się na pierwszej klatce po bieżącej, której kolor wychodzi poza **Tolerancję**. Sprawdzana jest każda klatka, więc krótkie mignięcie może wywołać zanikanie wcześniej.
+- **Tolerancja** (domyślnie 5) to maksymalna odległość w przestrzeni RGB uznawana jeszcze za ten sam kolor.
+- Klatki, z których nie udało się odczytać punktu, nie są zliczane, a pojawianie lub zanikanie krótsze niż pół klatki zamienia się w 0.
+
+Okno rysuje wykres odległości koloru dla każdej klatki wraz z wykrytym końcem pojawiania i początkiem zanikania oraz ostrzega, jeśli żadna wcześniejsza klatka nie pasuje albo kolor nie zmienia się do końca linijki. Odznacz **Pojawianie** lub **Zanikanie**, aby wykryć tylko jedną stronę — odznaczona strona zachowa swoją obecną wartość (lub 0). Wynikowy tag `\fad` zastępuje istniejący `\fad` albo wstawia się do pierwszego bloku tagów (`{\pos(1,2)}x` staje się `{\fad(220,300)\pos(1,2)}x`). Wideo pokazuje podgląd przed kliknięciem **Zastosuj** (jeden krok cofania: *Znajdź pojawianie i zanikanie*).
+
+## Przesiadka z Aegisub-Motion [#coming-from-aegisub-motion]
+
+Aegisub-Motion 1.1.2 oraz pozostałe skrypty do śledzenia nadal są dołączone do HikariSub bez zmian. **Zastosuj dane ruchu…** generuje takie same linijki jak Aegisub-Motion, z kilkoma różnicami:
+
+- **Względem klatki** liczy od 1 do liczby klatek; wartości 0, ujemne oraz bezwzględne numery klatek nie są używane.
+- Dane rotoshape z programu Shake nie są obsługiwane.
+- Ścieżki plików wpisane w polu tekstowym nie są odczytywane — użyj przycisku **Otwórz plik…**.
+- Tag `\move` poza swoim zakresem czasu zatrzymuje się na punkcie początkowym i końcowym (tak jak robi to renderer), co zapobiega przestrzeleniu pozycji podczas śledzenia.
+- Przy włączonej opcji **Utrwal przekształcenia i zanikania** tagi `\1a`, `\3a` i `\4a` ze stylu dodawane są tylko do linijek, które faktycznie mają zanikanie do utrwalenia.
+- Zastosowanie i wycofanie automatycznie zaznaczają utworzone lub przywrócone linijki.
+- **Jedna linijka z \move i \t** obsługuje linijki karaoke.
+- Oba polecenia kopiowania korzystają z rzeczywistego klatkażu wideo zamiast wpisanej na sztywno wartości 23,976.
+- Czasy linijek klatkowych są obcinane w dół do setnej sekundy zgodnie ze standardem ASS. Aegisub-Motion zaokrągla je do najbliższej setnej, więc część jego linijek oraz wyliczanych z nich czasów `\k`, `\t`, `\fade` i `\move` potrafi przesunąć się o 10 ms.

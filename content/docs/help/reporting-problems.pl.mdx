@@ -1,0 +1,220 @@
+---
+title: "Zgłaszanie problemów"
+description: "Wysyłanie raportów awarii i zawieszeń, zgłaszanie błędów na GitHubie prosto z HikariSub oraz szczegółowa zawartość raportów."
+---
+
+import crashLight from './images/crash-report-light.webp';
+import crashDark from './images/crash-report-dark.webp';
+import freezeLight from './images/freeze-report-light.webp';
+import freezeDark from './images/freeze-report-dark.webp';
+import issueLight from './images/report-issue-bug-light.webp';
+import issueDark from './images/report-issue-bug-dark.webp';
+import finishLight from './images/report-issue-finish-light.webp';
+import finishDark from './images/report-issue-finish-dark.webp';
+
+Po awarii lub zawieszeniu HikariSub przygotowuje przy kolejnym uruchomieniu raport i pozwala zdecydować, czy go wysłać. Polecenie **Pomoc › Zgłoś problem…** wstępnie wypełnia formularz zgłoszenia na GitHubie. W obu oknach możesz obejrzeć pełną zawartość raportu przed wysłaniem czegokolwiek.
+
+## Gdzie zgłaszać [#where-to-report]
+
+Zgłoszenia zbierane są na GitHubie (wymagane jest konto GitHub). Przeszukaj najpierw otwarte zgłoszenia na wypadek, gdyby ktoś już opisał ten sam problem.
+
+| Czego dotyczy problem | Gdzie zgłosić |
+| --- | --- |
+| Samego HikariSub | **Pomoc › Zgłoś problem…** albo [github.com/altqx/hikari/issues](https://github.com/altqx/hikari/issues) |
+| Strony w tym przewodniku | **Zgłoś problem** na dole danej strony |
+| Tej witryny | [github.com/altqx/hikari-site/issues](https://github.com/altqx/hikari-site/issues) |
+
+## Raporty awarii i zawieszeń [#crash-and-freeze-reports]
+
+Gdy HikariSub ulegnie awarii albo jego okno [przestanie odpowiadać](#freezes), aplikacja zapisuje niewielki rejestr. Przy kolejnym uruchomieniu na jego podstawie wyświetla okno raportu nad Stroną główną:
+
+| Okno | Kiedy się otwiera |
+| --- | --- |
+| **HikariSub nieoczekiwanie się zamknął** | Przy następnym uruchomieniu po awarii |
+| **HikariSub przestał odpowiadać** | Przy następnym uruchomieniu po zamknięciu zawieszonego programu |
+| **Zgłoś zawieszenie** | Po kliknięciu **Zgłoś…** w powiadomieniu, gdy HikariSub odzyska sprawność po zawieszeniu |
+
+Pierwszy wiersz podaje czas zdarzenia, na przykład „HikariSub uległ awarii dziś o 14:32.”. Jeśli monitor awarii nie uruchomił się dla danej sesji, HikariSub wyświetli ostrzeżenie (*Monitor awarii nie mógł się uruchomić…*) i awaria podczas tej sesji może nie pozostawić raportu.
+
+<figure>
+  <ThemedImage
+    light={crashLight}
+    dark={crashDark}
+    alt="Okno raportu awarii: HikariSub uległ awarii dziś o 22:34, Raport pomaga nam znaleźć przyczynę; pole Raport z notatką właśnie przełączyłem na narzędzie Perspektywa; rozwinięta sekcja Zawartość raportu z notatką, błędem SIGSEGV, trzema ramkami stosu w hikarisub, libQt6Core.so.6 i other oraz informacjami o systemie; wiersz Nazwy plików są zastępowane przez file1, file2…; odznaczone pole Zawsze wysyłaj raporty awarii obok przycisków Wyślij raport, Otwórz zgłoszenie na GitHubie i Nie wysyłaj"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Okno po awarii z dopisaną notatką i rozwiniętą zawartością raportu. Sekcja Twoja praca pojawia się nad Raportem tylko wtedy, gdy poprzednia sesja nie zamknęła się poprawnie.</figcaption>
+</figure>
+
+### Co zawiera okno [#what-the-window-shows]
+
+- **Twoja praca** (widoczne, gdy poprzednia sesja nie została poprawnie zamknięta): odpowiada karcie odzyskiwania ze Strony głównej i zawiera przyciski **Przywróć sesję** oraz **Autozapisy…**. Po zamknięciu okna raportu karta pozostaje dostępna na Stronie głównej. Zobacz [Po awarii](/pl/docs/help/troubleshooting#after-a-crash).
+- **Raport:** opcjonalne pole na notatkę (np. „Co działo się przed zamknięciem?”), do 4000 znaków, dołączaną dokładnie w takiej formie, w jakiej ją wpiszesz.
+- **Zawartość raportu** (domyślnie zwinięte): po rozwinięciu pokazuje kompletny raport w postaci, w jakiej zostanie wysłany, wraz z Twoją notatką oraz przyciskiem kopiowania w prawym górnym rogu.
+
+### Co trafia do raportu [#what-a-report-holds]
+
+- **Zapis zdarzenia:** błąd, numer wersji i do 32 ramek stosu (każda to nazwa modułu i szesnastkowe przesunięcie). Błąd to sygnał Linuksa (np. `SIGSEGV`), wyjątek Windowsa (np. `EXCEPTION_ACCESS_VIOLATION`) albo czas zawieszenia w sekundach. Z nazwy wymieniane są wyłącznie pliki samego HikariSub i biblioteki systemowe; każdy inny moduł widnieje jako `other`. Nie jest to zrzut pamięci — nie zawiera zawartości RAM, nazw plików ani tekstu napisów.
+- **System:** wersja HikariSub, kanał i typ pakietu; system operacyjny i jego wersja; architektura; wersja frameworka interfejsu; liczba ekranów i skala wyświetlania; układ oraz otwarte okna (liczba zakładek w każdym oknie i informacja, które okno było aktywne, np. *2 okna · okno 1: 3 zakładki · okno 2 (aktywne): 1 zakładka*).
+- **Wersje AI** (gdy funkcje AI są włączone i komponent AI jest zainstalowany): wersje komponentu AI, środowiska Bun oraz bibliotek Anthropic, OpenAI i Google Gen AI.
+- **Ustawienia:** stała lista nieidentyfikujących wartości: motyw, dopasowanie do systemu, pasek tytułu, język, renderer napisów, odtwarzacz wideo, wyjście audio, sprawdzanie pisowni i jego język, sprawdzanie gramatyki, autozapis, dane o użytkowaniu oraz **Zawsze wysyłaj raporty awarii**. Nigdy nazwy folderu, czcionki ani pliku.
+- **Dziennik:** ostatnie 200 wierszy z Dziennika z uruchomienia, które zakończyło się awarią lub zawieszeniem.
+
+Wiersze Dziennika są oczyszczane przed umieszczeniem w raporcie:
+
+| W Dzienniku | W raporcie |
+| --- | --- |
+| Nazwa pliku (otwartego lub nie) | `file1.ass`, `file2.mkv`…, numerowane w kolejności wystąpienia z zachowaniem rozszerzenia |
+| Nazwa czcionki w cudzysłowie | `‹font›` |
+| Tekst w cudzysłowie lub treść linijki z otwartego pliku | `‹text›` |
+| Ścieżka | `‹folder›` |
+
+Aby zachować dziennik po awarii, HikariSub utrzymuje ostatnie 200 już oczyszczonych wierszy w folderze pamięci podręcznej. Twoje pliki napisów, ich treść oraz ścieżki folderów nigdy nie trafiają do raportu.
+
+### Wysyłanie lub pominięcie [#sending-it-or-not]
+
+| Przycisk | Działanie |
+| --- | --- |
+| **Wyślij raport** | Wysyła raport jednorazowo z Twoją notatką i wyświetla komunikat „Raport awarii został wysłany. Dziękujemy.”. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#crash-and-freeze-reports) |
+| **Otwórz zgłoszenie na GitHubie** | Otwiera w przeglądarce wstępnie wypełniony formularz zgłoszenia błędu z Twoją notatką w polu **Co się stało** |
+| **Nie wysyłaj**, <kbd>Esc</kbd> lub **×** | Odrzuca raport bez wysyłania czegokolwiek |
+
+Przycisk **Wyślij raport** działa niezależnie od tego, czy [anonimowe dane o użytkowaniu](/pl/docs/help/what-is-sent) są włączone czy wyłączone. Jest dostępny wyłącznie w kompilacjach wydawniczych; kompilacje ze źródeł, forki i wersje testowe nadal mają przycisk **Otwórz zgłoszenie na GitHubie**.
+
+Jeśli dane o użytkowaniu są włączone, sam surowy zapis awarii (bez notatki i wierszy Dziennika) jest już kolejkowany jako zdarzenie analityczne przy starcie lub po zawieszeniu, niezależnie od klikniętego przycisku.
+
+Gdy wysłanie raportu albo otwarcie GitHuba się nie powiedzie:
+
+- Nieudane **Wyślij raport**: pojawia się powiadomienie „Nie udało się wysłać raportu awarii.” z przyciskami **Spróbuj ponownie** i **Otwórz zgłoszenie na GitHubie**. Raport czeka w kolejce do następnego uruchomienia; nic nie ponawia wysyłki w tle.
+- Raport jest zbyt długi jak na adres URL: HikariSub kopiuje go do schowka i otwiera formularz błędu z wypełnionym jedynie tytułem. Wklej treść raportu do opisu.
+- Przeglądarka się nie otwiera: powiadomienie informuje „Nie udało się otworzyć przeglądarki. Raport został skopiowany do schowka, aby wkleić go do nowego zgłoszenia na GitHubie.”, a okno raportu pozostaje otwarte.
+
+### Zawsze wysyłaj raporty awarii [#always-send-crash-reports]
+
+Zaznaczenie pola **Zawsze wysyłaj raporty awarii** obok przycisków raportu (ten sam przełącznik co **Plik › Ustawienia › Aktualizacje i prywatność › Prywatność › Zawsze wysyłaj raporty awarii**, domyślnie wyłączony) powoduje automatyczne wysyłanie przyszłych raportów bez otwierania okna i bez dodawania notatki.
+
+Gdy opcja jest włączona, raporty są wysyłane przy starcie po awarii lub wymuszonym zamknięciu oraz po odwieszeniu programu. Wyświetla się wówczas powiadomienie „HikariSub nieoczekiwanie się zamknął. Wysłano raport awarii.” (lub „Wysłano raport zawieszenia.”) z przyciskami **Pokaż raport** i **Ustawienia**. Jeśli wysyłanie zawiedzie, powiadomienie o tym poinformuje i zachowa raport do następnego uruchomienia.
+
+Podobnie jak **Wyślij raport**, opcja działa niezależnie od danych o użytkowaniu i występuje tylko w kompilacjach wydawniczych.
+
+## Zawieszenia [#freezes]
+
+HikariSub co sekundę sprawdza, czy jego okno wciąż odpowiada. Po 10 sekundach bez odpowiedzi zapisuje miejsce zablokowania i odświeża ten zapis co 5 sekund, dopóki okno nie odzyska sprawności.
+
+- **Jeśli HikariSub zacznie znowu odpowiadać**, ostrzeżenie wyświetla komunikat „HikariSub przestał odpowiadać na 12 sekund” oraz pytanie „Program znowu działa. Wysłać raport z miejscem zablokowania?”. Kliknięcie **Zgłoś…** otwiera okno **Zgłoś zawieszenie**, które działa tak samo jak okno raportu awarii. Powiadomienie pozostaje widoczne, dopóki nie klikniesz **×**.
+- **Jeśli zamkniesz zawieszony program**, przy kolejnym uruchomieniu otworzy się okno **HikariSub przestał odpowiadać** z przygotowanym raportem.
+
+Opóźnienie przed pierwszym pojawieniem się okna głównego (na przykład przy pustej pamięci podręcznej czcionek podczas pierwszego uruchomienia) liczy się jako wolny start, nie jako zawieszenie. HikariSub zapisuje ten czas po cichu bez wyświetlania powiadomienia ani raportu i zlicza go jako wolny start wyłącznie wtedy, gdy włączone są [dane o użytkowaniu](/pl/docs/help/what-is-sent). Oczekiwanie przy starcie uznawane jest za zawieszenie dopiero po 120 sekundach.
+
+Raporty zawieszeń opisują także obciążenie systemu w sekcji **Freeze** wewnątrz **Zawartości raportu**, podając etykietę oraz zmierzone wartości (np. *starved: its thread ran 0.1 s, load 2.50 per CPU, memory stalls 3.1 s*):
+
+- **busy:** wątek HikariSub działał przez co najmniej połowę czasu zawieszenia.
+- **starved:** HikariSub ledwie otrzymywał czas procesora przy wysokim obciążeniu CPU lub pamięci na komputerze.
+- **blocked:** HikariSub czekał na inny zasób lub zdarzenie.
+
+Pomiary obejmują czas procesora zużyty przez wątek HikariSub oraz średnie obciążenie na rdzeń i czas przestojów pamięci na Linuksie (jeśli system je udostępnia) lub wykorzystanie pamięci na Windowsie. Podczas jednej sesji raport wysyła pierwsze zawieszenie, a potem najwyżej jedno co 30 minut; zobacz [Jeden raport zawieszenia na raz](/pl/docs/help/what-is-sent#one-freeze-report-at-a-time).
+
+<figure>
+  <ThemedImage
+    light={freezeLight}
+    dark={freezeDark}
+    alt="Okno Zgłoś zawieszenie: HikariSub przestał odpowiadać na 12 sekund dziś o 22:34, Program znowu działa; puste pole Raport; rozwinięta Zawartość raportu z zapisem zawieszenia, ramkami głównego wątku, systemem i ustawieniami; przyciski Wyślij raport, Otwórz zgłoszenie na GitHubie i Nie wysyłaj"
+    width={620}
+    height={521}
+    className="rounded-lg border"
+  />
+  <figcaption>Okno Zgłoś zawieszenie, otwarte z powiadomienia po odwieszeniu się HikariSub.</figcaption>
+</figure>
+
+## Zgłoś problem [#report-an-issue]
+
+**Pomoc › Zgłoś problem…** (albo **Zgłoś problem** w **Pomoc › O programie**) otwiera formularz przygotowujący zgłoszenie na GitHubie. HikariSub sam niczego nie wysyła — otwiera GitHuba w przeglądarce, gdzie możesz wszystko przejrzeć i wysłać zgłoszenie ze swojego konta.
+
+<figure>
+  <ThemedImage
+    light={issueLight}
+    dark={issueDark}
+    alt="Okno Zgłoś problem dla błędu: Rodzaj Błąd, Propozycja funkcji i Pytanie; Tytuł, pola Co się stało, Kroki do odtworzenia i puste Oczekiwane zachowanie; w sekcji Załączono: System i ustawienia (Zawsze dołączane), zaznaczony Fragment dziennika (ostatnie 200 wierszy, nazwy plików zastąpione) i zaznaczony Zrzut ekranu okna z miniaturą; przyciski Kopiuj, Otwórz na GitHubie i Anuluj"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Okno Zgłoś problem wypełnione dla zgłoszenia błędu.</figcaption>
+</figure>
+
+Wybierz **Rodzaj**, wpisz **Tytuł** i uzupełnij pola:
+
+| Rodzaj | Pola |
+| --- | --- |
+| **Błąd** | **Co się stało**, **Kroki do odtworzenia**, **Oczekiwane zachowanie** |
+| **Propozycja funkcji** | **Czego potrzebujesz**, **W czym by to pomogło** |
+| **Pytanie** | **Twoje pytanie** |
+
+Przycisk **Otwórz na GitHubie** uaktywnia się po wpisaniu tytułu i pierwszego pola.
+
+### Co jest załączane [#what-is-attached]
+
+| W sekcji Załączono | Zawartość |
+| --- | --- |
+| **System i ustawienia** | Zawsze dołączane. Rozwiń, aby przejrzeć: wersję, pakiet, system operacyjny oraz ten sam zestaw ustawień co w [raporcie awarii](#what-a-report-holds) |
+| **Fragment dziennika** | Domyślnie zaznaczone dla błędów. Ostatnie 200 wierszy Dziennika z chwili otwarcia okna, oczyszczonych tak jak w raporcie awarii. Odznacz, aby pominąć |
+| **Zrzut ekranu okna** | Domyślnie zaznaczone dla błędów. Zapisuje widok okna HikariSub z chwili otwarcia formularza (widoczny jako miniatura). Zawiera widoczne napisy, więc odznacz, jeśli są poufne |
+| **Plik napisów** | Domyślnie wyłączone (tylko dla błędów). Dołącza zapisany plik napisów z aktywnej zakładki jako `.zip`; pliki większe niż 64 MB są pomijane |
+
+### Otwórz na GitHubie [#open-on-github]
+
+Kliknięcie **Otwórz na GitHubie** uruchamia wstępnie wypełniony formularz w przeglądarce i przełącza okno na ekran **Dokończ na GitHubie**, aby ułatwić dodanie elementów, których nie da się przekazać w adresie URL:
+
+<figure>
+  <ThemedImage
+    light={finishLight}
+    dark={finishDark}
+    alt="Ekran Dokończ na GitHubie: informacja o otwarciu wypełnionego formularza w przeglądarce i naciśnięciu Create; poniżej Dodaj zrzut ekranu z instrukcją przeciągnięcia albo skopiowania i wklejenia oraz przyciskami Kopiuj obraz i Pokaż plik; na dole Otwórz formularz ponownie i Gotowe"
+    width={620}
+    height={502}
+    className="rounded-lg border"
+  />
+  <figcaption>Ekran Dokończ na GitHubie ze zrzutem ekranu gotowym do załączenia.</figcaption>
+</figure>
+
+- **Przejrzyj i wyślij** w przeglądarce. Jeśli raport przekroczył limit długości adresu URL, trafia do schowka, a GitHub otwiera pusty formularz — wklej treść do pierwszego pola albo kliknij **Kopiuj ponownie**.
+- **Dodaj zrzut ekranu:** przeciągnij go do opisu albo kliknij **Kopiuj obraz** i wklej. **Pokaż plik** otwiera folder ze zrzutem.
+- **Dodaj plik napisów:** kliknij **Pokaż plik**, aby odnaleźć plik `.zip`, i przeciągnij go do pola opisu.
+
+**Otwórz formularz ponownie** otwiera kartę przeglądarki jeszcze raz. Tymczasowe zrzuty ekranu i archiwa `.zip` zostają w `reports/issue` w folderze pamięci podręcznej do chwili kliknięcia **Gotowe** albo zamknięcia okna.
+
+Przycisk **Kopiuj** obok głównych przycisków kopiuje zamiast tego cały raport w formacie Markdown (łącznie z informacjami o systemie, ustawieniami i fragmentem Dziennika) do schowka.
+
+Jeśli przeglądarka nie otworzy się automatycznie, powiadomienie poinformuje: „Nie udało się otworzyć przeglądarki. Raport został skopiowany do schowka, aby wkleić go do nowego zgłoszenia na GitHubie.”
+
+Te same formularze są też dostępne pod przyciskiem **New issue** bezpośrednio na GitHubie.
+
+## Ze strony przewodnika [#from-a-guide-page]
+
+Na dole każdej strony przewodnika znajduje się link **Zgłoś problem**, który otwiera zgłoszenie o tytule `Guide: <tytuł strony>` z wpisanym adresem strony. Opisz, co jest błędne lub czego brakuje, i wyślij zgłoszenie — albo kliknij obok **Edytuj tę stronę na GitHubie**, aby samodzielnie zaproponować poprawkę.
+
+## Co warto dołączyć [#what-to-include]
+
+Zgłaszaj jeden problem na zgłoszenie. Okno **Zgłoś problem** samo uzupełnia wersję, system, ustawienia i (w przypadku błędów) fragment Dziennika. Jeśli tworzysz zgłoszenie ręcznie na GitHubie, podaj:
+
+- **Wersję i pakiet:** otwórz **Pomoc › O programie** (np. `0.1.0 (deb)`) i kliknij **Kopiuj wersję**, albo uruchom `hikarisub --version` (używa wewnętrznych nazw pakietów, takich jak `nsis-user` dla instalatora Windows; zobacz [Wiersz poleceń](/pl/docs/reference/command-line#switches)).
+- **System operacyjny:** Windows 10 lub 11 albo nazwę i wersję dystrybucji Linuksa.
+- **Kroki do odtworzenia:** dokładną kolejność działań od uruchomienia HikariSub, oczekiwane zachowanie i to, co faktycznie się wydarzyło.
+- **Plik napisów:** załącz cały plik albo jego minimalny wycinek wywołujący błąd (w oknie **Zgłoś problem** zaznacz **Plik napisów**). Jeśli znaczenie ma wideo, opisz jego kodek i kontener zamiast wgrywać plik.
+- **Wpisy z Dziennika:** okno **Zgłoś problem** dołącza ostatnie 200 wierszy. Aby skopiować je ręcznie, otwórz **Widok › Dziennik** i kliknij **Kopiuj** (lub zaznacz pojedynczy wpis i naciśnij <kbd>Ctrl</kbd>+<kbd>C</kbd>).
+
+<Callout type="warn">
+Panel Dziennik uruchamia się pusty za każdym razem. Zgłoś problem albo skopiuj Dziennik przed zamknięciem lub ponownym uruchomieniem HikariSub.
+</Callout>
+
+### Problem ze skryptem [#a-script-problem]
+
+Dołącz sam skrypt (lub jego nazwę i źródło) oraz dziennik jego uruchomienia: w panelu Automatyzacja w widoku **Uruchomienia** kliknij **Kopiuj** albo **Zapisz…** przy danym uruchomieniu. Dzienniki uruchomień skryptów nie wchodzą w skład fragmentu głównego Dziennika.
+
+### Awaria lub zawieszenie [#a-crash-or-a-freeze]
+
+Skorzystaj z okna raportu przy następnym uruchomieniu: **Otwórz zgłoszenie na GitHubie** wstępnie wypełni formularz, a **Wyślij raport** prześle raport wraz z Twoją notatką. Ponieważ zapis usuwa nazwy plików i tekst, najbardziej pomocna jest właśnie notatka opisująca, co robiłeś tuż przed awarią lub zawieszeniem. Na Linuksie system może zapisać również zrzut pamięci (core dump); HikariSub nimi nie zarządza.
+
+<PageCredits />

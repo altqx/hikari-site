@@ -1,0 +1,382 @@
+---
+title: "Templater"
+description: "Generuj efekty karaoke z linijek szablonów i kodu dzięki wbudowanemu Templaterowi karaoke, obsłudze karaOK i bibliotece ln.kara."
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+Templater karaoke buduje efekty z linijek karaoke przy użyciu **szablonów**: linijek komentarza, których pole Efekt zaczyna się od `template` i które zawierają tagi ASS, zmienne takie jak `$start` oraz wyrażenia Lua. Zastosowanie szablonów zamienia każdą linijkę karaoke w nowe linijki efektu — osobne dla sylab lub całych linijek.
+
+HikariSub ma natywnie wbudowany Karaoke Templater 2.1.7 (z Aegisuba 3.2.2) i uruchamia Lua wyłącznie dla Twoich linijek `code` oraz wyrażeń `!…!`. Wynik zgadza się z Aegisubem 3.2.2 bajt do bajtu poza [szablonami `char`](#characters), [kolejnością nazwanych szablonów linijek](#named-line-templates) i znacznikami źródeł linijek ([poniżej](#applying-to-selected-lines)), więc istniejące szablony działają bez przeróbek. Obsługuje także szablony [karaOK](#karaok-templates) oraz dołącza bibliotekę `ke4` z Kara Effectora jako `_G.ke4`.
+
+Użyj [Edytora szablonów](/pl/docs/karaoke/template-editor), aby mieć podgląd na żywo, albo wstaw gotowe [presety](/pl/docs/karaoke/presets). W [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss) szablony zapisują się w blokach `[template]` i odświeżają wygenerowane linijki na bieżąco podczas pisania — z oknem **Szablony karaoke…** do przeglądania efektów na własnej linijce, opcją **Pokaż wygenerowane linijki** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>), poleceniami **Kopiuj efekt** / **Wklej efekt**, **Wylosuj ponownie…** (sześć animowanych podglądów), **Utrwal** oraz paskiem zaufania do Lua na górze dokumentu. W plikach `.ass` szablony pozostają komentarzami i wykonują się po ich zastosowaniu.
+
+## Uruchamianie [#running-it]
+
+Templater dodaje dwa makra do menu **Automatyzacja**:
+
+- **Zastosuj szablon karaoke** uruchamia się dla wszystkich linijek karaoke.
+- **Zastosuj szablon karaoke do zaznaczonych linijek** generuje na nowo tylko zaznaczone linijki karaoke (zobacz [Stosowanie do zaznaczonych linijek](#applying-to-selected-lines)).
+
+Przycisk **Zastosuj** w Edytorze szablonów wywołuje dokładnie te same dwa makra. W [panelu Automatyzacji](/pl/docs/automation/automation-panel#script-rows) templater widnieje jako **Karaoke Templater** (**Wbudowany**). Każdy skrypt z folderu autoload rejestrujący te same nazwy makr (np. kopia `kara-templater.lua`) jest pomijany z komunikatem *Nie wczytano: jego makra … należą do wbudowanego Templatera karaoke, który uruchamia je zamiast niego.* Polecenia **Automatyzacja › Uruchom ostatnie makro ponownie** i **Powtórz ostatnie uruchomienie** uruchamiają templater ponownie. Żadne z tych makr nie ma domyślnego skrótu — kliknij je w menu z <kbd>Shift</kbd>, aby przypisać skrót.
+
+Plik musi zawierać przynajmniej jedną linijkę `template` (same linijki `code` nie wystarczą) — w przeciwnym razie uruchomienie kończy się komunikatem *Walidacja nie pozwoliła go uruchomić; nic nie zostało zmienione.*
+
+Jeśli plik nie ma ustawionej rozdzielczości skryptu, HikariSub pyta o nią w oknie **Rozdzielczość skryptu** przed zmierzeniem tekstu, podpowiadając 384 × 288 (standardową wartość zastępczą odtwarzaczy) albo rozdzielczość wideo, gdy w pliku nie ma jeszcze żadnych linijek dialogowych. **Ustaw** zapisuje rozdzielczość razem z wygenerowanymi linijkami w jednym kroku cofania, a **Anuluj** przerywa bez zmian. Zaznacz **Ustawiaj brakującą rozdzielczość skryptu z wideo bez pytania** w **Plik › Ustawienia › Wideo**, aby pominąć to pytanie.
+
+Każde uruchomienie tworzy jeden krok cofania (*Automatyzacja: zastosuj szablon karaoke*).
+
+## Rodzaje linijek [#which-lines-are-which]
+
+| Rodzaj | Definicja |
+| --- | --- |
+| Linijka szablonu | Komentarz, którego Efekt zaczyna się od `template` |
+| Linijka kodu | Komentarz, którego Efekt zaczyna się od `code` |
+| Linijka karaoke | Zwykła linijka (nie komentarz) z pustym Efektem albo dowolna linijka, której Efekt zawiera `karaoke` lub `Karaoke` |
+| Wygenerowana linijka | Zwykła linijka (nie komentarz), której Efekt to dokładnie `fx` |
+
+Szablon działa na linijkach karaoke o tym samym stylu lub na wszystkich stylach, gdy ma modyfikator `all`. Linijka karaoke bez tagów `\k` liczy się jako sylaba 0.
+
+Pełne uruchomienie:
+
+1. Usuwa wszystkie wygenerowane linijki (zostawiając w spokoju komentarze z Efektem `fx`).
+2. Uruchamia szablony i dopisuje wygenerowane linijki na końcu pliku z Efektem `fx`, warstwą szablonu oraz stylem i czasami linijki karaoke (o ile szablon ich nie zmienił).
+3. Komentuje każdą przetworzoną linijkę karaoke z Efektem `karaoke` (dzięki czemu nadal podlega kolejnym uruchomieniom).
+
+Wygenerowane linijki możesz [zwijać na Liście napisów](/pl/docs/basics/grid#folding-generated-lines), żeby nie przeszkadzały w pracy.
+
+Każde uruchomienie dba też o obecność stylu furigany dla każdego stylu (np. *Default-furigana* o połowie rozmiaru czcionki, obwódki i cienia, wstawiany przed pierwszym stylem).
+
+## Pole Efekt [#the-effect]
+
+Efekt szablonu to słowo `template`, po którym w dowolnej kolejności występują klasa oraz modyfikatory, na przykład `template syl noblank`.
+
+| Słowo | Kiedy szablon się uruchamia |
+| --- | --- |
+| `syl` | Raz na każdą sylabę (domyślnie po pominięciu klasy) |
+| `line` | Raz na linijkę karaoke; jego tekst dopisuje się przed każdą sylabą w jednej wynikowej linijce (przy pustym tekście używa oryginału) |
+| `pre-line` | Raz na linijkę karaoke na początku szablonu `line`, przed sylabami |
+| `char` | Raz na każdy znak, każdy z własną pozycją |
+| `furi` | Raz na każdą część furigany |
+
+| Modyfikator | Działanie |
+| --- | --- |
+| `all` | Obejmuje wszystkie style zamiast tylko stylu szablonu |
+| `noblank` | Pomija sylaby o zerowym czasie trwania lub złożone z samych spacji |
+| `keeptags` | Zachowuje oryginalne tagi sylaby |
+| `notext` | Pomija tekst sylaby (tylko tagi lub rysunki) |
+| `loop N` lub `repeat N` | Wykonuje się N razy, z `j` od 1 do N |
+| `multi` | Wykonuje się raz na każde podświetlenie sylaby `#` |
+| `fx name` | Pasuje tylko do sylab oznaczonych `{\-name}` |
+| `fxgroup name` | Uruchamia się tylko wtedy, gdy `fxgroup.name` nie wynosi `false` |
+
+### Nazwane szablony linijek [#named-line-templates]
+
+Wiele linijek `template line name` i `template pre-line name` łączy się w jeden szablon w kolejności występowania w pliku (`name` nie może być żadnym z powyższych słów kluczowych).
+
+Najpierw w kolejności z pliku uruchamiają się nienazwane szablony linijek, a po nich nazwane szablony linijek w kolejności pierwszego pojawienia się danej nazwy. (Aegisub 3.2.2 wykonywał nazwane szablony linijek w niedeterministycznej kolejności.)
+
+Efekt linijki kodu to `code` i moment uruchomienia (modyfikatory `all`, `noblank` i `loop N` działają także na linijkach kodu):
+
+| Słowo | Kiedy się uruchamia |
+| --- | --- |
+| `once` | Raz przed pierwszą linijką karaoke (domyślnie) |
+| `line` | Raz na każdą pasującą linijkę karaoke wśród szablonów linijek |
+| `syl` | Raz na każdą sylabę wśród szablonów sylab |
+| `furi` | Raz na każdą część furigany |
+
+Kolejność wykonywania: najpierw kod `once`; następnie dla każdej linijki karaoke po kolei jej kod `line` oraz nienazwane szablony linijek, potem [nazwane szablony linijek](#named-line-templates), dalej każda sylaba przez wszystkie szablony sylab, a na końcu każda część furigany.
+
+### Znaki [#characters]
+
+Klasa `char` dzieli tekst według renderowanych klastrów grafemów zamiast surowych punktów kodowych, dzięki czemu tajskie samogłoski i znaki tonów zostają przy swoich literach (`กิน` daje `กิ` i `น`, a `น้ำ` pozostaje jednym znakiem), podobnie jak łączone znaki diakrytyczne i złożone sekwencje emoji. Obsługę tajskiego przygotował Jibrill.
+
+Aby zamiast tego uzyskać dzielenie po punktach kodowych jak w Aegisubie, dodaj `graphemes = false` w linijce `code once`:
+
+```
+code once      graphemes = false
+```
+
+Tekst bez znaków łączących i złożonych emoji dzieli się identycznie w obu trybach.
+
+## Szablony karaOK [#karaok-templates]
+
+HikariSub obsługuje również karaOK — rozszerzony templater karaoke z dodatkowymi klasami i zmiennymi. Plik przełącza się na karaOK, gdy w sekcji `[Script Info]` ma wpis `Karaoke Templater: karaOK` (`Karaoke Templater: Aegisub 3.2.2` blokuje tryb 3.2.2). Ten nagłówek zapisuje zarówno [Język szablonów](/pl/docs/karaoke/template-editor#the-template-language) w Edytorze szablonów, jak i eksport efektu węzłowego jako [szablonów karaOK](/pl/docs/karaoke/node-effects#exporting-as-template-lines).
+
+Bez tego nagłówka plik przełącza się automatycznie na karaOK, gdy którakolwiek linijka szablonu lub kodu używa funkcji dostępnej wyłącznie w karaOK:
+
+- `lsyl`, `lword`, `lchar`, `word` lub `furichar` w Efekcie szablonu;
+- `code word`, `code char` lub `code furichar`;
+- `k_retime(`;
+- `$ci`, `$slen`, `$llen` lub `$len`;
+- `tenv.word`, `tenv.char`, `tenv.syll` lub `tenv.basechar`.
+
+Samo `template char` oraz `style` nie włączają karaOK.
+
+Nowe dokumenty tworzone przez **Plik › Nowy** startują w trybie karaOK (również dla efektów węzłowych) i dopisują `Karaoke Templater: karaOK` w tym samym kroku cofania co pierwszy szablon wstawiony w Edytorze szablonów. Zapis pliku bez szablonów nic nie dopisuje, a istniejące pliki bez szablonów i nagłówka pozostają w trybie 3.2.2.
+
+Dodatki karaOK:
+
+| Słowo | Kiedy szablon się uruchamia |
+| --- | --- |
+| `lsyl` | Raz na linijkę karaoke, dopisując tekst przed każdą sylabą (jak `line` w 3.2.2) |
+| `lword` | Raz na linijkę karaoke, dopisując tekst przed każdym słowem |
+| `lchar` | Raz na linijkę karaoke, dopisując tekst przed każdym znakiem |
+| `word` | Raz na każde słowo |
+| `furichar` | Raz na każdy znak furigany |
+
+| Modyfikator | Działanie |
+| --- | --- |
+| `style X` | Dopasowuje linijki karaoke, których nazwa stylu zawiera X |
+
+Nawet w trybie Aegisub 3.2.2 działają te rozszerzenia karaOK, które w 3.2.2 zakończyłyby się błędem: `style`, `lsyl`, `lword`, `lchar`, `word`, `furichar`, `code word`, `code char`, `code furichar`, `k_retime` oraz funkcje Lua `table`, `pairs`, `ipairs`, `tonumber`, `tostring` i `type`. Wyłącznie w karaOK działają jedynie `$ci`, `$slen`, `$llen` i `$len` (w trybie 3.2.2 pozostają dosłownym tekstem i zgłaszają *Unknown variable name*).
+
+Linijki `code word`, `code char` i `code furichar` uruchamiają się dla każdego słowa, znaku lub znaku furigany. `$ci` to indeks początkowy bieżącej sylaby lub znaku w linijce; `$slen` i `$llen` zwracają długość sylaby i linijki w znakach; `$len` zwraca długość sylaby (albo linijki w szablonie linijki). `k_retime` przesuwa czas linijki jak `retime`, jednocześnie kompensując czasy sylab tak, by sylaba wyzwalała się w tym samym momencie.
+
+Pozycje zaokrąglają się do 0,1 px zamiast pełnych pikseli, pętle przestają generować po przekroczeniu `maxloop` przez `j`, a `furigana_styles = false` w `code once` wyłącza automatyczne tworzenie stylów `*-furigana`.
+
+### Różnice względem karaOK [#where-it-differs-from-karaok]
+
+Wynik zgadza się z karaOK bajt do bajtu poza poprawkami błędów:
+
+- **Słowa w każdym piśmie:** skanowanie słów liczy znaki zamiast bajtów, co eliminuje błędne przypisywanie znaków poza ASCII.
+- **`template syl char` działa jak `char`:** oryginalne karaOK uruchamiało taki szablon zarówno dla sylab, jak i dla znaków. Pozostałe sprzeczne pary klas zachowują pierwszą i zgłaszają *Unable to combine … class templates with the … class this template has*.
+- **Nazwane szablony linijek zachowują swoją klasę:** `template lsyl X` z kolejnym `template line X` zachowuje część sylabową zamiast gubić tekst; sprzeczne późniejsze klasy (np. `lword` po `lsyl`) zgłaszają ten sam błąd i są ignorowane.
+- **`k_retime` działa w obrębie swojej pętli:** kolejne iteracje i szablony na tej samej sylabie nie dostają już przesuniętych czasów.
+- **`style X` dopasowuje zwykły tekst:** znaki `.`, `-` i `(` są traktowane dosłownie, a nie jako wzorce Lua.
+- **Tagi sylab w `furichar`:** dla `{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ` szablon `furichar` z `keeptags` daje `{\1c&H0000FF&}か`, `{\1c&H0000FF&}ん` i `{\b1}じ` zamiast kopiować wyłącznie pierwsze tagi linijki na pierwszy znak.
+- **`furichar` ustawia się nad kanji:** zmienne `$top`, `$middle`, `$bottom` i `$y` wyliczane są od górnej krawędzi linijki (jak w `furi`), a nie na samym znaku kanji.
+- **Brak wyciekających zmiennych globalnych `textbuffer` i `w`.**
+- **Znaki zgodne z grafemami:** `char`, `lchar`, `$ci`, `$slen`, `$llen` i `$len` uwzględniają klastry grafemów (w tym tajskie znaki, autorstwa Jibrilla); ustaw `graphemes = false` w `code once`, aby liczyć surowe punkty kodowe.
+
+Obie wersje korzystają z tych samych wbudowanych makr **Zastosuj szablon karaoke** oraz **Zastosuj szablon karaoke do zaznaczonych linijek** zamiast dodawać osobne makra karaOK.
+
+## Biblioteka ln.kara [#the-lnkara-library]
+
+HikariSub ma wbudowaną bibliotekę `ln.kara` (autorstwa logarithma z udziałem petzku). Wczytaj ją w linijce `code once`:
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+Działa w obu trybach (karaOK i Aegisub 3.2.2) z wyjątkiem `ln.tag.kanjipos`, które wymaga karaOK. Wywołanie `require "ln.kara"` zawsze ładuje kopię wbudowaną w HikariSub, nawet jeśli starsza kopia leży w `automation/include` w Twoim [folderze użytkownika](/pl/docs/automation/user-folder). Oryginał nie podaje licencji; modyfikacje HikariSub są na licencji MIT.
+
+`ln.init(tenv)` rejestruje poniższe skróty oraz zeruje stan generatora liczb losowych i pamięć podręczną czasów wejścia:
+
+| Skrót | Odpowiednik |
+| --- | --- |
+| `st(p)`, `sd(p)` | `ln.syltime(p)`, `ln.syldur(p)` |
+| `gc(n)`, `ga(n)` | `ln.line.c(n)`, `ln.line.a(n)` |
+| `rgb`, `hsl`, `hsy` | `ln.color.byRGB`, `ln.color.byHSL`, `ln.color.lumaHSL` |
+| `rnd`, `rset`, `clamp`, `fl` | `ln.math.random`, `ln.randomize`, `ln.math.clamp`, `math.floor` |
+| `set(name, value)` | Ustawia zmienną szablonu i nic nie zwraca |
+
+Przykład w szablonie `syl`: `{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`.
+
+### Dokumentacja ln.kara [#lnkara-reference]
+
+| Funkcja | Działanie |
+| --- | --- |
+| `ln.syltime(p)` | Początek jednostki plus ułamek `p` jej czasu trwania od początku linijki w ms (domyślnie `p = 0`) |
+| `ln.syldur(p)` | Ułamek `p` czasu trwania jednostki w ms (domyślnie `p = 1`) |
+| `ln.randomize(name, min, max, override)` | Ustawia zmienną szablonu `name` na losową liczbę całkowitą z `[min, max]`, o ile nie istnieje lub `override` ma wartość prawdziwą; nic nie zwraca |
+| `ln.line.tag(tags, defaults)` | Pierwsze wystąpienie każdego nazwanego tagu w linijce karaoke (nazwa lub lista bez `\`); `defaults` przyjmuje napis (np. `ln.line.tag("bord", "\\bord3")`) albo tabelę po nazwie/indeksie |
+| `ln.line.tags(tags, defaults, as_list)` | Wszystkie wystąpienia każdego nazwanego tagu złączone razem albo jako lista, gdy `as_list` ma wartość `true` |
+| `ln.line.c(n)`, `ln.line.a(n)` | Tag `\Nc` lub `\Na` linijki karaoke, a przy jego braku kolor lub alfa N jej stylu |
+| `ln.line.style_c(n)`, `ln.line.style_a(n)` | Kolor lub alfa N stylu |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | Czasy wejścia i wyjścia w ms z `\fad` albo pustych skrajnych sylab, ograniczone od dołu podanymi minimami |
+| `ln.line.len_stripped()`, `ln.line.len()`, `ln.line.len_raw()` | Liczba znaków linijki karaoke bez tagów, z tagami i w surowej postaci |
+| `ln.syl.tag`, `ln.syl.tags`, `ln.syl.c`, `ln.syl.a`, `ln.syl.len_stripped`, `ln.syl.len` | Odpowiedniki `ln.line.*` dla bieżącej jednostki |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | `\anN\pos(x,y)` w punkcie zakotwiczenia jednostki (lub linijki) przesuniętym o `dx, dy` (`an` i `anchor` domyślnie ze stylu; `once` zapisuje tylko przy pierwszym wywołaniu na linijkę wynikową; przyjmuje też tabelę z `alignment`, `anchorpoint`, `offset_x`, `offset_y`, `line_kara_mode`) |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | `\anN\move(…)` z przesunięć względem zakotwiczenia, z `t0`/`t1` gdy oba podano (pominięte przesunięcia wynoszą 0, więc `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` zaczyna w zakotwiczeniu; przyjmuje też tabelę z `x0`/`x_start`, `y0`, `x1`, `y1`, `t0`/`time_start`, `t1`, `alignment`, `anchorpoint`, `lsyl_mode`) |
+| `ln.tag.kanjipos(dx, dy, once)` | Pionowe ustawienie znaków kanji (`\fn@font\frz-90\an5\pos(x,y)`); tylko karaOK |
+| `ln.tag.t(t0, t1, accel, tags)` | `\t(…)` z czasami w pełnych ms; przyjmuje także `(tags)`, `(accel, tags)` i `(t0, t1, tags)` |
+| `ln.tag.parse_transform(s)`, `ln.tag.parse_move(s)` | Parsuje tag `\t` lub `\move` do tabeli |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | Modyfikuje składowe `\t` zapisami `"+N"`, `"-N"`, `"=N"` oraz tagi zapisami `"+tags"`, `"-tags"`, `"=tags"` |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | Tworzy falę (`sine`, `square`, `triangle`, `sawtooth` lub `noise`) z metodami `addWave`, `addFunction`, `addConstant`, `clear`, `setWave`, `setFunction`, `setConstant` i `getValue(t)` (`noise` resetuje ziarno RNG Lua) |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | Generuje kroki `\t` co `framestep` klatek przy 23,976 fps zgodnie z `wave` |
+| `ln.color.byRGB(r, g, b)`, `ln.color.byHSL(h, s, l)`, `ln.color.lumaHSL(h, s, y)` | Formatuje `&HBBGGRR&` z wartości `0`–`255` (`lumaHSL` zachowuje luminancję Rec. 709); `ln.color.rgb.get`/`add` i `ln.color.hsl.get`/`add` odczytują i przesuwają kolory |
+| `ln.math.clamp`, `modloop`, `modbounce`, `log(base, n)` | Funkcje matematyczne zgodnie z nazwami |
+| `ln.math.sgn(n)` | `-1` dla ujemnego `n`, inaczej `1` |
+| `ln.math.round(n, places)`, `ln.math.round_fast(n)` | Zaokrągla `n` (połówki do parzystej) |
+| `ln.math.random()`, `random(max)`, `random(min, max)` | Liczba losowa do 4 miejsc po przecinku w `[0, 1]`, `[0, max]` lub `[min, max]` |
+| `ln.math.lerp(t, a, b)`, `ln.math.xerp(t, a, b, accel)` | Interpoluje liczby, kolory `&H…&` lub alfy (`xerp` najpierw podnosi `t` do potęgi `accel`) |
+| `ln.shapes.shift(drawing, x, y)` | Przesuwa rysunek |
+| `ln.shapes.rectangle`, `roundedRectangle`, `circle(r, segments)`, `triangle`, `polygon(sides, r)`, `gear` | Rysunki kształtów `\p1` (ujemne `segments` odwraca kierunek obrysu okręgu) |
+| `ln.shapes.star`, `heart`, `twinkle1` do `twinkle3`, `snowflake`, `stolengleam` | Gotowe rysunki |
+| `ln.debug.prog(p)` | Ustawia pasek postępu na `p` (`0`–`1`); nic nie zwraca |
+
+[Edytor szablonów](/pl/docs/karaoke/template-editor#editing-a-template) podpowiada moduły i funkcje `ln.` w trakcie pisania.
+
+### Co poprawia kopia w HikariSub [#what-hikarisubs-copy-fixes]
+
+Wbudowana w HikariSub kopia `ln.kara` usuwa osiem błędów oryginału:
+
+- `gc`, `ga`, `ln.line.tags` i `ln.syl.tags` odczytują faktyczne tagi linijki zamiast zawsze wracać do wartości domyślnych lub koloru stylu.
+- Napisowe wartości domyślne w `ln.line.tag("bord", "\\bord3")` działają poprawnie zamiast zgłaszać błąd.
+- Wywołania `ln.tag.pos` i `ln.tag.kanjipos` z argumentem tabelowym działają zamiast zgłaszać błąd.
+- `ln.tag.move` bez podanych przesunięć początkowych zaczyna od punktu zakotwiczenia zamiast zgłaszać błąd.
+- `ln.syldur()` i `sd()` bez argumentu zwracają pełny czas trwania sylaby zamiast 0.
+- `ln.shapes.shift` i `ln.shapes.circle` wypisują współrzędne całkowite zamiast liczb zmiennoprzecinkowych z dwoma miejscami po przecinku.
+- `ln.math.lerp` i `xerp` odrzucają mieszane argumenty napis/liczba błędem *lerp between mismatched variable types* zamiast konwertować napisy liczbowe.
+- `ln.tag.kanjipos` w trybie Aegisub 3.2.2 zgłasza w linijce szablonu *ln.tag.kanjipos works only in karaOK mode* zamiast przerywać całe uruchomienie.
+
+## Linijki karaoke [#karaoke-lines]
+
+Sylaby odczytywane są z tagów `\k`, `\kf`, `\ko` i `\K`. **Sylaba 0** to tekst przed pierwszym tagiem (zazwyczaj pusty, o zerowym czasie trwania); szablony `syl` generują ją, chyba że mają modyfikator `noblank`.
+
+- **Sylaby `#`:** sylaba o tekście `#` lub `＃` dodaje kolejne podświetlenie do poprzedzającej sylaby (łącząc ich czasy w sylabie bazowej, podczas gdy szablony `multi` przechodzą po każdym podświetleniu osobno). Zapisuje je [Timer kanji](/pl/docs/karaoke/kanji-timer#multi-highlight-).
+- **Furigana:** zapis `漢字|かんじ` dopisuje czytanie かんじ dla szablonów `furi` (`|` lub `｜`). Po kresce `!` zaczyna nową grupę furigany, `<` pozwala na wysunięcie w lewo, a `#|ら` kontynuuje furiganę na podświetleniu `#` (zobacz [Furigana](/pl/docs/karaoke/furigana)).
+- **Efekty śródliniowe (inline-fx):** `{\-name}` oznacza tę sylabę oraz każdą kolejną aż do następnego `\-`; szablony `fx name` dopasowują tylko tak oznaczone sylaby.
+
+## Zmienne [#variables]
+
+Zapis `$name` (litery i podkreślenia, bez rozróżniania wielkości liter) rozwija się przed obliczeniem wyrażeń Lua, więc `!$start+200!` działa bezpośrednio, a zmienne tekstowe wymagają cudzysłowu (`!"$style"!`).
+
+| Zmienne | Wartość |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | Początek, koniec, czas trwania i środek linijki w ms |
+| `$sstart` `$send` `$sdur` `$smid` | Początek, koniec, czas trwania i środek sylaby w ms od początku linijki |
+| `$skdur` | Czas trwania sylaby w centysekundach |
+| `$start` `$end` `$dur` `$kdur` `$mid` | Wartości sylaby wewnątrz sylaby, w przeciwnym razie wartości linijki |
+| `$si` `$syln` `$li` | Indeks sylaby (0 przed pierwszym tagiem), liczba sylab i indeks linijki w pliku |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | Poziome granice linijki w pikselach |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | Pionowe granice linijki |
+| `$lx` `$ly` | Współrzędne `\pos` linijki dla jej wyrównania |
+| `$sleft` `$scenter` `$sright` `$swidth`, `$stop` `$smiddle` `$sbottom` `$sheight` | Granice ekranowe sylaby |
+| `$sx` `$sy` | Współrzędne `\pos` sylaby |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | Wartości sylaby wewnątrz sylaby, w przeciwnym razie wartości linijki |
+| `$layer` `$style` `$actor` | Warstwa, styl i aktor linijki karaoke |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | Marginesy linijki, przy 0 zastępowane marginesami stylu |
+
+W `template line` krótkie zmienne (`$start`, `$end`, `$kdur` itd.) odnoszą się do całej linijki tylko w części `pre-line`, a w samej treści `line` już do każdej kolejnej sylaby:
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+Nieznane zmienne zapisują błąd w dzienniku i zostawiają `$name` w tekście wynikowym.
+
+## Wyrażenia i kod [#expressions-and-code]
+
+Zapis `!…!` oblicza wyrażenie Lua i wstawia wynik (`{\pos(!$x+10!,$y)}`). Wyrażenia nie mogą zawierać znaku `!`. Zwrócenie `nil` lub `false` zostawia `!…!` w tekście dosłownie, dlatego funkcje pomocnicze poniżej zwracają pusty ciąg znaków.
+
+Linijki kodu działają w tym samym środowisku, więc zdefiniowane w nich funkcje i zmienne są widoczne dla późniejszych szablonów:
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+Dostępne zmienne globalne:
+
+| Nazwa | Znaczenie |
+| --- | --- |
+| `line` | Tworzona linijka wynikowa (albo linijka karaoke w linijce `code`) |
+| `orgline` | Źródłowa linijka karaoke |
+| `syl` | Bieżąca sylaba (albo część furigany w `furi`, znak w `char`, podświetlenie w `multi`) |
+| `basesyl` | Nadrzędna sylaba części furigany |
+| `meta` | Właściwości skryptu (`res_x`, `res_y` itd.) |
+| `j`, `maxj` | Bieżąca iteracja i łączna liczba powtórzeń pętli |
+| `fxgroup` | Flagi sterujące szablonami `fxgroup` (np. `fxgroup.funky = line.actor == "funky"` w `code line`) |
+| `string`, `math`, `_G` | Standardowe biblioteki i zmienne globalne Lua |
+
+| Funkcja | Działanie |
+| --- | --- |
+| `retime(mode, a, b)` | Ustawia czas początkowy i końcowy linijki wynikowej |
+| `relayer(n)` | Ustawia warstwę linijki wynikowej |
+| `restyle(name)` | Ustawia styl linijki wynikowej |
+| `maxloop(n)` | Zmienia liczbę powtórzeń pętli w trakcie jej trwania |
+| `loopctl(j, maxj)` | Ustawia licznik i liczbę powtórzeń pętli |
+| `remember(name, value)` | Zapamiętuje i zwraca `value` (`remember_line`, `remember_syl` i `remember_basesyl` ograniczają zasięg do bieżącej linijki, sylaby lub sylaby bazowej) |
+| `remember_if(name, value, condition)` | Zapamiętuje `value` tylko gdy `condition` jest prawdziwe |
+| `recall(name, default)` lub `recall.name` | Odczytuje zapamiętaną wartość lub `default` |
+
+Przesunięcia `a` (początek) i `b` (koniec) w `retime` podawane są w milisekundach (nieznany tryb nie zmienia czasów linijki):
+
+| Tryb | Początek | Koniec |
+| --- | --- | --- |
+| `syl` | Początek sylaby + a | Koniec sylaby + b |
+| `presyl` | Początek sylaby + a | Początek sylaby + b |
+| `postsyl` | Koniec sylaby + a | Koniec sylaby + b |
+| `line` | Początek linijki + a | Koniec linijki + b |
+| `preline` | Początek linijki + a | Początek linijki + b |
+| `postline` | Koniec linijki + a | Koniec linijki + b |
+| `start2syl` | Początek linijki + a | Początek sylaby + b |
+| `syl2end` | Koniec sylaby + a | Koniec linijki + b |
+| `sylpct` | Początek sylaby + a% sylaby | Początek sylaby + b% sylaby |
+| `set` lub `abs` | a | b |
+
+## Problemy [#problems]
+
+Błędy nie przerywają uruchomienia: templater zapisuje komunikat w dzienniku, przechodzi dalej i zostawia błędne `!wyrażenie!` w tekście wynikowym. Komunikaty podają numer linijki na Liście napisów po zakończeniu uruchomienia:
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+Po uruchomieniu z błędami problematyczne linijki szablonów i kodu zostają zaznaczone (pierwsza jako aktywna), w rogu zostaje otwarta karta uruchomienia informująca o problemach, a pełne szczegóły trafiają do **Widok › Dziennik**.
+
+Najczęstsze błędy to błędy uruchomieniowe Lua, nieznane zmienne, nieprawidłowe modyfikatory (`template syl wobble`), nieliczbowe argumenty `loop`, `fx` bez nazwy oraz sprzeczne klasy (`template line syl`).
+
+Komunikaty pojawiają się przy domyślnym **Poziomie śledzenia Lua** równym 3 w **Plik › Ustawienia › Automatyzacja**; niższe poziomy ukrywają część komunikatów.
+
+## Stosowanie do zaznaczonych linijek [#applying-to-selected-lines]
+
+**Zastosuj szablon karaoke do zaznaczonych linijek** odświeża wynik wyłącznie dla zaznaczonych linijek karaoke (zaznaczenie wygenerowanych linijek automatycznie wskazuje ich źródłowe linijki karaoke).
+
+Templater oblicza po drodze wszystkie linijki karaoke aż do ostatniej zaznaczonej, dzięki czemu liczniki i wartości `remember` zgadzają się z pełnym uruchomieniem, a następnie podmienia na miejscu tylko wcześniejszy wynik zaznaczonych linijek (linijki bez wcześniejszego wyniku dopisują się na końcu). Błędy na niezaznaczonych linijkach są pomijane.
+
+Każde uruchomienie oznacza wygenerowane linijki odniesieniem do ich źródłowej linijki karaoke w sekcji `[Aegisub Extradata]` (zachowywanej przez Aegisuba 3.4+, bez przełącznika wyłączającego), co pozwala dokładnie odświeżać wybrane linijki nawet po ponownym otwarciu pliku.
+
+W plikach bez tych znaczników (zapisanych przez starsze HikariSub lub inny edytor) HikariSub dopasowuje istniejące linijki `fx` do wyniku szablonów dla niezaznaczonych linijek. Jeśli szablony, treść linijek albo losowość uniemożliwiają dopasowanie, plik nie zmienia się, a program prosi o jedno pełne uruchomienie, które oznaczy wszystkie linijki.
+
+## Czas wykonania [#how-long-it-took]
+
+Po każdym uruchomieniu pasek stanu pokazuje przez 10 sekund podsumowanie, np.:
+
+*Szablon karaoke: wygenerowano 30 linijek z 2 linijek karaoke w 1,50 s. 1 problem szablonu: zobacz dziennik.*
+
+**Widok › Dziennik** zapisuje to samo podsumowanie wraz z czasem pomiaru i czasami poszczególnych szablonów od najwolniejszego (uruchomienia dla zaznaczonych linijek podają tylko swoją część pracy):
+
+```
+Measuring the karaoke lines: 250 ms
+Template line 3 (template line, Romaji): 1.25 s, 6 lines generated
+Code line 1 (code once, Default): 0.4 ms
+```
+
+## Koszt renderowania [#render-cost]
+
+Ciężkie efekty potrafią gubić klatki przy odtwarzaniu. **Wideo › Koszt renderowania** (także w menu kontekstowym wideo; wymaga otwartego wideo, bez domyślnego skrótu) nakłada w lewym górnym rogu czas renderowania bieżącej klatki. Przy libass zlicza również liczbę rysowanych linijek, bitmap, łączną liczbę megapikseli oraz linijek z rozmyciem lub wycinkiem wektorowym.
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="Górna część wideo z dwiema linijkami białego tekstu: Subtitles drawn in 1.2 ms oraz 1 event(s), 3 bitmap(s), 0.18 Mpx"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>Napisy: Jibrill.</figcaption>
+</figure>
+
+Puste klatki pokazują *Brak napisów w tej klatce*. Narzut samego zliczania nie wlicza się do wyświetlanego czasu renderowania.
+
+W [plikach `.hss`](/pl/docs/basics/hss) linijki źródłowe, których wygenerowane linijki przekraczają budżet czasu klatki, pokazują ikonę zegara na końcu komórki Tekst. Kliknij ją, aby otworzyć **Wolne odtwarzanie**, porównać czas w ms z limitem klatki, podejrzeć lżejsze warianty i zastosować jeden z nich albo wyciszyć ostrzeżenie przyciskiem **Nie ostrzegaj o tej linijce**.
+
+## Czego nie ma w HikariSub [#not-in-hikarisub]
+
+Filtr eksportu *Szablon karaoke* przeniesiono do kroku **Zastosuj szablon karaoke** w sekcji [Przed eksportem](/pl/docs/basics/export#before-export) — działa wyłącznie na eksportowanej kopii. Aby zmodyfikować otwarty dokument, użyj makr albo Edytora szablonów.
+
+Różnice względem templatera z Aegisuba 3.2.2:
+
+- **Brak zmiennych globalnych `f` i `err`:** obliczanie `!wyrażenia!` nie wystawia już skompilowanej funkcji ani ostatniego błędu globalnie.
+- **Brak zalewu komunikatów poziomu 5:** wpisy śledzące dla każdej sylaby (*Applying template to one syllable with text: …*) są pomijane nawet przy **Poziomie śledzenia Lua** równym 5 (błędy nadal się zapisują).
+- **Niemierzalny tekst ma szerokość 0:** zapisuje w dzienniku *could not measure text in the Style …* i działa dalej zamiast przerywać błędem Lua.
+- **Migawka stylów na początku uruchomienia:** zmienianie `line.styleref`, `styles` lub `aegisub.text_extents` wewnątrz linijki `code` nie zaburza już pomiarów kolejnych sylab (szablony `char` nadal mierzą znaki przez `aegisub.text_extents`).

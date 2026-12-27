@@ -1,0 +1,165 @@
+---
+title: "Eksport"
+description: "Eksportuj kopię napisów do ASS, SRT, WebVTT, TTML, srv3 i innych formatów, uruchamiaj kroki przed eksportem i wybieraj kodowanie tekstu."
+---
+
+**Plik › Eksportuj jako…** zapisuje kopię pliku w wybranym formacie. Otwarty dokument się nie zmienia: pozostaje plikiem `.hss` albo ASS z tą samą historią cofania i bez oznaczania go jako zmodyfikowany. Jedynym wyjątkiem są zmienione [opcje stylów srv3](#style-options), które zapisują się w pliku. Tekst wpisany w Edytorze linijki, ale jeszcze niezatwierdzony, również trafia do eksportowanej kopii.
+
+Aby zamienić prostszy format napisów bezpośrednio na ASS, użyj opcji [Zapisywanie jako ASS](/pl/docs/basics/files-and-formats#saving-as-ass). W przypadku [plików `.hss`](/pl/docs/basics/hss) format **ASS** eksportuje się tutaj, a nie przez **Zapisz jako…**.
+
+## Okno Eksportuj jako [#the-export-as-window]
+
+- **Format:** jeden z [obsługiwanych formatów](#formats). **ASS** jest dostępny tylko dla dokumentów `.hss` i ASS (*Tylko pliki .hss i ASS mogą być eksportowane jako ASS. Użyj Plik › Zapisz jako…, aby przekonwertować ten dokument.*).
+- **Linijki:** **Wszystkie**, **Zaznaczone** (zaznaczone na Liście napisów) lub **Widoczne** (wiersze pokazywane na Liście napisów po [filtrowaniu](/pl/docs/basics/grid#hiding-lines) i [zwijaniu](/pl/docs/basics/grid#folding-generated-lines)). Przy każdej opcji widać liczbę linijek.
+- **Zapisz do:** domyślnie używa nazwy i folderu otwartego pliku z rozszerzeniem wybranego formatu. Zmiana formatu zmienia rozszerzenie. **Przeglądaj…** pozwala wskazać inne miejsce.
+- **Opcje:** wyświetlane są tylko ustawienia dotyczące wybranego formatu. Dla **ASS** dostępna jest opcja **Wmuksuj do wideo** (*Otwiera Wmuksowanie do MKV z wyeksportowanym plikiem.*); dla plików `.hss` pojawiają się także **Osadź czcionki i grafiki** (domyślnie włączona) oraz **Dołącz karaoke dla Aegisuba** (domyślnie wyłączona).
+- **Wersje** (dla plików `.hss` i wbudowanych formatów): eksport jednej lub kilku wersji jednocześnie. Zobacz [Eksportowanie z `.hss`](#exporting-from-hss).
+- **Przed eksportem:** kroki przetwarzające kopię przed zapisem. Zobacz [Przed eksportem](#before-export).
+- **Kodowanie** dla formatów tekstowych: zobacz [Kodowanie](#encoding).
+
+Przycisk **Eksportuj** zapisuje plik. Jeśli plik o tej nazwie już istnieje, HikariSub pyta przed jego zastąpieniem.
+
+Eksportowane pliki nie mogą mieć rozszerzenia `.hss`: *Eksportowane pliki nie mogą mieć rozszerzenia .hss. Wybierz inną nazwę.* Eksport nie pozwala też nadpisać aktualnie otwartego pliku — do zapisywania zmian w nim służy **Plik › Zapisz**.
+
+HikariSub zapamiętuje format i opcje osobno dla każdego pliku, więc kolejny eksport tego samego dokumentu zaczyna od tych samych ustawień. Plik eksportowany po raz pierwszy przejmuje ustawienia ostatniego eksportu albo [format eksportu projektu](/pl/docs/basics/project-tiers#export-format-and-translation-languages), jeśli projekt go określa.
+
+### Eksportowanie z `.hss` [#exporting-from-hss]
+
+Podczas eksportu otwartego [pliku `.hss`](/pl/docs/basics/hss) HikariSub kompiluje go (wraz z niezapisanymi zmianami i [wygenerowanymi linijkami](/pl/docs/basics/hss#generated-lines)), a dopiero potem uruchamia kroki **Przed eksportem** i zapisuje wynik. Jeśli szablon lub graf zawiera kod Lua, na którego uruchomienie nie wyraziłeś jeszcze zgody, HikariSub zapyta przed jego wykonaniem (*Uruchomić kod Lua z tego pliku?*).
+
+W sekcji **Wersje** (dostępnej dla wbudowanych formatów, bez formatów wtyczek) możesz zaznaczyć dowolną kombinację, aby wyeksportować kilka wersji pliku `.hss` naraz:
+
+- **Wszystko** zapisuje `<nazwa>.<rozsz>`.
+- **Tylko linijki wymuszone** zapisuje `<nazwa>.forced.<rozsz>`.
+- **Bez opisów dźwięków** zapisuje `<nazwa>.no-sdh.<rozsz>`.
+
+Każdy wiersz podaje nazwę wersji, nazwę pliku wynikowego i liczbę linijek (na przykład *Tylko linijki wymuszone · ep.04.forced.ass · 12 linijek*). HikariSub zapamiętuje wybrane wersje na przyszłość. Przy eksporcie więcej niż jednej wersji program pyta przed nadpisaniem istniejących plików i wymienia każdy dodatkowy zapisany plik (*Zapisano też `{file}` · `{count}` linijek*).
+
+W eksporcie **ASS** z pliku `.hss` opcja **Osadź czcionki i grafiki** (domyślnie włączona) dołącza osadzone czcionki i grafiki, a **Dołącz karaoke dla Aegisuba** (domyślnie wyłączona) zachowuje karaoke i szablony w postaci odczytywanej przez Aegisuba.
+
+Jeśli pliku `.hss` nie da się skompilować, nic nie zostanie zapisane:
+
+- **Błąd w pliku:** *Eksport nie powiódł się. Wiersz `{line}` pliku `{file}`: …*
+- **Brak dołączonego pliku:** *Eksport nie powiódł się: nie znaleziono `{file}`, więc jego linijek by brakowało.*
+- **Plik tylko do odczytu:** *Eksport nie powiódł się: ten plik zawiera błąd i jest otwarty tylko do odczytu.*
+- **Zmiany niemożliwe do zapisania:** *Eksport nie powiódł się: niektórych zmian nie można zapisać w pliku .hss. Zapisz plik, aby zobaczyć szczegóły.*
+
+W formacie **Napisy czasowe YouTube (srv3)** zmienione opcje stylów zapisują się z powrotem w pliku `.hss`, z wyjątkiem stylów z dołączonych plików, które zachowują ustawienia ze swoich plików źródłowych.
+
+## Formaty [#formats]
+
+| Format | Rozszerzenie | Czasy | Zachowuje | Opcje |
+| --- | --- | --- | --- | --- |
+| **ASS** | `.ass` | Setne sekundy | Pełny skrypt ASS, style i linijki (tylko z dokumentów `.hss` i ASS) | **Wmuksuj do wideo** (wył.) |
+| **SubRip (SRT)** | `.srt` | Milisekundy | Pogrubienie, kursywa i podkreślenie; wyrównanie jako `{\anN}` | **Wyrównanie jako tagi `{\an}`** (wł.), **Kolory tekstu jako tagi font** (wył.), scalanie (wył.) |
+| **WebVTT** | `.vtt` | Milisekundy | Pogrubienie, kursywa i podkreślenie; pozycje i wyrównanie; kolory, czcionka, obwódka i tło każdego stylu; kolory tekstu | **Pozycje i wyrównanie** (wł.), **Style i kolory** (wł.), **Timing karaoke** (wył.) |
+| **YouTube SBV** | `.sbv` | Milisekundy | Sam tekst | Scalanie |
+| **Zwykły tekst** | `.txt` | Brak | Sam tekst, jedna linijka na wiersz | **Czasy początkowy i końcowy**, **Nazwy aktorów** |
+| **MicroDVD** | `.sub` | Klatki | Pogrubienie, kursywa, podkreślenie, przekreślenie i kolor obejmujące cały wiersz | **Liczba klatek na sekundę**, scalanie |
+| **MPL2** | `.txt` | Dziesiąte sekundy | Kursywa obejmująca cały wiersz | Scalanie |
+| **TMPlayer** | `.txt` | Pełne sekundy, tylko początek | Sam tekst | Brak |
+| **TTML (IMSC1)** | `.ttml` | Milisekundy lub klatki | Czcionka, rozmiar, kolory i obwódka każdego stylu; nieprzezroczyste tło; pogrubienie, kursywa, podkreślenie, przekreślenie i kolory tekstu; góra, środek lub dół z wyrównaniem | **Styl napisów czasowych Netflix** (wył.), **Czasy w klatkach** (wył.), **Język** |
+| **DFXP** | `.dfxp` | Jak TTML | Jak TTML | Jak TTML |
+| **Napisy czasowe YouTube (srv3)** | `.ytt` | Milisekundy | Zakres obsługiwany przez YTSubConverter 1.6.5: zobacz [Napisy czasowe YouTube (srv3)](#youtube-timed-text-srv3) | Opcje dla każdego stylu |
+
+- **Scal nakładające się linijki w jeden napis:** tam, gdzie linijki na siebie zachodzą, przedział dzieli się w każdym punkcie początku i końca, a każdy fragment staje się osobnym napisem zawierającym wszystkie linijki widoczne w tej chwili. Górne linijki idą pierwsze, potem środkowe, potem dolne.
+- **Liczba klatek na sekundę** (dla MicroDVD oraz TTML i DFXP w klatkach) zaczyna od wartości ostatnio użytej dla tego pliku, w przeciwnym razie od klatkażu otwartego wideo, a gdy go brak — od 23.976. Przy otwartym wideo przycisk **Użyj liczby klatek wideo** przywraca wartość z wideo.
+- **Zwykły tekst** z włączoną opcją **Czasy początkowy i końcowy** umieszcza czasy przed tekstem, oddzielone tabulatorami.
+- **TTML (IMSC1)** i **DFXP** to oba dokumenty TTML, przy czym TTML dodatkowo deklaruje profil tekstowy IMSC1. Każdy używany przez linijki styl staje się stylem TTML z czcionką, rozmiarem, kolorami i obwódką do maksymalnej grubości dopuszczanej przez IMSC1. TTML nie obsługuje cienia. Każda linijka trafia do górnego, środkowego lub dolnego pasa obrazu zgodnie z wyrównaniem — do lewej, do środka lub do prawej. Linijka z `\pos` trafia do pasa odpowiadającego jej współrzędnym.
+- **Czasy w klatkach** zapisuje czasy jako numery klatek przy wybranej **Liczbie klatek na sekundę**. **Język** to kod języka napisów, np. `en` albo `pt-BR`, i może pozostać pusty.
+- **Styl napisów czasowych Netflix** stosuje ostrzejsze zasady specyfikacji Netflixa: czasy w klatkach, biały tekst domyślną czcionką i rozmiarem, wyśrodkowany u góry lub u dołu obrazu, oraz wyłącznie kursywa. Raport wymienia kolory, pogrubienie, podkreślenie, przekreślenie i pozycje, które zostały usunięte albo przesunięte.
+- **TMPlayer** nie ma czasów końcowych, więc nakładające się linijki są zawsze scalane, a pusty napis czyści ekran, gdy kolejna linijka nie zaczyna się od razu.
+
+Wtyczki mogą dodawać własne formaty. Pojawiają się one za wbudowanymi, z nazwą wtyczki w nawiasie, i to wtyczka odpowiada za zapis pliku.
+
+## Kodowanie [#encoding]
+
+Opcja **Kodowanie** (dla SRT, YouTube SBV, zwykłego tekstu, MicroDVD, MPL2 i TMPlayer) pozwala zapisać plik w innym kodowaniu znaków. Domyślnie wybrany jest UTF-8, a lista zawiera te same kodowania co [Otwórz ponownie z kodowaniem](/pl/docs/basics/files-and-formats#files-that-arent-utf-8), m.in. Shift-JIS i Windows-1252. WebVTT, TTML, DFXP i srv3 zawsze zapisują się w UTF-8, podobnie jak zapisywanie jako ASS.
+
+- Plik UTF-16 zaczyna się od znacznika kolejności bajtów (BOM).
+- Gdy wybrane kodowanie nie potrafi zapisać części znaków z pliku, nic jeszcze nie trafia na dysk. HikariSub ostrzega (np. „Shift-JIS nie obsługuje wszystkich znaków tego pliku”) i wymienia do 40 problematycznych znaków. **Zapisz mimo to** zastępuje je znakiem zastępczym danego kodowania; **Anuluj** przerywa zapis.
+- Kodowanie zapamiętywane jest razem z pozostałymi opcjami eksportu pliku.
+
+## Przed eksportem [#before-export]
+
+Sekcja **Przed eksportem** wykonuje operacje na kopii pliku przed jego zapisaniem, tak jak filtry eksportu w Aegisubie. Edytowany dokument pozostaje nietknięty.
+
+| Krok | Działanie | Filtr w Aegisubie |
+| --- | --- | --- |
+| **Zastosuj szablony karaoke** | Uruchamia [szablony karaoke](/pl/docs/karaoke/templater) z pliku | Karaoke template |
+| **Przekształć liczbę klatek na sekundę** | Przelicza wszystkie czasy z klatek **Wejściowej liczby klatek na sekundę** na **Wyjściową liczbę klatek na sekundę**. Każda może być **Stała** albo **Zmienna** (z wideo lub z kodów czasowych). **Odwróć przekształcenie** zamienia je miejscami | Transform Framerate |
+| **Usuń tagi** | Usuwa wybrane grupy tagów | Clean Tags |
+| **Ustaw nieznane style na Default** | Przypisuje styl Default linijkom z brakującym stylem | Fix Styles |
+
+Filtry eksportu z wczytanych skryptów również pojawiają się tutaj jako kroki wraz ze swoimi ustawieniami.
+
+Menu tego wiersza oferuje **Brak kroków**, twoje przepisy i przepisy projektu, **Z tego pliku (Aegisub)**, **Zapisz przepis…** oraz **Zarządzaj przepisami…**. **Dodaj kroki** tworzy nową listę z wyłączonymi wszystkimi krokami.
+
+Każdy krok ma pole wyboru do jego włączenia oraz własne ustawienia pod spodem; **Przenieś w górę**, **Przenieś w dół** i **Przenieś na górę** zmieniają kolejność. **Z tego pliku (Aegisub)** wczytuje listę filtrów eksportu zapisaną przez Aegisuba w pliku, a po eksporcie z włączonymi krokami następny zapis zapisuje aktywne kroki pod nazwami Aegisuba, dzięki czemu Aegisub widzi tę samą listę.
+
+Przepis to nazwana lista kroków i ich ustawień, bez wybranego formatu. **Zapisz przepis…** zapisuje bieżący zestaw jako twój albo — w projekcie — jako przepis [projektu](/pl/docs/basics/project-tiers). Przy eksporcie linijek **Zaznaczonych** lub **Widocznych** zachowywane są również linijki utworzone przez kroki (np. przez szablon karaoke).
+
+Błąd w kroku zatrzymuje eksport: nic nie zostaje zapisane, a dokument nie ulega zmianie. Przycisk **Wyłącz i eksportuj** pozwala wyeksportować plik bez tego kroku. Krok ze skryptu, który nie jest wczytany, jest pomijany i eksport idzie dalej; kroku ze skryptu nie można uruchomić, gdy działa makro. Raport wymienia uruchomione kroki. Formaty dodawane przez wtyczki nie uruchamiają kroków przed eksportem.
+
+## Napisy czasowe YouTube (srv3) [#youtube-timed-text-srv3]
+
+Format srv3 to napisy czasowe obsługiwane przez YouTube ze stylami, kolorami i pozycjonowaniem. HikariSub zapisuje go za pomocą portu [YTSubConverter](https://github.com/arcusmaximus/YTSubConverter) 1.6.5 (licencja MIT, wymienionego w **Pomoc › O programie**), a wygenerowany plik jest bajt w bajt identyczny z wynikiem YTSubConvertera. Linijki zapisują się tak, jak wyglądają na wideo. Osadzone w pliku czcionki i grafiki nie są eksportowane, a reguły z sekcji [Co trafia do pliku](#what-goes-out) tu nie obowiązują. Gdy YTSubConverter odrzuciłby plik, nic nie zostaje zapisane, a okno podaje przyczynę.
+
+### Opcje stylów [#style-options]
+
+Po wybraniu srv3 sekcja **Opcje** pokazuje wiersz dla każdego stylu używanego przez wybrane linijki. Przycisk **Pokaż wszystkie style** wyświetla pozostałe.
+
+- **Cień:** sposób rysowania cienia przez YouTube — **Poświata**, **Miękki**, **Twardy** lub **Faza**; można włączyć więcej niż jeden. Opcje są wyszarzone, gdy styl ma Cień równy 0. Obwódka zawsze rysuje się jako poświata.
+- **Karaoke:** kolory tekstu, obwódki i cienia bieżącego słowa albo brak koloru.
+- Styl nazwany tak jak jeden ze stylów YTSubConvertera (np. `YTGlow`) startuje z jego ustawieniami i ma etykietę **YTSubConverter**. Pozostałe style zaczynają od miękkiego cienia i bez karaoke, jak w YTSubConverterze. Kropka i przycisk **Resetuj** oznaczają zmodyfikowany wiersz.
+
+**Eksportuj** zapisuje zmienione opcje w pliku napisów jako jeden krok cofania (*opcje stylów srv3*) i oznacza plik jako zmodyfikowany; okno podaje liczbę zaktualizowanych stylów. **Anuluj** odrzuca zmiany. Zmiana nazwy, usunięcie lub duplikacja stylu w Menedżerze stylów albo w panelu Style przenosi jego opcje. Aegisub i libass je ignorują i zachowują przy zapisie. W plikach `.hss` style pochodzące z dołączonych plików zachowują opcje określone w swoim pliku źródłowym.
+
+### Otwieranie plików srv3 [#opening-srv3-files]
+
+**Plik › Otwórz napisy…** otwiera również pliki `.ytt` i `.srv3` — w oknie wyboru wybierz **Napisy czasowe YouTube (\*.ytt \*.srv3)**. Można je też otwierać z [wiersza poleceń](/pl/docs/reference/command-line#files) i przez upuszczenie na okno programu. HikariSub konwertuje plik z powrotem na ASS dokładnie tak, jak YTSubConverter 1.6.5. Otrzymujesz:
+
+- dziesięć stylów `YT` YTSubConvertera w rozdzielczości 1280×720,
+- czcionki, rozmiary, pogrubienie, kursywę, podkreślenie, kolory i przezroczystość jako tagi oraz pozycje okien jako `\an` i `\pos`,
+- tekst pionowy i pisany od prawej do lewej jako `\ytvert` i `\ytdir`, ruby jako `\ytruby`, indeks dolny i górny jako `\ytsub` i `\ytsup` oraz timing karaoke jako `\k`.
+
+Czasy przesuwają się na granice klatek, a nakładające się linijki wracają podzielone, tak jak zapisuje je YTSubConverter. Po wyeksportowaniu i ponownym otwarciu każda linijka zachowuje tekst, czasy z dokładnością do klatki oraz pogrubienie, kursywę, podkreślenie i kolory.
+
+Plik otwiera się jako nowy, niezapisany dokument ASS — podobnie jak [teksty piosenek](/pl/docs/basics/files-and-formats#opening) — a sam plik `.ytt` nie jest modyfikowany. Zapis pyta o lokalizację pliku `.ass` i podpowiada tę samą nazwę: z `clip.ytt` powstaje `clip.ass`.
+
+Plik, którego YTSubConverter nie potrafi odczytać, nie otwiera niczego. Pojawia się komunikat *Nie udało się zaimportować clip.ytt jako napisów czasowych YouTube.* wraz z powodem, na przykład uszkodzonym XML-em, błędnym kolorem lub niepoprawną sekwencją ruby. Pliki z deklaracją typu dokumentu (DTD) również są odrzucane.
+
+## Co trafia do pliku [#what-goes-out]
+
+- Tylko linijki dialogowe. Komentarze są pomijane.
+- Linijka bez widocznej treści (np. rysunek albo pusty tekst) oraz linijka o zerowym czasie trwania zostają pominięte. Zwykły tekst zachowuje linijki o zerowej długości, ponieważ nie zapisuje czasów.
+- Formaty z czasami sortują linijki według czasu początkowego. Zwykły tekst zachowuje kolejność z pliku.
+- `\N` rozpoczyna nowy wiersz: `|` w MicroDVD, MPL2 i TMPlayer oraz spację w zwykłym tekście. `\n` zamienia się w spację, chyba że [Styl zawijania](/pl/docs/basics/files-and-formats#the-files-properties) pliku to **2: Bez zawijania** — wtedy daje nowy wiersz. `\h` zmienia się w spację niełamliwą.
+- Komentarze w nawiasach klamrowych bez tagów są usuwane. Spacje na początku i końcu każdego wiersza są przycinane, a puste wiersze usuwane, ponieważ pusty wiersz kończy napis w SRT, WebVTT i SBV.
+- Tagi karaoke są usuwane z zachowaniem samego tekstu. WebVTT z włączoną opcją **Timing karaoke** zachowuje czas każdej sylaby.
+
+## Czego eksport nie mógł zachować [#what-each-export-couldnt-keep]
+
+Po zapisie okno podaje, ile linijek wyeksportowano, a ile pominięto. Poniżej wypisuje każdą linijkę, która straciła część cech albo została przybliżona, wraz z jej numerem. Kliknięcie wpisu zaznacza tę linijkę na Liście napisów.
+
+| Komunikat w raporcie | Gdy linijka zawiera |
+| --- | --- |
+| Usunięto rysunek | Rysunek (`\p1` i wyżej) |
+| Usunięto wycinek | `\clip` lub `\iclip` |
+| Usunięto animację (`\t`) | `\t` |
+| Usunięto ruch | `\move`. W WebVTT pojawia się **Ruch zachowany jako pozycja początkowa** |
+| Usunięto zanikanie | `\fad` lub `\fade` |
+| Usunięto obrót lub pochylenie | `\org` albo obrót lub pochylenie inne niż 0 |
+| Usunięto tagi czcionki, rozmiaru, skali lub odstępów | `\fn`, `\fs`, `\fscx`, `\fscy` lub `\fsp` |
+| Usunięto obwódkę, cień, rozmycie, przezroczystość lub inne kolory | Obwódki, cienie, `\be`, `\blur`, przezroczystość, `\2c`, `\3c` lub `\4c` |
+| Usunięto kolor tekstu | `\c` lub `\1c`, gdy format albo jego opcje tego nie obsługują |
+| Usunięto część tagów pogrubienia, kursywy, podkreślenia lub przekreślenia | `\b`, `\i`, `\u` lub `\s`, gdy format ich nie obsługuje. SRT i WebVTT tracą tylko przekreślenie |
+| Usunięto pozycję lub wyrównanie | `\pos` lub wyrównanie inne niż dół-środek, gdy format albo jego opcje ich nie obsługują |
+| Pozycja przybliżona do najbliższego regionu | W TTML i DFXP: `\pos` lub marginesy inne niż używane w większości linijek. W stylu Netflixa także linijka przeniesiona na górę lub dół |
+| Usunięto timing karaoke | Tagi karaoke, z wyjątkiem WebVTT z włączonym **Timingiem karaoke** |
+| Usunięto efekt przewijania | Efekt `Banner;`, `Scroll up;` lub `Scroll down;` |
+| Scalono z nakładającymi się linijkami | Napis współdzielony z nakładającą się linijką |
+
+Dla srv3 raport wymienia elementy pomijane przez YTSubConverter: rysunki, wycinki, obrót i `\org`, `\fscx`, `\fscy` i `\fsp`, tagi obwódki, cienia i rozmycia, `\s1`, `\a`, `\kf`, `\ko` i `\K` oraz efekty Banner i Scroll.
+
+**Zamknij** zamyka okno. **Kopiuj listę** kopiuje raport do schowka, a **Pokaż plik** otwiera folder z wyeksportowanym plikiem.

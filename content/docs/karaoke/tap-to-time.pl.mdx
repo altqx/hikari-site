@@ -1,0 +1,166 @@
+---
+title: "Timing stukaniem"
+description: "Ustawiaj timing sylab karaoke ze słuchu, stukając spacją w rytm piosenki, ze zwolnionym odtwarzaniem i kalibracją opóźnienia."
+---
+
+import tappingLight from './images/tap-tapping-light.webp';
+import tappingDark from './images/tap-tapping-dark.webp';
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+import needsSplitLight from './images/tap-needs-split-light.webp';
+import needsSplitDark from './images/tap-needs-split-dark.webp';
+import calibrationLight from './images/tap-calibration-light.webp';
+import calibrationDark from './images/tap-calibration-dark.webp';
+
+Timing stukaniem pozwala ustawiać karaoke ze słuchu. Gdy gra piosenka, stukasz <kbd>Spację</kbd> na każdą śpiewaną sylabę, a HikariSub zapisuje tagi `\k`. Po dokończeniu linijki program od razu ją zatwierdza i przechodzi do następnej bez przerywania odtwarzania.
+
+W menu Stukania pod nagłówkiem **Każda sylaba** wybierasz jeden z dwóch trybów:
+
+- **Przytrzymaj klawisz: puszczenie zostawia przerwę** (domyślnie): naciśnięcie <kbd>Spacji</kbd> zaczyna sylabę, puszczenie ją kończy, a pauzy między puszczeniem a kolejnym naciśnięciem zapisują się jako puste sylaby przerw.
+- **Naciśnij klawisz: bez przerw**: każde naciśnięcie kończy poprzednią sylabę i od razu zaczyna następną.
+
+Pierwsze naciśnięcie wyznacza czas początkowy linijki, a koniec ostatniej sylaby jej czas końcowy. Podział na sylaby pochodzi z podziału linijki (zobacz [Dzielenie i łączenie](/pl/docs/karaoke/split-and-join)). Znaczniki czasowe odpowiadają czasowi utworu, więc stukanie przy spowolnionym odtwarzaniu daje dokładnie takie same czasy.
+
+## Rozpoczynanie [#starting]
+
+Timing stukaniem wymaga otwartego audio w trybie **Karaoke** panelu Audio (włączanym automatycznie przez [układ Karaoke](/pl/docs/customize/layouts)). Możesz uruchomić go na trzy sposoby:
+
+- Kliknij przycisk **Stukaj** obok **Automatycznego podziału** na pasku panelu Audio (pozostaje wciśnięty, dopóki tryb jest aktywny).
+- Naciśnij <kbd>Y</kbd>, gdy panel Audio ma fokus klawiatury.
+- Zaznacz **Timing stukaniem** w **Opcjach timingu stukaniem** (menu ze strzałką obok przycisku Stukaj).
+
+W wąskim panelu Stukaj chowa się pod **»** jako **Timing stukaniem** i **Opcje timingu stukaniem**. <kbd>Shift</kbd>+kliknięcie przycisku Stukaj pozwala zmienić jego skrót.
+
+Stukanie zaczyna się na aktywnej linijce, przenosi fokus do panelu Audio i uruchamia odtwarzanie od sekundy przed początkiem linijki aż do końca ścieżki audio.
+
+<figure>
+  <ThemedImage
+    light={tappingLight}
+    dark={tappingDark}
+    alt="Panel Audio w trakcie timingu stukaniem: pasek stukania pokazuje Stukanie, Linijka 2, sylaby ki mi no na mae z przytrzymanym no oraz › koro; pod literami ki i mi to wystukane bloki, za nimi zakreskowana przerwa, a no rośnie razem ze znacznikiem odtwarzania"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+  <figcaption>Przytrzymywanie sylaby *no* po *ki*, *mi* i krótkiej przerwie.</figcaption>
+</figure>
+
+## Pasek stukania [#the-tap-bar]
+
+Gdy tryb jest włączony, pasek nad przebiegiem fali pokazuje od lewej do prawej: stan (**Stukanie** z czerwoną kropką, **Zatrzymano** z kwadratem albo **Gotowe** z okręgiem), numer **Linijki**, etykiety sylab (przyciemnione po wystukaniu, wypełnione w trakcie przytrzymywania, obwiedzione dla kolejnej), następną linijkę po **›**, ewentualny komunikat stanu oraz przyciski akcji po prawej (**Cofnij** i **Zatrzymaj** podczas stukania; **Wznów** i **Przywróć linijkę** po zatrzymaniu).
+
+Na przebiegu fali pod spodem wystukane sylaby widać jako podpisane bloki, przytrzymywana sylaba rośnie wraz ze znacznikiem odtwarzania, a przerwy są zakreskowane.
+
+## Klawisze [#keys]
+
+W trybie stukania panel Audio przechwytuje <kbd>Spację</kbd>, <kbd>Backspace</kbd> i <kbd>Esc</kbd> przed innymi skrótami (łącznie ze <kbd>Spacją</kbd> odtwarzania wideo). Przytrzymane klawisze nie powtarzają się automatycznie.
+
+| Klawisz | Stukanie | Gotowe lub Zatrzymano |
+| --- | --- | --- |
+| <kbd>Spacja</kbd> | Wystukaj sylabę | Rozpocznij lub wznów |
+| <kbd>Backspace</kbd> | Cofnij przytrzymywaną oraz ostatnią wystukaną sylabę i odtwórz od 2 s wcześniej | To samo bez ponownego odtwarzania |
+| <kbd>Shift</kbd>+<kbd>Backspace</kbd> | Wyczyść stuknięcia z całej linijki i odtwórz od 2 s przed linijką | To samo |
+| <kbd>Esc</kbd> lub <kbd>H</kbd> | Zatrzymaj z zachowaniem stuknięć | <kbd>Esc</kbd> zamyka tryb stukania |
+| <kbd>Y</kbd> | Zakończ tryb stukania | Zakończ tryb stukania |
+| <kbd>[</kbd> <kbd>]</kbd> | Wolniejsze / szybsze odtwarzanie | Wolniejsze / szybsze odtwarzanie |
+
+Stuknięcia rejestruje wyłącznie <kbd>Spacja</kbd>. Pozostałe skróty panelu Audio, polecenia sylab oraz przyciski Zatwierdź zmiany, Poprzednia linijka, Następna linijka, Dodaj wstęp i Dodaj zakończenie czekają aż do zatrzymania stukania. Jeśli panel Audio straci fokus podczas przytrzymywania <kbd>Spacji</kbd> (na przykład gdy klikniesz Listę napisów), przytrzymywana sylaba kończy się natychmiast.
+
+## Jak stuknięcia zamieniają się w czasy [#how-taps-become-times]
+
+- Każde stuknięcie zapisuje czas odtwarzania pomniejszony o skalibrowane opóźnienie i zaokrąglony do 10 ms.
+- Przerwy krótsze niż 30 ms łączą się z poprzedzającą sylabą.
+- Każda sylaba trwa co najmniej 10 ms.
+- Znaczniki czasowe nigdy nie cofają się wstecz: stuknięcie wcześniej niż ostatnia granica (na przykład po cofnięciu i ponownym odsłuchu) przyciąga się do tej granicy.
+- Każda sylaba zachowuje swój typ tagu (`\k`, `\kf` lub `\ko`), a przerwy dziedziczą typ tagu poprzedzającej sylaby.
+
+Przykład wystukania sylab *ki*, *mi* i *no* (z tagiem `\kf`) z krótką przerwą po *mi*:
+
+```
+Taps     ki 1.20–1.50 s, mi 1.50–1.80 s, no 1.90–2.25 s
+Line     0:00:01.20 to 0:00:02.25
+Text     {\k30}ki{\k30}mi{\k10}{\kf35}no
+```
+
+W trybie przytrzymywania linijka kończy się w momencie puszczenia ostatniej sylaby. W trybie bez przerw kończy się przy kolejnym naciśnięciu po początku ostatniej sylaby — to samo naciśnięcie od razu rozpoczyna pierwszą sylabę kolejnej linijki.
+
+Przełączenie między oboma trybami podczas przytrzymywania sylaby odrzuca tę sylabę.
+
+## Linijka po linijce [#line-after-line]
+
+Każda ukończona linijka zapisuje się jako jeden krok cofania *Timing stukaniem*, aktywuje kolejną linijkę, odświeża pasek i nie przerywa odtwarzania. Po ostatniej linijce odtwarzanie zatrzymuje się, a pasek wyświetla komunikat *Wszystkie linijki są wystukane.*
+
+Zaznaczenie innej linijki w trakcie stukania (na Liście napisów lub przyciskami Poprzednia/Następna linijka) uruchamia stukanie tej linijki od sekundy przed jej początkiem.
+
+Jeśli linijka nie może przyjąć nowego timingu (na przykład dlatego, że w Edytorze linijki czeka niepoprawna zmiana), nic nie jest zapisywane, odtwarzanie zatrzymuje się, a pasek pokazuje *Nie zastosowano: linijka nie może przyjąć tych czasów.*
+
+Gdy odtwarzanie dojdzie do końca ścieżki audio, ewentualna przytrzymywana sylaba kończy się w tym miejscu.
+
+## Zatrzymywanie i poprawianie [#stopping-and-correcting]
+
+- **Zatrzymaj** (<kbd>Esc</kbd>) odrzuca przytrzymywaną sylabę, zachowuje już wystukane, zatrzymuje odtwarzanie i pokazuje postęp, na przykład *Wystukano 3 z 5*.
+- **Wznów** (<kbd>Spacja</kbd>) uruchamia odtwarzanie od dwóch sekund przed końcem ostatniej wystukanej sylaby (albo sekundy przed linijką, jeśli jeszcze żadnej nie wystukano).
+- **Przywróć linijkę** odrzuca wszystkie stuknięcia z bieżącej linijki bez zmiany napisów.
+- <kbd>Backspace</kbd> cofa przytrzymywaną sylabę (jeśli trwa) oraz ostatnią wystukaną (*Cofnięto „mi”*) i odtwarza od dwóch sekund przed najwcześniejszym cofniętym stuknięciem. <kbd>Shift</kbd>+<kbd>Backspace</kbd> czyści całą linijkę (*Cofnięto linijkę*). Powtórka nigdy nie cofa się przed początek ścieżki audio.
+
+Wszystkie te akcje dotyczą wyłącznie aktualnie stukanej linijki. Już zatwierdzone linijki cofniesz poleceniem **Edycja › Cofnij** (po jednym kroku *Timing stukaniem* na linijkę).
+
+## Zamykanie trybu stukania [#leaving-tap-mode]
+
+Naciśnij <kbd>Y</kbd>, odznacz przycisk Stukaj, wybierz **Zatrzymaj stukanie** albo naciśnij <kbd>Esc</kbd> w stanie Gotowe lub Zatrzymano. Odtwarzanie zatrzyma się, a niedokończona linijka zachowa poprzedni timing. Wyjście z trybu Karaoke albo zamknięcie lub podmiana audio również kończy tryb stukania.
+
+## Co właściwie stukasz [#what-you-tap]
+
+Timing stukaniem korzysta z podziału linijki z dwiema poprawkami: puste sylaby są pomijane (ponowne stukanie zastępuje więc stare przerwy), a sylaby złożone wyłącznie ze spacji łączą się z poprzednią sylabą.
+
+Linijek jednosylabowych nie da się wystukać, bo stukanie wyznaczyłoby wyłącznie początek i koniec linijki; pasek wyświetla komunikat *Ta linijka to jedna sylaba. Najpierw ją podziel, potem stukaj.* Kliknij **Automatyczny podział** na pasku i naciśnij <kbd>Spację</kbd>.
+
+<figure>
+  <ThemedImage
+    light={needsSplitLight}
+    dark={needsSplitDark}
+    alt="Pasek stukania z napisem Gotowe, Linijka 1, hibiku, Ta linijka to jedna sylaba. Najpierw ją podziel, potem stukaj. oraz przyciskiem Automatyczny podział po prawej"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+</figure>
+
+## Wolniejsze odtwarzanie [#slower-playback]
+
+Odtwarzanie można spowolnić do 25, 33, 50, 75 lub 100% z zachowaniem wysokości dźwięku. Prędkość działa w całym panelu Audio (także w trybie Linijka) i jest zapamiętywana między sesjami. Zmienisz ją w podmenu **Prędkość** w menu Stukania, w podmenu **Prędkość** przy ikonie głośnika (**Głośność i urządzenie wyjściowe**) albo klawiszami <kbd>[</kbd> (**Wolniej**) i <kbd>]</kbd> (**Szybciej**) — nawet w trakcie stukania. Poniżej 100% przycisk głośnika wyświetla wartość procentową (np. *50*).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Menu Stukania: Timing stukaniem ze skrótem Y, sekcja Każda sylaba z wybranym Przytrzymaj klawisz: puszczenie zostawia przerwę oraz Naciśnij klawisz: bez przerw, Przyklejaj do początków wokalu, Prędkość ustawiona na 50% oraz Kalibruj opóźnienie… przy 0 ms"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+  <figcaption>Menu Stukania z prędkością ustawioną na 50%.</figcaption>
+</figure>
+
+W menu Stukania znajdziesz też opcję **Przyklejaj do początków wokalu**, która wyrównuje naciśnięcia do początków śpiewanych sylab (zobacz [Przyklejanie do początków wokalu](/pl/docs/karaoke/onset-snap)).
+
+## Kalibracja opóźnienia [#calibrating-the-latency]
+
+Bufory wyjścia audio i czas reakcji człowieka wprowadzają niewielkie opóźnienie między usłyszeniem dźwięku a naciśnięciem klawisza. Wystarczy zmierzyć je raz, a HikariSub będzie je odejmować od każdego stuknięcia.
+
+Otwórz **Kalibruj opóźnienie…** w menu Stukania (pozycja pokazuje bieżącą wartość). Okno **Kalibracja opóźnienia stukania** odtwarza 16 sygnałów w tempie 100 BPM; naciskaj <kbd>Spację</kbd> przy każdym sygnale. Pierwsze cztery sygnały są próbne i nie wliczają się do pomiaru.
+
+<figure>
+  <ThemedImage
+    light={calibrationLight}
+    dark={calibrationDark}
+    alt="Okno Kalibracja opóźnienia stukania: komunikat Naciśnij Spacja przy każdym sygnale., rząd 16 kółek z dziewięcioma wypełnionymi, pasek naciśnięć od 0 do 200 ms z linią mediany, pole Opóźnienie, rozrzut oraz przyciski Zacznij od nowa, Zastosuj i Anuluj"
+    width={480}
+    height={237}
+    className="rounded-lg border"
+  />
+</figure>
+
+Pasek nanosi opóźnienie każdego naciśnięcia w milisekundach po sygnale, odrzuca wartości skrajne i jako **Opóźnienie** wylicza medianę wraz z rozrzutem. Po zebraniu sześciu mierzonych sygnałów pole **Opóźnienie** aktualizuje się automatycznie, o ile nie wpisałeś wartości ręcznie.
+
+Kliknij **Zastosuj** (<kbd>Enter</kbd>), aby zachować wynik, **Anuluj** (<kbd>Esc</kbd>), aby go odrzucić, albo **Zacznij od nowa**, aby powtórzyć sygnały. Po zakończeniu serii możesz również wpisać ręcznie dowolną wartość od −200 do 500 ms (domyślnie 0 ms).

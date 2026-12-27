@@ -1,0 +1,124 @@
+---
+title: "Konta i synchronizacja"
+description: "Opcjonalne logowanie przez GitHub do synchronizacji ustawień i wtyczek, przechowywania do 100 stylów w chmurze oraz klonowania repozytoriów GitHub."
+---
+
+**Konto HikariSub** jest opcjonalne i bezpłatne. Każda funkcja edycji działa offline bez logowania.
+
+Logowanie przez GitHub (`accounts.hikarisub.org`) dodaje na Twoich komputerach cztery możliwości:
+
+- **Szyfrowaną synchronizację ustawień** z historią 20 wersji i rozwiązywaniem konfliktów
+- **Style w chmurze** (do 100 zapisanych stylów w Menedżerze stylów)
+- **Synchronizację wtyczek** z weryfikacją podpisu i zatwierdzaniem uprawnień osobno na każdym komputerze
+- **Klonowanie repozytoriów GitHub** ze strony startowej, z menu Plik lub z panelu Kontrola wersji
+
+Konto HikariSub nie obejmuje żadnych funkcji AI: brak hostowanych modeli, brak synchronizacji wątków czatu AI i brak rozliczeń za AI.
+
+<Callout>
+**Plik › Ustawienia › Konto** to Twoje opcjonalne konto HikariSub (synchronizacja, Style w chmurze, klonowanie z GitHuba, eksport i usuwanie danych). **Plik › Ustawienia › Konta** to osobna strona na logowania do serwerów Git (GitHub, GitLab i Forgejo), z których korzysta [Kontrola wersji](/pl/docs/basics/source-control#connecting-github-gitlab-and-forgejo) do wypychania, pobierania i przeglądania pull requestów.
+</Callout>
+
+## Logowanie [#signing-in]
+
+1. Kliknij **Zaloguj się** na pasku tytułu albo otwórz **Plik › Ustawienia › Konto** i kliknij **Zaloguj się przez GitHub**.
+2. Dokończ logowanie w przeglądarce. HikariSub prosi wyłącznie o dostęp do odczytu profilu GitHub (`read:user`), aby zidentyfikować konto, a następnie odrzuca token OAuth GitHuba na serwerze.
+3. Wróć do HikariSub. Podczas oczekiwania na logowanie menu na pasku tytułu udostępnia opcje **Otwórz przeglądarkę ponownie** i **Anuluj logowanie**.
+
+Tokeny sesji pozostają w lokalnym, nieromującym magazynie poświadczeń tego komputera (lokalne poświadczenia użytkownika w systemie Windows, lokalny pęk kluczy w systemie Linux) i nigdy nie trafiają do zwykłych plików ani dzienników.
+
+Po zalogowaniu na pasku tytułu pojawia się Twój okrągły awatar z GitHuba (lub inicjały, z kropką ostrzegawczą, gdy synchronizacja wymaga uwagi). Kliknięcie otwiera menu **Konto HikariSub** ze stanem synchronizacji (*Zalogowano*, *Synchronizacja wyłączona*, *Zsynchronizowano*, *Synchronizowanie…*, *Synchronizacja wstrzymana*, *Konflikt synchronizacji*, *Offline* lub *Sesja wygasła · Zaloguj się ponownie*) i poleceniami:
+
+- **Synchronizacja**: synchronizuje natychmiast
+- **Style w chmurze**: otwiera Menedżer stylów na warstwie Chmura i pokazuje wykorzystanie limitu (`liczba / 100`)
+- **Zarządzaj kontem**: otwiera **Plik › Ustawienia › Konto**
+- **Wyloguj się**: wylogowuje z tego komputera bez usuwania lokalnych plików ani danych na serwerze
+
+## Synchronizacja ustawień i danych osobistych [#syncing-settings-and-personal-data]
+
+Synchronizacja wymaga ręcznego włączenia. Samo logowanie niczego nie wysyła.
+
+1. Po zalogowaniu okno **Włączyć synchronizację?** (lub sekcja **Plik › Ustawienia › Konto › Synchronizacja**) pozwala wybrać rodzaje danych i kliknąć **Włącz synchronizację** (albo **Nie teraz**).
+2. Opcja **Synchronizuj ustawienia i dane osobiste między komputerami** włącza lub wyłącza synchronizację w dowolnej chwili, a pola pod **Co synchronizować** sterują poszczególnymi kategoriami:
+
+| Rodzaj danych | Co się synchronizuje |
+| --- | --- |
+| **Ustawienia** | Przenośne preferencje z `settings.toml` (motyw, czcionki, język, edytor, Lista napisów, eksport i paski narzędzi) |
+| **Skróty klawiszowe** | Twoje własne skróty klawiszowe |
+| **Układy** | Zapisane układy obszaru roboczego |
+| **Osobiste fragmenty i biblioteka węzłów** | Zapisane osobiste fragmenty oraz grafy w bibliotece efektów węzłowych |
+| **Presety karaoke i szablonów** | Osobiste presety karaoke i szablonów oraz zsynchronizowane [szablony przepływów pracy studia](/pl/docs/ai/agent) (`ai-workflows`, oczyszczone z sekretów i lokalnych ścieżek) |
+| **Osobiste katalogi stylów** | Twoje osobiste katalogi w Menedżerze stylów |
+| **Wtyczki (lista, stan włączenia i ustawienia niepoufne)** | Lista wtyczek, stan włączenia i ich niepoufne ustawienia (zobacz [Synchronizacja wtyczek](#plugin-sync)) |
+
+Kliknij **Synchronizuj teraz** w **Plik › Ustawienia › Konto › Synchronizacja** (albo **Synchronizacja** w menu na pasku tytułu), aby zsynchronizować od razu.
+
+### Czego aplikacja nigdy nie synchronizuje [#what-never-syncs]
+
+Sekrety, ustawienia sprzętowe tego komputera, lokalne ścieżki i decyzje o zaufaniu zawsze pozostają lokalne:
+
+- Klucze API, tokeny logowania, tajne ustawienia wtyczek oraz konta serwerów Git (`hosts.instances`)
+- Zaufane foldery, zaufane skrypty i zaufanie dla Lua w `.hss` (`trust.*`)
+- Ustawienia AI, dostawcy, modele i wątki (`ai.*`)
+- Urządzenia wyjścia audio, sprzętowe dekodowanie wideo, wybór renderera napisów i styl paska tytułu
+- Lokalne ścieżki folderów i programów (`Folder czcionek`, folder zbierania czcionek, `Program Git`, `Folder MKVToolNix`, edytor skryptów)
+- Ustawienia aktualizacji (`updater.*`), dostęp wtyczek do sieci (`plugins.network`), ostatnie pliki i Projekty, układ i położenie otwartych okien oraz `privacy.usageDataId`
+
+### Historia wersji i resetowanie synchronizacji [#version-history-and-resetting-sync]
+
+- **Historia…** otwiera **Historię synchronizacji**, która przechowuje na serwerze do **20 ostatnich wersji** dla każdego rodzaju danych. Zaznacz wersję, aby sprawdzić liczbę wpisów i ich podgląd, a potem kliknij **Przywróć tę wersję**, aby do niej wrócić.
+- **Resetuj synchronizację…** zastępuje zsynchronizowane dane na serwerze kopią z tego komputera. Style w chmurze pozostają bez zmian.
+
+### Rozwiązywanie konfliktów synchronizacji [#resolving-sync-conflicts]
+
+Gdy ten sam rodzaj danych zmieni się na dwóch komputerach przed synchronizacją, pasek u góry informuje o konflikcie (*Konflikt synchronizacji: …*) i daje trzy możliwości:
+
+- **Zachowaj z tego komputera**: wysyła lokalną kopię na serwer
+- **Zachowaj z drugiego**: pobiera wersję z serwera
+- **Porównaj…**: otwiera okno **Porównaj konflikt synchronizacji** z kolumnami **Ten komputer** i **Inny komputer**, gdzie dla każdego wpisu wybierasz **Użyj mojej** lub **Użyj drugiej**, a na koniec klikasz **Zastosuj wybory**
+
+## Style w chmurze [#cloud-styles]
+
+Zalogowane konto pozwala przechowywać do **100 stylów w chmurze** w [Menedżerze stylów](/pl/docs/basics/styles#cloud-styles).
+
+Otwórz warstwę **Chmura** w Menedżerze stylów (albo wybierz **Style w chmurze** z menu konta na pasku tytułu), aby przejrzeć zsynchronizowane style i wykorzystanie limitu (`liczba / 100`). Przycisk **Zapisz w chmurze** kopiuje style z aktywnego pliku lub katalogu do chmury, a **Kopiuj do katalogu** kopiuje style z chmury do aktywnego katalogu lokalnego.
+
+Style w chmurze zapisują nazwy czcionek, dzięki czemu HikariSub ostrzega, jeśli na drugim komputerze brakuje używanej czcionki; same pliki czcionek nigdy nie są wysyłane. W trybie offline zapisane w pamięci podręcznej style w chmurze pozostają widoczne tylko do odczytu.
+
+## Synchronizacja wtyczek [#plugin-sync]
+
+Gdy w sekcji **Co synchronizować** zaznaczona jest opcja **Wtyczki (lista, stan włączenia i ustawienia niepoufne)**, HikariSub synchronizuje listę używanych wtyczek z Katalogu wtyczek, ich stan włączenia oraz niepoufne ustawienia.
+
+Zsynchronizowane wtyczki z Katalogu wtyczek nigdy nie instalują się po cichu. Pojawiają się w [panelu Wtyczki](/pl/docs/plugins/using-plugins#syncing-plugins-across-computers) w sekcji **Oczekujące na zatwierdzenie (zsynchronizowane)**, gdzie każdy komputer weryfikuje podpis z Katalogu wtyczek i wyświetla uprawnienia po kliknięciu **Przejrzyj i zainstaluj…** (możesz też wybrać **Pomiń**, aby nie instalować wtyczki na tym komputerze).
+
+Wtyczki zainstalowane z lokalnego pliku `.hikariplugin` widać wyłącznie na liście tylko do odczytu **Z innego komputera (zainstalowana z pliku)**; sam plik nigdy nie jest synchronizowany ani instalowany automatycznie. Poufne ustawienia wtyczek pozostają lokalne i nie podlegają synchronizacji.
+
+## Klonowanie repozytoriów GitHub [#cloning-github-repositories]
+
+Po zalogowaniu na konto HikariSub możesz klonować repozytoria przez **Klonuj repozytorium…** ze [strony startowej](/pl/docs/get-started/tour#the-home-page), z menu **Plik › Klonuj repozytorium…** albo z menu **⋯** panelu **Kontrola wersji**.
+
+Publiczne repozytoria pojawiają się pod nagłówkiem **Twoje repozytoria GitHub** z polem **Filtruj repozytoria…** i przyciskiem **Odśwież**.
+
+Aby uwzględnić również prywatne repozytoria, kliknij **Uwzględnij prywatne repozytoria…** w oknie klonowania (albo **Połącz prywatne repozytoria…** w **Plik › Ustawienia › Konto › Klonowanie z GitHuba**) i połącz aplikację GitHub **HikariSub Repository Reader** z dostępem tylko do odczytu (`Contents: read`, `Metadata: read`). Prywatne repozytoria dostają wtedy oznaczenie **Prywatne**, a klonowanie korzysta z krótkotrwałego tokenu ograniczonego wyłącznie do `https://github.com`. Kliknij **Rozłącz** w sekcji **Klonowanie z GitHuba**, aby odłączyć aplikację.
+
+Aplikacja do klonowania działa tylko do odczytu — nigdy nie wypycha zmian ani nie otwiera pull requestów. Do commitów, wypychania, pobierania i pull requestów służy logowanie do serwera Git w **Plik › Ustawienia › Konta**: zobacz [Kontrola wersji](/pl/docs/basics/source-control#connecting-github-gitlab-and-forgejo).
+
+## Prywatność, szyfrowanie, eksport i usuwanie konta [#privacy-encryption-export-and-deletion]
+
+Otwórz **Plik › Ustawienia › Konto › Twoje dane i prywatność**:
+
+- **Szyfrowanie zarządzane przez serwer:** zsynchronizowane dane i Style w chmurze są szyfrowane w spoczynku na serwerach HikariSub za pomocą szyfrowania kopertowego przypisanego do konta (`AES-256-GCM`) z kluczami przechowywanymi przez HikariSub, a odszyfrowywane w pamięci tylko podczas obsługi uwierzytelnionego żądania. **Nie jest to szyfrowanie end-to-end.**
+- **Brak powiązania z telemetrią i raportami awarii:** Twoje konto HikariSub, login GitHub i tokeny sesji nigdy nie są łączone z anonimowymi danymi o użytkowaniu ani raportami awarii, a przed wysłaniem raportu awarii usuwane są z niego prefiksy tokenów konta i GitHuba. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#hikarisub-accounts-and-sync).
+- **Przeczytaj politykę prywatności** otwiera `https://hikarisub.org/privacy`.
+- **Pobierz moje dane…** zapisuje plik JSON z profilem konta, zsynchronizowanymi migawkami i Stylami w chmurze.
+- **Usuń moje konto…** trwale usuwa z serwera konto HikariSub, wszystkie zsynchronizowane migawki i Style w chmurze po wpisaniu Twojego loginu GitHub i kliknięciu **Trwale usuń konto**. Lokalne pliki na komputerze pozostają nietknięte.
+
+## Limity [#quotas]
+
+| Limit | Wartość |
+| --- | --- |
+| Style w chmurze na konto | 100 |
+| Wersje w historii synchronizacji na rodzaj danych | 20 |
+| Pojedyncza migawka `settings`, `shortcuts` lub `plugins` | 512 KB (przed szyfrowaniem) |
+| Pojedyncza migawka `layouts`, `snippets_and_nodes`, `presets` lub `style_catalogues` | 2 MB (przed szyfrowaniem) |
+| Pojedynczy styl w chmurze | 16 KB (przed szyfrowaniem) |
+| Łączne szyfrowane miejsce na konto (bieżące dane, historia i Style w chmurze) | 25 MB |

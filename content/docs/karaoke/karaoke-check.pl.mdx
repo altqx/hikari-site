@@ -1,0 +1,80 @@
+---
+title: "Sprawdzanie karaoke"
+description: "Wykrywaj linijki karaoke z niezgodną sumą czasów, sylabami o zerowej długości lub spoza zakresu linijki, niezamkniętymi tagami i rozbieżnościami edytora audio."
+---
+
+**Napisy › Sprawdź karaoke** otwiera okno **Sprawdź karaoke**, które wypisuje wszystkie problemy z karaoke w aktywnym dokumencie (po jednym wierszu na problem). Zaznacz wiersz, aby przejść do danej linijki, popraw ją w Edytorze linijki, na Liście napisów lub w panelu Audio, a następnie kliknij **Sprawdź ponownie**.
+
+Okno działa tylko do odczytu — nigdy nie modyfikuje pliku i nie dodaje nic do historii cofania.
+
+## Otwieranie okna [#opening-the-window]
+
+Wybierz **Napisy › Sprawdź karaoke** (pod **Sprawdź pisownię**) przy otwartym dokumencie napisów. Polecenie nie ma domyślnego skrótu — kliknij je w menu z klawiszem <kbd>Shift</kbd> albo przypisz skrót w [Skrótach klawiszowych](/pl/docs/customize/hotkeys).
+
+Wybranie polecenia uruchamia świeże sprawdzenie i przywołuje okno na wierzch, jeśli jest już otwarte. Możesz normalnie edytować napisy przy otwartym oknie, a HikariSub pamięta jego rozmiar i położenie. Kliknij **Pomoc** na pasku tytułu lub naciśnij <kbd>F1</kbd>, aby otworzyć ten przewodnik.
+
+## Lista [#the-list]
+
+Wiersze układają się w kolejności linijek i mają trzy kolumny: **Linijka** (numer na Liście napisów), **Sprawdzenie** (która reguła zgłosiła problem) oraz **Szczegóły** (co dokładnie jest nie tak). Jeśli błędów brak, okno pokazuje *Nie znaleziono problemów z karaoke*.
+
+Na liście mieści się do 1000 problemów naraz. Powyżej tego limitu informacja pod spodem podaje resztę, np. *Jeszcze 1234 problemów poza listą; popraw te i sprawdź ponownie*.
+
+## Wykrywane problemy [#the-checks]
+
+| Sprawdzenie | Szczegóły | Znaczenie |
+| --- | --- | --- |
+| **Niezamknięta sylaba** | Tag karaoke nie ma czasu trwania albo ma niezamknięty blok tagów | Tag taki jak `{\k}` nie ma liczby albo `{` nie ma zamykającego `}` |
+| **Nieodczytywane przez edytor audio** | Żaden tag karaoke nie zaczyna się od liczbowego czasu trwania (np. \k50), więc edytor audio dzieli linijkę od nowa | Wszystkie tagi mają składnię w rodzaju `\k+50`, `\k(50)` lub `\k.5`; odtwarzacz wideo je czyta, ale tryb Karaoke w panelu Audio je ignoruje i dzieli linijkę od zera |
+| **Inne sylaby w edytorze audio** | Edytor audio dzieli przy każdym tagu \k i inaczej odczytuje jego czas trwania, więc tagi takie jak \keep, \kfo50 czy \k(50) nie będą zgodne z odtwarzaniem | Panel Audio pokaże inną liczbę lub długość sylab niż odtwarzanie wideo |
+| **Sylaby nie pasują do linijki** | Sylaby trwają łącznie 0.70 s; linijka trwa 1.00 s | Suma czasów trwania sylab nie równa się czasowi trwania linijki |
+| **Sylaba o zerowej długości** | Sylaba 2 | Sylaba ma zerowy czas trwania, np. `{\k0}` |
+| **Sylaba poza linijką** | Sylaby 1, 2 | Sylaba zaczyna się przed linijką, kończy za nią albo biegnie wstecz (np. `{\k-20}`) |
+
+Linijka naruszająca kilka reguł generuje osobny wiersz dla każdego sprawdzenia. Sylaby numerowane są od 1, z wypisaniem do 20 numerów przed „…”. Czasy podawane są w sekundach, z trzema miejscami po przecinku, jeśli nie są pełnymi setnymi sekundy (np. *1.001*).
+
+Przykłady dla linijki trwającej 1,00 s:
+
+| Tekst | Wiersze |
+| --- | --- |
+| `{\k50}fi{\k50}ne` | Brak |
+| `{\k100}un{\k0closed` | **Niezamknięta sylaba** |
+| `{\k50}too {\k20}short` | **Sylaby nie pasują do linijki**: *Sylaby trwają łącznie 0.70 s; linijka trwa 1.00 s* |
+| `{\k0}zero {\k100}length` | **Sylaba o zerowej długości**: *Sylaba 1* |
+| `{\k-10}out{\k110}side` | **Sylaba poza linijką**: *Sylaby 1, 2* |
+| `{\k100}are{\k30} so` | **Sylaby nie pasują do linijki** oraz **Sylaba poza linijką**: *Sylaba 2* |
+
+### Jak zliczane są sylaby [#how-syllables-are-counted]
+
+Sprawdzenia odczytują sylaby tak samo jak odtwarzacz wideo:
+
+- Każdy tag `\k`, `\K`, `\kf` i `\ko` zaczyna sylabę trwającą do następnego tagu karaoke; `\kt` nie tworzy sylaby.
+- Wiele tagów w jednym bloku liczy się jako osobne sylaby (`{\k50\k50}a{\kf50}b` to trzy sylaby o łącznym czasie 1,50 s).
+- Czasy mogą mieć znak (`\k+12`) lub nawiasy (`\k(50)`). Ułamki są obcinane, więc `\k50.5` liczy się jako 50 cs.
+- Tagi spoza karaoke zaczynające się od `k` (jak `\keep`) oraz `\k` poza nawiasami klamrowymi są pomijane.
+- Po niezamkniętym `{` reszta linijki jest zwykłym tekstem.
+- Czas trwania linijki to różnica końca i początku w pełnych milisekundach; sylaba kończąca się dokładnie wraz z końcem linijki mieści się w linijce.
+
+Tryb Karaoke w panelu Audio parsuje tagi inaczej: rozpoznaje karaoke tylko wtedy, gdy liczba następuje bezpośrednio po nazwie tagu (`\k50`, `\kf50`), a potem tnie przy każdym `\k` lub `\K` aż do następnego `\` lub `}`, zamieniając `\keep` albo `\k(50)` w sylaby o zerowej długości. Dwa sprawdzenia edytora audio wyłapują właśnie takie rozbieżności między panelem Audio a odtwarzaniem.
+
+### Które linijki są sprawdzane [#which-lines-are-checked]
+
+- Każda linijka zawierająca `\k`, `\K`, `\kf` lub `\ko` (linijki bez tagów karaoke są pomijane).
+- Komentarze, w tym linijki karaoke zakomentowane z efektem `karaoke` przez templater.
+- Linijki szablonów, kodu i mixinów (Efekt zaczynający się od `template`, `code` lub `mixin`) są pomijane.
+- Wygenerowane linijki niebędące komentarzami (Efekt `fx` z [templatera](/pl/docs/karaoke/templater) oraz wygenerowane linijki w [pliku źródłowym HikariSub (`.hss`)](/pl/docs/basics/hss)) są pomijane, ponieważ odtwarzają się ze swoich linijek źródłowych.
+- W trybie tłumaczenia sprawdzany jest tekst tłumaczenia (czyli tekst faktycznie odtwarzany).
+- Aktywna linijka sprawdzana jest na podstawie bieżącej zawartości Edytora linijki, nawet przed zatwierdzeniem zmian.
+
+Linijki utworzone przez [Timer kanji](/pl/docs/karaoke/kanji-timer) z opcją **Wielokrotne podświetlenie (#)** przechodzą sprawdzenie — każda sylaba `#` liczy się jako osobna sylaba z własnym czasem.
+
+## Przechodzenie do linijki [#going-to-a-line]
+
+Kliknij wiersz lub poruszaj się klawiszami <kbd>↑</kbd> i <kbd>↓</kbd>, aby zaznaczyć tę linijkę jako jedyną aktywną na Liście napisów. Naciśnij <kbd>Enter</kbd>, aby ponownie zaznaczyć linijkę wskazanego wiersza.
+
+Jeśli docelowej linijki nie da się już pokazać (ponieważ aktywna jest inna zakładka, linijka została usunięta albo Edytor linijki zawiera zmianę niemożliwą do zatwierdzenia), okno uruchamia ponowne sprawdzenie.
+
+## Ponowne sprawdzanie [#checking-again]
+
+Lista nie odświeża się na żywo podczas edycji ani przełączania zakładek: poprawione wiersze zostają, a nowe błędy nie pojawiają się, dopóki nie klikniesz **Sprawdź ponownie** albo nie uruchomisz jeszcze raz **Napisy › Sprawdź karaoke**.
+
+Kliknij **Zamknij** lub naciśnij <kbd>Esc</kbd>, aby zamknąć okno.

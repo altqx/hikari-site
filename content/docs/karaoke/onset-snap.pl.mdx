@@ -1,0 +1,70 @@
+---
+title: "Przyklejanie do początków wokalu"
+description: "Przyklejaj przeciągane granice sylab i stuknięcia w timingu stukaniem do wykrytych początków wokalu."
+---
+
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+
+Gdy włączysz **Przyklejaj do początków wokalu**, przeciąganie granicy sylaby w panelu Audio lub naciskanie klawisza w [Timingu stukaniem](/pl/docs/karaoke/tap-to-time) przyciąga się do najbliższego *początku wokalu* (miejsca, w którym zaczyna się śpiewana sylaba), jeśli taki znajduje się w pobliżu.
+
+Opcja jest domyślnie wyłączona, ponieważ wykrywanie początków radzi sobie słabiej z płynnym śpiewem, w którym sylaby przechodzą jedna w drugą bez skoku głośności. Wypróbuj ją na danym utworze i wyłącz, jeśli zaczyna przeszkadzać.
+
+## Włączanie [#turning-it-on]
+
+W trybie **Karaoke** panelu Audio otwórz **Opcje timingu stukaniem** ze strzałki obok przycisku Stukaj i zaznacz **Przyklejaj do początków wokalu** (w wąskim panelu otwórz **» › Opcje timingu stukaniem**).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="Menu Stukania z opcją Przyklejaj do początków wokalu umieszczoną między sekcją Każda sylaba a Prędkością"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+</figure>
+
+Opcja nie ma skrótu klawiszowego ani wpisu w Ustawieniach; HikariSub pamięta jej stan. Działa wyłącznie w trybie Karaoke i nie przesuwa już ustawionych granic.
+
+## Wykrywanie początków [#finding-the-onsets]
+
+Gdy w trybie Karaoke załadowane jest audio i opcja jest włączona, HikariSub skanuje ścieżkę w tle, nie blokując edycji. Przyklejanie zaczyna działać po zakończeniu analizy. Pasek stanu wyświetla *Wyszukiwanie początków wokalu…*, a po zakończeniu przez pięć sekund *Znaleziono początki wokalu* — bez paska postępu ani znaczników na przebiegu fali.
+
+Wykryte początki pozostają w pamięci podręcznej dla danego pliku audio aż do zamknięcia programu, więc ponowne otwarcie tego samego pliku nie wymaga ponownego skanowania. Zamknięcie lub podmiana audio, wyłączenie opcji albo wyjście z trybu Karaoke przerywa trwające skanowanie.
+
+Początek wokalu to nagły wzrost głośności w paśmie wokalnym (150–4000 Hz) mierzony na siatce co 10 ms:
+
+- Długie nuty z vibrato wyzwalają się raz; wahania wysokości dźwięku w obrębie półtonu nie tworzą nowego początku.
+- Wzrosty oddalone o mniej niż 50 ms łączą się w jeden początek.
+- Każdy początek wyrównuje się do najostrzejszego skoku głośności w oknie od 50 ms przed do 30 ms po; miękkie przejścia bez wyraźnego skoku zostają tam, gdzie zostały wstępnie wykryte.
+- Dźwięki cichsze niż ok. −48 dBFS oraz niski bas poniżej pasma wokalnego są ignorowane.
+
+Skanowanie obejmuje pierwsze sześć godzin ścieżki audio.
+
+## Przeciąganie granicy [#dragging-a-boundary]
+
+Przeciągane granice przyklejają się do najbliższego początku w zasięgu 100 ms od wskaźnika lub 16 pikseli przy bieżącym powiększeniu — zależnie od tego, która wartość jest mniejsza (przybliżenie widoku zawęża zasięg). Przy równej odległości wygrywa wcześniejszy początek.
+
+Podczas przeciągania granica przeskakuje na pobliski początek i odkleja się, gdy odsuniesz wskaźnik. Przykładowo przy początkach w 3,87, 4,53 i 5,00 s przeciągnięcie w okolicę 3,90 lub 3,96 s przyklei się do 3,87 s, natomiast 4,08 s zostanie na 4,08 s.
+
+- Początek musi leżeć między sąsiednimi granicami; w przeciwnym razie HikariSub sprawdza kolejny najbliższy albo zostawia granicę pod wskaźnikiem.
+- Ostatnia granica również się przykleja, przesuwając wraz ze sobą koniec linijki.
+- Przeciąganie prawym przyciskiem przesuwa kolejne sylaby o wynikowe przesunięcie bez osobnego przyklejania tamtych granic.
+
+Uchwyty początku i końca całej linijki nie przyklejają się do początków wokalu — zachowują standardowe przyklejanie do klatek kluczowych i sąsiednich linijek.
+
+## Timing stukaniem [#tapping]
+
+W Timingu stukaniem każde naciśnięcie klawisza przykleja się do najbliższego początku w promieniu 100 ms, przypadającego w tym samym miejscu lub po poprzedniej granicy (naciśnięcie wyznacza początek sylaby w trybie przytrzymywania albo granicę między sylabami w trybie bez przerw). Puszczenie klawisza nigdy się nie przykleja, więc w trybie przytrzymywania sylaby kończą się, a przerwy zaczynają dokładnie w chwili puszczenia.
+
+## Co się nie przykleja [#what-doesnt-snap]
+
+- Kliknięcie granicy albo przesunięcie jej opcją **Przesuwaj linię sylaby po kliknięciu**.
+- Puszczenie klawisza w Timingu stukaniem.
+- Automatyczny podział, **Podziel sylabę w miejscu kursora** oraz łączenie sylab.
+- Granice ustawione przed włączeniem opcji.
+
+## Cofanie [#undo]
+
+Przyklejanie nie dodaje osobnego wpisu w historii cofania: przyklejone przeciągnięcia cofają się razem z przeciągnięciem, a przyklejone stuknięcia razem z krokiem *Timing stukaniem* dla danej linijki. Samo przełączenie opcji nie zmienia napisów.

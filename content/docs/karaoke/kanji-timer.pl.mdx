@@ -1,0 +1,147 @@
+---
+title: "Timer kanji"
+description: "Kopiuj timing karaoke z gotowych linijek romaji na linijki kanji w całej piosence."
+---
+
+import kanjiTimerLight from './images/kanji-timer-light.webp';
+import kanjiTimerDark from './images/kanji-timer-dark.webp';
+
+Gdy piosenka ma gotowe linijki romaji z tagami `\k` oraz odpowiadające im linijki kanji, Timer kanji przenosi timing między nimi. Łączysz sylaby romaji z odpowiadającymi im fragmentami kanji, a HikariSub sumuje ich czasy trwania w jeden tag karaoke dla każdej grupy.
+
+Linijki romaji i kanji muszą mieć osobne style (na przykład *Song romaji* i *Song kanji*). Wszystkie pary opracowujesz w jednym oknie, a sam plik napisów pozostaje nietknięty, dopóki nie klikniesz **Zastosuj**.
+
+## Otwieranie okna [#opening-the-window]
+
+Wybierz **Napisy › Timer kanji** (bez domyślnego skrótu; możesz przypisać go w **Plik › Ustawienia › Skróty klawiszowe**).
+
+Przy pierwszym otwarciu HikariSub sam odgaduje oba style: dla **Romaji** wybiera styl z największą liczbą linijek `\k`, a dla **Kanji** pierwszy inny styl mający w nazwie *kanji* lub *jp* (w przeciwnym razie kolejny niepusty styl). Zmiana któregokolwiek ze stylów resetuje grupowanie i odrzuca niezastosowane pary.
+
+<figure>
+  <ThemedImage
+    light={kanjiTimerLight}
+    dark={kanjiTimerDark}
+    alt="Okno Timer kanji: u góry wybór stylów i opcje, po lewej lista par linijek, a po prawej sylaby bieżącej pary nad znakami kanji, podgląd Wyniku i podpowiedzi skrótów"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>Cztery grupy trzeciej pary są już połączone, a 聞 — piąta z ośmiu — to bieżąca grupa. Wielokrotne podświetlenie (#) i Furigana są wyłączone.</figcaption>
+</figure>
+
+Górny pasek mieści oba pola wyboru stylu oraz przełączniki **Zaproponuj grupy**, **Wielokrotne podświetlenie (#)** i **Furigana**. Lewa kolumna wypisuje każdą parę linijek i jej status. Prawy panel pokazuje timing romaji bieżącej pary, sylaby nad znakami kanji oraz podgląd **Wynik** z łącznym czasem trwania.
+
+## Jak parowane są linijki [#how-lines-pair]
+
+Linijki parują się według nakładania się w czasie: każda linijka romaji łączy się z linijką kanji, z którą pokrywa się w największym stopniu, a niedopasowane wyświetlają się osobno. Jeśli linijki kanji nie mają timingu i nic się nie nakłada, program paruje je po kolei z pliku.
+
+Puste linijki oraz linijki `fx` wygenerowane przez templater są pomijane.
+
+| Status | Znaczenie |
+| --- | --- |
+| Sugestia | Propozycja gotowa do zaakceptowania |
+| Check | Propozycja wymaga sprawdzenia (grupa bez kanji albo pozostałe kanji) |
+| Do zrobienia | Opcja Zaproponuj grupy jest wyłączona, a para nie jest ukończona |
+| Gotowe | Zaakceptowane w oknie, czeka na Zastosuj |
+| Zastosowano | Zapisane w napisach |
+| Zmieniono | Linijki źródłowe zmieniły się po ukończeniu pary; zgrupuj ją ponownie |
+| Brak linijki kanji, Brak linijki romaji | Linijka nie ma odpowiednika |
+
+Aktywna para pokazuje zamiast statusu postęp (np. *5 z 8 grup*). Kliknij dowolną parę mającą obie linijki, aby ją otworzyć.
+
+## Grupowanie linijki [#grouping-a-line]
+
+Każda grupa łączy jedną lub więcej sylab romaji ze znakami kanji, którym odpowiadają. Przy włączonej opcji **Zaproponuj grupy** (domyślnie) HikariSub proponuje podział dla całej linijki — podświetla bieżącą grupę, a pozostałe sugestie zaznacza przerywaną ramką. Gdy opcja jest wyłączona, każda grupa zaczyna od jednej sylaby i jednego znaku.
+
+Dopasuj bieżącą grupę i połącz ją, aby przejść do następnej:
+
+| Klawisz | Działanie |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Dodaj lub usuń jedną sylabę z bieżącej grupy |
+| <kbd>→</kbd> <kbd>←</kbd> | Dodaj lub usuń jedno kanji z bieżącej grupy |
+| <kbd>Enter</kbd> | Połącz grupę albo zaakceptuj linijkę, gdy wszystkie sylaby są już połączone |
+| <kbd>Backspace</kbd> | Rozłącz ostatnią połączoną grupę |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Zaakceptuj linijkę z pozostałą sugestią |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Cofnij ostatnią zmianę w oknie |
+
+Możesz też klikać myszą: kliknięcie niepołączonej sylaby lub kanji kończy bieżącą grupę w tym miejscu, a kliknięcie połączonej grupy ponownie ją otwiera (rozłączając ją oraz wszystko po niej). Przyciski **Połącz**, **Rozłącz** i **Akceptuj linijkę** odpowiadają skrótom klawiszowym.
+
+Pod paskiem HikariSub wyświetla bieżącą grupę wraz z jej czytaniem w hiraganie (np. *聞 ← ki (き) · 22 cs*).
+
+Gdy dla sylaby nie zostało już żadne kanji, połącz ją samą jako *pustą* grupę — jej czas trwania zapisze się tuż przed tagiem kolejnej grupy. **Akceptuj linijkę** zatwierdza resztę sugestii tylko wtedy, gdy nie ma w niej pustych grup, więc puste grupy trzeba połączyć ręcznie. Pozostałe kanji za ostatnią grupą dołączają do tej ostatniej grupy.
+
+Przyciski **Pomiń linijkę romaji** oraz **Pomiń linijkę kanji** wykluczają niedopasowaną linijkę z parowania, aby druga mogła sparować się z inną. **Poprzednia** wraca do poprzedniej pary w stanie, w jakim ją zostawiłeś.
+
+**Zastosuj** zapisuje pominięcia w napisach, więc przetrwają ponowne otwarcie pliku oraz wymianę z Aegisubem 3.4+. Pominięte wiersze mają przycisk **Sparuj ponownie**, który przywraca je przy kolejnym **Zastosuj**.
+
+### Spacje [#spaces]
+
+Spacje nigdy nie liczą się jako znaki ani sylaby. Dotyczy to zwykłych spacji, spacji pełnej szerokości, spacji nierozdzielających, tabulatorów oraz `\h`, `\N` i `\n`.
+
+- W linijce kanji spacje oddzielają sąsiednie znaki, nie wchodząc w skład grupy — klawisz <kbd>→</kbd> przeskakuje prosto nad nimi.
+- W linijce romaji sylaba złożona z samej spacji dołącza do poprzedzającej sugerowanej grupy (albo do pierwszej, jeśli jest na początku) i dodaje tam swój czas. Przy wyłączonej opcji **Zaproponuj grupy** włącz ją do grupy samodzielnie.
+- Zapisywane linijki zachowują wszystkie spacje dokładnie na swoich miejscach, w tym początkowe, końcowe i wielokrotne.
+
+```
+Romaji  {\k20}ki{\k20}mi{\k30}no
+Kanji   君 の
+Result  {\k40}君 {\k30}の
+```
+
+## Akceptowanie i stosowanie [#accepting-and-applying]
+
+Zaakceptowanie linijki oznacza parę jako Gotowe i przechodzi do kolejnej niedokończonej pary. **Akceptuj wszystkie sugestie** oznacza jako *Gotowe* każdą parę ze statusem *Sugestia*, zostawiając pary *Check* do ręcznego sprawdzenia.
+
+**Zastosuj** wpisuje tekst kanji wszystkich par o statusie Gotowe do napisów jako jeden krok cofania *Timing kanji* i pozostawia okno otwarte. Czasy początkowe i końcowe linijek nie zmieniają się.
+
+Zamknięcie okna z niezastosowanymi gotowymi parami pyta, czy **Zastosować**, **Odrzucić**, czy **Anulować**. Zamknięcie samych napisów również wyświetli pytanie, nawet jeśli dokument nie ma innych niezapisanych zmian (**Zapisz** najpierw stosuje timing kanji, a potem zapisuje plik).
+
+Podczas gdy okno jest otwarte, możesz normalnie edytować napisy: zmiana którejkolwiek linijki z gotowej pary zmieni jej status na *Zmieniono*. Przy wielu otwartych zakładkach każdy dokument trzyma własne pary i grupowania.
+
+## Co zostaje zapisane [#what-it-writes]
+
+Każda grupa dostaje jeden tag karaoke przed swoim pierwszym kanji — z sumą czasów swoich sylab i typem tagu z pierwszej sylaby (`\kf` pozostaje `\kf`). Dotychczasowe tagi karaoke w linijce kanji zostają zastąpione, natomiast pozostałe tagi pozostają nietknięte.
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君{\k30}の{\k45}声{\k35}が{\k22}聞{\k18}こ{\k20}え{\k60}る
+```
+
+## Wielokrotne podświetlenie (#) [#multi-highlight-]
+
+Scalona grupa podświetla się domyślnie w całości, niezależnie od tego, ile sylab obejmuje. Szablony z modyfikatorem `multi` potrafią podświetlać każdą śpiewaną sylabę osobno, o ile kolejne sylaby są zapisane jako `#`. Włącz **Wielokrotne podświetlenie (#)**, aby zapisywać je w tej formie.
+
+Po włączeniu znak kanji dostaje czas pierwszej sylaby, a każda kolejna sylaba w grupie zapisuje się po nim jako `{\k7}#` z własnym czasem i typem tagu. Łączny czas trwania linijki pozostaje bez zmian.
+
+```
+Romaji      {\k20}ge{\kf10}ki{\k30}no
+Kanji       撃の
+Off         {\k30}撃{\k30}の
+On          {\k20}撃{\kf10}#{\k30}の
+```
+
+Grupy jednosylabowe i puste zapisują się jak zwykle. Pozostałe końcowe znaki kanji trafiają przed sylaby `#` (`{\k20}撃！{\k10}#`).
+
+Przełącznik jest domyślnie wyłączony i zapamiętywany między uruchomieniami. Działa w momencie zapisu, więc możesz przestawić go tuż przed kliknięciem **Zastosuj** i od razu zobaczyć zmianę w polu **Wynik**.
+
+Linijki kanji zawierające już sylaby `#` (lub pełnej szerokości `＃`) wczytują się z powrotem jako grupy: znaczniki `#` są ukryte na liście par, a jeśli istniejące tagi pokrywają wszystkie sylaby romaji, para otwiera się już połączona.
+
+### Łączenie sylaby # [#joining-a--syllable]
+
+W trybie Karaoke panelu Audio sylaby `#` wyświetlają się jako `#`. Środkowe kliknięcie lub Shift+kliknięcie na granicy łączy sąsiednie sylaby. Wynik pozostaje `#` tylko wtedy, gdy obie połowy to `#`; w przeciwnym razie `#` znika, a scalona sylaba zachowuje drugi tekst i zsumowany czas trwania:
+
+| Połączenie | Wynik |
+| --- | --- |
+| `撃` + `#` | `撃` |
+| `#` + `腐` | `腐` |
+| `#` + `#` | `#` |
+
+Znak `#` będący częścią innego tekstu (np. `#b`) jest zwykłym znakiem i łączy się normalnie.
+
+## Furigana [#furigana]
+
+Przy włączonej opcji **Furigana** timer dopisuje za każdym kanji jego czytanie (np. `{\k40}君|きみ`), podpowiadane na podstawie romaji i słownika UniDic oraz edytowalne w polu **Czytanie**. Zobacz [Furigana](/pl/docs/karaoke/furigana#in-the-kanji-timer).
+
+## Cofanie [#undo]
+
+Każda edycja w oknie (zmiana rozmiaru grupy, połączenie, rozłączenie, akceptacja, pominięcie, ponowne parowanie, zmiana czytania czy przywrócenie sugestii) to jeden krok cofania. <kbd>Ctrl</kbd>+<kbd>Z</kbd> cofa o krok i wraca do odpowiedniej pary. Samo przełączanie par nie trafia do historii. Kliknięcie **Zastosuj** czyści historię okna, przenosząc zmiany do historii dokumentu napisów.

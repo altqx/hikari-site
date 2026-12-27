@@ -1,0 +1,554 @@
+---
+title: "Panel Agent"
+description: "Praca z agentem AI w HikariSub w osobnych wątkach, tryby zatwierdzania, limity kosztów oraz koordynacja wieloagentowych rojów."
+---
+
+Panel **Agent** służy do pracy z agentem AI w HikariSub w osobnych wątkach rozmowy. Agent czyta i edytuje Twoje napisy, a każda zmiana czeka w [panelu Przegląd](/pl/docs/ai/review), dopóki jej nie zachowasz lub nie cofniesz.
+
+HikariSub nie ma własnego serwera AI. Agent korzysta ze skonfigurowanego przez Ciebie dostawcy (z Twoim kluczem API, logowaniem przez ChatGPT lub OpenRouter albo z lokalnego modelu) bądź z agenta zainstalowanego na tym komputerze, takiego jak [Claude Code lub Codex](#agents-on-this-computer).
+
+## Otwieranie panelu [#opening-the-panel]
+
+Otwórz panel przez **Widok › Panele › Agent**; domyślnie znajduje się w lewym [pasku bocznym AI](/pl/docs/customize/layouts#side-bars) obok panelu Przegląd. Naciśnięcie <kbd>F1</kbd> w panelu otwiera tę stronę.
+
+Dwa polecenia nie mają domyślnego skrótu — przypisz je w **Plik › Ustawienia › Skróty klawiszowe**:
+
+| Polecenie | Działanie |
+| --- | --- |
+| **Panel Agent** | Pokazuje panel |
+| **Nowy wątek agenta** | Otwiera panel z nowym wątkiem, tak jak przycisk **+** |
+
+Na świeżej instalacji AI jest wyłączone. Dopóki pozostaje wyłączone, panel pokazuje jedynie informację o wyłączonym AI i przycisk **Włącz AI**, a oba powyższe polecenia są ukryte; panel otworzysz przez **Edycja › Włącz AI…**. Kliknięcie **Włącz AI** uruchamia AI od razu i pobiera komponent AI, jeśli go brakuje, wyświetlając postęp (oraz przycisk **Ponów** w razie błędu) na pasku u góry — zobacz [Włączanie AI](/pl/docs/ai/settings#turning-ai-on).
+
+Dopóki nie dodasz dostawcy z modelem czatu albo nie zainstalujesz Claude Code lub Codexa, panel wyświetla zachętę do dodania dostawcy z przyciskiem **Otwórz Ustawienia › AI** i niczego nie wysyła. Wątki używają modelu **Czat** z **Plik › Ustawienia › AI › Modele**, a gdy go brak, przełączają się na [agenta na tym komputerze](#agents-on-this-computer) (najpierw Claude Code, potem Codex).
+
+## Zadawanie pytań i poleceń [#asking]
+
+Wpisz wiadomość w polu na dole panelu i naciśnij <kbd>Enter</kbd> lub **Wyślij** (<kbd>Shift</kbd>+<kbd>Enter</kbd> wstawia nowy wiersz). Pole rozciąga się do sześciu wierszy, zanim pojawi się pasek przewijania.
+
+- **Aktywny dokument i kontekst (wzmianki `@`):** etykieta nad polem pokazuje bieżącą zakładkę (*aktywna zakładka*). Agent czyta tę zakładkę oraz wszystko, co załączysz, a o inne otwarte zakładki pyta, jeśli ich potrzebuje. Kliknij **Dodaj kontekst (@)**, wpisz `@` albo przeciągnij i upuść lub wklej obraz ze schowka, aby dodać kontekst (każdy znacznik podaje przybliżoną liczbę tokenów `~N tok`):
+  - `@lines` (**Linijki**): zakres linijek (np. `120-180`)
+  - `@selection` (**Zaznaczenie**): aktualnie zaznaczone linijki napisów
+  - `@style` (**Styl**): definicja stylu ASS
+  - `@hss` (**HSS**): blok efektu węzłowego z pliku `.hss`
+  - `@frame` (**Klatka**): bieżąca klatka wideo lub klatka z wybranego czasu
+  - `@video` (**Klip wideo**): wycinek wideo i audio (gdy model nie obsługuje natywnie wideo, przełącza się na klatki kluczowe)
+  - `@audio` (**Wycinek audio**): fragment ścieżki audio i początki dźwięków (onsety)
+  - `@glossary` (**Słowniczek**): słowniczek tłumaczeniowy projektu
+  - `@skill` (**Umiejętność**): aktywacja zainstalowanego pliku `SKILL.md`
+  - `@thread` (**Wątek**): odniesienie do podsumowania wcześniejszego wątku
+  - `@tab` (**Otwarta zakładka**): załączenie innego otwartego dokumentu napisów
+- **Polecenia z ukośnikiem:** wpisz `/`, aby użyć `/new` (nowy wątek), `/mode` (menu trybu uprawnień), `/workflow` (zmiana **Trybu pracy**), `/run <slug>` (uruchomienie zapisanego [przepływu pracy studia](#studio-workflows)), `/workflows` (otwarcie **Zarządzaj przepływami pracy**), `/compact` ([kompresja rozmowy](#long-conversations)), `/rewind` (otwarcie okna cofnięcia do punktu kontrolnego), `/fork` (rozgałęzienie od ostatniej tury) oraz `/clear-queue` (wyczyszczenie kolejki wiadomości).
+- **Pasek budżetu kontekstu:** podzielony pasek nad polem wpisywania pokazuje zużycie tokenów (`użyte / okno (procent%)`, z podziałem na system i narzędzia, rozmowę, kontekst i pozostałe miejsce po najechaniu) obok przycisku kompresji.
+- **Zatrzymywanie:** naciśnij <kbd>Esc</kbd> w polu tekstowym albo **Zatrzymaj**, aby przerwać bieżącą turę po zakończeniu aktualnego wywołania narzędzia.
+- **Kolejka kolejnych wiadomości i kierowanie w locie:** gdy agent pracuje, naciśnięcie <kbd>Enter</kbd> (lub dodanie do kolejki) dopisuje wiadomość do trwałej listy **W kolejce** nad polem, gdzie możesz zmieniać kolejność, edytować, usuwać wpisy albo wyczyścić kolejkę; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (lub **Pokieruj teraz**) przekierowuje bieżącą turę zaraz po następnym kroku.
+
+Pod polem tekstowym znajdują się [selektor modelu](#choosing-a-model) (z ustawieniem nakładu rozumowania — niski, średni lub wysoki — dla modeli rozumujących), przełącznik **Trybu pracy** (**Pytaj**, **Edytuj**, **Plan**, **Honya**, **Rój**, niezależny od trybu uprawnień) oraz przycisk [trybu uprawnień](#modes). W wąskim pasku bocznym kontrolki zawijają się, żeby nic nie zostało ucięte.
+
+| Tryb pracy | Zastosowanie |
+| --- | --- |
+| **Pytaj** | Pytania i sprawdzanie wyłącznie do odczytu; bez wprowadzania zmian |
+| **Edytuj** | Bezpośrednia edycja napisów, stylów, timingu i typesettingu |
+| **Plan** | Najpierw analiza i szkic planu przed modyfikacją plików |
+| **Honya** | Tłumaczenie ze słowniczkiem, TLC i przegląd biblii postaci |
+| **Rój** | Koordynacja wyspecjalizowanych agentów w obrębie scen i zadań |
+
+Menu `/`, `@` i trybów otwierają się nad swoimi kontrolkami, mieszcząc się wewnątrz panelu.
+
+## Wybór modelu [#choosing-a-model]
+
+Kliknij przycisk modelu, aby otworzyć selektor z wyszukiwarką. Modele pokazują odznaki możliwości (**Obraz**, **Wideo+Audio**, **Rozumowanie**, **Szybki**), a modele rozumujące dodają wybór poziomu rozumowania (**Niski**, **Średni**, **Wysoki**). Od góry do dołu lista zawiera:
+
+- **Ostatnie:** pięć ostatnio wybranych modeli ze wszystkich wątków (od najnowszego) z nazwą dostawcy lub agenta; usunięte modele znikają z listy.
+- **Każdego [agenta na tym komputerze](#agents-on-this-computer):** Claude Code, Codex, a potem agentów ACP, zaczynając od domyślnego modelu agenta i jego listy modeli.
+- **Każdego dostawcę** w kolejności z **Plik › Ustawienia › AI** (z identyfikatorem modelu obok nazwy, jeśli się różnią).
+- **Ustawienia › AI…** na samym dole — otwiera **Plik › Ustawienia › AI › Modele**.
+
+Aktywny model jest zaznaczony w grupie ostatnich i w swojej grupie. Strona **Plik › Ustawienia › AI › Modele** używa tego samego selektora dla każdej roli.
+
+Zacznij pisać, aby filtrować po nazwie modelu, identyfikatorze, dostawcy lub agencie (podczas wyszukiwania grupa ostatnich się chowa). Poruszaj się strzałkami <kbd>Góra</kbd> i <kbd>Dół</kbd>, potwierdź klawiszem <kbd>Enter</kbd>, a <kbd>Esc</kbd> anuluje wybór. Nowy model zacznie działać od następnej wiadomości.
+
+Dostawcy z odrzuconym kluczem lub wylogowani pokazują zamiast modeli jeden wiersz akcji (dodanie klucza albo logowanie do OpenRoutera lub ChatGPT dla Codexa). Kliknięcie przenosi do odpowiedniej sekcji w **Plik › Ustawienia › AI**. Najechanie na nieudaną listę modeli wyświetla pełną treść błędu. Dodanie, zalogowanie lub usunięcie dostawcy odświeża listę od razu, nawet gdy selektor jest otwarty.
+
+## Co pokazuje wątek [#what-the-thread-shows]
+
+Oś rozmowy wyświetla każdą turę:
+
+- **Twoje wiadomości** ze znacznikiem czasu i przyciskiem **Przywróć punkt kontrolny**. Dwukrotne naciśnięcie <kbd>Esc</kbd> lub polecenie `/rewind` otwiera wybór punktu kontrolnego z trzema zakresami: cofnięcie napisów i czatu, samych napisów albo rozgałęzienie wątku w tym miejscu — zobacz [Punkty kontrolne](/pl/docs/ai/review#checkpoints).
+- **Odpowiedzi agenta** strumieniowane w Markdownie z kolorowaniem składni bloków kodu i przyciskiem kopiowania.
+- **Klikalne odnośniki:** kliknięcie znacznika czasu (np. `04:12.40`) przewija wideo do tej chwili, a kliknięcie numeru linijki (np. `L142`) zaznacza ją na Liście napisów.
+- **Zwijane rozumowanie:** tok myślenia modelu chowa się pod rozwijaną sekcją szczegółów myślenia.
+- **Zgrupowane odczyty:** kolejne wywołania narzędzi tylko do odczytu składają się w jeden wiersz, który można rozwinąć, by zobaczyć argumenty i wyniki każdego wywołania.
+- **Karty różnic, wizualnego QC i edycji wsadowych:**
+  - Zmiany napisów pokazują różnice na poziomie słów z przyciskami **Zachowaj** i **Cofnij** obok linku do **Przeglądu** (zmiany zaakceptowane przez sędziego w trybie Automatycznym noszą oznaczenie *zatwierdzone przez sędziego*).
+  - Karty **porównania klatek** zestawiają widok **Przed**, **Po** i regulowany **Podział** bezpośrednio na osi rozmowy.
+  - Karty **wypalonych klipów podglądu** odtwarzają robocze klipy (`hikari://clips/<id>`) w wątku z przyciskami odtwarzania, otwarcia podglądu i skoku na początek.
+  - Karty **masowych edycji skryptowych** (skrypt, łatka HSS, edycja wsadowa, przebieg próbny) podsumowują zmienione linijki, style i bloki wraz z rozwijanym podglądem skryptu, podglądem różnic i atomowym cofaniem.
+- **Śledzenie AI:** podąża za tym, co agent właśnie ogląda lub edytuje w panelach Wideo, Lista napisów, Audio, Edytor węzłów i Style (do 4 odświeżeń na sekundę bez zabierania fokusu; automatycznie wstrzymuje się, gdy sam wykonasz akcję, z możliwością wznowienia lub zatrzymania).
+- **Plany zadań** odhaczane w miarę postępu wieloetapowej pracy.
+- **Pasek oczekujących akcji:** pytania, propozycje, prośby o uruchomienie skryptów Lua i zgody od podagentów przypinają się do stronicowanego paska **Oczekujące akcje** nad polem wpisywania, więc przewinięcie rozmowy nigdy ich nie ukrywa.
+- **Powiadomienia** o nieudanej turze wraz z przyczyną błędu i przyciskiem ponowienia.
+- **Wyszukiwania w sieci**, cytowania i źródła, gdy agent [korzystał z wyszukiwania w sieci](#searching-the-web).
+
+## Umiejętności [#skills]
+
+Umiejętności to instrukcje tekstowe wczytywane przez agenta, gdy Twoje polecenie do nich pasuje. Dziewięć jest wbudowanych w HikariSub: **bulk-code-edit**, **episode-swarm**, **fonts-and-typography**, **hss-authoring**, **karaoke-templater**, **node-editor**, **translation**, **typesetting** oraz **video-cut-mux-burn**. Możesz dodać własne umiejętności w folderze użytkownika oraz umiejętności projektu w `.hikari/skills`. Umiejętności nie nadają żadnych uprawnień — szczegóły znajdziesz na stronie [Umiejętności](/pl/docs/ai/skills).
+
+## Instrukcje AGENTS.md [#agentsmd-instructions]
+
+Agent stosuje się do instrukcji zapisanych w plikach `AGENTS.md`:
+
+- `AGENTS.md` w Twoim [folderze użytkownika](/pl/docs/automation/user-folder#whats-in-it) dotyczy każdego wątku.
+- `AGENTS.md` w katalogu głównym otwartego [Projektu](/pl/docs/basics/files-and-formats#projects) dotyczy wątków rozpoczętych w tym oknie (i pozostaje aktywny nawet po otwarciu wątku w innym oknie).
+
+Instrukcje ładują się w kolejności: wbudowane instrukcje HikariSub, Twoje, a potem Projektu. Z każdego pliku czytane jest maksymalnie 32 KiB; puste lub brakujące pliki są pomijane. Plik `AGENTS.md` projektu wczytuje się niezależnie od zaufania folderu, bo to zwykły tekst, który nie nadaje uprawnień. Claude Code, Codex i [agenci ACP](#acp-agents) dostają dokładnie te same instrukcje zamiast własnych plików instrukcji; Claude Code i Codex przeładowują je przy wznowieniu, a agenci ACP otrzymują je przed pierwszą wiadomością i w nowych sesjach.
+
+Gdy Projekt bieżącego wątku ma niepusty plik `AGENTS.md`, nad wątkiem pojawia się pasek *Aktywne instrukcje AGENTS.md projektu* z przyciskiem **Otwórz**.
+
+## Pliki projektu [#project-files]
+
+W oknie z otwartym [Projektem](/pl/docs/basics/files-and-formats#projects) agent może czytać, modyfikować i tworzyć pliki wewnątrz folderu projektu. Zapisy czekają w [panelu Przegląd](/pl/docs/ai/review#project-files) i trafiają na dysk dopiero po kliknięciu **Zachowaj**, niezależnie od zaufania folderu; do tego czasu agent widzi swoją oczekującą wersję. Pliki otwarte w zakładkach edytowane są wyłącznie przez operacje na napisach.
+
+Pliki wykluczone w Twoich ustawieniach lub w dowolnym nadrzędnym Projekcie są przed agentem ukryte. Jeśli plik `project.toml` lub `project.local.toml` projektu istnieje, ale nie daje się odczytać, wszystkie pliki w tym Projekcie pozostają ukryte przed AI, a odpowiedź podaje ścieżkę uszkodzonego pliku.
+
+Każdy zapis wewnątrz katalogu `.hikari` pyta o zgodę w każdym trybie — zobacz [Lista akcji wymagających zawsze zgody](#the-always-ask-list). Na stronie [Co jest wysyłane](/pl/docs/help/what-is-sent#ai) znajdziesz listę plików, których aplikacja nigdy nie przekazuje do AI.
+
+## Typesetting napisów ekranowych [#typesetting-signs]
+
+Gdy poprosisz o typesetting napisu na ekranie, agent korzysta z wbudowanej umiejętności **typesetting**. Ogląda czystą klatkę wideo bez napisów, pobiera kolory znaku, wyznacza jego narożniki, a generowanie tagów rozmieszczenia powierza [narzędziom wizualnym](/pl/docs/typesetting/visual-tools) HikariSub:
+
+- **Perspektywa** dopasowuje linijkę do czterech narożników napisu przy użyciu `\pos`, `\org`, obrotów, `\fax` i skali.
+- Narzędzia wycinków i rysowania tworzą wycinki prostokątne, wycinki wektorowe i kształty.
+- **Przesuwanie pozycji** przesuwa razem pozycje, punkty `\move`, wycinki i `\org` dla poruszających się napisów.
+- **Hydra** ustawia, dodaje, mnoży lub interpoluje wybrany tag w wielu linijkach.
+
+Tagi wyglądu — czcionkę, kolory i obwódkę — agent dobiera samodzielnie.
+
+Przed zastosowaniem zmian HikariSub renderuje testowo każdą linijkę osobno na klatce i porównuje jej obszar z docelowym napisem. Linijka przechodzi sprawdzenie, gdy każda krawędź mieści się w granicach 4 pikseli wideo. Agent może wstawić do 100 linijek naraz i stosuje je tylko wtedy, gdy wszystkie przejdą test (w przeciwnym razie nie zapisuje żadnej i dostaje listę nietrafionych). Zaakceptowane linijki trafiają jako jeden krok cofania do [Przeglądu](/pl/docs/ai/review).
+
+Wstawianie linijek podlega [trybowi uprawnień](#modes) wątku: w trybie Ręcznym pojawia się jako [pytanie o zgodę](#questions) zamiast propozycji, a w Automatycznym sprawdza je sędzia. Typesetting wymaga otwartego wideo.
+
+## Timing karaoke [#timing-karaoke]
+
+Gdy poprosisz o timing karaoke lub zastosowanie szablonu, agent używa wbudowanej umiejętności **karaoke-templater** i wbudowanych mechanizmów karaoke HikariSub:
+
+- **Dzielenie:** [dzieli](/pl/docs/karaoke/split-and-join) linijki na sylaby według Twoich reguł językowych, tak jak tryb karaoke w panelu Audio.
+- **Timing:** ustawia czasy trwania sylab i [przykleja](/pl/docs/karaoke/onset-snap) wewnętrzne granice do najbliższego początku dźwięku w promieniu 100 ms, pilnując minimalnej długości sylaby 10 ms.
+- **[Timer kanji](/pl/docs/karaoke/kanji-timer):** kopiuje sylabowy timing z romaji na odpowiadające linijki z kanji.
+- **Sprawdzanie:** odpytuje [słownik czytań](/pl/docs/karaoke/furigana#the-reading-dictionary) i uruchamia [Sprawdzanie karaoke](/pl/docs/karaoke/karaoke-check).
+
+Te operacje zwracają agentowi tekst bez modyfikacji pliku; samo wpisanie wyniku do linijek wymaga zgody zgodnie z [trybem](#modes) wątku.
+
+W przypadku [szablonu](/pl/docs/karaoke/templater) agent najpierw generuje podgląd dla jednej linijki bez zmiany pliku, a potem uruchamia templater karaoke dla wszystkich linijek karaoke lub wskazanych przez Ciebie. Zastępuje to poprzednie wygenerowane linijki w jednym kroku cofania, który czeka w [Przeglądzie](/pl/docs/ai/review).
+
+W plikach `.hss` szablony karaoke i grafy węzłów są osobnymi blokami `[template]` i `[graph]`, a nie linijkami komentarzy. Żadne narzędzie AI nie zapisuje jeszcze bloków `[template]` — wpisanie szablonu lub grafu ASS jako linijki komentarza w `.hss` zostawia go jako nieaktywny komentarz (zgłaszany przez `document.apply` w `idleTemplates`). Do bloków grafu agent używa `effects.save`.
+
+### WhisperX i Montreal Forced Aligner [#whisperx-and-the-montreal-forced-aligner]
+
+Jeśli masz w `PATH` zainstalowany `whisperx` lub `mfa`, agent może uruchomić je do dopasowania czasów śpiewanych słów. Żaden z tych programów nie jest dołączony do HikariSub — jeśli brakuje programu, agent dostaje informację, że nie jest zainstalowany.
+
+Każde uruchomienie wymaga zgody w każdym trybie, łącznie z Pełnym dostępem, tak jak [lista akcji wymagających zawsze zgody](#the-always-ask-list). HikariSub zapisuje wycinek audio linijki i słowa w folderze tymczasowym, uruchamia narzędzie lokalnie, odczytuje znaczniki czasu słów i usuwa folder tymczasowy. Dźwięk nigdy nie jest nigdzie wysyłany, agent otrzymuje wyłącznie czasy, a wpisanie ich do napisów podlega zwykłym zasadom edycji.
+
+## Budowanie efektów węzłowych [#building-node-effects]
+
+Agent potrafi przeglądać istniejące grafy i dostępne węzły, budować lub edytować [efekt węzłowy](/pl/docs/karaoke/node-effects) krok po kroku oraz sprawdzać podgląd wygenerowanych linijek bez dotykania pliku. Następnie zapisuje graf albo go stosuje (jak przycisk **Zastosuj** na pasku trybu) w jednym kroku cofania podlegającym trybowi wątku (pytanie w Ręcznym, kontrola sędziego w Automatycznym, bez pytania w Pełnym dostępie).
+
+Grafy zawierające węzeł Lua nigdy nie uruchamiają się przez agenta — ani podgląd, ani Zastosuj niczego nie zapiszą. Otwórz je w [efektach węzłowych](/pl/docs/karaoke/node-effects#lua-nodes), aby uruchomić je ze standardowym pytaniem o zaufanie Lua.
+
+Agenci podłączeni przez MCP mogą odczytywać grafy i generować podgląd, ale nie mogą ich zapisywać ani stosować.
+
+## Czcionki [#fonts]
+
+Agent sprawdza, audytuje i obsługuje czcionki dokumentu za pomocą sześciu wbudowanych narzędzi (oraz zasobu `hikari://fonts/active`):
+
+- `fonts.list`, `fonts.search`: wyświetlają i wyszukują czcionki systemowe, z folderu projektu oraz załączone do pliku, wraz z wariantami, obsługą pism i osiami czcionek zmiennych (SFNT `fvar`).
+- `fonts.audit`, `fonts.check_coverage`: wykrywają brakujące rodziny czcionek, brakujące glify (z numerami linijek), sztuczne pogrubienie lub kursywę oraz nieużywane załączone czcionki.
+- `fonts.collect`, `fonts.attach`: zbierają wymagane pliki czcionek lub dołączają je do dokumentu jako jeden atomowy krok w [panelu Przegląd](/pl/docs/ai/review).
+
+## Masowe edycje skryptowe i łatanie .hss [#bulk-code-edits-and-hss-patching]
+
+- **Piaskownica `document_script`:** przy dużych zmianach (np. modyfikacji więcej niż 5 linijek naraz) agent może uruchomić skrypt JavaScript lub TypeScript w izolowanej piaskownicy bez dostępu do dysku ani sieci (bez `import` i `require`; limity: 256 KB kodu, 2000 ms, 50 000 mutacji, 200 000 linijek, 10 000 stylów) z obiektami pomocniczymi `doc`, `tags`, `time` i `log`. Obsługuje podgląd próbny (`dry_run`) i nakłada zmiany jako jeden atomowy krok cofania w [Przeglądzie](/pl/docs/ai/review).
+- **Sprawdzanie i łatanie `.hss` (`hss.check`, `hss.patch`):** sprawdza poprawność źródła `.hss` i wprowadza łatki blokowe (ograniczone do dokumentu lub folderu projektu) trafiające do Przeglądu.
+
+## Wideo, audio, klipy i muksowanie [#video-audio-clips-and-muxing]
+
+Agent może sprawdzać multimedia, wycinać krótkie fragmenty audio, renderować klipy podglądu oraz planować i uruchamiać cięcie i muksowanie MKV:
+
+- **Inspekcja i wycinanie (`media.inspect`, `media.extract_audio`):** odczyt metadanych kontenera, wideo, audio, napisów i klatek kluczowych oraz zapis wycinków WAV, MP3 lub Opus w izolowanym roboczym magazynie **ClipStore** (`hikari://clips/<id>`, zarządzanym przez `clips.list`, `clips.read` i `clips.delete`).
+- **Wypalanie klipów weryfikacyjnych (`media.burn_clip`):** renderowanie krótkich klipów z wtopionymi napisami przez szybki FFmpeg `libass` albo dokładnie jak w oknie podglądu przez strumień BGRA z `libass` lub `VSFilterMod`.
+- **Cięcie i muksowanie (`mux.plan`, `mux.cut`, `mux.run`):** planowanie przepisu muksowania, wycinanie klipu albo asynchroniczne muksowanie MKV przez zadania MCP.
+- **Dostarczanie multimodalnego wideo i audio:** `@video` i `@audio` dostosowują się do modelu — `gpt-6.3-astra` analizuje klipy przez `video_read` po HA1; Google Gemini (2.5 / 3.x / 4.x) otrzymuje surowe wideo i audio (`inlineData` poniżej 20 MiB lub File API przez izolowany przekaźnik hosta); OpenRouter stosuje się do zadeklarowanych `input_modalities` modelu; Claude i inne modele bez wideo otrzymują ograniczoną taśmę klatek PNG ze znacznikami czasu oraz `audio_peaks`.
+
+## Pełny zestaw narzędzi studia (timing, QC, typesetting wizualny i obszar roboczy) [#full-studio-tools-timing-qc-visual-typesetting-and-workspace]
+
+W ramach 170 operacji HA1 agent obsługuje także timing, QC, typesetting wizualny i zadania w projekcie:
+
+- **Timing, audio i dopasowanie wymuszone:** `audio.silence_segments`, rozszerzone `video.keyframes` (`includeDetails`) i `audio.peaks` (`includeDb`), `timing.snap_to_keyframes`, `timing.fix_overlaps`, `timing.apply_lead` oraz `align.run`.
+- **QC, pisownia, gramatyka, japoński i porównywanie:** deterministyczne `qc.audit` (CPS, CPL, limit wierszy, krótkie mignięcia, nakładanie się, uszkodzone tagi, brakujące style, pozycje poza kadrem i duplikaty), `spelling.check`, `grammar.check`, `japanese.tokenize` (MeCab) oraz `document.compare`.
+- **Typesetting wizualny i wektoryzacja obrazów:** `visual.sample_frame_color` (próbkowanie koloru pipetą), `visual.measure_text_bbox`, `visual.solve_perspective` (4-punktowa perspektywa), `motion.inspect`, `motion.apply_tracking` oraz `node.trace_image` (wektoryzacja grafiki rastrowej).
+- **Obszar roboczy, przeskalowanie, eksport i semantyczne VCS dla ASS:** `project.status`, `project.list_files`, `project.open_document`, `document.resample`, `document.export` (wiele formatów, w tym `lineIds` z `.hss`) oraz ograniczone `vcs.status`, `vcs.diff`, `vcs.stage` i `vcs.commit`.
+
+## Klatki kluczowe i makra [#keyframes-and-macros]
+
+Agent może podmienić klatki kluczowe wideo jak **Wideo › Otwórz klatki kluczowe…**, pytając zgodnie z [trybem](#modes) wątku. Może wylistować załadowane makra Automatyzacji, ale nie może ich uruchamiać (potrafią to tylko wtyczki). Jego własne [skrypty Lua](#lua-scripts) zawsze wymagają zgody, w każdym trybie.
+
+Oznaczenia wierszy Listy napisów oraz surowe partie klatek wideo są dostępne wyłącznie dla [wtyczek](/pl/docs/plugins/write-your-first-plugin#grid-row-marks); agent ogląda wideo jako obrazy klatek.
+
+## Git i pull requesty [#git-and-pull-requests]
+
+W zaufanym folderze agent może odczytywać stan repozytorium, różnice w linijkach, commity, historię linijek i pull requesty. Pliki wykluczone w ustawieniach lub w nadrzędnym Projekcie są pomijane (także przez zmiany nazw w historii linijek), a nieczytelny `project.toml` lub `project.local.toml` ukrywa cały Projekt przed AI.
+
+Agent może także dodawać i zdejmować ze strefy zmian (stage/unstage), odrzucać zmiany, tworzyć commity, zarządzać gałęziami i schowkiem (stash), rozwiązywać konflikty, wykonywać fetch, pull, push, klonować repozytoria, otwierać pull requesty, dodawać komentarze i recenzje, rozwiązywać lub otwierać wątki recenzji, scalać pull requesty i ponawiać nieudane sprawdzenia:
+
+- **Większość zapisów zawsze pyta o zgodę:** każda modyfikacja repozytorium poza zwykłym stage/unstage oraz każdy zapis na serwerze Git należy do [listy akcji wymagających zawsze zgody](#the-always-ask-list) w każdym trybie. Karta pyta wprost (np. o usunięcie gałęzi, usunięcie schowka, klonowanie, rozwiązanie konfliktu, wysłanie komentarza lub recenzji, scalenie pull requestu albo ponowienie sprawdzeń) i wypisuje dokładne cele przed zatwierdzeniem. Jeśli commit, gałąź, pliki lub cel zmienią się po Twojej odpowiedzi, operacja zostaje odrzucona.
+- **Stage i unstage** podlegają [trybowi](#modes) wątku, chyba że plik ma zmiany w strefie z nowszymi edycjami na wierzchu albo dodanie do strefy oznacza konflikt jako rozwiązany — obie sytuacje zawsze pytają w każdym trybie.
+
+Agenci [podłączeni przez MCP](/pl/docs/ai/connect-an-agent) mogą czytać repozytoria (z pominięciem plików ukrytych przed AI), ale nie mogą zmieniać repozytoriów ani otwierać pull requestów.
+
+## Wyszukiwanie w sieci [#searching-the-web]
+
+Wątki reagują na przełącznik **Plik › Ustawienia › AI › Wyszukiwanie w sieci › Pozwól AI wyszukiwać w sieci** od następnej wiadomości.
+
+- **Wiersze wyszukiwań:** zapytania pojawiają się jako wiersze z nazwą usługi (np. Google lub Brave Search) i treścią zapytania, a pobrane strony jako odczyt z nazwą witryny. Rozwiń wiersz, aby zobaczyć pełne adresy URL.
+- **Cytowania:** numerowane znaczniki stoją przy cytowanych fragmentach. Najedź na znacznik, aby zobaczyć tytuł strony, domenę, zacytowany fragment (jeśli dostępny) i przycisk otwarcia w przeglądarce.
+- **Źródła:** wyświetlane pod odpowiedzią z cytowaniami; powyżej pięciu zwijają się pod przyciskiem rozwinięcia.
+- **Sugestie Google:** odpowiedzi Gemini, które korzystały z wyszukiwania, dołączają przyciski sugestii wyszukiwania Google otwierane w przeglądarce.
+- **Błędy usług:** wyczerpany limit lub odrzucony klucz wyświetlają się bezpośrednio w wątku z przyciskiem **Otwórz Ustawienia › AI**, a odpowiedź jest kontynuowana bez wyszukiwania.
+
+Otwierane są wyłącznie linki `http` i `https`, zawsze w Twojej przeglądarce. Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai), aby sprawdzić, co wysyła i zapisuje wyszukiwanie.
+
+## Serwery MCP [#mcp-servers]
+
+Dodaj zewnętrzne serwery MCP w **Plik › Ustawienia › AI › MCP › Serwery MCP**, aby udostępnić agentowi HikariSub dodatkowe narzędzia. Działa to w odwrotnym kierunku niż [podłączanie zewnętrznego agenta](/pl/docs/ai/connect-an-agent), gdzie zewnętrzny agent wywołuje HikariSub. Z tych serwerów korzystają wyłącznie wątki dostawców API — nie używają ich Claude Code, Codex, agenci ACP ani zewnętrzni klienci MCP.
+
+Gdy lista jest pusta, wyświetla komunikat *Brak serwerów MCP. Dodaj serwer, aby udostępnić agentowi jego narzędzia.* Kliknij **Dodaj serwer…**, aby ustawić:
+
+- **Nazwę**
+- **Sposób uruchamiania:** polecenie na tym komputerze albo adres URL (Streamable HTTP)
+- Dla poleceń: **Polecenie** (rozdzielane według zasad powłoki) oraz **Zmienne środowiskowe** (po jednej `NAZWA=wartość` w wierszu)
+- Dla adresów URL: **URL** (`http` lub `https`) i opcjonalny **Bearer token** (wysyłany przez zwykłe `http` wyłącznie na localhost lub do węzła Tailscale)
+- Opcję zaufania deklaracjom serwera o jego narzędziach (domyślnie wyłączona — zobacz [Co wymaga zgody](#what-asks))
+
+Zmienne środowiskowe i tokeny trafiają do systemowego magazynu kluczy, nigdy do `settings.toml`, i nie są później wyświetlane. Podczas edycji zostaw je puste, aby zachować zapisane wartości; **Usuń** kasuje serwer wraz z jego sekretami. Zmiany działają od razu.
+
+Serwery uruchamiane jako polecenia działają jako Twój użytkownik systemu poza piaskownicą AI, w Twoim katalogu domowym i z Twoim środowiskiem, i zatrzymują się razem z komponentem AI.
+
+Serwery uruchamiają się leniwie, dopiero gdy wątek ich potrzebuje. Każdy wiersz pokazuje polecenie lub URL i bieżący stan (oczekiwanie, uruchamianie, liczbę narzędzi lub błąd z przyczyną). Wątek czeka do 5 sekund na start; wolniejsze serwery dołączają po uruchomieniu, a nieudane ponawiają próbę w kolejnym wątku.
+
+Wątki nie ładują od razu wszystkich narzędzi z każdego serwera — agent widzi nazwy serwerów (pierwsze 40 znaków) i wyszukuje narzędzia na żądanie przez `search_tools`.
+
+### Serwery MCP z wtyczek [#mcp-servers-from-plugins]
+
+Włączone [wtyczki](/pl/docs/plugins/using-plugins) mogą dostarczać serwery MCP. Pojawiają się na liście **Serwery MCP** z nazwą wtyczki w nawiasach, dopiskiem o działaniu w piaskownicy wtyczki oraz przełącznikiem włącz/wyłącz zamiast przycisków Edytuj i Usuń:
+
+- Każdy startuje jako wyłączony; po włączeniu pokazuje stan, pole zaufania i listę narzędzi tak samo jak serwery dodane ręcznie.
+- Serwery MCP wtyczek działają w piaskownicy wtyczki wyłącznie z jej środowiskiem, nigdy bezpośrednio jako Twój użytkownik systemu, i odmawiają startu, jeśli nie da się zastosować pełnej piaskownicy (albo jeśli program wtyczki nie został jeszcze pobrany).
+- Wyłączenie wtyczki usuwa jej serwery z wątków; odinstalowanie zapomina ich stan włączenia.
+
+### Co wymaga zgody [#what-asks]
+
+Zatwierdzanie narzędzi zależy od deklaracji serwera dotyczących odczytu i destrukcyjności, które HikariSub respektuje tylko wtedy, gdy zaznaczysz zaufanie deklaracjom serwera. Niezaufane serwery pytają przed każdym wywołaniem narzędzia w każdym trybie.
+
+| Narzędzie | Zachowanie |
+| --- | --- |
+| Tylko odczyt | Działa bez pytania |
+| Może coś zniszczyć lub serwer nie podaje deklaracji | Pyta w każdym trybie (także w Pełnym dostępie), oferując tylko **Zezwól raz** i **Odmów** |
+| Wprowadza odwracalne zmiany | Podlega [trybowi](#modes) wątku; **Zezwól w tym wątku** obejmuje to narzędzie |
+| Jak wyżej, ale z zaznaczonym uruchamianiem bez pytania w wierszu serwera | Działa bez pytania |
+
+Po połączeniu z serwerem jego wiersz wyświetla narzędzia z polami uruchamiania bez pytania dla bezpiecznych zapisów oraz oznaczeniami *tylko odczyt* lub *pyta za każdym razem* dla pozostałych. Karty zgody podają nazwę serwera i narzędzia. Po zatrzymaniu tury kontynuować mogą tylko narzędzia do odczytu.
+
+Zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai), aby sprawdzić, co trafia do zewnętrznych serwerów MCP.
+
+## Agenci na tym komputerze [#agents-on-this-computer]
+
+Zamiast dostawcy API wątki mogą działać na agencie zainstalowanym lokalnie: Claude Code albo (w Linuksie i obsługiwanych piaskownicach) Codex oraz [agenci ACP](#acp-agents). Gdy `claude` znajduje się w `PATH`, [selektor modelu](#choosing-a-model) wymienia **Claude Code** jako pierwszego, dalej **Codex** (gdy `codex` jest w `PATH`) oraz agentów ACP. Nie potrzebujesz wtedy dostawcy API.
+
+Każdy agent ma w selektorze własną grupę zaczynającą się od domyślnego modelu agenta, a dalej jego modele. HikariSub pobiera listę modeli przy pierwszym otwarciu selektora i zapisuje ją w pamięci podręcznej między sesjami. W razie błędu zachowuje poprzednią listę i wyświetla przyczynę wraz z przyciskiem ponowienia. Możesz przełączać modele w ramach tego samego agenta w trakcie wątku.
+
+Agenci zewnętrzni otrzymują Twoje instrukcje [AGENTS.md](#agentsmd-instructions) oraz instrukcje Projektu (także po wznowieniu). Ich własne narzędzia plikowe pozostają wyłączone, dzięki czemu każdy odczyt i każda edycja przechodzą przez HikariSub.
+
+Jeśli `claude` lub `codex` w `PATH` jest shimem `mise` lub `asdf`, HikariSub odnajduje właściwy plik binarny dalej w `PATH` lub przez `mise`/`asdf`. Jeśli rozwiązanie ścieżki się nie uda, agent traktowany jest jako niezainstalowany, a sekcja **Plik › Ustawienia › AI › Agenci zewnętrzni** podaje przyczynę i ścieżkę shima.
+
+### Claude Code [#claude-code]
+
+Wątki Claude Code korzystają z lokalnego pliku binarnego `claude`, jego istniejącego logowania i domyślnego modelu:
+
+- Własne narzędzia Claude Code (polecenia powłoki, edycje plików, podagenci), ustawienia i serwery MCP pozostają wyłączone — używa wyłącznie narzędzi HikariSub.
+- Zmiany czekają w [panelu Przegląd](/pl/docs/ai/review) jak zwykle.
+- Zgłaszane koszty tur wliczają się do [limitów kosztów](#cost-caps) wątku i dnia.
+- Nieudane tury dołączają wyjście z `claude` w komunikacie błędu.
+
+Przy pierwszym użyciu HikariSub pobiera Claude Agent SDK do komunikacji z `claude` — zobacz [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).
+
+### Codex [#codex]
+
+Wątki Codexa uruchamiają lokalny plik binarny `codex` z własnym logowaniem ChatGPT HikariSub (w **Plik › Ustawienia › AI › Agenci zewnętrzni**), oddzielonym od `~/.codex`, żeby oba programy nie wylogowywały się nawzajem. Bez tego logowania Codex nie wystartuje. W Windowsie działa z obniżonymi uprawnieniami ([W systemie Windows](#on-windows)), a dostępny jest tylko tam, gdzie piaskownica systemu operacyjnego potrafi ograniczyć jego zapisy ([Gdy agent nie jest dostępny](#when-an-agent-isnt-offered)):
+
+- Codex korzysta wyłącznie z narzędzi HikariSub; jego własne polecenia, zapisy plików, monity o zgody, podagenci i ustawienia z `~/.codex` są wyłączone.
+- Zmiany czekają w [Przeglądzie](/pl/docs/ai/review).
+- Codex raportuje tokeny bez kosztu w dolarach, więc wątki wyświetlają *koszt nieznany* i pomijają [limity kosztów](#cost-caps); obowiązują limity Twojego planu ChatGPT.
+
+### Agenci ACP [#acp-agents]
+
+Wątki mogą działać na dowolnym agencie obsługującym Agent Client Protocol (ACP), konfigurowanym w **Plik › Ustawienia › AI › Agenci zewnętrzni**:
+
+- **OpenCode:** wykrywany, gdy `opencode` jest w `PATH` (uruchamia `opencode acp`).
+- **Antigravity:** wykrywany, gdy `agy` w wersji 1.5.0 lub nowszej jest w `PATH` (uruchamia `agy acp`; starsze wersje pokazują polecenie aktualizacji `agy update`).
+- **Własny agent ACP:** przycisk dodania agenta pozwala podpiąć dowolnego agenta stdio ACP, podając **Nazwę**, **Polecenie** i **Argumenty**. Każdy wiersz pokazuje pełną ścieżkę polecenia z przyciskami **Edytuj** i **Usuń**.
+
+Agenci ACP działają podobnie do Claude Code i Codexa: dostają wyłącznie narzędzia HikariSub (bez dostępu do plików i terminala), a ich edycje trafiają do [Przeglądu](/pl/docs/ai/review). Mają dostęp do sieci, ale mogą zapisywać tylko we własnych folderach (foldery `opencode` w katalogu domowym dla OpenCode; `ai/agents` w folderze użytkownika dla Antigravity i własnych agentów). W Linuksie z Landlockiem nawet odczyt ograniczony jest do ich własnych folderów i bibliotek systemowych, więc do Twoich plików docierają tylko przez narzędzia HikariSub. W Windowsie mogą czytać Twoje pliki ([W systemie Windows](#on-windows)), a tam, gdzie brakuje piaskownicy, nie są oferowani ([Gdy agent nie jest dostępny](#when-an-agent-isnt-offered)).
+
+Jeśli nie masz skonfigurowanego Claude Code, Codexa ani dostawcy API, nowy wątek startuje na pierwszym dostępnym agencie ACP.
+
+#### Logowanie do Antigravity [#signing-in-to-antigravity]
+
+Antigravity wymaga logowania kontem Google. Kliknij przycisk logowania przez Google w jego wierszu, dokończ logowanie w przeglądarce, wklej kod ze strony Google i kliknij **Kontynuuj**. Przycisk **Wyloguj się** usuwa logowanie.
+
+HikariSub przechowuje to logowanie w Twoim magazynie kluczy i nigdy nie czyta `~/.gemini`, pozostawiając osobne logowania Antigravity nietknięte.
+
+Jeśli zamiast tego chcesz podłączyć osobną sesję Claude Code lub Codexa do HikariSub, zobacz [Podłączanie Claude Code lub Codexa](/pl/docs/ai/connect-an-agent).
+
+### W systemie Windows [#on-windows]
+
+W Windowsie Codex oraz agenci ACP (OpenCode, Antigravity i własne agenty) działają z obniżonymi uprawnieniami zamiast w kontenerze aplikacji. Mogą czytać Twoje pliki i hasła zapisane przez inne programy, ale zapisują wyłącznie we własnych folderach, nie mają dostępu do kluczy HikariSub i edytują napisy wyłącznie przez narzędzia HikariSub. Równocześnie uruchomieni agenci z obniżonymi uprawnieniami mogą widzieć wzajemnie swoje foldery. Sekcja **Plik › Ustawienia › AI › Agenci zewnętrzni** wyświetla przy ich wierszach stosowne ostrzeżenie.
+
+Claude Code działa w kontenerze aplikacji i nie wymaga tego ostrzeżenia.
+
+Jeśli Twój folder użytkownika leży poza profilem użytkownika Windows (np. wersja przenośna w `D:\Tools`), zewnętrzni agenci tacy jak Codex nie mogą wystartować, a panel Agent wyjaśnia przyczynę. Standardowe instalacje działają bez przeszkód.
+
+W Windowsie HikariSub przechowuje klucze AI i logowania w prywatnym folderze zamiast w Menedżerze poświadczeń systemu Windows — zobacz [Klucze w systemie Windows](/pl/docs/ai/settings#keys-on-windows).
+
+### Gdy agent nie jest dostępny [#when-an-agent-isnt-offered]
+
+Codex i agenci ACP wymagają piaskownicy systemu operacyjnego do odizolowania ich folderów. W systemach bez niej (np. jądro Linuksa bez Landlocka) są ukryci w selektorze modeli, a **Agenci zewnętrzni** wyjaśniają, że system nie potrafi zamknąć ich w ich własnych folderach. Jeśli HikariSub nie może otworzyć dla agenta prywatnego kanału narzędzi, wiersz również to zgłasza. Claude Code pozostaje dostępny, ponieważ wszystkie jego własne narzędzia są wyłączone.
+
+Istniejące wątki przypięte do niedostępnego agenta kończą się błędem z przyciskiem **Otwórz Ustawienia › AI**.
+
+Własny agent ACP, którego polecenie leży wewnątrz otwartego Projektu, także jest blokowany, aby nie miał dostępu do plików tego projektu.
+
+## Tryby uprawnień [#modes]
+
+Tryb uprawnień wątku określa, co agent może zmienić bez pytania. Odczyt, zaznaczanie linijek oraz otwieranie, zamykanie i aktywowanie paneli nigdy nie wymagają zgody.
+
+| Tryb | Kiedy pyta |
+| --- | --- |
+| **Ręczny** | Zatwierdzasz każdą [edycję napisów](#proposals) przed jej wprowadzeniem oraz każdą inną zmianę. Odczyt nigdy nie pyta |
+| **Automatyczny** | Model sędziego zatwierdza każdą zmianę albo pyta Ciebie, podając powód |
+| **Pełny dostęp** | Nie pyta o nic poza [listą akcji wymagających zawsze zgody](#the-always-ask-list), [skryptami Lua](#lua-scripts) i [instalowaniem wtyczek](#plugins) |
+
+Nowe wątki zaczynają w trybie **Automatycznym**. Tryb zmienisz przyciskiem trybu albo poleceniem `/mode`. Ustawienie **Plik › Ustawienia › AI › Agent › Tryb dla nowych wątków** (dostępne też przez **Domyślny dla nowych wątków** na dole menu trybu) ustala wartość startową.
+
+**Pełny dostęp** wyświetla się na czerwono i dodaje odpowiednią etykietę przy tytule wątku. Przy pierwszym wyborze pojawia się okno **Włączyć Pełny dostęp?** z listą operacji, które mimo wszystko będą pytać, oraz polem pomijania tego ostrzeżenia na przyszłość.
+
+### Sędzia [#the-judge]
+
+W trybie Automatycznym model **Sędzia** z **Plik › Ustawienia › AI › Modele** ocenia każdą proponowaną zmianę przed jej wykonaniem. Widzi wyłącznie żądaną zmianę (w tym tekst do zapisu) oraz Twoje wiadomości — nigdy treści plików ani wyników narzędzi przeczytanych przez agenta, więc niezaufana treść nie może przekonać go do zgody. Gdy sędzia odmówi lub nie odpowie, HikariSub pyta Ciebie i pokazuje jego uzasadnienie. Koszt sędziego wlicza się do kosztu wątku.
+
+### Pytania o zgodę [#questions]
+
+Gdy wymagana jest Twoja zgoda, karta opisuje operację prostym językiem (zmiana napisów, użycie wtyczki, użycie narzędzia MCP lub *Zezwolić na tę akcję?*). Edycja jednej linijki pokazuje podgląd nowego tekstu, a wielolinijkowa — ich listę. Zmiany ustawień pokazują etykiety z **Plik › Ustawienia** albo identyfikator i wartość (`audio.autoScroll → false`). Przycisk **Szczegóły** wyświetla dokładne żądanie.
+
+Karty przekazane przez sędziego zawierają też jego powód.
+
+- **Zezwól raz** (lub **Zezwól** na kartach od sędziego) pozwala na tę jedną akcję.
+- **Zezwól w tym wątku** zezwala na tę samą akcję lub polecenie do końca wątku.
+- **Odmów** odrzuca akcję i informuje agenta, by jej nie ponawiał.
+- **Powiedz agentowi zamiast tego…** pozwala wpisać alternatywną wskazówkę (<kbd>Enter</kbd> lub **Odmów** wysyła odpowiedź, <kbd>Esc</kbd> wraca do przycisków). Niedostępne na kartach z [listy akcji wymagających zawsze zgody](#the-always-ask-list).
+
+Karty zapisują Twoją decyzję albo pokazują informację, że zgoda nie jest już potrzebna, jeśli tura zakończyła się wcześniej.
+
+### Propozycje [#proposals]
+
+W trybie Ręcznym edycje napisów pojawiają się jako karta propozycji. Nic nie trafia do pliku, dopóki nie klikniesz **Zastosuj**. Dotyczy to również wątków Claude Code i Codexa; propozycja może czekać nawet dobę, gdy agent wstrzymuje pracę w oczekiwaniu na odpowiedź.
+
+Każdy wiersz zestawia przekreślony stary tekst z nowym albo pokazuje oznaczenie wstawienia, usunięcia lub przeniesienia. Na początku widać pięć wierszy, a przycisk rozwija resztę. Kliknięcie wiersza zaznacza jego linijkę bez wprowadzania zmian.
+
+- **Zastosuj** wprowadza całą propozycję jako jeden krok cofania w [Przeglądzie](/pl/docs/ai/review), gdzie nadal możesz ją zachować lub cofnąć.
+- **Odrzuć** niczego nie zapisuje i przekazuje agentowi, by nie proponował tej zmiany ponownie bez wyraźnej prośby. **Powiedz agentowi zamiast tego…** odrzuca propozycję z Twoją wskazówką, tak jak przy [pytaniach](#questions).
+
+Propozycje akceptuje się lub odrzuca w całości — nie mają opcji **Zezwól w tym wątku**.
+
+Jeśli zmienisz napisy, zanim odpowiesz na propozycję, staje się ona nieaktualna i przycisk **Zastosuj** zostaje wyłączony; możesz poprosić agenta o ponowne sprawdzenie i przygotowanie propozycji albo ją odrzucić.
+
+Nowa propozycja ustawia fokus na **Zastosuj** tylko wtedy, gdy fokus jest w panelu Agent poza polem wpisywania, więc naciśnięcie <kbd>Enter</kbd> podczas pisania nie zaakceptuje jej przypadkiem. Zatrzymanie tury, osiągnięcie [limitu kosztów](#cost-caps) lub usunięcie wątku odrzuca oczekujące propozycje.
+
+Agenci [podłączeni przez MCP](/pl/docs/ai/connect-an-agent), wtyczki i akcje w tekście pomijają propozycje i trafiają od razu do Przeglądu.
+
+### Lista akcji wymagających zawsze zgody [#the-always-ask-list]
+
+Następujące akcje pytają w każdym trybie, łącznie z Pełnym dostępem. Ich karty z czerwoną ramką mają etykietę *pyta w każdym trybie* i udostępniają wyłącznie **Zezwól raz** oraz **Odmów**:
+
+- Usuwanie lub nadpisywanie plików poza folderami napisów, otwartym folderem Projektu i [folderem użytkownika](/pl/docs/automation/user-folder) (np. czyszczenie plików tymczasowych).
+- Edycja folderu `.hikari` Projektu (zapisy i tak czekają na **Zachowaj** w [Przeglądzie](/pl/docs/ai/review#project-files)).
+- Uruchamianie zewnętrznych programów: ładowanie lub ponawianie skryptów Automatyzacji, polecenia wtyczek, ustawienia edytora skryptów, instalacja aktualizacji oraz [WhisperX lub Montreal Forced Aligner](#whisperx-and-the-montreal-forced-aligner).
+- Instalowanie lub obdarzanie zaufaniem wtyczek oraz zmiana ustawień aktualizacji wtyczek, ich dostępu do sieci czy zaufanych folderów.
+- Zmiana ustawień prywatności (raporty awarii, dane o użytkowaniu) lub tekstu statusu Discord.
+- Modyfikowanie repozytorium Git lub wymiana commitów ze zdalnym serwerem: commit, odrzucanie zmian, tworzenie i usuwanie gałęzi, przełączanie gałęzi, schowek (stash), usuwanie schowków, rozwiązywanie konfliktów, fetch, pull, push, klonowanie oraz tworzenie, komentowanie, recenzowanie, scalanie i ponawianie sprawdzeń na pull requestach (a także stage/unstage, gdy nadpisałoby zmiany w strefie lub rozwiązało konflikt) — zobacz [Git i pull requesty](#git-and-pull-requests).
+- Zmiana ustawień AI, takich jak uprawnienia, klucze i limity kosztów.
+
+Polecenia otwierające okno wyboru pliku (zapis, eksport itp.) nie podlegają tej liście, bo plik wskazujesz sam.
+
+Agent w ogóle nie może ustawiać Twojego statusu Discord — potrafi to tylko [uprawniona wtyczka](/pl/docs/plugins/using-plugins#discord-status).
+
+### Skrypty Lua [#lua-scripts]
+
+Agent może napisać skrypt [Automatyzacji](/pl/docs/automation/running-scripts) w Lua i uruchomić go jako makro. Każde uruchomienie wymaga zgody w każdym trybie (także w Pełnym dostępie) na karcie z czerwoną ramką (*pyta w każdym trybie*), na której widać:
+
+- nazwę skryptu, docelowe makro (jeśli wskazano) i docelową zakładkę;
+- ponumerowany kod skryptu (pierwsze 12 wierszy z przyciskiem rozwinięcia reszty);
+- wymagane moduły [DependencyControl](/pl/docs/automation/dependencycontrol) i ich zainstalowane wersje (brak modułu wyświetla ostrzeżenie, że skrypt zatrzyma się przy ładowaniu).
+
+Wybierz **Uruchom**, **Nie uruchamiaj** albo **Powiedz agentowi zamiast tego…** (brak opcji **Zezwól w tym wątku** — ponowne uruchomienie tego samego skryptu znów zapyta).
+
+Zatwierdzone skrypty działają na zaznaczeniu aktywnej zakładki w jednym kroku cofania, z przyciskiem **Wymuś zatrzymanie** podczas wykonywania. Skrypt nie ruszy, jeśli działa już inne makro albo nie ma otwartego pliku.
+
+HikariSub zapisuje skrypt w `ai/scripts` w [folderze użytkownika](/pl/docs/automation/user-folder) (nadpisując poprzedni plik o tej samej nazwie) i dodaje na karcie przycisk **Otwórz**. Skrypty nigdy nie trafiają do `autoload`.
+
+### Wtyczki [#plugins]
+
+W tej wersji agent nie tworzy nowych wtyczek, ponieważ kompilują się one do WebAssembly, a HikariSub nie zawiera kompilatora. Może natomiast wylistować zainstalowane wtyczki, sprawdzić ich manifesty i zaproponować instalację pliku `.hikariplugin`, który mu wskazałeś.
+
+Każda instalacja wymaga zgody w każdym trybie (włącznie z Pełnym dostępem; sędzia nigdy nie decyduje). Karta (*pyta w każdym trybie*) pokazuje te same szczegóły co [instalacja z pliku](/pl/docs/plugins/using-plugins#from-a-file):
+
+- poziom uprawnień (ograniczony w piaskownicy albo pełne zaufanie z własnymi panelami webowymi w HikariSub);
+- stan podpisu ([Niezweryfikowana](/pl/docs/plugins/using-plugins#trust) oraz klucz podpisu, jeśli istnieje);
+- żądane uprawnienia i dodawane polecenia;
+- podgląd plików paczki z przyciskiem pokazania wszystkich plików.
+
+Wybierz **Zainstaluj**, **Nie instaluj** albo **Powiedz agentowi zamiast tego…**. Paczki z pełnym zaufaniem mają czerwoną kartę i niedomyślny przycisk instalacji z pełnym zaufaniem. Niezgodność klucza z dotychczasową instalacją wyświetla ostrzeżenie wymagające wyraźnego potwierdzenia.
+
+Jeśli plik paczki zmieni się po wyświetleniu karty, instalacja zostaje przerwana. Agent może zainstalować wyłącznie wskazany przez Ciebie plik `.hikariplugin` (nigdy z Katalogu wtyczek i nigdy większy niż 1 MiB). Zainstalowana wtyczka włącza się od razu, a wyłączysz lub usuniesz ją w **Automatyzacja › Wtyczki**. Uruchomienie polecenia wtyczki spoza narzędzi AI znajduje się na [liście akcji wymagających zawsze zgody](#the-always-ask-list).
+
+#### Narzędzia AI z wtyczek [#ai-tools-from-plugins]
+
+Włączone [wtyczki](/pl/docs/plugins/using-plugins#ai-tools) mogą udostępniać agentowi polecenia jako narzędzia AI z osobną kontrolą uprawnień:
+
+- Każda wtyczka deklaruje, czy narzędzie tylko czyta, czy zapisuje dane. Dopóki w szczegółach wtyczki nie włączysz **Ufaj oznaczeniom narzędzi od …**, każde jej narzędzie pyta lub podlega [trybowi](#modes) wątku jak zapis. Po włączeniu zaufania narzędzia tylko do odczytu działają bez pytania, a HikariSub blokuje w trakcie ich pracy zapisy, połączenia sieciowe, zapis plików i zmiany ustawień.
+- **Zezwól w tym wątku** obowiązuje do usunięcia wątku.
+- HikariSub sprawdza argumenty względem schematu wejściowego przed pytaniem oraz odpowiedzi względem schematu wynikowego po uruchomieniu. Narzędzia działają wyłącznie z uprawnieniami własnej wtyczki.
+- Podagenci mogą wywoływać wyłącznie narzędzia do odczytu z wtyczek, których oznaczeniom ufasz.
+
+Agenci [podłączeni przez MCP](/pl/docs/ai/connect-an-agent) nie mogą instalować wtyczek, uruchamiać poleceń wtyczek ani wywoływać narzędzi zapisujących z wtyczek — widzą jedynie narzędzia do odczytu z zaufanych wtyczek.
+
+## Wątki i układ adaptacyjny [#threads]
+
+Panel Agent dopasowuje układ do swojej szerokości w trzech progach:
+
+| Poziom | Szerokość | Układ |
+| --- | --- | --- |
+| **Zwarty** | Poniżej 480 px | Rozmowa i pole wpisywania, a lista wątków jako wysuwana szuflada |
+| **Podzielony** | 480–839 px | Zwijany panel wątków obok rozmowy |
+| **Studio** | 840 px i szerzej | Układ 3-kolumnowy: zwijany panel wątków, oś rozmowy oraz przełączany inspektor **Kontekst** z aktywnym dokumentem, załączonymi plikami i szczegółami wątku (w tym informacją o rozgałęzieniu z konkretnej tury) |
+
+Panel **Wątki** (wszystkie wątki lub tylko bieżący projekt) porządkuje i przeszukuje rozmowy:
+
+- **Filtry i rodzaje:** filtrowanie po **Wszystkie**, **Uruchomione**, **Wymagają uwagi**, **Przypięte** i **Zarchiwizowane**, z etykietami rodzaju (**Czat**, **Honya**, **Typeset**, **Rój**) oraz stanu (*uruchomione*, *limit osiągnięty*, *Pełny dostęp*).
+- **Wyszukiwanie pełnotekstowe:** **Szukaj wątków** przeszukuje tytuły, nazwy plików i treść wiadomości w pismach Unicode, CJK, tajskim, koreańskim i łacińskim. <kbd>Esc</kbd> czyści wyszukiwanie lub opuszcza listę.
+- **Akcje wątku:** kliknij wątek prawym przyciskiem (albo otwórz **⋯** obok **+**) i wybierz **Przypnij wątek** / **Odepnij wątek**, **Archiwizuj wątek** / **Przywróć z archiwum**, **Rozgałęź wątek** (tworzy gałąź z tury bez naruszania wątku nadrzędnego), przypisz **Grupę** (**Bez grupy**, **Nowa grupa…**, **Grupuj odcinki automatycznie**), wybierz **Zmień nazwę wątku…**, **Eksportuj jako Markdown…**, **Skompresuj wątek**, **Nowy wątek z podsumowania** lub **Usuń wątek…** (wiadomości znikają, ale wprowadzone zmiany zostają w napisach i w Przeglądzie). Wątki grupują się pod sekcjami **Przypięte**, własnymi lub odcinkowymi grupami, zwiniętymi i **Zarchiwizowane**.
+
+Kliknij prawym przyciskiem dowolną odpowiedź, aby ją skopiować lub zaznaczyć cały tekst.
+
+Wątki zapisują się w `ai/threads` w folderze użytkownika (format Thread Store v2), zachowując tryb, tryb pracy, model, koszt, grupy, kolejkę i zgody wątku między uruchomieniami. Obrazy oglądane przez agenta nie są zapisywane.
+
+## Szybkie akcje AI [#quick-ai-actions]
+
+Naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> na Liście napisów lub w Edytorze linijki albo wybierz **Zapytaj AI o zaznaczenie…** z menu kontekstowego Listy napisów, aby otworzyć pływające okno **Szybkie akcje AI**. Pokazuje ono liczbę zaznaczonych linijek i bieżącą pozycję odtwarzania, automatycznie załączając `@selection` oraz pozycję wideo.
+
+Strzałkami <kbd>Góra</kbd> i <kbd>Dół</kbd> wybierz akcję, <kbd>Enter</kbd> wysyła ją do **Aktywnego wątku**, <kbd>Shift</kbd>+<kbd>Enter</kbd> (lub przełącznik celu) otwiera **Nowy wątek poboczny**, a <kbd>Esc</kbd> zamyka okno.
+
+Wbudowanych jest sześć presetów:
+
+- **Przetłumacz zaznaczenie**: tłumaczy zaznaczone linijki z zachowaniem tagów ASS i timingu
+- **Dopracuj w Honya**: dopracowuje dialogi na podstawie słowniczka projektu i zasad stylu postaci
+- **Popraw timing i CPS**: usuwa nakładanie się linijek, przykleja do klatek kluczowych i obniża wysoki CPS
+- **Zrób typesetting napisu w bieżącej klatce**: sprawdza bieżącą klatkę i robi typesetting widocznego napisu ekranowego
+- **Sprawdź i wyjaśnij tagi**: wyjaśnia tagi ASS i style bez wprowadzania zmian
+- **Własna instrukcja…**: wysyła własne polecenie z dołączonym zaznaczeniem
+
+## Przepływy pracy studia [#studio-workflows]
+
+W pustym wątku panel Agent wyświetla **Przepływy pracy studia** — powtarzalne szablony, które możesz uruchomić poleceniem `/run <slug>` lub edytować przez `/workflows` (**Zarządzaj przepływami pracy**).
+
+Wbudowanych jest pięć szablonów:
+
+| Szablon | Slug | Działanie |
+| --- | --- | --- |
+| **Pełny rój Honya i typesettingu dla odcinka** | `full-episode-honya-typeset-swarm` | Koordynuje tłumaczenie Honya, TLC, typesetting napisów ekranowych i końcowe QC między scenami (powiązany z `episode-swarm`) |
+| **Kontrola QC oraz poprawa CPS i nakładania** | `qc-fix-cps-overlaps` | Wyszukuje wysoki CPS, nakładanie się linijek i krótkie mignięcia, a potem skraca oznaczone linijki |
+| **Typesetting napisów ekranowych w aktywnej scenie** | `typeset-signs-active-scene` | Sprawdza klatki wokół pozycji odtwarzania i robi typesetting widocznych napisów ekranowych |
+| **Audyt i naprawa brakujących czcionek** | `audit-fix-missing-fonts` | Porównuje czcionki w stylach i tagach z zainstalowanymi oraz załączonymi czcionkami |
+| **Wytnij i wypal 15-sekundowy klip podglądu** | `cut-burn-15s-preview-clip` | Renderuje 15-sekundowy klip podglądu z wtopionymi napisami wokół pozycji odtwarzania |
+
+Otwórz **Zarządzaj przepływami pracy** (albo **Nowy przepływ pracy**), aby uruchamiać (**Uruchom**), edytować (**Edytuj**), kopiować (**Duplikuj**) i usuwać (**Usuń**) szablony w trzech zakresach: **Wbudowany**, **Synchronizowany użytkownika** (`presets/ai-workflows/<slug>.json` w folderze użytkownika) oraz **Projektu** (`.hikari/workflows/<slug>.json`). Każdy szablon określa **Nazwę**, **Opis**, **Zakres zapisu**, **Tryb pracy**, **Preferowany model (opcjonalnie)**, **Odniesienia do umiejętności (oddzielone przecinkami)**, **Preset roju (opcjonalnie)** i **Szablon polecenia**.
+
+Szablony w zakresie **Synchronizowany użytkownika** synchronizują się między komputerami w ramach kategorii **Presety karaoke i szablonów** (`ai-workflows`, do 128 szablonów / 64 KB łącznie), gdy włączone są [Konta i synchronizacja](/pl/docs/customize/accounts); przed wysłaniem są walidowane według ścisłego schematu z usunięciem sekretów, tokenów i lokalnych ścieżek.
+
+## Roje i widok Roju [#swarms-and-the-swarm-view]
+
+Do wieloetapowej pracy nad całym odcinkiem przełącz **Tryb pracy** na **Rój** (albo wywołaj wbudowaną umiejętność **`episode-swarm`**), aby uruchomić skoordynowany `$swarm` wyspecjalizowanych agentów roboczych (`glossary-bible`, zrównoleglony `honya-translator`, `tlc-editor`, zrównoleglony `typesetter`, `karaoke-kfx`, działający tylko do odczytu `qc-verifier`, `muxer` i `monitor`).
+
+- **Koordynacja:** agenci roboczo porozumiewają się na wspólnej tablicy `#seq`, pozostają uśpieni bez kosztów bezczynności aż do wywołania przez `@mention`, obsługują zmianę modelu na żywo dla pojedynczego agenta, korzystają z typowanych dzierżaw zapisu `SwarmScope` (`LineFieldScope`, `SignBlockScope`, `MuxOutputScope`) z automatycznym rebasowaniem nienakładających się łatek oraz mają monitor przestojów.
+- **Przełącznik widoku Roju (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`):** gdy w wątku działa rój, przełączaj się między widokami **Wątek**, **Przegląd roju** i **Tablica**:
+  - **Przegląd roju:** pasek celu (postęp zadań, aktywni agenci, limity tokenów i kosztów, wstrzymanie, wznowienie i awaryjne zatrzymanie wszystkich), **Grupy robocze** według etapów (**Tłumaczenie**, **TLC**, **Typesetting**, **Timing**, **QC**, **Muksowanie**) z akcjami dla każdego agenta (wstrzymaj, wznów, pokieruj, zmień model, sprawdź, zakończ), wysuwana szuflada **Biblia Honya** (filtry Wszystkie, Konflikty, Słowniczek, Postacie, reguły zablokowane/preferowane/zabronione/bez zmian oraz blokowanie konfliktów jednym kliknięciem) i **Oś wizualnego QC** (zrzuty ekranu i klipy, filtry Wszystkie / Oczekujące / Zatwierdzone / Do poprawki, akcje skoku, zatwierdzenia i wysłania prośby o poprawkę).
+  - **Tablica:** wspólna tablica wiadomości `#seq` z filtrami kanałów i agentów, na której możesz wpisywać wiadomości lub wywoływać agenta przez `@mention`, aby go pokierować.
+
+Jeśli komponent AI zatrzyma się w połowie tury, wątek informuje o tym komunikatem. Zakończone zmiany zostają w Przeglądzie, a tura nie wznawia się sama — możesz użyć ponowienia tury albo otworzyć dziennik.
+
+## Podagenci [#sub-agents]
+
+Wątek może delegować wycinki pracy podagentom — każdy działa we własnym wątku na modelu czatu dostawcy, Claude Code, Codexie lub agencie ACP (domyślnie dziedzicząc model lub agenta wątku nadrzędnego).
+
+- **Ograniczony zakres edycji:** podagent edytuje wyłącznie przydzielone mu linijki (oraz linijki, które sam wstawi) w aktywnym lub załączonym dokumencie — nigdy stylów ani Script Info. Równolegli podagenci nigdy nie nachodzą na siebie w zakresie linijek.
+- **Przegląd:** zmiany czekają w [Przeglądzie](/pl/docs/ai/review) pod turą wątku nadrzędnego, zgrupowane jako *Podagent `<tytuł>`* (pod taką samą nazwą widać je w Historii, Cofaniu i podpowiedziach na zakładce).
+- **Zgody:** pytania, propozycje i skrypty Lua podagenta pojawiają się na osi wątku nadrzędnego z dopiskiem, że odpowiedzieć możesz wyłącznie Ty (agent nadrzędny nie może).
+- **Tryb:** podagent dziedziczy tryb wątku nadrzędnego lub bardziej restrykcyjny, nigdy szerszy. Zaostrzenie trybu wątku nadrzędnego od razu ogranicza działających podagentów.
+- **Limity:** podagenci nie mogą uruchamiać własnych podagentów. W jednym wątku działają naraz maksymalnie 4; kolejne żądania są odrzucane, a nie kolejkowane.
+- **Koszt:** koszty podagentów i sędziego wliczają się do licznika wątku nadrzędnego oraz do limitu wątku i limitu dziennego. Osiągnięcie limitu zatrzymuje wątek nadrzędny i wszystkich podagentów.
+
+Karta zbiorcza w wątku nadrzędnym pokazuje liczbę działających i czekających podagentów, przycisk **Zatrzymaj wszystkich** oraz stan, **Otwórz** i **Zatrzymaj** dla każdego z nich. **Otwórz** pokazuje podgląd podagenta tylko do odczytu z informacją o jego trybie (ograniczonym przez wątek nadrzędny), zakresie linijek i przyciskiem **Zatrzymaj**. Naciśnij <kbd>Esc</kbd> lub **Wróć do wątku nadrzędnego**, aby wrócić.
+
+Przed uruchomieniem trzeciego podagenta w jednej turze HikariSub wyświetla jednorazowe oszacowanie tokenów i kosztu. Kliknij **Uruchom**, aby kontynuować, albo **Anuluj**, aby zablokować uruchamianie kolejnych podagentów w tej turze.
+
+Zakończeni podagenci zwracają wyniki do wątku nadrzędnego. Zapisują się i usuwają razem z nim (nie ma ich osobno na liście **Wątki**). Podagent działający w momencie zamknięcia HikariSub otwiera się ponownie jako przerwany, a jego gotowe edycje pozostają w Przeglądzie.
+
+## Limity kosztów [#cost-caps]
+
+Każdy wątek startuje z limitem 2,00 USD, a limit dzienny wynosi 10,00 USD na podstawie kosztów raportowanych przez dostawców. Osiągnięcie któregokolwiek limitu zatrzymuje turę po bieżącym kroku i zamyka otwarte pytania:
+
+- **Limit wątku:** przycisk podniesienia limitu o wartość domyślną pozwala kontynuować pracę w wątku.
+- **Limit dzienny:** wszystkie wątki zatrzymują się do następnego dnia albo do podniesienia limitu w **Plik › Ustawienia › AI › Agent**.
+
+Agent nigdy nie może sam podnieść limitu. Modele bez raportowania kosztów lub cennika wyświetlają *koszt nieznany* i nie wliczają się do limitów.
+
+Licznik nad polem wpisywania pokazuje zużycie okna kontekstu (przy 90% zmienia kolor na bursztynowy z ikoną ostrzeżenia) oraz wydatki względem limitu wątku (na czerwono po osiągnięciu limitu).
+
+## Długie rozmowy [#long-conversations]
+
+Panel Agent kompresuje długie wątki, aby rozmowa mogła wykraczać poza okno kontekstu modelu. Przy 90% wypełnienia okna przed kolejnym zapytaniem HikariSub najpierw usuwa stare wyniki narzędzi (agent może w razie potrzeby wywołać je ponownie). Jeśli nadal brakuje miejsca, model wątku podsumowuje starsze tury, zachowując dosłownie pierwszą wiadomość, dwie ostatnie wiadomości oraz wszystko, co następuje po nich. Gdy bieżąca tura przekracza 90%, licznik pokazuje dopisek *kompresuje przy następnym wywołaniu narzędzia*.
+
+Każda kompresja wstawia separator (np. *Skompresowano kontekst 313K → 21.2K tokenów*), który można rozwinąć, by przeczytać podsumowanie; pełna historia pozostaje widoczna powyżej.
+
+- **Ręczna kompresja:** uruchom `/compact` (opcjonalnie ze wskazówką, na czym się skupić) albo **Skompresuj wątek** w menu wątku. Jeśli trwa tura, kompresja czeka na jej zakończenie.
+- **Nowy wątek z podsumowania** (w menu wątku) otwiera nowy wątek z tym samym tytułem, trybem i modelem, zaczynając od podsumowania całej rozmowy.
+- **Błędy:** nieudane podsumowanie ponawia próbę raz, a potem wyświetla błąd *Nie udało się skompresować rozmowy* z przyciskami ponowienia i utworzenia nowego wątku z podsumowania, nie usuwając żadnych wiadomości; nieudana automatyczna kompresja zatrzymuje też bieżącą turę.
+
+Zapytania podsumowujące są rozliczane jak zwykłe tury i wliczają się do limitu wątku i dnia. Claude Code i Codex kompresują kontekst samodzielnie, więc te kontrolki ich nie dotyczą.
+
+Wyłączenie opcji **Kompresuj długie rozmowy automatycznie** wyłącza kompresję w tle; przy 97% zapełnienia panel wyświetla ostrzeżenie z przyciskami **Skompresuj wątek** i **Nowy wątek z podsumowania**.
+
+## Ustawienia [#settings]
+
+**Plik › Ustawienia › AI › Agent**:
+
+| Wiersz | Domyślnie | Działanie |
+| --- | --- | --- |
+| **Tryb dla nowych wątków** | Automatyczny | Ręczny, Automatyczny lub Pełny dostęp |
+| **Limit kosztów na wątek** | 2,00 USD | Limit dla nowych wątków w krokach co 0,50 USD (`0` = brak limitu) |
+| **Limit kosztów na dzień** | 10,00 USD | Wspólny dzienny limit dla wszystkich wątków (`0` = brak limitu) |
+| **Pokazuj licznik kosztów** | Włączone | Wyświetla licznik kontekstu i kosztów nad polem wpisywania |
+| **Kompresuj długie rozmowy automatycznie** | Włączone | Kompresuje wątki przy 90% okna kontekstu — zobacz [Długie rozmowy](#long-conversations) |
+
+Zmiana limitu na wątek nie wpływa na istniejące wątki; zmiana limitu dziennego obejmuje od razu wszystkie wątki.
+
+Zewnętrzne serwery MCP znajdziesz w **Plik › Ustawienia › AI › MCP › Serwery MCP** — zobacz [Serwery MCP](#mcp-servers). Szczegóły na temat wysyłanych danych opisuje strona [Co jest wysyłane](/pl/docs/help/what-is-sent#ai).
