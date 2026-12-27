@@ -104,7 +104,7 @@ HikariSub 会发送**匿名使用数据**（功能使用情况、错误与崩溃
 | `$geoip_disable` | `true`：PostHog 不做 IP 定位查询 |
 | `$session_id` | 本次运行的随机 session ID |
 | `$lib` | `hikarisub` |
-| `$lib_version` | 应用版本号，如 `0.1.0-beta.1` |
+| `$lib_version` | 应用版本号，如 `0.1.0-rc.2` |
 
 每条事件同时附带事件名称与精确到秒的 UTC 时间戳。
 
@@ -124,9 +124,9 @@ HikariSub 会发送**匿名使用数据**（功能使用情况、错误与崩溃
 | `$os` | `windows`、`linux` 或 `other` |
 | `$os_version` | 系统版本，如 `11` 或 `24.04`（超过 24 字符或含字母、数字、`.`、`_`、`-` 以外字符时记为 `other`） |
 | `arch` | `x86_64`、`arm64` 或 `other` |
-| `package` | `installer`、`portable`、`appimage`、`deb`、`rpm`、`aur`（待 AUR 包发布后）或 `build_tree` |
+| `package` | `installer`、`portable`、`appimage`、`deb`、`rpm`、`aur`（待 AUR 包发布后）或 `build_tree`（Flatpak 与便携版目前上报为 `build_tree`） |
 | `qt_version` | UI 框架版本号（如 `0.3.0`），沿用早期测试版的 `qt_version` 键名 |
-| `language` | 界面语言：`en`、`ko_KR`、`pl`、`ta` 或 `th_TH` |
+| `language` | 界面语言：`en`、`id`、`ko_KR`、`pl`、`pt`、`ru`、`ta`、`th_TH`、`vi`、`zh_Hans` 或 `zh_Hant` |
 | `theme` | `light`、`dark`、`high_contrast_white` 或 `high_contrast_black` |
 | `theme_follows_system` | `true` 或 `false` |
 | `layout` | 启动布局：`editing`、`timing`、`translation`、`typesetting`、`karaoke`、`saved`（自定义保存的布局，不带名称）或 `custom` |
@@ -178,7 +178,7 @@ HikariSub 会发送**匿名使用数据**（功能使用情况、错误与崩溃
 - `script`：仅当脚本为内置脚本且内容未被修改时记录文件名（空格替换为 `_`，如 `strip-tags.lua` 或 `skew_gradient.lua`）；其他所有脚本一律记为 `user script`，不报文件名。因校验条件不满足而主动跳过执行的宏不算错误，不上报。
 - `$exception_list`：包含崩溃类型、捕获机制与调用栈的条目；卡死报告在存在渲染线程栈时会附加第二条 `APP_HANG_RENDER_THREAD`：
   - 类型：Linux 信号（`SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGFPE`、`SIGILL`）、Windows 异常名（`EXCEPTION_ACCESS_VIOLATION`）或十六进制异常码（`0x…`）、卡死为 `APP_HANG`、[启动缓慢](/zh-Hans/docs/help/reporting-problems#freezes)为 `APP_SLOW_START`；
-  - 捕获机制：`signal`、`seh` 或 `watchdog`（未处理）；
+  - 捕获机制：`signal`、`seh`、`watchdog` 或 `panic`（未处理）；
   - 最多 32 层堆栈帧，每帧含模块名与十六进制偏移。只保留 HikariSub 文件与系统库（`/usr`、`/lib`、Windows 系统目录）的名称，其余记为 `other`；
   - 自 `0.1.0-beta.2` 起，具名模块帧还会携带 `image_addr`（模块加载基址）与 `instruction_addr`（基址加偏移）；`other` 帧省略这两项。
 - `$debug_images`（自 `0.1.0-beta.2` 起）：每个具名模块的文件名（`code_file`）、加载基址（`image_addr`）以及构建调试 ID（Linux GNU build-id 或 Windows PDB GUID 与 age），供 PostHog 对正式构建做符号还原。这些信息只标识二进制构建本身，不标识设备。
@@ -392,6 +392,6 @@ Discord 状态绝不发送路径、字幕文本、视频或音频名称、行数
 - **会话存储**：访问令牌与刷新令牌存放在本机非漫游凭证存储区（Windows 本机凭证或 Linux 本地密钥环），绝不以明文文件或日志形式保存。
 - **服务端托管加密**：同步快照（勾选的设置、快捷键、布局、片段/节点库、预设、样式库及插件列表与非敏感设置）以及云端样式在 `accounts.hikarisub.org` 落盘时采用按账号隔离的 `AES-256-GCM` 信封加密（密钥由 HikariSub 保管），仅在响应已认证请求时于内存中解密。**该同步不属于端到端加密。**
 - **绝不同步的内容**：API 密钥、登录令牌、插件机密、Git 托管账号、受信任文件夹与脚本、AI 设置与会话、本地文件路径、设备选择、最近文件以及打开的会话都不会通过同步离开本机。云端样式仅记录字体名称，绝不上传字体文件。
-- **GitHub 仓库克隆**：在**文件 › 设置 › 账号 › GitHub 克隆**中连接私有仓库会安装只读权限的**HikariSub Repository Reader**GitHub App（`Contents: read`、`Metadata: read`）。其短期令牌仅经由 HTTPS 传给面向 `https://github.com` 的 Git 进程，绝不提供给插件或 AI 工具。
+- **GitHub 仓库克隆**：在**文件 › 设置 › 账号 › HikariSub 账号**下的**GitHub 克隆**中连接私有仓库会安装只读权限的**HikariSub Repository Reader**GitHub App（`Contents: read`、`Metadata: read`）。其短期令牌仅经由 HTTPS 传给面向 `https://github.com` 的 Git 进程，绝不提供给插件或 AI 工具。
 - **与使用数据及崩溃报告隔离**：发往 `accounts.hikarisub.org` 的请求绝不携带 `privacy.usageDataId`、设备 ID 或崩溃 ID；使用数据与崩溃报告也绝不包含账号 ID 或 GitHub 用户名。崩溃报告脱敏逻辑会在发送前抹除账号与 GitHub 令牌前缀（`hka_`、`hkr_`、`ghu_`、`ghr_`）。
-- **导出与注销**：通过**文件 › 设置 › 账号**中的**下载我的数据…** 和**删除我的账号…**，可以将服务端保存的全部账号数据导出为 JSON，或从服务器永久删除账号、同步快照及云端样式，同时完整保留本机文件。
+- **导出与注销**：通过**文件 › 设置 › 账号 › 数据与隐私**中的**下载我的数据…** 和**删除我的账号…**，可以将服务端保存的全部账号数据导出为 JSON，或从服务器永久删除账号、同步快照及云端样式，同时完整保留本机文件。

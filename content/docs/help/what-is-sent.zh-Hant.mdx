@@ -104,7 +104,7 @@ HikariSub 會傳送**匿名使用統計資料**（功能使用情況、錯誤與
 | `$geoip_disable` | `true`：PostHog 不會進行地理位置查詢 |
 | `$session_id` | 本次執行的隨機工作階段 ID |
 | `$lib` | `hikarisub` |
-| `$lib_version` | 應用程式版本號，例如 `0.1.0-beta.1` |
+| `$lib_version` | 應用程式版本號，例如 `0.1.0-rc.2` |
 
 每筆事件亦會攜帶事件名稱與精確至秒的 UTC 時間戳記。
 
@@ -124,9 +124,9 @@ HikariSub 會傳送**匿名使用統計資料**（功能使用情況、錯誤與
 | `$os` | `windows`、`linux` 或 `other` |
 | `$os_version` | 作業系統版本，如 `11` 或 `24.04`（若超過 24 字元或含字母、數字、`.`、`_`、`-` 以外的字元則記為 `other`） |
 | `arch` | `x86_64`、`arm64` 或 `other` |
-| `package` | `installer`、`portable`、`appimage`、`deb`、`rpm`、`aur`（待 AUR 套件推出後）或 `build_tree` |
+| `package` | `installer`、`portable`、`appimage`、`deb`、`rpm`、`aur`（待 AUR 套件推出後）或 `build_tree`（Flatpak 與可攜版目前回報為 `build_tree`） |
 | `qt_version` | 介面框架版本（如 `0.3.0`），沿用早期測試版的 `qt_version` 鍵名 |
-| `language` | 介面語言：`en`、`ko_KR`、`pl`、`ta` 或 `th_TH` |
+| `language` | 介面語言：`en`、`id`、`ko_KR`、`pl`、`pt`、`ru`、`ta`、`th_TH`、`vi`、`zh_Hans` 或 `zh_Hant` |
 | `theme` | `light`、`dark`、`high_contrast_white` 或 `high_contrast_black` |
 | `theme_follows_system` | `true` 或 `false` |
 | `layout` | 啟動時的版面配置：`editing`、`timing`、`translation`、`typesetting`、`karaoke`、`saved`（自訂儲存的配置，不含名稱）或 `custom` |
@@ -178,7 +178,7 @@ HikariSub 會傳送**匿名使用統計資料**（功能使用情況、錯誤與
 - `script`：僅當指令碼內容仍與隨附版本相符時，才回報內建指令碼檔名（空格替換為 `_`，如 `strip-tags.lua` 或 `skew_gradient.lua`）。所有其他指令碼一律回報為 `user script` 而不含檔名。巨集若因驗證條件不符而拒絕執行，不屬於錯誤也不會送出事件。
 - `$exception_list`：包含一筆記載當機類型、攔截機制與堆疊影格的項目；若為凍結且有算繪執行緒資料，會附加第二筆項目（`APP_HANG_RENDER_THREAD`）：
   - 類型：Linux 訊號（`SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGFPE`、`SIGILL`）、Windows 例外名稱（`EXCEPTION_ACCESS_VIOLATION`）或十六進位代碼（`0x…`）、凍結為 `APP_HANG`，[啟動緩慢](/zh-Hant/docs/help/reporting-problems#freezes)為 `APP_SLOW_START`；
-  - 攔截機制：`signal`、`seh` 或 `watchdog`（未處理）；
+  - 攔截機制：`signal`、`seh`、`watchdog` 或 `panic`（未處理）；
   - 最多 32 層堆疊影格，每層僅記模組名稱與十六進位位移。只會具名 HikariSub 檔案與系統函式庫（`/usr`、`/lib`、Windows 目錄），其餘一律標記為 `other`；
   - 自 `0.1.0-beta.2` 起，具名模組影格亦包含 `image_addr`（模組載入位址）與 `instruction_addr`（載入位址加位移）；`other` 影格不附帶這兩欄。
 - `$debug_images`（自 `0.1.0-beta.2` 起）：每個具名模組的檔名（`code_file`）、載入位址（`image_addr`）與組建偵錯 ID（Linux GNU build-id 或 Windows PDB GUID 與 age），供 PostHog 還原發行組建符號。這只識別二進位組建，無法識別個人電腦。
@@ -392,6 +392,6 @@ Discord 動態顯示絕不傳送路徑、字幕文字、影片或音訊名稱、
 - **工作階段憑證儲存：**存取與重新整理權杖存於不漫遊的本機憑證存放區（Windows 本機憑證或 Linux 本機鑰匙圈），絕不寫入純文字檔或記錄。
 - **伺服器端託管加密：**所有同步快照（包含選擇同步的設定、快速鍵、版面配置、個人片段／節點庫、預設集、樣式目錄與外掛清單／非機密設定）與雲端樣式在 `accounts.hikarisub.org` 靜態儲存時，皆以 HikariSub 託管的金鑰進行每帳戶獨立的 `AES-256-GCM` 信封加密，僅在回應已驗證請求時於記憶體解密。**此加密並非端對端加密。**
 - **絕不同步的內容：**API 金鑰、登入權杖、外掛機密、Git 託管帳戶、信任的資料夾與指令碼、AI 設定與對話串、本機檔案路徑、硬體裝置選項、最近開啟的檔案與開啟中的工作階段，都不會透過同步離開本機。雲端樣式僅記錄字型名稱，絕不上傳字型檔案。
-- **GitHub 複製：**在 **檔案 › 設定 › 帳戶 › GitHub 複製** 連結私人存放庫時，會安裝唯讀的 **HikariSub Repository Reader** GitHub App（僅具備 `Contents: read`、`Metadata: read` 權限）。其短期權杖僅透過 HTTPS 交給 Git 用於 `https://github.com`，絕不交給外掛程式或 AI 工具。
+- **GitHub 複製：**在 **檔案 › 設定 › 帳戶 › HikariSub 帳戶** 中的 **GitHub 複製** 連結私人存放庫時，會安裝唯讀的 **HikariSub Repository Reader** GitHub App（僅具備 `Contents: read`、`Metadata: read` 權限）。其短期權杖僅透過 HTTPS 交給 Git 用於 `https://github.com`，絕不交給外掛程式或 AI 工具。
 - **與使用資料及當機報告完全隔離：**發往 `accounts.hikarisub.org` 的請求絕不攜帶 `privacy.usageDataId`、裝置 ID 或當機 ID；使用統計資料與當機報告亦絕不含帳戶 ID 或 GitHub 帳號名稱。當機報告去識別化程序會在傳送前自動抹除帳戶與 GitHub 權杖前綴（`hka_`、`hkr_`、`ghu_`、`ghr_`）。
-- **匯出與刪除：**在 **檔案 › 設定 › 帳戶** 中可透過**下載我的資料…**將伺服器端儲存的全部帳戶資料匯出為 JSON，或透過**刪除我的帳戶…**永久刪除伺服器上的帳戶、同步快照與雲端樣式，同時保留本機檔案不動。
+- **匯出與刪除：**在 **檔案 › 設定 › 帳戶 › 資料與隱私** 中可透過**下載我的資料…**將伺服器端儲存的全部帳戶資料匯出為 JSON，或透過**刪除我的帳戶…**永久刪除伺服器上的帳戶、同步快照與雲端樣式，同時保留本機檔案不動。

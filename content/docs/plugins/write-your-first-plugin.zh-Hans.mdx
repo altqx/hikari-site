@@ -355,7 +355,7 @@ for line in listed.get("lines").and_then(Value::as_array).into_iter().flatten() 
 2. 确认*要从文件夹加载“First plugin” 0.1.0 吗？*插件会以未签名形式直接从磁盘运行，并带有 **Dev** 徽章。
 3. 原地重新编译 `plugin.wasm` 或修改清单与内容文件。HikariSub 会在变更 300 ms 后自动重新校验并重启插件。
 
-开发插件跨重载保留独立的数据、设置与记住的文件夹，与同 ID 的正式已装版本相互隔离。加载期间它会覆盖已装版本（*已安装的 0.1.0 已被开发插件覆盖，卸载开发插件后恢复。*）；点击**卸载…**移除开发插件（可选是否删除其数据）不会触碰源码目录，并立即恢复正式版。
+开发插件跨重载保留独立的数据、设置与记住的文件夹，与同 ID 的正式已装版本相互隔离。加载期间它会覆盖已装版本（*开发插件已覆盖已安装的 0.1.0，卸载后将恢复。*）；点击**卸载…**移除开发插件（可选是否删除其数据）不会触碰源码目录，并立即恢复正式版。
 
 若某次修改导致校验失败，HikariSub 会保持上一个正常版本继续运行，并在插件详情和日志面板中记下错误。若清单修改新增了权限，重载会暂停，直至在详情中点击**审核…**确认。热重载覆盖 `.wasm` 组件、清单、补全/悬停提供器、配色主题与图标（从清单删除的主题或图标会同步移除）。`.git` 等点文件与点目录会被忽略，符号链接一律拒绝。
 
@@ -513,9 +513,9 @@ call(
 
 | 权限 | 向用户展示的说明 | 开放的接口 |
 | --- | --- | --- |
-| `"vcs.read": "<reason>"` | *读取已打开的 git 仓库（文件变更、分支、标签与历史）：* | `vcs.refs`、`vcs.show`、`vcs.repositories`、`vcs.status`、`vcs.diff`、`vcs.log`、`vcs.line_history`、`vcs.stashes`、`vcs.remotes` 以及事件 `vcs.changed`。 |
-| `"vcs.write": "<reason>"` | *修改已打开的 git 仓库（暂存、提交、切换分支、储藏、拉取与推送；在丢弃或发送任何内容前 HikariSub 会先询问）：* | `vcs.stage`、`vcs.unstage`、`vcs.discard`、`vcs.commit`、`vcs.branch_create`、`vcs.branch_delete`、`vcs.switch`、`vcs.stash_push`、`vcs.stash_apply`、`vcs.stash_drop`、`vcs.fetch`、`vcs.pull`、`vcs.push`、`vcs.init`、`vcs.clone`、`vcs.merge_resolve`。 |
-| `"hosts": "<reason>"` | *使用你在 Git 托管平台的账号读取拉取请求，并在你每次同意后执行评论、审阅、创建与合并；插件绝不会获取你的令牌：* | 使用用户托管账号的全部 `hosts.` 操作及事件 `hosts.pull_requests_changed`，插件绝不接触令牌。 |
+| `"vcs.read": "<reason>"` | *读取已打开的 Git 仓库（更改、分支、标签和历史记录）：* | `vcs.refs`、`vcs.show`、`vcs.repositories`、`vcs.status`、`vcs.diff`、`vcs.log`、`vcs.line_history`、`vcs.stashes`、`vcs.remotes` 以及事件 `vcs.changed`。 |
+| `"vcs.write": "<reason>"` | *修改已打开的 Git 仓库（暂存、提交、切换分支、贮藏、拉取和推送）。放弃更改或推送前 HikariSub 会询问确认：* | `vcs.stage`、`vcs.unstage`、`vcs.discard`、`vcs.commit`、`vcs.branch_create`、`vcs.branch_delete`、`vcs.switch`、`vcs.stash_push`、`vcs.stash_apply`、`vcs.stash_drop`、`vcs.fetch`、`vcs.pull`、`vcs.push`、`vcs.init`、`vcs.clone`、`vcs.merge_resolve`。 |
+| `"hosts": "<reason>"` | *使用你的 Git 托管账号读取拉取请求，并在每次经你批准后发表评论、审查、创建和合并；绝不接触你的令牌：* | 使用用户托管账号的全部 `hosts.` 操作及事件 `hosts.pull_requests_changed`，插件绝不接触令牌。 |
 
 各项操作的具体参数见 [Hikari API 参考](/zh-Hans/docs/plugins/api-reference)。
 
@@ -710,7 +710,7 @@ call(
 
 ## 外部程序 [#programs]
 
-在 `contributes.programs` 中声明随包附带或按需下载的外部辅助程序（同时通过 `permissions.programs` 说明理由），供语言服务器、MCP 服务器或 WebAssembly 通过 `programs.run` 调用。每项将目标平台（`linux-x64`、`windows-x64` 等）映射到包内 `path` 或 `download`（含 `url`、`sha256`、`size`，压缩包另可指定 `archive` 与 `entry` 供 zip/tar.gz 解压）。
+在 `contributes.programs` 中声明随包附带或按需下载的外部辅助程序（同时通过 `permissions.programs` 说明理由），供语言服务器、MCP 服务器或 WebAssembly 通过 `programs.run` 调用。每项将目标平台（`linux-x64`、`linux-arm64`、`windows-x64`、`windows-arm64`、`macos-x64`、`macos-arm64`）映射到包内 `path` 或 `download`（含 `url`、`sha256`、`size`，压缩包另可指定 `archive` 与 `entry` 供 zip/tar.gz 解压）。
 
 外部程序在插件首次启动时经由 HTTPS 下载，严格核对 `size`（上限 1 GiB）与 `sha256`，解压时禁止符号链接。关闭“允许插件连接互联网”时不执行下载，并在**插件**面板提供**立即下载**。安装确认框会明示每个下载项的主机与大小；不再被当前版本或回滚版本引用的下载目录会在无进程占用时自动清理。
 
@@ -763,7 +763,7 @@ HikariSub 在程序沙箱内充当 LSP 客户端：
 - **`contributes.iconThemes`**：图标主题（`{id, title, path}`），`path` 目录中必须为 [`assets/icons/manifest.json`](https://github.com/altqx/hikari/blob/main/assets/icons/manifest.json) 里的每个图标角色提供 `<role>.svg`（缺失角色将拒绝安装）。启用后会在**文件 › 设置 › 外观**与**快速入门**新增**图标**分组，列出 **HikariSub** 与 `<title> — <plugin>`（如 *Round — Looks*），配置保存在 `appearance.iconTheme`。未来版本新增的图标角色自动回退至内置图标。
 - **`contributes.icons`**：插件专属图标（`{id, path}`），在命令、面板或状态栏项目中以 `own:<id>` 引用，不会与其他插件冲突。
 
-停用、卸载或撤销插件时，配色主题会回退到同类型内置主题，`appearance.iconTheme` 重置为 `hikarisub`，并弹出通知*来自 …… 的“……”已不可用，HikariSub 已改用 …… 替代。* 或 *来自 …… 的图标“……”已不可用，HikariSub 已恢复默认图标。*更新期间主题保持激活。
+停用、卸载或撤销插件时，配色主题会回退到同类型内置主题，`appearance.iconTheme` 重置为 `hikarisub`，并弹出通知*来自 …… 的“……”已不可用，已切换为 ……。* 或 *来自 …… 的图标“……”已不可用，已恢复 HikariSub 默认图标。*更新期间主题保持激活。
 
 如需基于当前主题快速生成主题插件骨架，打开**插件 › ⋯ › 另存为主题插件副本…**并选择目标文件夹。系统会创建 `<theme>-copy`（或 `-copy-2` 等），内含 `hikari-plugin.json`（`id` 为 `local.<theme>-copy`，`version` 为 `1.0.0`，主题标题 `<title> copy`，不含 `wasm`）和 `themes/<theme>.json`，并直接以开发插件加载以便[原地开发调试](#work-on-it-in-place)。导出的主题保留解析后的配色，同时省略由强调色派生的键，使其继续跟随用户的强调色选择。
 
@@ -779,7 +779,7 @@ HikariSub 在程序沙箱内充当 LSP 客户端：
 
 ## WIT 接口与 Rust SDK [#wit-interface-and-rust-sdk]
 
-[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作区提供了 `hikari-plugin-api` crate 以及面向 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 插件示例（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 与 `macro-chains`）：
+[`plugin-sdk/`](https://github.com/altqx/hikari/tree/main/plugin-sdk) 工作区提供了 `hikari-plugin-api` crate 以及面向 [`src/plugin-protocol/wit/hikari-plugin.wit`](https://github.com/altqx/hikari/blob/main/src/plugin-protocol/wit/hikari-plugin.wit) 的完整 WebAssembly 插件示例（`first-plugin`、`ebu-stl`、`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator` 与 `macro-chains`）：
 
 ```sh
 rustup target add wasm32-wasip2
@@ -822,5 +822,5 @@ cargo build --manifest-path plugin-sdk/Cargo.toml --workspace --target wasm32-wa
 - [使用插件](/zh-Hans/docs/plugins/using-plugins)：从用户视角介绍如何安装、更新与使用插件。
 - [Plugins](https://github.com/altqx/hikari/blob/main/docs/plugins.md)：详述对话框、事件、文件、网络、面板与插件管理器规范。
 - [Hikari API 参考](/zh-Hans/docs/plugins/api-reference)：从 HikariSub 自动生成的全部 v1 操作、事件与类型 Schema。
-- [Plugin SDK 与示例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 以及完整的 WebAssembly 插件源码（`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator`、`macro-chains`）。
+- [Plugin SDK 与示例](https://github.com/altqx/hikari/tree/main/plugin-sdk)：包含 `hikari-plugin-api` 以及完整的 WebAssembly 插件示例（`first-plugin`、`ebu-stl`、`ass-tags`、`glossary`、`git-line-marks`、`keyframe-generator`、`macro-chains`）。
 - [Zigzag](https://github.com/altqx/hikari/tree/main/docs/examples/zigzag)：演示如何通过插件贡献 Lua 节点特效节点。
