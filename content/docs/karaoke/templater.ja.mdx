@@ -1,0 +1,382 @@
+---
+title: "テンプレーター"
+description: "組み込みのカラオケテンプレーター、karaOK 対応、ln.kara を使ってテンプレート行とコード行からカラオケエフェクトを生成する方法を解説します。"
+---
+
+import renderCostLight from './images/render-cost-light.webp';
+import renderCostDark from './images/render-cost-dark.webp';
+
+カラオケテンプレーターは、エフェクトが `template` で始まるコメント行（**テンプレート**）に書いたオーバーライドタグ、`$start` などの変数、Lua 式を使ってカラオケ行からエフェクトを生成します。適用すると、各カラオケ行が音節単位または行単位の新しいエフェクト行へ展開されます。
+
+HikariSub には Aegisub 3.2.2 の Karaoke Templater 2.1.7 がネイティブ実装で組み込まれており、Lua を呼び出すのは `code` 行と `!式!` の部分だけです。出力は [`char` テンプレート](#characters)、[名前付き行テンプレートの実行順](#named-line-templates)、および行ごとの元行マーク（[下記参照](#applying-to-selected-lines)）を除いて Aegisub 3.2.2 とバイト単位で一致するため、既存のテンプレートをそのまま実行できます。[karaOK](#karaok-templates) テンプレートにも対応し、Kara Effector の `ke4` ライブラリを `_G.ke4` として同梱しています。
+
+リアルタイムプレビューには [テンプレートエディター](/ja/docs/karaoke/template-editor)、すぐに使えるエフェクトには組み込み [プリセット](/ja/docs/karaoke/presets) を利用できます。[HikariSub ソースファイル（`.hss`）](/ja/docs/basics/hss) ではテンプレートが `[template]` ブロックとして保存され、入力に合わせて生成行が自動更新されます。**カラオケテンプレート…** で自分の行を使ったエフェクト一覧を確認でき、**生成行を表示**（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>）、**エフェクトをコピー** / **エフェクトを貼り付け**、**リロール…**（6 件の動画プレビュー）、**ベイク**、ドキュメント上部の Lua 信頼バーが使えます。`.ass` ファイルではテンプレートはコメント行として保持され、適用操作を実行したときに生成されます。
+
+## 実行方法 [#running-it]
+
+テンプレーターは **自動化** メニューに 2 つのマクロを追加します。
+
+- **Apply karaoke template**：すべてのカラオケ行に対して実行します。
+- **Apply karaoke template to selected lines**：選択したカラオケ行だけを再生成します（[選択した行への適用](#applying-to-selected-lines) を参照）。
+
+テンプレートエディターの **適用** も同じ 2 つのマクロを呼び出します。[自動化パネル](/ja/docs/automation/automation-panel#script-rows) には **Karaoke Templater**（**組み込み**）として表示されます。自動読み込みフォルダーに同じマクロ名を登録するスクリプト（`kara-templater.lua` のコピーなど）がある場合はスキップされ、*未読み込み: このマクロ（…）は HikariSub のカラオケテンプレーターに組み込まれており、組み込み版が実行されます。* と表示されます。**自動化 › 前回のマクロを再実行** や **前回の実行を繰り返す** でテンプレーターを再実行できます。どちらのマクロにも既定のショートカットはないため、メニュー項目を <kbd>Shift</kbd>+クリックして割り当ててください。
+
+実行するには少なくとも 1 行の `template` 行が必要です（`code` 行だけでは実行できません）。ない場合は *スクリプトの検証条件を満たさなかったため実行されませんでした。何も変更されていません。* と表示されて停止します。
+
+ファイルにスクリプト解像度が設定されていない場合、文字サイズ計測の前に **スクリプト解像度** ダイアログが開き、384 × 288（一般的なプレーヤーのフォールバック）またはセリフ行がまだない場合は動画の解像度が提案されます。**設定** を押すと同じ元に戻すステップ内で解像度と生成行を書き込み、**キャンセル** を押すと何も変更せず中止します。**ファイル › 設定 › 動画** の **未設定のスクリプト解像度を確認せず動画から設定する** をオンにすると確認を省略できます。
+
+1 回の実行は 1 ステップ（*Automation: apply karaoke template*）として元に戻せます。
+
+## 行の種類 [#which-lines-are-which]
+
+| 種類 | 条件 |
+| --- | --- |
+| テンプレート行 | エフェクトが `template` で始まるコメント行 |
+| コード行 | エフェクトが `code` で始まるコメント行 |
+| カラオケ行 | エフェクトが空の通常行、またはエフェクトに `karaoke` / `Karaoke` を含む行 |
+| 生成行 | エフェクトが厳密に `fx` である通常行 |
+
+テンプレートは自分と同じスタイルのカラオケ行（`all` を付けた場合は全スタイル）を対象にします。`\k` タグのないカラオケ行は音節 0 として扱われます。
+
+全体実行の流れは次のとおりです。
+
+1. すべての生成行を削除します（エフェクト `fx` のコメント行は残ります）。
+2. テンプレートを実行し、生成行をファイル末尾へ追加します（エフェクトは `fx`、レイヤーはテンプレートのレイヤー、スタイルと時刻は変更しない限りカラオケ行のもの）。
+3. 処理した各カラオケ行をエフェクト `karaoke` のコメント行にします（次回以降の実行でも引き続き対象になります）。
+
+字幕グリッドで [生成行を折りたたむ](/ja/docs/basics/grid#folding-generated-lines) と編集の邪魔になりません。
+
+実行時にはすべてのスタイルに対応するふりがなスタイルが存在することも保証されます（未定義の場合はフォントサイズ・縁取り・影を半分にした *Default-furigana* などを先頭スタイルの前に自動追加します）。
+
+## エフェクト欄の書式 [#the-effect]
+
+テンプレートのエフェクト欄には `template syl noblank` のように `template` の後ろへクラスと修飾子を任意の順序で記述します。
+
+| クラス | 実行単位 |
+| --- | --- |
+| `syl` | 音節ごとに 1 回（省略時の既定） |
+| `line` | カラオケ行ごとに 1 回。テンプレート本文を各音節の手前に連結して 1 行にまとめる（空なら元のテキストを使用） |
+| `pre-line` | カラオケ行ごとに 1 回、`line` テンプレートの先頭（音節の前）へ挿入 |
+| `char` | 文字ごとに 1 回（各文字の個別位置を算出） |
+| `furi` | ふりがなパーツごとに 1 回 |
+
+| 修飾子 | 働き |
+| --- | --- |
+| `all` | テンプレート自身のスタイルだけでなく全スタイルを対象にする |
+| `noblank` | 長さ 0 または空白のみの音節をスキップする |
+| `keeptags` | 音節の元のオーバーライドタグを保持する |
+| `notext` | 音節のテキストを出力しない（タグや描画のみ出力） |
+| `loop N` / `repeat N` | `j` を 1 から N まで増やしながら N 回繰り返す |
+| `multi` | `#` 音節のハイライトごとに 1 回実行する |
+| `fx name` | `{\-name}` が付いた音節だけを対象にする |
+| `fxgroup name` | `fxgroup.name` が `false` でない間だけ実行する |
+
+### 名前付き行テンプレート [#named-line-templates]
+
+同じ名前を持つ複数の `template line name` と `template pre-line name` はファイル上の出現順に 1 つのテンプレートへ結合されます（`name` に上のキーワードは使えません）。
+
+まず無名の行テンプレートがファイル順で実行され、次に名前付き行テンプレートが各名前の初出順で実行されます（Aegisub 3.2.2 では名前付き行テンプレートの順序が不定でした）。
+
+コード行のエフェクト欄は `code` の後ろに実行タイミングを書きます（`all`、`noblank`、`loop N` も併用できます）。
+
+| タイミング | 実行時 |
+| --- | --- |
+| `once` | 最初のカラオケ行の前に 1 回だけ（既定） |
+| `line` | 一致するカラオケ行ごとに、行テンプレートと並んで実行 |
+| `syl` | 音節ごとに、音節テンプレートと並んで実行 |
+| `furi` | ふりがなパーツごとに実行 |
+
+実行順は `once` コードが最初で、続いて各カラオケ行についてファイル順に、行コードと無名行テンプレート、[名前付き行テンプレート](#named-line-templates)、各音節に対する全音節テンプレート、各ふりがなパーツの順で処理されます。
+
+### 文字の分割 [#characters]
+
+`char` は生のコードポイントではなく描画上の書記素クラスター単位で分割するため、タイ語の母音記号・声調記号（`กิน` は `กิ` と `น`、`น้ำ` は 1 文字）や結合アクセント、結合絵文字シーケンスが分断されません（タイ語対応：Jibrill）。
+
+Aegisub のコードポイント単位の分割に合わせたい場合は、`code once` 行に `graphemes = false` を記述してください。
+
+```
+code once      graphemes = false
+```
+
+結合記号や結合絵文字を含まないテキストでは、どちらの設定でも分割結果は同じです。
+
+## karaOK テンプレート [#karaok-templates]
+
+HikariSub は拡張版カラオケテンプレーターである karaOK にも対応しています。`[Script Info]` に `Karaoke Templater: karaOK` が含まれると karaOK モードで動作し、`Karaoke Templater: Aegisub 3.2.2` で 3.2.2 モードに固定されます。テンプレートエディターの [テンプレート言語](/ja/docs/karaoke/template-editor#the-template-language) や、ノードエフェクトの [karaOK テンプレート書き出し](/ja/docs/karaoke/node-effects#exporting-as-template-lines) がこのヘッダーを書き込みます。
+
+ヘッダーがなくても、テンプレート行やコード行に次の karaOK 専用機能が含まれていれば自動で karaOK モードへ切り替わります。
+
+- テンプレートのエフェクトに `lsyl`、`lword`、`lchar`、`word`、`furichar` のいずれかがある。
+- `code word`、`code char`、`code furichar` がある。
+- `k_retime(` を呼び出している。
+- `$ci`、`$slen`、`$llen`、`$len` を使用している。
+- `tenv.word`、`tenv.char`、`tenv.syll`、`tenv.basechar` を参照している。
+
+`template char` や `style` だけでは karaOK へ切り替わりません。
+
+**ファイル › 新規作成** で作った新しいドキュメントは（ノードエフェクトを含め）karaOK モードで始まり、テンプレートエディターで最初のテンプレートを挿入したとき同じ元に戻すステップで `Karaoke Templater: karaOK` が書き込まれます。テンプレートなしで保存すれば何も書き込まれず、テンプレートもヘッダーもない既存ファイルは 3.2.2 モードのまま保たれます。
+
+karaOK で追加されるクラスと修飾子は次のとおりです。
+
+| クラス | 実行単位 |
+| --- | --- |
+| `lsyl` | カラオケ行ごとに 1 回、各音節の前にテキストを連結（3.2.2 の `line` に相当） |
+| `lword` | カラオケ行ごとに 1 回、各単語の前にテキストを連結 |
+| `lchar` | カラオケ行ごとに 1 回、各文字の前にテキストを連結 |
+| `word` | 単語ごとに 1 回 |
+| `furichar` | ふりがなの 1 文字ごとに 1 回 |
+
+| 修飾子 | 働き |
+| --- | --- |
+| `style X` | スタイル名に X を含むカラオケ行に一致する |
+
+Aegisub 3.2.2 モードでも、3.2.2 ではエラーになっていた `style`、`lsyl`、`lword`、`lchar`、`word`、`furichar`、`code word`、`code char`、`code furichar`、`k_retime`、および Lua の `table`、`pairs`、`ipairs`、`tonumber`、`tostring`、`type` はそのまま使えます。karaOK 専用として残るのは `$ci`、`$slen`、`$llen`、`$len` だけです（3.2.2 モードでは文字どおり出力され *Unknown variable name* がログに出ます）。
+
+`code word`、`code char`、`code furichar` は単語・文字・ふりがな文字ごとに実行されます。`$ci` は現在の音節または文字の行内開始文字位置、`$slen` と `$llen` は音節と行の文字数、`$len` は音節の文字数（行テンプレート内では行の文字数）です。`k_retime` は `retime` と同様に行時刻を変更しつつ、音節が元のタイミングで発火するよう音節時刻も逆方向にシフトします。
+
+位置は整数ピクセルではなく 0.1 px 単位で丸められ、ループは `j` が `maxloop` を超えると出力を止め、`code once` に `furigana_styles = false` と書くと `*-furigana` スタイルの自動作成を止められます。
+
+### 本家 karaOK との違い [#where-it-differs-from-karaok]
+
+以下のバグ修正を除き、出力は karaOK とバイト単位で一致します。
+
+- **あらゆる文字体系の単語に対応**：単語走査をバイト数ではなく文字数で行うため、非 ASCII テキストで文字がずれる不具合を防ぎます。
+- **`template syl char` は `char` として動作**：本家 karaOK では音節ごとと文字ごとの両方で走っていました。その他に競合するクラス指定は最初のものを採用し、*Unable to combine … class templates with the … class this template has* を報告します。
+- **名前付き行テンプレートがクラスを保持**：`template lsyl X` の後ろに `template line X` が続いてもテキストが消えず音節ごとの部分を維持します。後のクラスが矛盾する場合（`lsyl` の後ろに `lword` など）は同じエラーを報告して無視します。
+- **`k_retime` の影響範囲をループ内に限定**：同じ音節の後続ループや後続テンプレートがすでにシフトされた時刻を見てしまう問題を修正しています。
+- **`style X` はプレーンテキスト一致**：`.`、`-`、`(` は Lua パターンではなく文字そのままとして照合されます。
+- **`furichar` の音節別タグ対応**：`{\k40\1c&H0000FF&}漢|かん{\k30\b1}字|じ` に対して `keeptags` 付き `furichar` を使うと、最初の文字だけに行先頭のタグが付くのではなく `{\1c&H0000FF&}か`、`{\1c&H0000FF&}ん`、`{\b1}じ` が出力されます。
+- **`furichar` を漢字の上に配置**：`$top`、`$middle`、`$bottom`、`$y` が漢字に重なる位置ではなく、`furi` と同じく行上端基準で計算されます。
+- **グローバル変数 `textbuffer`・`w` のリークなし**。
+- **書記素クラスター対応**：`char`、`lchar`、`$ci`、`$slen`、`$llen`、`$len` はタイ語記号を含む書記素クラスター単位で扱われます（タイ語対応：Jibrill）。コードポイント単位にしたい場合は `code once` で `graphemes = false` を設定してください。
+
+どちらのモードでも別の karaOK 専用マクロは増えず、組み込みの **Apply karaoke template** と **Apply karaoke template to selected lines** を共用します。
+
+## ln.kara ライブラリ [#the-lnkara-library]
+
+HikariSub には `ln.kara`（logarithm 作、petzku 協力）が同梱されています。`code once` 行で次のように読み込みます。
+
+```
+ln = _G.require "ln.kara"; ln.init(tenv)
+```
+
+karaOK と Aegisub 3.2.2 の両モードで動作します（`ln.tag.kanjipos` のみ karaOK 専用）。[ユーザーフォルダー](/ja/docs/automation/user-folder) の `automation/include` に別コピーがあっても、`require "ln.kara"` は常に HikariSub 同梱版を読み込みます。本家にはライセンス記載がなく、HikariSub による修正部分は MIT ライセンスです。
+
+`ln.init(tenv)` は以下の短縮関数を登録し、ライブラリの乱数状態とリードインキャッシュを初期化します。
+
+| 短縮関数 | 対応する関数 |
+| --- | --- |
+| `st(p)`、`sd(p)` | `ln.syltime(p)`、`ln.syldur(p)` |
+| `gc(n)`、`ga(n)` | `ln.line.c(n)`、`ln.line.a(n)` |
+| `rgb`、`hsl`、`hsy` | `ln.color.byRGB`、`ln.color.byHSL`、`ln.color.lumaHSL` |
+| `rnd`、`rset`、`clamp`、`fl` | `ln.math.random`、`ln.randomize`、`ln.math.clamp`、`math.floor` |
+| `set(name, value)` | テンプレート変数を設定し、空文字を返す |
+
+`syl` テンプレートでの使用例：`{\an5\pos($x,$y)\t(!st(0.5)!,!st(1)!,\fscx120)\1c!rgb(255,128,0)!}`。
+
+### ln.kara リファレンス [#lnkara-reference]
+
+| 関数 | 返り値・働き |
+| --- | --- |
+| `ln.syltime(p)` | 行頭基準の単位開始時刻に単位長の割合 `p` を足した時刻（ms、`p` の既定は 0） |
+| `ln.syldur(p)` | 単位長の割合 `p`（ms、`p` の既定は 1） |
+| `ln.randomize(name, min, max, override)` | テンプレート変数 `name` に `[min, max]` のランダム整数を設定（未設定または `override` が真のときのみ）。空文字を返す |
+| `ln.line.tag(tags, defaults)` | カラオケ行内で各タグ名が最初に現れた値（`\` なしの名前またはリスト）。`defaults` は文字列（`ln.line.tag("bord", "\\bord3")` など）または名前・番号テーブル |
+| `ln.line.tags(tags, defaults, as_list)` | 各タグ名の全出現を連結して返す（`as_list` が真ならリスト） |
+| `ln.line.c(n)`、`ln.line.a(n)` | カラオケ行の `\Nc`・`\Na`（未指定時はスタイルの色・アルファ N） |
+| `ln.line.style_c(n)`、`ln.line.style_a(n)` | スタイルの色・アルファ N |
+| `ln.line.buffers(min_start, min_end, min_fad_in, min_fad_out)` | `\fad` または両端の空音節から取得したリードイン・リードアウト（ms、指定下限でクランプ） |
+| `ln.line.len_stripped()`、`ln.line.len()`、`ln.line.len_raw()` | タグ除去後・タグ付き・生テキストのカラオケ行文字数 |
+| `ln.syl.tag`、`ln.syl.tags`、`ln.syl.c`、`ln.syl.a`、`ln.syl.len_stripped`、`ln.syl.len` | `ln.line.*` の現在の単位版 |
+| `ln.tag.pos(an, anchor, dx, dy, once)` | 単位（または行）の基準点から `dx, dy` ずらした `\anN\pos(x,y)`（`an`・`anchor` の既定はスタイル配置、`once` は出力行ごとに初回のみ出力。`alignment`・`anchorpoint`・`offset_x`・`offset_y`・`line_kara_mode` を持つテーブル引数にも対応） |
+| `ln.tag.move(x0, y0, x1, y1, t0, t1, an, anchor, once)` | 基準点オフセットからの `\anN\move(…)`（`t0`・`t1` が両方あるときは時刻付き。省略オフセットは 0 扱いのため `ln.tag.move(nil, nil, 10, 20, 0, 300, 5)` は基準点から開始。`x0`/`x_start`・`y0`・`x1`・`y1`・`t0`/`time_start`・`t1`・`alignment`・`anchorpoint`・`lsyl_mode` のテーブル引数にも対応） |
+| `ln.tag.kanjipos(dx, dy, once)` | 縦書き用の正立漢字配置（`\fn@font\frz-90\an5\pos(x,y)`）。karaOK 専用 |
+| `ln.tag.t(t0, t1, accel, tags)` | 整数 ms 時刻の `\t(…)`。`(tags)`、`(accel, tags)`、`(t0, t1, tags)` の形式にも対応 |
+| `ln.tag.parse_transform(s)`、`ln.tag.parse_move(s)` | `\t` または `\move` タグをテーブルへ解析 |
+| `ln.tag.mod_transform(s, t0, t1, accel, tags)` | `"+N"`・`"-N"`・`"=N"` で `\t` の数値要素を、`"+tags"`・`"-tags"`・`"=tags"` でタグを変更 |
+| `ln.wave.new(form, wavelength, amplitude, phase)` | 波形（`sine`、`square`、`triangle`、`sawtooth`、`noise`）を生成。`addWave`、`addFunction`、`addConstant`、`clear`、`setWave`、`setFunction`、`setConstant`、`getValue(t)` を持つ（`noise` は Lua 乱数を再シード） |
+| `ln.wave.transform(wave, tags, t0, t1, delay, framestep)` | `wave` に沿って 23.976 fps 基準の `framestep` フレームごとに `\t` ステップを生成 |
+| `ln.color.byRGB(r, g, b)`、`ln.color.byHSL(h, s, l)`、`ln.color.lumaHSL(h, s, y)` | `0`〜`255` から `&HBBGGRR&` を生成（`lumaHSL` は Rec. 709 輝度を維持）。`ln.color.rgb.get`/`add` と `ln.color.hsl.get`/`add` で色を読み書き・加算 |
+| `ln.math.clamp`、`modloop`、`modbounce`、`log(base, n)` | 範囲制限、折り返し、往復、指定底の対数 |
+| `ln.math.sgn(n)` | `n` が負なら `-1`、それ以外は `1` |
+| `ln.math.round(n, places)`、`ln.math.round_fast(n)` | `n` を丸める（偶数丸め） |
+| `ln.math.random()`、`random(max)`、`random(min, max)` | `[0, 1]`、`[0, max]`、`[min, max]` の小数第 4 位までの乱数 |
+| `ln.math.lerp(t, a, b)`、`ln.math.xerp(t, a, b, accel)` | 数値・`&H…&` 色・アルファを補間（`xerp` は先に `t` を `accel` 乗） |
+| `ln.shapes.shift(drawing, x, y)` | 描画を平行移動 |
+| `ln.shapes.rectangle`、`roundedRectangle`、`circle(r, segments)`、`triangle`、`polygon(sides, r)`、`gear` | `\p1` 図形描画（`circle` で負の `segments` を渡すと巻き方向を反転） |
+| `ln.shapes.star`、`heart`、`twinkle1`〜`twinkle3`、`snowflake`、`stolengleam` | 既定の描画図形 |
+| `ln.debug.prog(p)` | 進捗バーを `p`（`0`〜`1`）に設定し、空文字を返す |
+
+[テンプレートエディター](/ja/docs/karaoke/template-editor#editing-a-template) では入力中に `ln.` のモジュールと関数が自動補完されます。
+
+### HikariSub 同梱版での修正点 [#what-hikarisubs-copy-fixes]
+
+HikariSub 同梱の `ln.kara` では本家にあった 8 件の不具合を修正しています。
+
+- `gc`、`ga`、`ln.line.tags`、`ln.syl.tags` が常に既定値やスタイル色へフォールバックせず、行の実際のタグを読み取るようになりました。
+- `ln.line.tag("bord", "\\bord3")` のような文字列既定値がエラーにならず動作します。
+- `ln.tag.pos` と `ln.tag.kanjipos` のテーブル引数形式がエラーにならず動作します。
+- 開始オフセットを省略した `ln.tag.move` がエラーにならず基準点から開始します。
+- 引数なしの `ln.syldur()` と `sd()` が 0 ではなく音節全体の長さを返します。
+- `ln.shapes.shift` と `ln.shapes.circle` が小数 2 桁の浮動小数点ではなく整数座標を出力します。
+- `ln.math.lerp` と `xerp` が数値文字列を暗黙変換せず、型混在時に *lerp between mismatched variable types* を報告します。
+- Aegisub 3.2.2 モードで `ln.tag.kanjipos` を呼んだとき、実行全体をクラッシュさせず該当テンプレート行で *ln.tag.kanjipos works only in karaOK mode* を報告します。
+
+## カラオケ行の記法 [#karaoke-lines]
+
+音節は `\k`、`\kf`、`\ko`、`\K` タグから解析されます。最初のタグより前のテキスト（通常は空で長さ 0）が **音節 0** で、`noblank` を付けない限り `syl` テンプレートも出力します。
+
+- **`#` 音節**：テキストが `#` または `＃` の音節は直前の音節へ追加ハイライトを足します（親音節には合計時間が入り、`multi` テンプレートでは各ハイライトを順に処理）。[漢字タイマー](/ja/docs/karaoke/kanji-timer#multi-highlight-) で書き出せます。
+- **ふりがな**：`漢字|かんじ`（`|` または `｜`）で `furi` テンプレート用の読みを付けます。縦棒の直後に `!` で新しいふりがなグループを開始、`<` で左方向のはみ出しを許可、`#|ら` で `#` ハイライトをまたいで読みを続けます（[ふりがな](/ja/docs/karaoke/furigana) を参照）。
+- **インライン FX**：`{\-name}` を書いた音節から次の `\-` が現れるまでその名前が付き、`fx name` テンプレートでその音節だけを対象にできます。
+
+## 変数 [#variables]
+
+`$name`（英字とアンダースコア、大文字・小文字を区別しない）は Lua 式が評価される前に展開されるため、`!$start+200!` のように書けます。文字列変数を Lua 式の中で使うときは引用符で囲んでください（`!"$style"!`）。
+
+| 変数 | 値 |
+| --- | --- |
+| `$lstart` `$lend` `$ldur` `$lmid` | 行の開始・終了・長さ・中央時刻（ms） |
+| `$sstart` `$send` `$sdur` `$smid` | 行頭基準の音節開始・終了・長さ・中央時刻（ms） |
+| `$skdur` | 音節の長さ（センチ秒） |
+| `$start` `$end` `$dur` `$kdur` `$mid` | 音節内では音節の値、それ以外では行の値 |
+| `$si` `$syln` `$li` | 音節番号（最初のタグ前は 0）、音節数、ファイル内の行インデックス |
+| `$lleft` `$lcenter` `$lright` `$lwidth` | 行の水平座標と幅（px） |
+| `$ltop` `$lmiddle` `$lbottom` `$lheight` | 行の垂直座標と高さ（px） |
+| `$lx` `$ly` | 行の配置に応じた `\pos` 座標 |
+| `$sleft` `$scenter` `$sright` `$swidth`、`$stop` `$smiddle` `$sbottom` `$sheight` | 音節の画面上の境界座標（px） |
+| `$sx` `$sy` | 音節の `\pos` 座標 |
+| `$left` `$center` `$right` `$width` `$top` `$middle` `$bottom` `$height` `$x` `$y` `$i` | 音節内では音節の値、それ以外では行の値 |
+| `$layer` `$style` `$actor` | カラオケ行のレイヤー、スタイル、アクター |
+| `$margin_l` `$margin_r` `$margin_t` `$margin_b` `$margin_v` | 行の余白（0 のときはスタイルの余白） |
+
+`template line` の中では短い変数（`$start`、`$end`、`$kdur` など）は `pre-line` 本文内でのみ行の値を指し、`line` 本文内では各音節の値を指します。
+
+```
+template line   {\r\t($start,$mid,\fscy120)\t($mid,$end,\fscy100)}
+karaoke         {\k32}ha{\k28}ru …
+fx              {\r\t(0,160,\fscy120)\t(160,320,\fscy100)}ha{\r\t(320,460,\fscy120)\t(460,600,\fscy100)}ru …
+```
+
+未知の変数は問題としてログに記録され、出力には `$name` がそのまま残ります。
+
+## 式とコード行 [#expressions-and-code]
+
+`!…!` は Lua 式を評価してその結果を挿入します（`{\pos(!$x+10!,$y)}`）。式の内部に `!` は含められません。`nil` または `false` を返すと `!…!` がそのまま残るため、下のヘルパー関数は空文字を返す仕組みになっています。
+
+コード行は同じ環境で実行されるため、そこで定義した関数や変数を後続のテンプレートから呼び出せます。
+
+```
+code once      function setlayer(n) line.layer = n; return "" end
+template syl   !setlayer(2)!{\an5\pos($x,$y)}
+```
+
+利用できるグローバル変数は次のとおりです。
+
+| 名前 | 意味 |
+| --- | --- |
+| `line` | 生成中の出力行（`code` 内ではカラオケ行） |
+| `orgline` | 元のカラオケ行 |
+| `syl` | 現在の音節（`furi` ではふりがなパーツ、`char` では文字、`multi` ではハイライト） |
+| `basesyl` | ふりがなパーツの親音節 |
+| `meta` | スクリプトプロパティ（`res_x`、`res_y` など） |
+| `j`、`maxj` | 現在のループ回数と総回数 |
+| `fxgroup` | `fxgroup` テンプレートを制御するフラグ（`code line` で `fxgroup.funky = line.actor == "funky"` のように設定） |
+| `string`、`math`、`_G` | 標準 Lua ライブラリおよびグローバルテーブル |
+
+| 関数 | 働き |
+| --- | --- |
+| `retime(mode, a, b)` | 出力行の開始時刻と終了時刻を設定 |
+| `relayer(n)` | 出力行のレイヤーを設定 |
+| `restyle(name)` | 出力行のスタイルを設定 |
+| `maxloop(n)` | 実行中にループ総回数を変更 |
+| `loopctl(j, maxj)` | 現在のループカウンターと総回数を設定 |
+| `remember(name, value)` | `value` を保存して返す（`remember_line`、`remember_syl`、`remember_basesyl` は現在の行・音節・親音節をスコープにする） |
+| `remember_if(name, value, condition)` | `condition` が真のときだけ `value` を保存 |
+| `recall(name, default)` / `recall.name` | 保存した値（なければ `default`）を取得 |
+
+`retime` のオフセット `a`（開始）と `b`（終了）はミリ秒単位です（未知のモードでは時刻を変更しません）。
+
+| モード | 開始 | 終了 |
+| --- | --- | --- |
+| `syl` | 音節開始 + a | 音節終了 + b |
+| `presyl` | 音節開始 + a | 音節開始 + b |
+| `postsyl` | 音節終了 + a | 音節終了 + b |
+| `line` | 行開始 + a | 行終了 + b |
+| `preline` | 行開始 + a | 行開始 + b |
+| `postline` | 行終了 + a | 行終了 + b |
+| `start2syl` | 行開始 + a | 音節開始 + b |
+| `syl2end` | 音節終了 + a | 行終了 + b |
+| `sylpct` | 音節開始 + 音節長の a% | 音節開始 + 音節長の b% |
+| `set` / `abs` | a | b |
+
+## 問題とエラー [#problems]
+
+エラーが起きても実行は中断されず、ログに記録したうえで処理を続け、失敗した `!式!` を出力にそのまま残します。メッセージには実行後の字幕グリッド行番号が表示されます。
+
+```
+Unknown variable name: nosuchvar
+In karaoke template: {\pos($x,$nosuchvar)}
+Template Line: 5
+```
+
+エラーがあった実行のあとでは該当するテンプレート行やコード行が選択状態になり（先頭行が現在の行）、隅の実行カードが *Apply karaoke template が問題を報告しました* のタイトルで開いたまま残ります。詳細は **表示 › ログ** で確認できます。
+
+よくあるエラーには Lua 実行時エラー、未知の変数、不正な修飾子（`template syl wobble`）、数値でない `loop` 回数、名前なしの `fx`、競合するクラス指定（`template line syl`）などがあります。
+
+これらのメッセージは **ファイル › 設定 › 自動化** の既定値である **Lua トレースレベル** 3 で出力されます。レベルを下げると一部が表示されなくなります。
+
+## 選択した行への適用 [#applying-to-selected-lines]
+
+**Apply karaoke template to selected lines** は、選択したカラオケ行だけを再生成します（生成行を選んでいる場合はその元のカラオケ行が対象になります）。
+
+カウンターや `remember` の状態を全体実行と一致させるため、最後に選択されたカラオケ行まで全行を評価したうえで、選択行の既存生成行だけをその場で差し替えます（以前の生成行がない場合は末尾に追加）。未選択行のエラーは抑止されます。
+
+毎回の実行時、生成行には元のカラオケ行を示すマークが `[Aegisub Extradata]` に記録されるため（Aegisub 3.4 以降でも保持、無効化設定なし）、ファイルを開き直したあとでも正確に部分再生成できます。
+
+古い HikariSub や他のエディターで保存されてマークがないファイルでは、未選択行に対してテンプレートが生成する内容と既存の `fx` 行を突き合わせて位置を特定します。テンプレート変更・行変更・乱数などで一致しない場合は何も変更せず、全行にマークを付けるため一度全体適用を実行するよう案内が出ます。
+
+## 処理時間の確認 [#how-long-it-took]
+
+実行が終わると、ステータスバーに 10 秒間サマリーが表示されます。
+
+*カラオケテンプレート: 2 件のカラオケ行から 30 行を生成しました（1.50 s）。テンプレートの問題が 1 件あります。ログを確認してください。*
+
+**表示 › ログ** には同じサマリーに続けて、計測時間とテンプレートごとの処理時間が遅い順で記録されます（選択行のみ実行した場合は対象分だけ記録）。
+
+```
+カラオケ行の計測: 250 ms
+テンプレート行 3（template line、Romaji）: 1.25 s、6 行生成
+コード行 1（code once、Default）: 0.4 ms
+```
+
+## レンダリング負荷 [#render-cost]
+
+重いエフェクトは再生時のコマ落ちにつながります。**動画 › レンダリング負荷**（動画の右クリックメニューにもあり、動画を開いているときに使用可能、既定ショートカットなし）をオンにすると、動画左上にフレームの描画時間が重なって表示されます。libass 使用時は描画行数、ビットマップ数、総メガピクセル数、ぼかしやベクタークリップを使っている行数もあわせて表示されます。
+
+<figure>
+  <ThemedImage
+    light={renderCostLight}
+    dark={renderCostDark}
+    alt="動画の上部に白文字 2 行で「字幕描画：1.2 ms」「1 event(s), 3 bitmap(s), 0.18 Mpx」と表示されたオーバーレイ"
+    width={488}
+    height={76}
+    className="rounded-lg border"
+  />
+  <figcaption>字幕：Jibrill。</figcaption>
+</figure>
+
+字幕のないフレームには *このフレームに字幕はありません* と表示されます。集計自体の負荷は表示される描画時間から除外されています。
+
+[`.hss` ファイル](/ja/docs/basics/hss) では、生成行がフレーム予算を超えるソース行のテキストセル末尾に時計アイコンが付きます。クリックして **再生負荷が高い行** を開くとフレームあたりの所要時間と上限を確認でき、軽量化案をプレビューして **適用** で反映（または **この行について警告しない** で抑止）できます。
+
+## HikariSub での相違点 [#not-in-hikarisub]
+
+書き出しフィルターとしての *Karaoke template* は [書き出し前処理](/ja/docs/basics/export#before-export) の **Apply karaoke template** ステップに組み込まれており、書き出しコピーだけに適用されます。開いているドキュメント自体を更新したい場合はマクロまたはテンプレートエディターを使ってください。
+
+Aegisub 3.2.2 のテンプレーターとの違いは次のとおりです。
+
+- **グローバル変数 `f`・`err` の廃止**：`!式!` の評価後に直前のコンパイル済み関数やエラーがグローバル変数へ公開されなくなりました。
+- **レベル 5 の冗長トレースを省略**：**Lua トレースレベル** を 5 にしても音節ごとのトレース（*Applying template to one syllable with text: …*）は出力されません（問題のログは引き続き出力されます）。
+- **計測不能テキストは幅 0 として継続**：Lua エラーで停止せず、*could not measure text in the Style …* をログに記録して続行します。
+- **実行開始時にスタイルをスナップショット**：`code` 行内で `line.styleref`、`styles`、`aegisub.text_extents` を書き換えても後続音節の計測結果は変わりません（`char` テンプレートの文字計測のみ引き続き `aegisub.text_extents` を使います）。
