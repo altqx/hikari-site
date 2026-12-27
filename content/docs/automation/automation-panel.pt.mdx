@@ -1,0 +1,143 @@
+---
+title: "O painel Automação"
+description: "Gerencie scripts de automação carregados, execute macros, defina atalhos e inspecione registros de execução no painel Automação."
+---
+
+import panelLight from './images/automation-panel-light.webp';
+import panelDark from './images/automation-panel-dark.webp';
+import runsLight from './images/automation-runs-light.webp';
+import runsDark from './images/automation-runs-dark.webp';
+
+O painel **Automação** lista todos os scripts carregados e suas macros. Use-o para carregar, recarregar e editar scripts, executar macros, definir atalhos e consultar o registro de cada execução. Para comandos de menu, caixas de diálogo e detalhes de execução, veja [Executar scripts](/pt/docs/automation/running-scripts).
+
+## Abrir o painel [#opening-the-panel]
+
+- **Automação › Mostrar painel**
+- **Exibir › Painéis › Automação › Mostrar**
+- <kbd>Shift</kbd>+clique em qualquer macro no menu Automação para abrir o painel já pronto para gravar o atalho daquela macro.
+
+O painel abre na última posição usada no layout atual, ou na coluna à direita da grade (veja [Onde um painel abre](/pt/docs/customize/layouts#where-a-panel-opens)). Como qualquer outro painel, pode ser encaixado ou flutuante. Não há atalho padrão.
+
+No topo, **Scripts** e **Execuções** alternam as visualizações; **Execuções** exibe quantas execuções estão guardadas, como **Execuções 4**. Ao lado ficam quatro botões na barra de ferramentas:
+
+| Botão | Função |
+| --- | --- |
+| **Carregar script…** | Carrega um script para o arquivo de legendas atual, ou recarrega se já estiver carregado como script das legendas |
+| **Atualizar scripts de carregamento automático** | Recarrega scripts de carregamento automático e carrega os recém-adicionados |
+| **Executar a última macro novamente** | Executa a última macro novamente exibindo suas caixas de diálogo |
+| **Repetir última execução** | Executa a última macro novamente com as mesmas respostas |
+
+O menu **⋯** na aba do painel repete **Carregar script…** e **Atualizar scripts de carregamento automático**, e acrescenta **Atalhos nas Configurações…** (abrindo **Arquivo › Configurações › Atalhos** já filtrado para atalhos de macros) e **Limpar execuções** (esvaziando a aba Execuções).
+
+## Scripts [#scripts]
+
+<figure>
+  <ThemedImage
+    light={panelLight}
+    dark={panelDark}
+    alt="Visualização Scripts do painel Automação: campo Filtrar macros, script Shell fixture em Scripts das legendas com a macro Prefix from dialog e Wait for cancel gravando Ctrl+Alt+P com o aviso Já atribuído a: Prefix from dialog; em Carregamento automático, o script marcado Host fixture com suas macros, uma com o aviso Salvar também usa Ctrl+S e será executado no lugar, syntax-error.lua marcado como Falha ao carregar com seu erro, e macro-1-edgeblur.lua desmarcado, esmaecido e sem botão Recarregar"
+    width={560}
+    height={760}
+    className="rounded-lg border"
+  />
+  <figcaption>Gravando um atalho que outra macro já usa. O último script de carregamento automático está desativado.</figcaption>
+</figure>
+
+Os scripts carregados aparecem em duas seções recolhíveis:
+
+- **Scripts das legendas** reúne scripts abertos com **Carregar script…** ou citados em um arquivo de legendas. A lista é compartilhada por todo o aplicativo, não isolada por arquivo.
+- **Carregamento automático** reúne scripts carregados na inicialização.
+
+Se o arquivo aberto citar scripts ainda não carregados, um aviso acima da lista exibe "Este arquivo cita scripts:" com os nomes e "Carregar um script executa o código dele." Passe o mouse sobre o aviso para ver os caminhos completos. Clicar em **Carregar** carrega esses scripts, [pedindo confirmação antes](/pt/docs/automation/running-scripts#scripts-a-subtitle-file-names) caso não estejam em uma pasta confiável.
+
+Digite em **Filtrar macros** para buscar pelo nome da macro; pressione <kbd>Seta para baixo</kbd> para mover o foco para a lista.
+
+### Linhas de script [#script-rows]
+
+Cada linha de script exibe o nome em negrito (passe o mouse para ver a descrição) e, quando relevante, seu estado:
+
+| Estado | Significado |
+| --- | --- |
+| **Carregando** | O código de nível superior está em execução |
+| **Executando** | Uma das macros está rodando |
+| **Falha ao carregar** | O script lançou um erro, exibido com nome do arquivo e linha (como `myscript.lua:12: '=' expected near 'end'`); **Mostrar erro completo** exibe o rastreamento inteiro |
+| **Interrompido** | O processo do script foi encerrado; recarregue para voltar a usá-lo (nada reinicia automaticamente) |
+
+Clique em **Recarregar** para recarregar o script do disco. Abra o menu do script pelo botão **⋯**, botão direito, <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd> para acessar **Recarregar**, **Editar script** e **Descarregar**:
+
+- **Editar script** abre o arquivo no editor de scripts escolhido. No primeiro uso (ou segurando <kbd>Shift</kbd>), o HikariSub pede para escolher um editor em **Selecionar um editor de scripts**.
+- **Descarregar** remove o script da lista e suas macros do menu. Caminhos salvos no cabeçalho do arquivo de legendas permanecem intactos.
+
+Cada script de carregamento automático tem uma caixa **Carregar ao iniciar** antes do nome. Desmarcá-la descarrega o script e o mantém desativado entre reinicializações e ao usar **Atualizar scripts de carregamento automático**; o nome fica esmaecido e o botão **Recarregar** desaparece até marcar a caixa de novo. A caixa fica desativada enquanto o script carrega ou executa. Scripts das legendas não têm essa caixa.
+
+O gerador de modelos de karaokê integrado aparece como **Karaoke Templater** com o selo **Integrado**, sem caixa de seleção. É possível recarregá-lo, enquanto **Editar script** e **Descarregar** ficam desativados.
+
+Para desativar um script integrado sem usá-lo, desmarque a caixa dele aqui. Apagar o arquivo não resolve, pois arquivos integrados ausentes [voltam na próxima inicialização](/pt/docs/automation/user-folder#bundled-scripts-and-dictionaries).
+
+### Linhas de macro [#macro-rows]
+
+Cada script lista suas macros logo abaixo. Clique em **Executar**, dê clique duplo na macro ou selecione-a e pressione <kbd>Enter</kbd> para rodar. Clique com o botão direito ou pressione <kbd>Menu</kbd> para abrir **Executar**, **Definir atalho…** e **Limpar atalho**.
+
+| Tecla | Função |
+| --- | --- |
+| <kbd>Seta para cima</kbd>, <kbd>Seta para baixo</kbd> | Percorre as macros |
+| <kbd>Enter</kbd> | Executa a macro |
+| <kbd>F2</kbd> | Grava um atalho para a macro |
+| <kbd>Menu</kbd> | Abre o menu da macro |
+
+## Atalhos [#shortcuts]
+
+Cada linha de macro exibe o atalho atual ou **Adicionar atalho**. Clique no botão, pressione <kbd>F2</kbd> ou escolha **Definir atalho…** para mudar o rótulo para **Pressione um atalho**:
+
+1. Pressione a combinação desejada, como <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>. Se outro comando já usar a combinação, a linha exibe "Já atribuído a:" seguido do nome do comando.
+2. Pressione <kbd>Enter</kbd> para salvar, ou <kbd>Esc</kbd> (ou clique fora) para cancelar.
+
+Salvar um atalho já ocupado abre **Reatribuir atalho**, onde **Reatribuir** transfere a combinação para a macro e **Cancelar** não muda nada. Quando o comando existente só vale em outro contexto, **Manter ambos** permite que os dois mantenham o atalho.
+
+Atalhos de macro funcionam em todo o HikariSub. Se um comando Global usar as mesmas teclas, o comando Global vence e a linha avisa, por exemplo "Salvar também usa Ctrl+S e será executado no lugar."
+
+Esses são os mesmos atalhos exibidos em **Atalhos de automação** dentro de **Arquivo › Configurações › Atalhos**; veja [Atalhos](/pt/docs/customize/hotkeys#macro-keys).
+
+### Atalhos para macros ausentes [#shortcuts-for-missing-macros]
+
+Os atalhos continuam salvos quando o script correspondente não está carregado. A seção **Atalhos para macros ausentes** (recolhida por padrão) lista cada um com o motivo:
+
+- Nenhum script carregado contém esta macro
+- Vários scripts carregados têm este nome de arquivo
+- O script não contém essa macro
+- O script ou a macro dele mudou
+- Não é um atalho de macro
+
+Use **Remover atalho** para apagar uma entrada. Assim que o script voltar a ser carregado, o atalho volta a funcionar sozinho.
+
+## Execuções [#runs]
+
+<figure>
+  <ThemedImage
+    light={runsLight}
+    dark={runsDark}
+    alt="Visualização Execuções listando quatro execuções: Levels aplicado, Fail falhou, Retime karaoke cancelado e selecionado, e Busy cancelado. Abaixo, o registro de Retime karaoke filtrado até aviso com horários: um aviso, uma linha sem nível, um erro e o resultado Macro cancelada. Nada foi alterado."
+    width={560}
+    height={760}
+    className="rounded-lg border"
+  />
+  <figcaption>O registro de uma execução cancelada, filtrado até avisos e com horários.</figcaption>
+</figure>
+
+**Execuções** guarda as últimas 20 execuções de macro da sessão atual, da mais recente para a mais antiga. Uma macro em andamento aparece no cartão de progresso e entra na lista ao terminar; **Abrir no painel** no cartão leva direto para cá.
+
+Cada entrada indica macro, script, arquivo de legendas, hora de início, resultado (**Aplicado**, **Aplicado, com problemas relatados**, **Cancelado** ou **Falhou**), duração e número de linhas registradas.
+
+Selecione uma execução para inspecionar o registro abaixo:
+
+| Controle | Função |
+| --- | --- |
+| Nível | Filtra até um limite: **Até fatal**, **Até erro**, **Até aviso**, **Até dica**, **Até depuração** ou **Todos os níveis** |
+| **Filtro** | Mostra apenas linhas que contêm o texto digitado (<kbd>Esc</kbd> limpa) |
+| **Mostrar horários** | Exibe o tempo decorrido desde o início da execução |
+| **Copiar** | Copia as linhas visíveis |
+| **Salvar…** | Salva as linhas visíveis em um arquivo `.log` ou `.txt` |
+
+Um contador ao lado do filtro (como **4 de 6**) mostra quantas linhas correspondem. Linhas sem nível e mensagens de status ou erro do próprio HikariSub sempre aparecem. Mensagens do script acima de **Arquivo › Configurações › Automação › Nível de rastreamento Lua** (3 por padrão) não são gravadas; aumente para 4 ou 5 para capturar linhas de depuração e rastreamento em **Até depuração** e **Todos os níveis**.
+
+Cada execução mantém até 10.000 linhas em memória até fechar o aplicativo ou clicar em **Limpar execuções**. Nada é gravado no disco a menos que escolha **Salvar…**.

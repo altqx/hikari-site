@@ -1,0 +1,133 @@
+---
+title: "Furigana"
+description: "Adicione leituras de kanji a linhas de karaokê, deixe o Temporizador de kanji sugeri-las a partir do romaji e do UniDic e renderize-as com modelos furi."
+---
+
+import furiganaLight from './images/furigana-kanji-timer-light.webp';
+import furiganaDark from './images/furigana-kanji-timer-dark.webp';
+import videoFuriganaLight from './images/furigana-video-light.webp';
+import videoFuriganaDark from './images/furigana-video-dark.webp';
+
+Furigana são pequenos kana posicionados acima de kanji para indicar sua leitura. Em uma linha de karaokê, a sílaba traz a leitura após uma barra vertical: `{\k40}君|きみ`. O [gerador de modelos](/pt/docs/karaoke/templater) remove a barra e a leitura do texto-base da sílaba, enquanto modelos `furi` colocam cada leitura acima do respectivo kanji em um estilo menor de furigana.
+
+Você pode digitar as leituras manualmente ou deixar o [Temporizador de kanji](/pt/docs/karaoke/kanji-timer) gravá-las usando as sílabas em romaji e o dicionário japonês incluído no HikariSub.
+
+## Em uma linha de karaokê [#in-a-karaoke-line]
+
+O texto antes de `|` é a **base** da sílaba; o texto depois é a leitura. Sílabas sem barra não têm furigana.
+
+| Escrito | Significado |
+| --- | --- |
+| `君\|きみ` | 君, lido きみ |
+| `#\|み` | Destaque extra da sílaba anterior, com sua própria parte da leitura |
+| `声\|!こえ` | `!` após a barra inicia um novo grupo de furigana |
+| `声\|<こえ` | `<` inicia um novo grupo e permite que uma leitura larga avance além da borda esquerda |
+
+Os caracteres de largura total `｜`, `＃`, `！` e `＜` funcionam do mesmo modo.
+
+```
+{\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+Sílabas consecutivas com furigana formam um único grupo, colocando suas leituras lado a lado e centralizadas sobre o conjunto das bases. Uma sílaba sem furigana, ou um prefixo `!` ou `<`, encerra o grupo. Uma leitura mais larga que sua base transborda para a direita; após `<`, ela permanece centralizada e transborda para os dois lados.
+
+<figure>
+  <ThemedImage
+    light={videoFuriganaLight}
+    dark={videoFuriganaDark}
+    alt="Uma linha de karaokê no vídeo, 夜空の星を見る, com as leituras よぞら sobre 夜空 e ほし sobre 星, na prévia da linha 3 no painel de Vídeo"
+    width={702}
+    height={503}
+    className="rounded-lg border"
+  />
+  <figcaption>Leituras posicionadas sobre seus kanji. Legendas: Jibrill.</figcaption>
+</figure>
+
+## Modelos de furigana [#furigana-templates]
+
+O gerador de modelos separa as leituras de cada linha de karaokê, de modo que nos modelos `syl`, `line` e `char` o texto de uma sílaba contém apenas a base.
+
+Modelos `furi` e linhas `code furi` executam uma vez por parte de furigana. Neles, `syl` é a parte de furigana (seu texto é a leitura) e `basesyl` é a sílaba-mãe. Cada parte herda a temporização da sílaba ou do destaque `#`, e variáveis de posição como `$x` e `$y` a colocam acima da linha-base. Um modelo `furichar` do [karaOK](/pt/docs/karaoke/templater#karaok-templates) executa uma vez por caractere de cada leitura com o mesmo posicionamento acima da linha. As linhas de furigana geradas usam um estilo correspondente (o gerador cria automaticamente um estilo para cada estilo que não tiver, como *Default-furigana*, pela metade do tamanho).
+
+Estes dois modelos renderizam uma linha e seu furigana:
+
+```
+template syl    {\pos($x,$y)}
+template furi   {\pos($x,$y)}
+```
+
+No [Editor de modelos](/pt/docs/karaoke/template-editor#adding-a-template), **Novo** oferece **Modelo para cada sílaba de furigana** e **Código para cada sílaba de furigana**.
+
+## No Temporizador de kanji [#in-the-kanji-timer]
+
+Ative **Furigana** na barra superior do Temporizador de kanji (desligada por padrão, lembrada entre execuções). Quando ligada, o temporizador acrescenta a leitura de cada grupo de kanji junto das tags de karaokê.
+
+<figure>
+  <ThemedImage
+    light={furiganaLight}
+    dark={furiganaDark}
+    alt="O Temporizador de kanji com Furigana ligado: きみ sobre 君, こえ sobre 声 e き sobre o grupo atual 聞, o campo Leitura contendo き e a linha Resultado com 君|きみ, 声|こえ e 聞|き após suas tags de karaokê"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>聞, cantado *ki*, é o grupo atual. Sua leitura, き, está no campo Leitura.</figcaption>
+</figure>
+
+Cada grupo exibe a leitura acima do kanji: em cinza para sugestões e na cor normal do texto para leituras digitadas manualmente. Somente kanji recebem leitura; kana dentro de um grupo são omitidos e grupos só de kana não recebem nenhuma. As leituras seguem esta ordem de prioridade:
+
+1. Uma leitura digitada por você.
+2. Kana derivado das sílabas em romaji do grupo (*ki mi* gera きみ).
+3. A leitura do dicionário quando o romaji não corresponde a kana (愛 cantado como *love* gera あい).
+
+Um pequeno ponto marca grupos cuja leitura cantada difere do dicionário (comum em letras de música, como 永遠 cantado *towa* / とわ em vez de えいえん). O temporizador mantém a leitura cantada.
+
+### O campo Leitura [#the-reading-field]
+
+Com **Furigana** ativado, um campo **Leitura** aparece abaixo dos grupos sempre que o grupo atual contiver kanji. Ao lado, *Dicionário: えいえん* indica uma leitura de dicionário diferente, e *Não cantado em kana* informa que a sugestão veio do dicionário.
+
+- **Alterar uma leitura:** digite no campo e pressione <kbd>Enter</kbd> ou saia do campo (<kbd>Enter</kbd> também devolve o foco aos grupos). Cada edição conta como uma etapa de desfazer (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
+- **Remover furigana:** apague o conteúdo do campo.
+- **Vários trechos de kanji no mesmo grupo** (como 心の声): separe as leituras com espaços (`こころ こえ`). Qualquer caractere de espaço funciona (incluindo espaço de largura total, espaço inquebrável e tabulação), e espaços extras são ignorados. Se a contagem não bater com o número de trechos, a cadeia inteira vai para o primeiro trecho.
+- **Usar a sugestão:** descarta a leitura digitada no grupo atual e restaura a sugestão (fica desabilitado quando nenhuma leitura foi digitada).
+
+Leituras digitadas nunca são sobrescritas por sugestões, mesmo ao reagrupar, alternar Sugerir agrupamentos ou clicar em **Aceitar todas as sugestões**.
+
+O campo Leitura, **Usar a sugestão** e **Aceitar todas as sugestões** não têm atalhos padrão.
+
+### O que é gravado [#what-it-writes]
+
+A linha Resultado mostra a prévia do que **Aplicar** vai gravar:
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君|きみ{\k30}の{\k45}声|こえ{\k35}が{\k22}聞|き{\k18}こ{\k20}え{\k60}る
+```
+
+- Quando um grupo misto de kanji e kana se alinha às suas sílabas, cada trecho é gravado separadamente para que apenas os kanji levem leitura (`{\k22}聞|き{\k18}こ`). Caso contrário, o grupo inteiro recebe a leitura (`{\k40}聞こ|きこ`).
+- Com [Destaque múltiplo (#)](/pt/docs/karaoke/kanji-timer#multi-highlight-) ligado, cada sílaba recebe seu próprio kana quando a leitura coincide com o romaji cantado (`{\k18}君|き{\k22}#|み`). Caso contrário, a leitura completa fica na primeira sílaba e as sílabas `#` ficam sem leitura.
+- O temporizador nunca grava `!` nem `<`.
+
+Abrir uma linha em kanji que já tenha tags de karaokê e furigana carrega essas leituras como leituras digitadas. Desligar **Furigana** continua preservando leituras digitadas, para nunca apagar leituras existentes de uma linha; para remover uma leitura, ligue **Furigana** e limpe o campo Leitura.
+
+## O dicionário de leitura [#the-reading-dictionary]
+
+As sugestões de dicionário usam MeCab com UniDic 2.1.2, incluído em todo pacote do HikariSub em `Dictionary/unidic-lite` ao lado do executável (cerca de 250 MB). Ele não é copiado para a [pasta do usuário](/pt/docs/automation/user-folder#bundled-scripts-and-dictionaries), e não há configuração para apontar para outro caminho.
+
+O HikariSub carrega o dicionário na primeira vez em que **Furigana** é ligado no Temporizador de kanji. As leituras seguem a grafia em kana em vez de prolongamento fonético (永遠 gera えいえん, não えーえん).
+
+Se o dicionário falhar ao carregar, o Temporizador de kanji exibe *Nenhum dicionário de leitura carregado; as leituras vêm apenas do romaji.* Leituras vindas do romaji continuam funcionando, mas romaji fora do kana fica sem sugestão alternativa e os pontos de leitura poética não aparecem. O HikariSub tenta abrir o dicionário uma vez por inicialização; reinstale e reinicie o HikariSub para restaurá-lo.
+
+## Configurações [#settings]
+
+Furigana não tem entradas em **Arquivo › Configurações**. Existe apenas a opção **Furigana** no Temporizador de kanji, salva junto com **Sugerir agrupamentos** e **Destaque múltiplo (#)**.
+
+## O que pode dar errado [#what-goes-wrong]
+
+- **Nenhuma leitura aparece sobre os kanji.** Adicione um modelo `furi`; modelos `syl` e `line` geram apenas o texto-base.
+- **A barra e a leitura aparecem no texto.** Um modelo com `keeptags` grava o texto da sílaba literalmente, incluindo `|` e a leitura.
+- **Uma leitura engole a sílaba seguinte.** O modo Karaokê do painel de Áudio trata `|` e as leituras como caracteres comuns: juntar `君|きみ` e `の` gera `君|きみの`, e dividir no meio de uma leitura manda o restante para uma nova sílaba-base. Temporize as sílabas primeiro e adicione as leituras depois no Temporizador de kanji (veja [Dividir e juntar](/pt/docs/karaoke/split-and-join#joining)).
+- **`|` é agrupado como kanji.** Em uma linha de kanji sem tags de karaokê, o temporizador trata `|` e a leitura como texto comum. Mantenha linhas de kanji não temporizadas sem leituras e adicione-as no temporizador.
+- **`!` ou `<` sumiram.** O temporizador remove esses prefixos ao regravar a linha; recoloque-os após clicar em **Aplicar**.
+- **Uma leitura sugerida está errada.** Letras de música frequentemente fogem da leitura de dicionário, e o romaji pode conter erros de digitação. Revise grupos marcados com ponto e digite a leitura correta quando necessário.

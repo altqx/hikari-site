@@ -1,0 +1,248 @@
+---
+title: "Controle de versão"
+description: "Use o Git dentro do HikariSub para comparar e fazer merge de legendas linha a linha, gerenciar branches e stashes e revisar pull requests ou merge requests no GitHub, GitLab e Forgejo."
+---
+
+Os painéis **Controle de versão** e **Pull requests** rodam o Git dentro do HikariSub: abrem repositórios do seu projeto ou das abas abertas, comparam e fazem merge de legendas linha a linha, sinalizam linhas alteradas na grade, gerenciam branches e stashes e se conectam a GitHub, GitLab e Forgejo (inclusive instâncias auto-hospedadas).
+
+## Abrir os painéis [#opening-the-panels]
+
+Abra **Controle de versão** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>) ou **Pull requests** em **Exibir › Painéis**. Os dois ficam inicialmente na [barra lateral de ferramentas](/pt/docs/customize/layouts#side-bars), à direita, com contadores indicando arquivos alterados e revisões aguardando atenção.
+
+A barra de status também mostra a branch atual (clicar nela abre **Trocar de branch…**), os contadores de avanço/atraso (`↓atrás ↑à frente`, com menu para **Pull**, **Push** e **Fetch**) e qualquer pull request ou merge request ligado à branch atual.
+
+## Fazer commits [#committing]
+
+No dia a dia em um repositório:
+
+1. Salve os arquivos de legendas abertos (se houver algo sem salvar ao escolher **Commit de tudo**, o HikariSub pergunta antes se deve salvar).
+2. Revise os arquivos em **Alterações** e, se quiser selecionar apenas alguns, prepare-os individualmente com **Preparar (stage)** (ou <kbd>Espaço</kbd>).
+3. Escreva a mensagem em **Mensagem de commit** e clique em **Commit** (ou pressione <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), depois clique em **Push** no cabeçalho do painel (ou escolha **Commit e push** na seta ao lado de **Commit**).
+
+Se houver um provedor de IA disponível, o botão dentro da caixa de mensagem (**Escrever mensagem de commit**) redige uma sugestão a partir dos arquivos alterados, pulando arquivos ocultados da IA.
+
+- Quando há arquivos em stage, o botão exibe **Commit** e grava apenas o que está em stage.
+- Quando nada está em stage e **Alterações** não está vazia, o botão exibe **Commit de tudo**, oferece salvar documentos abertos pendentes, prepara tudo exceto vídeo e áudio e faz o commit.
+- Durante um merge, uma mensagem vazia é aceita para que o Git use a mensagem padrão de merge.
+- Durante um rebase, o botão exibe **Continuar rebase**.
+- Se o Git ainda não tiver nome e e-mail configurados, o HikariSub abre **Quem está fazendo o commit?** (**Nome**, **E-mail** e **Salvar e continuar**) antes de concluir.
+
+A seta ao lado do botão (**Mais formas de fazer commit**) oferece **Commit e push** e **Emendar último commit**. Os mesmos comandos — mais **Desfazer último commit…** — ficam no menu **⋯** do painel.
+
+## Abrir, iniciar ou clonar um repositório [#opening-starting-or-cloning-a-repository]
+
+O HikariSub procura repositórios Git em dois lugares:
+
+- **Abas abertas:** sobe a partir da pasta de cada arquivo salvo procurando uma pasta ou arquivo `.git`.
+- **Pasta de projeto aberta:** com um projeto aberto, procura dentro dele (até seis níveis de profundidade, incluindo repositórios aninhados e submódulos) e acima dele caso a própria pasta não seja um repositório.
+
+Se houver mais de um repositório aberto na janela, um seletor no cabeçalho alterna entre eles. Cada repositório guarda seu próprio rascunho de mensagem de commit, compartilhado entre janelas que o exibam.
+
+Se o repositório encontrado englobar toda a pasta pessoal ou uma unidade inteira, o HikariSub não o abre sozinho; o painel exibe *Os arquivos daqui estão no repositório …* com o botão **Abrir este repositório** para abrir manualmente.
+
+Quando ainda não há repositório:
+
+- Sem projeto aberto, o painel mostra **Abrir pasta…**.
+- Com projeto aberto em uma pasta confiável, o painel oferece **Iniciar repositório**. Ao clicar, uma confirmação lista as entradas iniciais do `.gitignore` (extensões de vídeo e áudio, `*.lwi`, `*.ffindex`, `/.hikari/project.local.toml` e `/.hikari/credentials.toml`), com **Iniciar**, **Iniciar sem .gitignore** e **Cancelar**.
+- Use **Clonar repositório…** (pelo cartão **Clonar repositório…** na página **Início** quando conectado a uma [conta HikariSub](/pt/docs/customize/accounts), em **Arquivo › Clonar repositório…**, no menu **⋯** do painel ou pela Paleta de comandos) para baixar um repositório e abri-lo como projeto. Dá para colar um endereço `https://`, `ssh://` ou `git@`, ou escolher diretamente em **Seus repositórios no GitHub** (com **Filtrar repositórios…** e **Atualizar**) ou em um serviço Git conectado. Para listar e clonar seus repositórios privados do GitHub sem configurar antes um login completo no Controle de versão, clique em **Incluir repositórios privados…** (que conecta o GitHub App somente leitura **HikariSub Repository Reader** em **Arquivo › Configurações › Conta › Clonagem do GitHub**).
+
+Se o repositório estiver em uma pasta não confiável, o HikariSub o lê em modo seguro e bloqueia modificações até que você confie na pasta; veja [Confiança na pasta](#folder-trust).
+
+## Visualizar alterações [#viewing-changes]
+
+O painel agrupa os arquivos em três seções recolhíveis:
+
+- **Conflitos de merge** (exibida quando um merge ou rebase gera conflitos)
+- **Alterações em stage**
+- **Alterações** (mudanças fora do stage e arquivos novos não rastreados)
+
+Um arquivo com edições tanto em stage quanto fora dele aparece nas duas seções, contando apenas uma vez no total. Cada item exibe uma letra de status e uma dica:
+
+| Letra | Significado |
+| --- | --- |
+| `M` | **modificado** |
+| `A` | **adicionado** |
+| `U` | **novo** (não rastreado) |
+| `D` | **excluído** |
+| `R` | **renomeado** |
+| `C` | **em conflito** |
+
+Clique com o botão direito ou passe o ponteiro sobre uma linha para ver as ações:
+
+- **Abrir alterações** (ou **Resolver conflitos** em arquivos conflitantes) abre a aba **Alterações** ou **Merge** linha a linha para aquele arquivo.
+- **Abrir arquivo** abre legendas, vídeo, áudio, quadros-chave ou códigos de tempo no HikariSub; outros tipos abrem no gerenciador de arquivos do sistema.
+- **Preparar** / **Remover do stage** move o arquivo entre **Alterações** e **Alterações em stage**. Pressionar <kbd>Espaço</kbd> no item selecionado faz o mesmo.
+- **Marcar como resolvido** aparece em arquivos em conflito. Salva edições abertas do arquivo, avisa se ainda houver marcadores de conflito ou apenas um lado presente (*Marcar como resolvido?* › **Marcar como resolvido mesmo assim**) e coloca o arquivo em stage.
+- **Descartar…** reverte alterações fora do stage (veja [Descartar, stash e desfazer](#discard-stash-and-undo)). Não aparece para submódulos.
+- **Adicionar ao .gitignore** aparece em arquivos novos não rastreados e grava o caminho literal exato no `.gitignore`.
+- **Copiar caminho**, **Abrir no gerenciador de arquivos** e **Mostrar no Explorador** (quando o arquivo está dentro do projeto aberto).
+
+O cabeçalho **Alterações** também oferece **Preparar tudo** e **Descartar tudo…**; **Alterações em stage** oferece **Remover tudo do stage**.
+
+### Visualizar alterações por linha [#viewing-changes-by-line]
+
+Abrir qualquer arquivo modificado com **Abrir alterações** cria uma aba `<file> · Alterações`, que alterna entre **No disco ↔ em stage**, **Em stage ↔ último commit** ou **Commit … ↔ pai**.
+
+- Alterne **Mostrar alterações como** entre **Linhas** e **Texto bruto** (com visualização **Inline** ou **Lado a lado** para texto bruto).
+- Na visão **Linhas**, arquivos `.ass` e `.hss` exibem colunas de **Início**, **Fim**, **Estilo**, **Ator**, **Efeito**, **Camada**, **Margens** e **Texto**, recolhendo trechos intactos (como *12 linhas sem alteração*). Linhas geradas em `.hss` indicam a origem (*Linha gerada, criada a partir da linha N*).
+- Navegue entre diferenças com **Alteração anterior** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd>) e **Próxima alteração** (<kbd>Alt</kbd>+<kbd>F5</kbd>).
+- Prepare, remova do stage ou descarte linhas e trechos individuais com **Preparar esta linha** / **Preparar esta alteração**, **Remover esta linha do stage** / **Remover esta alteração do stage** e **Descartar esta linha…** / **Descartar esta alteração…**.
+
+### Marcas na grade, comparação de linhas e histórico da linha [#grid-marks-compare-rows-and-line-history]
+
+Com **Marcar linhas alteradas** ativado em **Arquivo › Configurações › Controle de versão › Grade**, a grade sinaliza linhas alteradas desde o último commit (ou desde outro commit escolhido em **Comparar linhas com…**: **Último commit (HEAD)** ou **Commits recentes**).
+
+Com **Mostrar quem alterou uma linha por último** ligado, passar o ponteiro sobre o número da linha revela autor e data da última modificação. Execute **Histórico da linha…** na linha ativa para ver sua evolução nos commits anteriores (inclusive conversões de formato), com selos **Verificado** em commits assinados.
+
+## Branches, tags e merge [#branches-tags-and-merging]
+
+Abaixo das listas de arquivos, duas seções começam recolhidas: **Branches** (contendo **Branches remotas** e **Tags**, também recolhidas inicialmente) e **Stashes**. A branch atual fica em negrito, e branches com upstream exibem `↓atrás ↑à frente` ou *remota excluída*.
+
+Clique com o botão direito em uma branch, branch remota ou tag para:
+
+- **Trocar para** (também por clique duplo ou <kbd>Enter</kbd> em uma branch ou branch remota)
+- **Nova branch a partir daqui…**
+- **Fazer merge na branch atual…** (pede confirmação: *Fazer merge de … em …?*)
+- **Renomear…** e **Excluir…** (apenas branches locais; excluir uma branch com commits não mesclados pede segunda confirmação com **Excluir mesmo assim**)
+
+O cabeçalho **Branches** e o menu **⋯** do painel também trazem **Nova branch…**. O nome é validado em tempo real pelas regras de referência do Git, avisando *O Git não permite este nome…* ou *Já existe uma branch chamada …*.
+
+Ao sair de um HEAD destacado com commits que não pertencem a nenhuma branch, o HikariSub alerta (*Manter estes commits?*) e permite criar uma branch antes ou escolher **Sair sem eles**.
+
+### Resolver conflitos de merge [#resolving-merge-conflicts]
+
+Quando um merge ou rebase para com conflitos, um aviso acima da caixa de commit informa quantos arquivos estão em conflito, com **Abortar merge…** ou **Abortar rebase…**.
+
+Arquivos conflitantes aparecem sob **Conflitos de merge**. Escolha **Resolver conflitos** (ou pressione <kbd>Enter</kbd>) para abrir a aba `<file> · Merge`:
+
+- Filtre entre **Conflitos** e **Todas as alterações**, e avance entre eles com **Conflito anterior** e **Próximo conflito** (ou **Alteração anterior** e **Próxima alteração**).
+- Cada conflito mostra **Base**, **Sua** e **Deles** (ou **Alterações do stash** ao resolver conflitos de stash), com **Usar a sua**, **Usar a deles**, **Usar ambas** e **Editar…** (**Texto mesclado** › **Usar este texto**).
+- Escolha **Abrir como texto** para editar o arquivo bruto (comparando *No disco, com marcadores de conflito ↔ antes do merge*).
+- Assim que todos os conflitos tiverem escolha definida (*Todos os conflitos resolvidos*), clique em **Concluir** para gravar o arquivo mesclado e colocá-lo em stage. Fechar a aba com escolhas não salvas pede confirmação (*Fechar o merge*).
+
+Se um dos lados excluiu o arquivo, use **Marcar como resolvido** no painel para mantê-lo excluído. Resolvidos todos os conflitos, faça commit para encerrar o merge ou clique em **Continuar rebase** para finalizar o rebase.
+
+## Pull requests e merge requests [#pull-requests-and-merge-requests]
+
+Abra **Pull requests** em **Exibir › Painéis › Pull requests**. Em repositórios GitLab, os rótulos internos do painel e do menu **⋯** passam a usar *merge request* (**Criar merge request…**, **Abrir merge request**; o título do painel encaixado continua **Pull requests**).
+
+- **Filtrar por título, autor ou #** busca entre os itens abertos.
+- As seções organizam os itens em **Esta branch**, **Aguardando sua revisão**, **Seus** e **Todos os abertos**, com **Mostrar mais** para carregar outros resultados.
+- Selos indicam **Aberto**, **Rascunho**, **Mesclado**, **Fechado**, contagem de aprovações e status das verificações (**Verificações aprovadas**, **Verificações falharam**, **Verificações em andamento**).
+- Crie uma solicitação com **Criar pull request…** / **Publicar branch e criar pull request…** (ou **Criar merge request…** / **Publicar branch e criar merge request…** no GitLab), preenchendo **Título**, **Descrição**, **Base** e **Rascunho**.
+
+Clique em um item para abrir a aba dele com três seções — **Conversa**, **Arquivos** e **Verificações**:
+
+- **Conversa:** leia descrições e comentários, responda, publique comentários, faça **Checkout** da branch, clique em **Fazer merge** (com **Merge commit**, **Squash e merge** ou **Rebase e merge**), **Marcar como pronto para revisão** / **Converter em rascunho** ou **Fechar…**.
+- **Arquivos:** inspecione arquivos alterados linha a linha, adicione comentários inline (**Comentar nesta linha**), inicie ou envie uma revisão (**Comentar**, **Aprovar** ou **Solicitar alterações**), marque conversas como **Resolvida** / **Reabrir** e clique em **Aplicar sugestão** direto em um documento aberto sem salvá-lo. Conversas de revisão ativas marcam suas linhas na grade.
+- **Revisar com IA:** redige comentários de revisão localmente (**Rascunho · IA**) sem enviar nada até você revisar e publicar.
+- **Verificações:** confira status e duração das verificações, abra logs (**Abrir registro**) ou execute **Reexecutar falhas**.
+
+Se novos commits chegarem enquanto houver comentários não enviados, o HikariSub segura a visualização (*Há novos commits. Você poderá exibi-los depois de enviar ou remover seus comentários.*) e oferece **Mostrar** assim que os comentários forem limpos.
+
+## Conectar GitHub, GitLab e Forgejo [#connecting-github-gitlab-and-forgejo]
+
+Gerencie logins de serviços Git em **Arquivo › Configurações › Contas** (sob **Serviços Git**). O HikariSub oferece suporte a **GitHub**, **GitLab** e **Forgejo** (incluindo **Codeberg** e instâncias auto-hospedadas compatíveis com **Gitea**).
+
+- Clique em **Entrar…** ao lado de um serviço para autenticar com **Usar um código** (código de dispositivo), **Entrar pelo navegador** ou **Usar um token**.
+- Clique em **Conectar outro serviço…** (ou **Conectar este serviço…** no painel **Pull requests**) para adicionar uma instância auto-hospedada. O HikariSub detecta o tipo de servidor automaticamente; se não conseguir identificar, escolha **Tipo de serviço** e informe o **Endereço da API**.
+- As credenciais ficam no cofre de senhas do sistema — ou apenas na memória se marcar **Permanecer conectado até fechar o HikariSub**. Clone, pull, push e pull requests reutilizam esses logins.
+- Cada token de serviço é enviado exclusivamente ao próprio endereço de API e ao Git sobre HTTPS para exatamente o mesmo host e porta.
+
+Os logins de serviços Git em **Arquivo › Configurações › Contas** são independentes da [conta HikariSub](/pt/docs/customize/accounts) opcional em **Arquivo › Configurações › Conta**. O GitHub App somente leitura **HikariSub Repository Reader** em **Arquivo › Configurações › Conta › Clonagem do GitHub** (`Contents: read`, `Metadata: read`) permite navegar e clonar seus repositórios privados do GitHub; commit, push, pull e pull requests continuam usando o login de Controle de versão em **Arquivo › Configurações › Contas**.
+
+### Sincronizar com remotos [#syncing-with-remotes]
+
+Use **Pull** e **Push** (ou **Publicar branch** antes de haver upstream, ou **Publicar em…** quando o repositório ainda não tem remoto) no cabeçalho do painel, **Pull**, **Push** e **Fetch** no menu de avanço/atraso da barra de status, e **Fetch**, **Pull (rebase)**, **Commit e push** e **Publicar em…** no menu **⋯** do painel (e na Paleta de comandos).
+
+Quando um push para uma branch que não é a padrão é recusado porque o remoto tem commits mais recentes, a caixa **Push recusado** oferece **Pull e depois push** e **Push forçado (with lease)…**. Push forçado para a branch padrão é recusado. Quando o Git solicitar credenciais HTTPS ou SSH, o HikariSub abre um aviso de login ou confiança de chave do host (incluindo **Confiar neste host** na primeira conexão SSH e **Toque sua chave de segurança para continuar** para chaves físicas).
+
+## Disponibilidade do Git e Git LFS [#git-and-git-lfs-availability]
+
+O Controle de versão chama a CLI `git` e requer **Git 2.34 ou mais recente** (fazer stash apenas das alterações em stage exige Git 2.35 ou superior).
+
+- **Windows:** tanto o instalador (136 MiB / 142,5 MB) quanto o pacote portátil em zip (229 MiB / 240,2 MB) embutem **MinGit** (`2.56.1.windows.2`) e **Git LFS** (`3.8.1`) na pasta `git/` ao lado de `HikariSub.exe`, dispensando instalação à parte.
+- **Linux:** o HikariSub usa o `git` do seu `PATH`. Instale-o pelo gerenciador de pacotes da distribuição (e `git-lfs` caso queira rastrear arquivos grandes com Git LFS).
+
+Se o Git estiver ausente ou anterior à 2.34, o painel mostra *Git não está instalado* (ou *Git … é antigo demais: o HikariSub precisa da versão 2.34 ou mais recente*) com três botões:
+
+- **Como instalar o Git** abre a página de instalação para o seu sistema operacional.
+- **Escolher git…** permite apontar manualmente um executável `git`. O HikariSub salva o caminho em **Arquivo › Configurações › Controle de versão › Programa Git** e passa a usá-lo imediatamente.
+- **Verificar novamente** refaz a detecção no sistema.
+
+### Drivers de merge e diff do Git [#git-merge-and-diff-drivers]
+
+Escolha **Fazer merge de legendas com o HikariSub…** no menu **⋯** do painel para configurar o Git a fazer merge e diff de arquivos `.ass` e `.hss` por linha até mesmo no terminal. O HikariSub grava as definições dos drivers em `.git/config` e adiciona as regras correspondentes em `.gitattributes` em um commit próprio (desativando conversão de quebras de linha nesses arquivos). Se `.gitattributes` já tiver edições sem commit, ele fica sem commit para você revisar.
+
+Quando um repositório já declara drivers do HikariSub em `.gitattributes` mas eles ainda não estão configurados no seu clone, o painel mostra *Este repositório faz merge de legendas com o HikariSub. Configure neste clone.* com o botão **Configurar**.
+
+No Flatpak, o Git não consegue iniciar o HikariSub, então a configuração informa *O Git não consegue iniciar o HikariSub a partir deste tipo de pacote*.
+
+### Arquivos grandes e mídia [#large-files-and-media]
+
+**Preparar tudo** e **Commit de tudo** deixam arquivos de vídeo e áudio de fora (eles exibem *Preparar tudo deixa isto de fora* ao lado do nome em **Alterações**). Se realmente quiser incluir um arquivo de mídia no commit, prepare-o individualmente. Se não houver mais nada alterado, o botão de commit avisa *Preparar tudo deixa vídeo e áudio de fora. Prepare-os um a um para fazer commit.*
+
+Ao fazer commit de qualquer arquivo em stage maior que **50 MB** (arquivos no Git LFS contam pelo tamanho do ponteiro), o HikariSub pergunta antes:
+
+- **Adicionar ao .gitignore** (quando todos os arquivos sinalizados são novos)
+- **Rastrear com Git LFS** (quando `git-lfs` está disponível; executa `git lfs install --local` se preciso, adiciona o rastreamento em `.gitattributes` e recoloca o arquivo em stage)
+- **Fazer commit mesmo assim**
+- **Cancelar**
+
+## Confiança na pasta [#folder-trust]
+
+Quando um repositório está em uma pasta ainda não confiável, o HikariSub exibe status, branches, tags e stashes, mas lê tudo com hooks, filtros, paginadores, auxiliares de credenciais e protocolos de rede do Git desativados. Ações que modificam o repositório ou acessam remotos aguardam sua confiança.
+
+Uma faixa no topo informa *Commit, pull e push em … aguardam confiança*, com **Confiar na pasta**. Se a pasta tiver muitas subpastas, uma confirmação extra pergunta (*Confiar em uma pasta com muitas outras?* › **Confiar em tudo**), pois o Git executa hooks e filtros para tudo dentro de uma pasta confiável. As pastas confiáveis ficam em **Arquivo › Configurações › Geral › Pastas confiáveis**.
+
+## Descartar, stash e desfazer [#discard-stash-and-undo]
+
+Toda ação destrutiva pede confirmação antes, mantendo **Cancelar** como botão padrão para evitar acionamentos acidentais com <kbd>Enter</kbd>.
+
+- **Descartar…** (e **Descartar tudo…**, ou <kbd>Delete</kbd> em um arquivo fora do stage) restaura arquivos rastreados para a versão do índice do Git e envia arquivos novos não rastreados para a lixeira do sistema. A ida para a lixeira acontece primeiro para que uma falha deixe tudo intacto. Qualquer arquivo não rastreado ocupando o lugar de um arquivo rastreado também vai para a lixeira, exceto repositórios Git aninhados, que permanecem intactos e aparecem na mensagem de erro. Descartar não aparece para submódulos.
+- **Stash** (no menu **⋯** do painel) traz **Fazer stash das alterações**, **Fazer stash das alterações em stage**, **Aplicar o último** e **Aplicar e remover o último (pop)**. Clique com o botão direito em uma entrada sob **Stashes** para **Mostrar alterações**, **Aplicar**, **Aplicar e remover** ou **Descartar…**. **Fazer stash das alterações** é recusado se um arquivo não rastreado estiver no lugar de um arquivo rastreado. Ao aplicar ou remover um stash, o HikariSub restaura o estado em stage sempre que couber; caso contrário avisa *Suas alterações voltaram. O que estava em stage não está mais em stage.*
+- **Trocar de branch, fazer merge ou criar branch com documentos não salvos:** o HikariSub oferece **Salvar e continuar**, **Fazer stash e continuar** (salva, guarda o trabalho sem commit sob *HikariSub: changes put aside*, executa a operação e reaplica o stash depois) ou **Cancelar**. Se a reaplicação do stash der conflito, ele continua como o stash mais recente com um aviso.
+- **Desfazer último commit…** (no menu **⋯**) executa um soft reset mantendo em stage as alterações do commit. Também desfaz o primeiro commit de uma branch quando ele realmente não tem pai. Se o commit já estiver na branch remota, a confirmação alerta que alterá-lo exigirá push forçado.
+- **Abortar merge…** e **Abortar rebase…** restauram os arquivos ao estado anterior à operação e recusam prosseguir se um arquivo não rastreado ocupar o lugar de um rastreado.
+
+Se o Git parar no meio deixando um arquivo `index.lock` preso, o HikariSub oferece **Remover bloqueio** (*Repositório bloqueado*) após confirmar que nenhum comando Git do próprio HikariSub está rodando.
+
+Ao sair ou reiniciar para uma atualização, o HikariSub aguarda a conclusão de operações de gravação do Git para garantir que alterações em stash durante uma troca voltem ao lugar.
+
+## Configurações [#settings]
+
+Acesse **Arquivo › Configurações › Controle de versão**:
+
+| Seção | Configuração | Padrão | Função |
+| --- | --- | --- | --- |
+| **Git** | **Programa Git** | Vazio | Caminho de um executável `git`. Deixe vazio para usar o Git encontrado no computador; exibe a versão detectada e **Escolher git…** |
+| **Fetch** | **Fazer fetch automaticamente** | Desligado | Verifica novos commits a cada 5 minutos e ao voltar para o HikariSub. Nunca pede login |
+| **Pull requests** | **Notificações da área de trabalho** | Desligado | Avisa quando alguém solicita sua revisão e quando as verificações da sua branch terminam |
+| **Grade** | **Marcar linhas alteradas** | Ligado | Marca na grade as linhas alteradas desde o último commit |
+| **Grade** | **Mostrar quem alterou uma linha por último** | Ligado | Passar o ponteiro sobre o número da linha exibe o commit |
+
+Logins de serviços Git ficam em **Arquivo › Configurações › Contas**, e repositórios confiáveis em **Arquivo › Configurações › Geral › Pastas confiáveis**.
+
+## Menu do painel e teclado [#panel-menu-and-keyboard]
+
+O menu **⋯** do painel **Controle de versão** contém:
+
+- **Fetch**, **Pull (rebase)**, **Commit e push**, **Publicar em…** (quando disponível) e **Criar pull request…** (**Criar merge request…** no GitLab)
+- **Emendar último commit** e **Desfazer último commit…**
+- **Nova branch…**, **Stash** (**Fazer stash das alterações**, **Fazer stash das alterações em stage**, **Aplicar o último**, **Aplicar e remover o último**), **Descartar tudo…** e **Fazer merge de legendas com o HikariSub…**
+- **Atualizar**, **Clonar repositório…**, **Abrir no gerenciador de arquivos** e **Abrir no navegador**
+- **Configurações…** (abre **Arquivo › Configurações › Controle de versão**)
+
+Na lista do repositório:
+
+| Tecla | Ação |
+| --- | --- |
+| <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Mover entre linhas |
+| <kbd>←</kbd>, <kbd>→</kbd> | Recolher ou expandir cabeçalho de seção |
+| <kbd>Enter</kbd> | Alternar cabeçalho, abrir arquivo (ou aba Merge em conflitos) ou trocar de branch |
+| <kbd>Espaço</kbd> | Preparar, remover do stage ou marcar arquivo em conflito como resolvido |
+| <kbd>Delete</kbd> | Descartar alterações de um arquivo fora do stage |
+| <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd> | Abrir menu do item |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Fazer commit a partir da caixa de mensagem |
+
+Se o sistema não puder monitorar alterações na pasta do repositório, o painel mostra *Alterações feitas por outros programas não aparecem aqui automaticamente* com **Atualizar**, e recarrega sempre que a janela recupera o foco.

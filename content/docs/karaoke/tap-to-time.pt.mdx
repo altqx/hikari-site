@@ -1,0 +1,166 @@
+---
+title: "Temporizar por toque"
+description: "Temporize sílabas de karaokê pressionando Espaço no ritmo da música, com reprodução desacelerada e calibração de latência."
+---
+
+import tappingLight from './images/tap-tapping-light.webp';
+import tappingDark from './images/tap-tapping-dark.webp';
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+import needsSplitLight from './images/tap-needs-split-light.webp';
+import needsSplitDark from './images/tap-needs-split-dark.webp';
+import calibrationLight from './images/tap-calibration-light.webp';
+import calibrationDark from './images/tap-calibration-dark.webp';
+
+Temporizar por toque permite marcar linhas de karaokê de ouvido. Enquanto a música toca, aperte <kbd>Espaço</kbd> a cada sílaba cantada para que o HikariSub grave as tags `\k`. Ao terminar uma linha, ela é confirmada e a marcação passa direto para a linha seguinte sem interromper o áudio.
+
+Escolha entre dois modos no menu Toque, sob **Cada sílaba**:
+
+- **Segurar a tecla: soltar deixa uma pausa** (padrão): pressionar <kbd>Espaço</kbd> inicia a sílaba, soltar encerra a sílaba, e intervalos entre soltar e apertar novamente geram sílabas de pausa vazias.
+- **Pressionar a tecla: sem pausas**: cada pressionamento encerra a sílaba anterior e inicia a seguinte.
+
+O primeiro pressionamento define o tempo inicial da linha, e o fim da última sílaba define o tempo final. As sílabas vêm da divisão da linha (veja [Dividir e juntar](/pt/docs/karaoke/split-and-join)). Os tempos acompanham o tempo real da música, então marcar com reprodução mais lenta gera exatamente os mesmos tempos.
+
+## Iniciando [#starting]
+
+Temporizar por toque exige áudio aberto no modo **Karaokê** do painel de Áudio (ligado automaticamente no [layout Karaokê](/pt/docs/customize/layouts)). Você pode iniciá-lo de três maneiras:
+
+- Clique em **Toque** ao lado de **Divisão automática** na barra do painel de Áudio (o botão fica ativado enquanto o modo durar).
+- Pressione <kbd>Y</kbd> com o foco do teclado no painel de Áudio.
+- Marque **Temporizar por toque** em **Opções de toque** (menu da seta ao lado de Toque).
+
+Em painéis estreitos, Toque se recolhe em **»** como **Temporizar por toque** e **Opções de toque**. Use <kbd>Shift</kbd>+clique no botão Toque para mudar seu atalho.
+
+A marcação começa na linha ativa, leva o foco ao painel de Áudio e inicia a reprodução um segundo antes do início da linha até o fim do áudio.
+
+<figure>
+  <ThemedImage
+    light={tappingLight}
+    dark={tappingDark}
+    alt="Painel de Áudio durante a marcação por toque: a barra exibe Marcando por toque, Linha 2, as sílabas ki mi no na mae com no pressionada e › koro; sob as letras, ki e mi aparecem como blocos marcados, seguidos de uma pausa hachurada e de no crescendo na agulha de reprodução"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+  <figcaption>Segurando *no*, após *ki*, *mi* e uma pausa curta.</figcaption>
+</figure>
+
+## A barra de toque [#the-tap-bar]
+
+Enquanto o modo está ativo, uma barra sobre a forma de onda mostra da esquerda para a direita: o estado (ponto vermelho **Marcando por toque**, quadrado **Parado** ou anel **Pronto**), número da **Linha**, chips das sílabas (esmaecidos depois de marcados, preenchidos enquanto segurados e contornados para o próximo), a linha seguinte após **›**, eventuais mensagens de status e os botões de ação à direita (**Desfazer** e **Parar** durante a marcação; **Retomar** e **Reverter linha** quando parado).
+
+Na forma de onda logo abaixo, sílabas marcadas aparecem como blocos rotulados, a sílaba segurada cresce junto com a agulha de reprodução e pausas aparecem hachuradas.
+
+## Teclas [#keys]
+
+Enquanto o modo de toque está ligado, o painel de Áudio captura <kbd>Espaço</kbd>, <kbd>Backspace</kbd> e <kbd>Esc</kbd> antes de outros atalhos (incluindo <kbd>Espaço</kbd> do vídeo). Manter a tecla pressionada não dispara repetição automática.
+
+| Tecla | Marcando por toque | Pronto ou Parado |
+| --- | --- | --- |
+| <kbd>Espaço</kbd> | Marcar sílaba | Iniciar ou retomar |
+| <kbd>Backspace</kbd> | Desfazer a sílaba segurada e a última marcada, reproduzindo de 2 s antes | Mesmo efeito, sem reproduzir |
+| <kbd>Shift</kbd>+<kbd>Backspace</kbd> | Limpar as marcações da linha e reproduzir de 2 s antes da linha | Mesmo efeito |
+| <kbd>Esc</kbd> ou <kbd>H</kbd> | Parar mantendo as marcações | <kbd>Esc</kbd> sai do modo de toque |
+| <kbd>Y</kbd> | Sair do modo de toque | Sair do modo de toque |
+| <kbd>[</kbd> <kbd>]</kbd> | Reprodução mais lenta / mais rápida | Reprodução mais lenta / mais rápida |
+
+Somente <kbd>Espaço</kbd> registra marcações. As demais teclas do painel de Áudio, comandos de sílaba e os botões Aplicar alterações, Linha anterior, Próxima linha, Adicionar antecipação e Adicionar prolongamento aguardam o fim da marcação. Se o painel de Áudio perder o foco enquanto <kbd>Espaço</kbd> estiver pressionado (por exemplo, ao clicar na grade), a sílaba segurada termina imediatamente.
+
+## Como os toques viram tempos [#how-taps-become-times]
+
+- Cada toque registra o instante da reprodução menos a latência calibrada, arredondado para 10 ms.
+- Pausas menores que 30 ms fundem-se à sílaba anterior.
+- Toda sílaba dura no mínimo 10 ms.
+- Tempos nunca voltam para trás: tocar antes da última divisa (por exemplo, durante um replay após desfazer) fixa o valor naquela divisa.
+- Cada sílaba preserva seu tipo de tag (`\k`, `\kf` ou `\ko`), e pausas herdam o tipo de tag da sílaba anterior.
+
+Exemplo marcando *ki*, *mi* e *no* (uma sílaba `\kf`) com uma pausa curta depois de *mi*:
+
+```
+Taps     ki 1.20–1.50 s, mi 1.50–1.80 s, no 1.90–2.25 s
+Line     0:00:01.20 to 0:00:02.25
+Text     {\k30}ki{\k30}mi{\k10}{\kf35}no
+```
+
+No modo Segurar, a linha termina quando você solta a última sílaba. No modo Pressionar, ela termina no pressionamento posterior ao início da última sílaba — que ao mesmo tempo inicia a primeira sílaba da linha seguinte.
+
+Trocar entre Segurar e Pressionar enquanto segura uma sílaba descarta essa sílaba.
+
+## Linha após linha [#line-after-line]
+
+Cada linha concluída confirma-se em uma etapa de desfazer (*Temporização por toque*), ativa a linha seguinte, atualiza a barra e continua reproduzindo. Depois da última linha, o áudio para e a barra exibe *Todas as linhas foram marcadas por toque.*
+
+Selecionar outra linha durante a marcação (na grade ou pelos botões Linha anterior / Próxima linha) reinicia a marcação naquela linha a partir de um segundo antes dela.
+
+Se uma linha não puder receber os novos tempos (por exemplo, porque há uma edição inválida pendente no Editor de linha), nada é gravado, a reprodução para e a barra avisa *Não aplicado: a linha não aceita estes tempos como está.*
+
+Quando o áudio chega ao fim, qualquer sílaba segurada se encerra ali.
+
+## Parando e corrigindo [#stopping-and-correcting]
+
+- **Parar** (<kbd>Esc</kbd>) descarta qualquer sílaba ainda segurada, preserva os toques concluídos, pausa a reprodução e mostra o andamento, como *3 de 5 marcadas por toque*.
+- **Retomar** (<kbd>Espaço</kbd>) volta a tocar dois segundos antes do fim da última sílaba marcada (ou um segundo antes da linha se nenhuma tiver sido marcada).
+- **Reverter linha** descarta todas as marcações da linha atual sem alterar as legendas.
+- <kbd>Backspace</kbd> desfaz a sílaba segurada (se houver) e a última marcada (*“mi” desfeita*), tocando de dois segundos antes do toque desfeito mais antigo. <kbd>Shift</kbd>+<kbd>Backspace</kbd> limpa a linha inteira (*Linha desfeita*). O recuo nunca volta antes do início do áudio.
+
+Essas ações afetam apenas a linha em marcação. Linhas já confirmadas são desfeitas com **Editar › Desfazer** (uma etapa *Temporização por toque* por linha).
+
+## Saindo do modo de toque [#leaving-tap-mode]
+
+Pressione <kbd>Y</kbd>, desligue o botão Toque, escolha **Parar marcação** ou pressione <kbd>Esc</kbd> a partir de Pronto ou Parado. A reprodução para e a linha inacabada mantém sua temporização anterior. Sair do modo Karaokê ou fechar/trocar o áudio também encerra o modo de toque.
+
+## O que é marcado [#what-you-tap]
+
+Temporizar por toque usa a divisão da linha com dois ajustes: sílabas vazias são ignoradas (para que remarcar substitua pausas antigas), e sílabas compostas apenas de espaços se juntam à sílaba anterior.
+
+Linhas de uma única sílaba não podem ser marcadas porque o toque definiria apenas o início e o fim da linha; a barra mostra *Esta linha tem uma sílaba só. Divida-a primeiro e marque depois.* Clique em **Divisão automática** na própria barra e aperte <kbd>Espaço</kbd>.
+
+<figure>
+  <ThemedImage
+    light={needsSplitLight}
+    dark={needsSplitDark}
+    alt="A barra de toque exibindo Pronto, Linha 1, hibiku, Esta linha tem uma sílaba só. Divida-a primeiro e marque depois., com um botão Divisão automática à direita"
+    width={717}
+    height={208}
+    className="rounded-lg border"
+  />
+</figure>
+
+## Reprodução mais lenta [#slower-playback]
+
+Desacelere o áudio para 25, 33, 50, 75 ou 100% mantendo o tom inalterado. A velocidade vale para todo o painel de Áudio (inclusive no modo Linha) e fica salva entre sessões. Mude-a em **Velocidade** no menu Toque, em **Velocidade** no menu do alto-falante (**Volume e dispositivo de saída**) ou com <kbd>[</kbd> (**Mais lento**) e <kbd>]</kbd> (**Mais rápido**), mesmo durante a marcação. Abaixo de 100%, o botão do alto-falante mostra a porcentagem (como *50*).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="O menu Toque: Temporizar por toque com a tecla Y, o título Cada sílaba com Segurar a tecla: soltar deixa uma pausa marcada e Pressionar a tecla: sem pausas, Encaixar nos inícios vocais, Velocidade em 50% e Calibrar latência… em 0 ms"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+  <figcaption>O menu Toque, com a velocidade em 50%.</figcaption>
+</figure>
+
+O menu Toque também inclui **Encaixar nos inícios vocais** para alinhar os pressionamentos ao começo de cada sílaba cantada (veja [Encaixe nos inícios vocais](/pt/docs/karaoke/onset-snap)).
+
+## Calibrando a latência [#calibrating-the-latency]
+
+Buffers de saída de áudio e o tempo de reação humano acrescentam um pequeno atraso entre ouvir a batida e apertar a tecla. Meça esse atraso uma vez para que o HikariSub o subtraia de todos os toques.
+
+Abra **Calibrar latência…** no menu Toque (que exibe o deslocamento atual). **Calibrar latência do toque** reproduz 16 bipes a 100 BPM; aperte <kbd>Espaço</kbd> em cada batida. Os quatro primeiros bipes são apenas aquecimento e não entram na conta.
+
+<figure>
+  <ThemedImage
+    light={calibrationLight}
+    dark={calibrationDark}
+    alt="Janela Calibrar latência do toque: Pressione Espaço a cada bipe, uma fileira de 16 círculos com nove preenchidos, uma faixa de pressionamentos de 0 a 200 ms com uma linha na mediana, o campo Latência, a dispersão e os botões Recomeçar, Aplicar e Cancelar"
+    width={480}
+    height={237}
+    className="rounded-lg border"
+  />
+</figure>
+
+A faixa plota o atraso de cada toque em milissegundos após o bipe, descarta valores fora da curva e usa a mediana em **Latência**, exibindo também a dispersão. Assim que seis bipes medidos são registrados, **Latência** atualiza sozinha, a menos que você tenha digitado um valor manual.
+
+Clique em **Aplicar** (<kbd>Enter</kbd>) para salvar o valor, **Cancelar** (<kbd>Esc</kbd>) para descartar ou **Recomeçar** para ouvir os bipes novamente. Ao fim dos bipes, também é possível digitar qualquer valor entre −200 e 500 ms (padrão 0 ms).

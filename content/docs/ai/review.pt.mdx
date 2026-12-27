@@ -1,0 +1,78 @@
+---
+title: "Revisar alterações da IA"
+description: "Inspecione edições da IA na grade, no editor de linha e no painel Revisão, e mantenha, desfaça ou volte a um ponto de verificação."
+---
+
+As edições feitas pela IA entram no arquivo imediatamente, marcadas para revisão até você escolher **Manter** ou **Desfazer**. Isso inclui edições do [painel Agente](/pt/docs/ai/agent) do HikariSub (turnos chamados *IA*) e de agentes [conectados por MCP](/pt/docs/ai/connect-an-agent), como o Claude Code. Edições de plugins pulam a Revisão e entram no histórico de desfazer como etapas comuns.
+
+No [modo Manual](/pt/docs/ai/agent#modes), as edições do painel Agente chegam primeiro como [propostas](/pt/docs/ai/agent#proposals) e só entram no arquivo depois que você as aplica.
+
+## Ver o que mudou [#seeing-what-changed]
+
+- **Grade:** linhas com alterações aguardando revisão exibem uma faixa na cor de destaque à esquerda da coluna **#** (que muda para a cor de alerta se você editar a linha depois). Palavras adicionadas aparecem destacadas e sublinhadas em verde.
+- **Editor de linha:** uma barra abaixo da barra de ferramentas exibe *Alterado por* e o nome do agente (como *Alterado por Claude Code*), o nome da alteração, **Desfazer**, **Manter** e setas de navegação cíclica (*2 de 5*). Logo abaixo, palavras adicionadas aparecem em verde e palavras removidas aparecem riscadas; linhas recém-inseridas exibem *A IA adicionou esta linha.*
+- **Aba:** um contador mostra quantas alterações pendentes existem naquela aba.
+- **Barra de status:** *3 alterações da IA para revisar* conta as pendências da aba ativa; clique no aviso para abrir o painel Revisão.
+
+## O painel Revisão [#the-review-panel]
+
+Abra o painel Revisão em **Editar › Revisão › Mostrar no painel de revisão**, **Exibir › Painéis › Revisão**, clicando no contador da barra de status ou em **Mostrar no painel de revisão** no menu de contexto da grade.
+
+O painel lista as alterações da aba atual, com o turno mais recente no topo. Cada turno exibe seu número (como *Turno 3*), o nome do agente e **Restaurar ponto de verificação**, seguidos por cada conjunto de alterações (com **Desfazer** e **Manter**) e cada linha, estilo ou propriedade do script tocada (com seus próprios botões **Desfazer** e **Manter**). Linhas que você editou depois do agente mostram *editado depois*. Clicar em uma linha a seleciona na grade.
+
+**Manter tudo** e **Desfazer tudo** no topo atuam sobre todas as alterações pendentes da aba. **Também para revisar** na parte inferior lista outras abas com pendências, cada uma com **Ir para a aba**. Quando não há nada pendente, o painel exibe *As alterações feitas pela IA nesta aba aparecem aqui até você mantê-las ou desfazê-las.*
+
+## Manter e Desfazer [#keep-and-undo]
+
+**Manter** aceita a edição, limpa as marcações de revisão e não adiciona nenhuma etapa no histórico de desfazer.
+
+**Desfazer** restaura o estado anterior exato como uma etapa no histórico (como *Desfazer alteração de Claude Code na Linha 12*), removendo linhas inseridas, restaurando linhas excluídas ou movidas e revertendo mudanças de estilos ou propriedades do script.
+
+Se você editou uma linha depois do agente, Desfazer pede confirmação antes de descartar suas edições, oferecendo **Desfazer mesmo assim** e **Cancelar**:
+
+- Em uma única linha, **Desfazer mesmo assim** volta para antes da alteração do agente e descarta sua edição.
+- Em um conjunto de alterações, o aviso informa quantas linhas foram modificadas por você (como *Você editou 2 linhas depois desta alteração.*); **Desfazer mesmo assim** reverte o conjunto inteiro em uma etapa do histórico e descarta essas edições.
+- **Cancelar** não altera nada.
+
+**Desfazer tudo** pula linhas modificadas por você, a menos que você escolha **Desfazer tudo mesmo assim**; **Manter minhas edições** desfaz apenas o restante.
+
+O comando comum **Editar › Desfazer** também funciona: desfazer a etapa do histórico de um agente remove a alteração da Revisão e a mantém fora mesmo se você continuar digitando, enquanto Refazer a traz de volta enquanto aquela etapa existir no histórico.
+
+| Comando | Atalho padrão | O que faz |
+| --- | --- | --- |
+| **Manter alteração da IA** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Mantém as alterações pendentes na linha atual |
+| **Desfazer alteração da IA** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> | Desfaz as alterações pendentes na linha atual |
+| **Próxima alteração da IA** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Seta para baixo</kbd> | Salta para a próxima linha com alteração pendente |
+| **Alteração da IA anterior** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Seta para cima</kbd> | Salta para a linha anterior com alteração pendente |
+| **Manter todas as alterações da IA** | | Mantém todas as alterações pendentes na aba |
+| **Desfazer todas as alterações da IA** | | Desfaz todas as alterações pendentes na aba |
+| **Mostrar no painel de revisão** | | Abre o painel Revisão |
+
+Os sete comandos ficam em **Editar › Revisão** e podem ser remapeados em **Arquivo › Configurações › Atalhos**. Em uma linha com alterações pendentes, o menu de contexto da grade traz no topo **Manter alteração da IA**, **Desfazer alteração da IA**, **Próxima alteração da IA** e **Mostrar no painel de revisão**.
+
+## Pontos de verificação [#checkpoints]
+
+Todo turno grava um ponto de verificação antes da primeira edição. O **Histórico** mostra *Antes do turno 3* acima da primeira etapa daquele turno e marca etapas do agente com um ícone de IA.
+
+**Restaurar ponto de verificação**, em qualquer turno nos painéis Revisão ou Agente, volta para antes daquele turno. No painel Agente, pressionar <kbd>Esc</kbd> duas vezes ou rodar `/rewind` abre **Voltar ao ponto de verificação** (`Turno X de Y`) com três escolhas: **Legendas e conversa** (volta tanto as legendas quanto a conversa), **Somente legendas** (restaura as legendas preservando a conversa) ou **Bifurcar conversa aqui** (inicia uma conversa ramificada a partir daquele turno sem tocar na conversa original nem nas legendas).
+
+Restaurar um ponto de verificação de legendas mostra o que será desfeito em cada aba: *Desfaz todas as alterações da IA a partir deste turno (incluindo as mantidas) em todas as abas afetadas, como uma única etapa no histórico por aba.* Linhas editadas por você depois do agente permanecem intactas, a menos que você marque **Desfazer também minhas edições em 2 linhas que alterei depois da IA**. Suas edições não relacionadas permanecem intocadas. Clique em **Restaurar**; um Desfazer comum traz as alterações da IA de volta. Cartões de edição de código em lote no painel Agente também incluem **Desfazer tudo de uma vez** para reverter o lote inteiro em uma etapa.
+
+## Arquivos do projeto [#project-files]
+
+Em uma janela com um [projeto](/pt/docs/basics/files-and-formats#projects), o [agente](/pt/docs/ai/agent#project-files) pode editar e criar arquivos na pasta do projeto. Nada é gravado no disco até você escolher Manter, mesmo que o projeto seja confiável.
+
+Cada arquivo pendente aparece sob seu turno com caminho e status, como *Novo arquivo, 12 linhas* ou *Alterado, +3 −1 linhas*. Clique em um arquivo para ver o diff dele.
+
+- **Manter** grava a versão da IA no disco. Se o arquivo tiver mudado no disco depois que a IA o gravou, Manter pergunta antes e oferece **Manter mesmo assim** para sobrescrever. Arquivos sem permissão de escrita continuam pendentes.
+- **Desfazer** descarta a versão da IA sem tocar no disco.
+- **Manter tudo** e **Desfazer tudo** incluem arquivos pendentes; **Manter tudo** deixa aguardando arquivos que mudaram no disco.
+- **Restaurar ponto de verificação** descarta arquivos pendentes daquele turno e reverte arquivos mantidos (removendo arquivos recém-criados). Arquivos modificados por você no disco depois de mantidos ficam intactos, a menos que você marque **Restaurar também 2 arquivos alterados no disco depois de mantidos**.
+
+Sair do aplicativo com arquivos pendentes pergunta *Manter as alterações de arquivo feitas pela IA?*, com **Manter tudo**, **Descartar tudo** e **Cancelar**. Se **Manter tudo** falhar ao gravar algum arquivo, ele continua na Revisão e o HikariSub permanece aberto.
+
+## Salvar, fechar e desativar a IA [#saving-closing-and-turning-ai-off]
+
+- Salvar grava o arquivo já com as edições pendentes da IA, que continuam aguardando na Revisão.
+- O estado da revisão não é salvo dentro do arquivo; fechar um arquivo descarta as marcações de revisão sem perguntar e deixa as edições do agente como texto comum.
+- **Desativar todos os recursos de IA** oculta marcações de revisão, o painel Revisão, **Editar › Revisão** e seus comandos sem manter nem desfazer nada; reativar a IA traz as alterações pendentes de volta.

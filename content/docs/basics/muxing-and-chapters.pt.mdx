@@ -1,0 +1,197 @@
+---
+title: "Mux e capítulos"
+description: "Faça mux de vídeo, legendas, fontes e capítulos em um MKV, edite capítulos em arquivos .hss e gerencie anexos de legendas."
+---
+
+O HikariSub faz mux de vídeo, áudio, legendas, fontes e capítulos em arquivos MKV, além de editar capítulos diretamente em documentos `.hss`. Também lê fontes anexadas a um vídeo MKV aberto para a pré-visualização e gerencia fontes e gráficos anexados a arquivos ASS.
+
+## Fazer mux para MKV [#muxing-to-mkv]
+
+Para fazer mux das legendas abertas em um arquivo MKV:
+
+1. Abra o arquivo de legendas e o vídeo.
+2. Escolha **Arquivo › Mux para MKV…** (sem atalho padrão; atribua um em **Arquivo › Configurações › Atalhos** se usar com frequência).
+3. Revise os quatro cartões numerados — **Vídeo**, **Legendas**, **Capítulos** e **Saída** — ou mude de **Simples** para **Avançado** no topo da janela para adicionar faixas de outros arquivos, anexar na sequência, dividir a saída, gerenciar anexos e editar arquivos no local.
+4. Clique em **Fazer mux** para executar na hora, ou em **Adicionar à fila** para enviar à [Fila de mux](#mux-queue).
+
+No Windows, tanto o instalador (136 MiB / 142,5 MB) quanto o pacote portátil em zip (229 MiB / 240,2 MB) incluem o **MKVToolNix 104.0** (na pasta `mkvtoolnix` ao lado do programa, junto do Git e do Git LFS). No Linux, o MKVToolNix vem do sistema. O mux exige **MKVToolNix 54.0 ou mais recente**. O HikariSub procura primeiro a pasta configurada em **Arquivo › Configurações › Conversão › Mux › Pasta do MKVToolNix** (ou salva via **Localizar MKVToolNix…**), depois o `PATH` e as pastas habituais de instalação (como `Program Files\MKVToolNix` no Windows) e, por fim, a cópia embutida no Windows. Se nenhuma cópia compatível for encontrada, a janela mostra instruções de instalação e o botão **Localizar MKVToolNix…** para escolher a pasta em **Escolher a pasta do MKVToolNix**. Veja [Requisitos](#requirements) para recursos que dependem de versões mais novas do MKVToolNix.
+
+### Os quatro passos [#the-four-steps]
+
+Cada cartão numerado resume suas escolhas no cabeçalho e exibe um ícone de confirmação ou de aviso. Clique em um cartão para expandi-lo.
+
+1. **Vídeo:** começa com o vídeo aberto na aba ativa, se houver; clique em **Procurar…** para escolher outro. Marque as faixas de vídeo, áudio e botões que devem ser mantidas e defina **Nome** e **Idioma** de cada uma. O campo **Idioma** aceita qualquer tag BCP 47 e abre um seletor pesquisável de códigos ISO 639-1/639-2 (**Pesquisar idiomas…**) organizado em **Recentes**, **Comuns** e **Todos os idiomas**, com validação imediata.
+2. **Legendas:** lista as faixas de legenda do vídeo de origem ao lado do documento ativo (marcado como *Este arquivo*). Clique em **Adicionar legendas…** para incluir arquivos de legenda, vídeo ou áudio externos. Faixas identificadas como vindas de um mux anterior do HikariSub aparecem marcadas como *De um mux anterior · substituída* e desmarcadas por padrão para evitar duplicatas. Cada faixa mantida tem seus próprios campos **Nome** e **Idioma**.
+
+   Com um vídeo aberto, uma linha de verificação de fontes roda logo abaixo da lista de faixas (**Verificando fontes…**, depois **N fonte(s), todas encontradas**, **nenhuma fonte usada**, ou um aviso como **1 fonte sem caracteres** / **N fontes sem caracteres**). Clique em **Mostrar** para inspecionar as fontes ou em **Ocultar** para recolher a lista. Veja [Detalhes da verificação de fontes](#font-check-details) para cada mensagem de status.
+
+3. **Capítulos:** escolha quais capítulos entram no arquivo final, ou clique em **Editar capítulos…** para abrir o [Editor de capítulos](#chapter-editor):
+   - **Capítulos do .hss** (indisponível quando o documento não é `.hss` ou não tem capítulos: *Converta para .hss para manter os capítulos junto às legendas* ou *Este arquivo não tem capítulos*).
+   - **Capítulos do vídeo** (indisponível quando o vídeo não tem capítulos: *Sem capítulos no vídeo*).
+   - **Nenhum**.
+4. **Saída:** defina **Arquivo** (clique em **Procurar…** para escolher o destino) e **Título**. Por padrão, a saída vai para `mux/{video}.mkv` ao lado do documento — ou ao lado do vídeo se o documento ainda não foi salvo. O resumo do cartão indica se o arquivo é *novo arquivo* ou *já existe*. Quando um `.hss` ou projeto puder guardar a configuração, **Lembrar estas escolhas em `<file>`** (ou **Lembrar estas escolhas no projeto**) salva as opções para o próximo mux.
+
+### Executar e verificar a saída [#running-and-checking-the-output]
+
+Clique em **Fazer mux** para iniciar. Se o arquivo de destino já existir (ou se uma tarefa na fila gerar o mesmo arquivo), o HikariSub pede confirmação (**Substituir** ou **Cancelar**).
+
+Durante o mux, uma barra de progresso exibe o percentual concluído. Ao chegar a 100%, o rótulo muda para **Verificando o arquivo…** enquanto o HikariSub confere título, número de faixas, tipos/codecs/nomes/idiomas/flags das faixas, anexos, edições de capítulos, fontes e hash de entrada contra o plano.
+
+Clicar em **Cancelar**, pressionar <kbd>Esc</kbd> ou tentar fechar a janela durante o processo abre a confirmação (*Interromper o mux? O arquivo incompleto será excluído.*), com **Continuar mux** e **Parar**.
+
+Ao terminar, a janela informa:
+
+- *`<file>` está pronto* (ou *`<count>` arquivos estão prontos* quando a saída é dividida em vários arquivos)
+- *`<file>` está pronto, com avisos do MKVToolNix* (seguido das linhas de aviso)
+- *Não foi possível criar `<file>`* (seguido dos detalhes do erro ou das divergências; se um arquivo incompleto foi mantido, avisa *O arquivo incompleto foi mantido e nada foi substituído.*)
+
+Use **Mostrar na pasta** para abrir o local do arquivo gerado, **Voltar** para retornar aos passos ou **Fechar** para encerrar a janela.
+
+### Detalhes da verificação de fontes [#font-check-details]
+
+A linha de resumo abaixo das faixas de **Legendas** informa um destes estados:
+
+- **Verificando fontes…** enquanto lê as fontes embutidas no vídeo, as fontes anexadas ao documento e suas pastas externas de fontes.
+- **N fonte(s), todas encontradas** ou **nenhuma fonte usada**.
+- Um aviso: **N fonte(s) ausente(s)**, **N fonte(s) substituída(s)**, **1 fonte sem caracteres** / **N fontes sem caracteres**, **Uma fonte usada pelas legendas ficou de fora**, **As legendas ficam diferentes apenas com estas fontes** ou **As fontes não foram verificadas. O MKV mantém as fontes que o vídeo já possui.**
+
+Ao clicar em **Mostrar**, avisos por família (*Não instalada neste computador*, *Desenhada com outra fonte* ou *Não contém `<characters>`*) aparecem primeiro como linhas simples sem caixa de seleção. Abaixo, cada arquivo de fonte traz uma caixa de seleção para controlar se será anexado e seu status (*No vídeo*, *Para legendas*, *Somente os caracteres em uso*, *Não pode ser reduzida a subconjunto, anexada inteira*, *Sem uso* ou *A licença não permite incorporação*).
+
+## O painel Capítulos [#the-chapters-panel]
+
+Abra o painel **Capítulos** em **Exibir › Painéis › Capítulos**. O comando não vem com atalho padrão.
+
+Capítulos ficam armazenados em documentos `.hss`. Com um `.ass` ou outro formato aberto, o painel mostra *Converta para .hss para manter os capítulos junto às legendas* e desativa a edição. Em um `.hss` vazio, mostra *Este arquivo não tem capítulos*.
+
+O painel lista os capítulos da edição padrão com timestamps em milissegundos (como `0:01:30.090`) e nomes (ou *Capítulo N* quando sem nome). Capítulos aninhados aparecem recuados sob o capítulo pai, e capítulos ocultos exibem um ícone de ocultar.
+
+Os capítulos da edição padrão também aparecem como traços verticais finos na barra de progresso do [painel de Vídeo](/pt/docs/basics/video#the-panel). Passar o ponteiro sobre uma marca mostra o nome do capítulo (ou *Capítulo N*), e <kbd>N</kbd> / <kbd>M</kbd> no painel de Vídeo saltam para o capítulo anterior ou seguinte.
+
+Dois botões ficam no topo do painel:
+
+- **Adicionar capítulo aqui:** cria um capítulo no quadro atual do vídeo. Fica desativado sem vídeo aberto ou se o documento não comportar capítulos. Se já houver um capítulo começando nesse quadro (*Já existe um capítulo neste quadro.*) ou se a edição padrão for ordenada (*A edição padrão é ordenada, então um novo capítulo precisa de tempo final e posição na ordem.*), um aviso explica por que nada foi adicionado.
+- **Editar capítulos…:** abre o [Editor de capítulos](#chapter-editor).
+
+| Ação | Mouse ou tecla |
+| --- | --- |
+| Selecionar capítulo | Clique, <kbd>Seta para cima</kbd>, <kbd>Seta para baixo</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> |
+| **Ir para o capítulo** (posiciona o vídeo) | Clique duplo ou <kbd>Enter</kbd> |
+| **Renomear capítulo** no local | <kbd>F2</kbd> (<kbd>Enter</kbd> aplica, <kbd>Esc</kbd> cancela) |
+| **Excluir capítulo** | <kbd>Delete</kbd> |
+| Abrir menu do capítulo | Clique direito, <kbd>Menu</kbd> ou <kbd>Shift</kbd>+<kbd>F10</kbd> |
+
+O menu de contexto traz **Ir para o capítulo**, **Renomear capítulo**, **Oculto** (alterna visibilidade) e **Excluir capítulo**. Toda edição pode ser desfeita.
+
+### Importar capítulos [#importing-chapters]
+
+O menu do painel **Capítulos** oferece **Editar capítulos…** e quatro formas de importação:
+
+- **Importar arquivo de capítulos…:** abre arquivos de capítulos Matroska XML (`.xml`) e texto OGM (`.txt`, `.ogm`) de até 4 MiB e até 1.000 capítulos. Suporta UTF-8, codificações declaradas em XML e codificações de texto detectadas. Com vídeo aberto, os tempos iniciais encaixam no início do quadro mais próximo.
+- **Do vídeo:** importa capítulos do vídeo aberto e encaixa os tempos iniciais no início do quadro mais próximo. Quando o MKVToolNix está disponível e devolve capítulos, o HikariSub lê toda a estrutura (incluindo edições, aninhamento e idiomas); caso contrário, usa os capítulos da linha do tempo do vídeo. Requer vídeo aberto.
+- **De linhas marcadas como capítulos:** cria capítulos a partir de linhas desbloqueadas (em `.hss`, fora de arquivos incluídos e blocos de karaokê) cujo campo **Efeito** seja `chapter` ou `chptr` (sem diferenciar maiúsculas de minúsculas), sozinho ou seguido de espaço e um nome. O texto após o marcador vira o nome do capítulo; se não houver, usa o texto da linha (sem blocos de tags, trocando `\N`, `\n` e `\h` por espaços). Os tempos iniciais encaixam no primeiro quadro exibido no início da linha ou depois dele. Após importar, o HikariSub pergunta se deve remover as linhas de origem (**Excluir linhas** ou **Manter linhas**).
+- **A cada N minutos…:** abre uma caixa com **Intervalo em minutos** (de 1 a 600, padrão 5) e **Nomes** (onde `{n}` é substituído pelo número do capítulo, padrão `Chapter {n}`). Clique em **Adicionar** para gerar capítulos encaixados nos quadros do vídeo. Requer vídeo aberto.
+
+Se o documento já tiver capítulos, a importação pergunta se deve **Manter ambos**, **Substituir** ou **Cancelar**. Substituir apenas a edição padrão preserva as demais edições intactas.
+
+## Editor de capítulos [#chapter-editor]
+
+Clique em **Editar capítulos…** no painel **Capítulos** (ou no menu dele) para abrir **Editar capítulos · `<filename>`** em uma janela redimensionável própria.
+
+As edições permanecem em rascunho até clicar em **Salvar** (ou pressionar <kbd>Enter</kbd> sem formulário em lote ou confirmação abertos). Ao fechar o editor, fechar o arquivo ou sair do HikariSub com mudanças não salvas, aparece a opção **Salvar**, **Descartar** ou **Cancelar**. Se os capítulos do arquivo mudarem em outro lugar enquanto o editor estiver aberto, o programa pergunta se deve **Substituir** pelo rascunho (**Substituir** ou **Cancelar**).
+
+### Tempos e nomes por idioma [#times-and-names-per-language]
+
+A coluna da direita exibe as propriedades do item selecionado. Em um **Capítulo**, configure **Início** e **Fim** (no formato `0:01:30.090`), **Oculto** e **Ativado**. Em uma **Edição**, configure **Padrão**, **Oculta** e **Ordenada**.
+
+Em **Nomes**, cada linha combina um título e uma tag de idioma BCP 47 (usando o mesmo seletor pesquisável ISO 639-1/639-2 de **Mux para MKV**). Clique em **Adicionar idioma** para incluir outro nome localizado ou **Remover** para excluí-lo. O HikariSub sinaliza tempos inválidos (use `0:01:30.090`), tags de idioma inválidas, idiomas repetidos no mesmo item, tempos finais iguais ou anteriores ao início e capítulos sem tempo final em edições ordenadas. **Salvar** fica desativado enquanto houver erros, enquanto **Renumerar nomes…** ou **Deslocar tempos…** estiverem abertos ou se o arquivo tiver sido fechado.
+
+### Renumerar, deslocar e encaixar [#renumber-shift-and-snap]
+
+Três ações em lote ficam na parte inferior esquerda do editor:
+
+- **Renumerar nomes…:** renomeia os capítulos da edição selecionada usando um padrão onde `{n}` representa o número do capítulo; clique em **Aplicar**.
+- **Deslocar tempos…:** adianta ou atrasa os capítulos de todas as edições por um tempo com sinal, como `-0:00:01.5` ou `+2` (o sinal de menos adianta). Clique em **Aplicar**. Deslocamentos que esmagariam capítulos em `0:00` são recusados.
+- **Encaixar nos quadros:** alinha tempos iniciais e finais de capítulos aos quadros do vídeo aberto. Fica desativado sem vídeo.
+
+### Edições e aninhamento [#editions-and-nesting]
+
+A coluna da esquerda mostra a árvore de todas as edições e capítulos (com suporte a até 64 níveis de aninhamento).
+
+- **Adicionar capítulo** insere um capítulo no quadro atual do vídeo (ou seleciona o existente, se já começar ali). Sem vídeo aberto, parte do tempo do capítulo selecionado (ou `0:00:00.000` se uma edição estiver selecionada) e avança de segundo em segundo até achar um instante livre.
+- **Adicionar edição** cria uma nova edição. Todo capítulo em uma edição **Ordenada** precisa ter tempo de **Fim**.
+- **Aninhar** move o capítulo selecionado para dentro do capítulo acima.
+- **Mover para fora** sobe o capítulo selecionado um nível.
+- **Excluir** remove o capítulo ou edição selecionados. Excluir uma edição que contém capítulos quando existe outra edição pede confirmação antes.
+
+Também dá para arrastar um capítulo sobre outro capítulo ou edição para mover ou aninhar. Com o foco na árvore, <kbd>Seta para cima</kbd>/<kbd>Seta para baixo</kbd>/<kbd>Home</kbd>/<kbd>End</kbd> mudam a seleção, <kbd>Alt</kbd>+<kbd>Seta para a direita</kbd> aninha, <kbd>Alt</kbd>+<kbd>Seta para a esquerda</kbd> move para fora e <kbd>Delete</kbd> exclui.
+
+## Anexos [#attachments]
+
+Escolha **Legendas › Anexos…** para abrir a janela **Anexos** de um arquivo ASS. Outros formatos não comportam anexos (*Somente legendas ASS suportam anexos.*).
+
+A lista mostra **Nome**, **Tipo** (*Fonte* ou *Gráfico*) e **Tamanho** de cada anexo.
+
+- **Anexar fonte…** adiciona arquivos `.ttf`, `.ttc`, `.otf` ou `.otc`.
+- **Anexar gráfico…** adiciona imagens `.bmp`, `.gif`, `.jpg`, `.jpeg`, `.ico`, `.png`, `.wmf` ou `.emf`.
+- **Extrair…** grava uma cópia dos anexos selecionados sem alterar as legendas. Selecionar um anexo abre a janela de salvar; selecionar vários abre **Extrair para pasta**. Se já existir um arquivo com o mesmo nome, pergunta se deseja **Substituir**.
+- **Remover** exclui os anexos selecionados.
+
+Fontes anexadas são usadas na pré-visualização das legendas e acompanham o arquivo `.ass`. Antes de anexar, o HikariSub avisa se algum arquivo ultrapassar **10 MB**, se o total de anexos passar de **50 MB** ou se a licença de uma fonte restringir incorporação, perguntando **Anexar mesmo assim?** (**Anexar** ou **Cancelar**).
+
+## Fontes dentro de um MKV [#fonts-inside-an-mkv]
+
+Ao abrir um vídeo `.mkv` (ou abrir/importar uma faixa de legenda de um MKV sem abrir o vídeo), o HikariSub lê as fontes anexadas a ele para a pré-visualização, reproduzindo o visual que os reprodutores de mídia exibem. Compilar ou fazer mux de um `.hss` salvo também mede o texto usando as fontes anexadas ao vídeo correspondente.
+
+**Legendas › Coletar fontes…** também inspeciona o MKV de cada aba aberta, indica quais fontes vêm do vídeo e consegue copiar ou salvar fontes que existem apenas dentro do vídeo.
+
+As fontes são lidas na primeira exibição de uma aba que usa aquele MKV, compartilhadas entre abas abertas que usam o mesmo vídeo e liberadas assim que nenhuma aba o mantém aberto.
+
+- **Tipos MIME suportados:** `font/ttf`, `font/otf`, `font/sfnt`, `font/collection`, `application/font-sfnt`, `application/x-font-otf`, `application/x-font-ttf`, `application/x-truetype-font` e `application/vnd.ms-opentype`.
+- **Limites por MKV:** 64 MiB por anexo, 256 MiB no total e 2.048 anexos.
+
+## Avançado e referência [#advanced-and-reference]
+
+### Requisitos [#requirements]
+
+O mux exige **MKVToolNix 54.0 ou mais recente** (`mkvmerge` e `mkvextract`, além de `mkvpropedit` quando presente na mesma pasta). Os pacotes Windows trazem o MKVToolNix 104.0; no Linux, usa-se a instalação do sistema. Defina o caminho em **Arquivo › Configurações › Conversão › Mux › Pasta do MKVToolNix**, ou deixe vazio para detecção automática. Alguns recursos exigem versões mais novas:
+
+| Recurso | MKVToolNix mínimo |
+| --- | --- |
+| Mux básico | 54.0 |
+| Flag **Ativada** da faixa | 65.0 |
+| Tipos MIME legados de fonte | 67.0 |
+| Nomes de exibição de edição no XML de capítulos | 71.0 |
+| Parar após o término do vídeo | 76.0 |
+
+### Mux de arquivos `.hss` [#muxing-hss-files]
+
+Tanto documentos `.ass` quanto `.hss` funcionam. Um `.hss` aberto é compilado antes com todas as edições não salvas incluídas, enviando o ASS compilado ao MKV em vez do próprio `.hss`. Se um arquivo incluído contiver capítulos, um aviso acima dos passos informa que eles ficam de fora.
+
+Se o `.hss` aberto tiver erros, precisar de tempos de quadro indisponíveis, contiver código Lua ainda não autorizado, estiver somente leitura por exigir um HikariSub mais novo ou tiver alterações que não podem ser salvas, o mux é recusado com o motivo detalhado.
+
+Troque a janela de **Simples** para **Avançado** para acessar controles extras na árvore **Faixas** e nas abas **Saída**, **Anexos** e **Capítulos**:
+
+- **Faixas de outros arquivos e anexação em sequência:** clique em **Adicionar arquivos…** para puxar vídeo, áudio ou legendas de outros arquivos, ou **Anexar na sequência…** para unir arquivos de vídeo em sequência (exibido como *Depois `<file>`*). O MKVToolNix não permite esticar uma faixa de vídeo quando há arquivos anexados na sequência.
+- **Dividir saída:** em **Saída › Dividir**, escolha **Não dividir**, **Após um tamanho**, **Após uma duração**, **Nos timestamps**, **Somente partes, por timestamps**, **Somente partes, por quadros**, **Após quadros** ou **Antes de capítulos**, e preencha **Onde dividir**.
+- **Editar arquivo no local:** em **Saída**, clique em **Editar este arquivo no local…** (requer `mkvpropedit`) para atualizar título, nomes de faixa, idiomas, flags, capítulos ou anexos primeiro em uma cópia, verificar o resultado e só então substituir o arquivo original. O HikariSub pergunta *Alterar o próprio `<file>`?* (**Editar no local** ou **Cancelar**) e avisa se houver hard links ou quanto espaço livre a cópia exige. Alterações que exigem reescrever os fluxos exibem **Requer mux completo**.
+- **Mais opções de saída e fontes:** **Arquivo de tags globais**, **Arquivo de informações de segmento**, **UID do segmento**, **UID do segmento anterior**, **UID do próximo segmento**, **Opções adicionais**, **Modo WebM**, **Parar após o término do vídeo** (MKVToolNix 76.0+), **Adicionar anexo…**, **Criar subconjunto de fontes** e **Tipos legados de fonte, para reprodutores antigos** (MKVToolNix 67.0+).
+
+Para aproveitar uma configuração existente da interface do MKVToolNix, clique em **Importar configurações do MKVToolNix…** no topo de **Mux para MKV…** e selecione um arquivo `.mtxcfg` (itens sem suporte, como playlists, ênfase de áudio ou anexos ligados a algo além do vídeo, são relatados acima dos passos). Clique em **Exportar receita…** no canto inferior esquerdo para gravar uma **Receita (.mux.hss), para inclusão em outros episódios**, **Opções para mkvmerge (.options.json)** ou uma **Linha de comando (.command.txt)** (PowerShell no Windows).
+
+### Predefinições e modelos [#presets-and-templates]
+
+Quando há predefinições disponíveis, o seletor **Predefinição** aparece acima dos passos listando **Padrão**, predefinições do projeto aberto (**Este projeto** ou predefinições nomeadas em `.hikari/project.toml`) e suas predefinições pessoais (marcadas como *`<name>` (seu)*, lidas de arquivos `<name>.toml` em `mux-presets/` na pasta do usuário).
+
+Se o projeto não for confiável, o HikariSub descarta opções adicionais do MKVToolNix vindas de predefinições ou escolhas salvas do projeto e impede gravar fora da pasta do projeto, exibindo um aviso acima dos passos.
+
+Clique em **Salvar como modelo…** no canto inferior esquerdo para salvar a configuração atual. Dá para **Substituir “…”** (ao editar uma predefinição existente) ou escolher **Novo modelo**, digitar um **Nome** e definir **Salvar em**: **Este projeto** ou **Seu** (quando ambos estiverem disponíveis).
+
+### Fila de mux [#mux-queue]
+
+Abra o painel **Fila de mux** em **Exibir › Painéis › Fila de mux**. As tarefas da fila ficam salvas em `mux-queue/queue.json` na pasta do usuário, sobrevivendo a reinicializações. Apenas uma instância do HikariSub processa a fila por vez.
+
+Para enfileirar um arquivo, clique em **Adicionar à fila** na janela **Mux para MKV…**. No cabeçalho do painel, **Fazer mux de todos** e **Fazer mux dos alterados** enfileiram episódios do projeto aberto que possuam receita de mux salva (no `.hss` ou no projeto). Use o menu do painel para **Limpar concluídos** e configure quantas tarefas rodam simultaneamente em **Arquivo › Configurações › Conversão › Mux › Tarefas simultâneas** (1 a 4, padrão 1).
+
+Cada tarefa exibe um destes estados: **Pendente**, **Em execução**, **Concluído**, **Concluído com avisos**, **Falhou** e **Cancelado**. Com a fila vazia, o painel exibe *Nenhuma tarefa de mux na fila ainda*. As ações da linha incluem **Cancelar** (enquanto **Pendente** ou **Em execução**), **Editar** (quando **Pendente**, **Falhou** ou **Cancelado**), **Tentar novamente** (quando **Falhou** ou **Cancelado**), **Mostrar na pasta** (quando há saída) e **Mostrar registro** para expandir ou recolher o log da tarefa.
+
+Também dá para executar muxes únicos, lotes e importações ou exportações de receitas pelo terminal com `hikarisub mux` (`--all`, `--changed`, `--dry-run`, `--force`, `--trust`, `--preset`, `--jobs`, `--export-recipe` e `--import-mtxcfg`). Veja a [referência de linha de comando](/pt/docs/reference/command-line).

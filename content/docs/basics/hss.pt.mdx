@@ -1,0 +1,196 @@
+---
+title: "Arquivo-fonte HikariSub (.hss)"
+description: "Trabalhe com arquivos-fonte HikariSub (.hss), incluindo linhas geradas ao vivo, inclusões, diffs e merges no Git, arquivos .ass auxiliares e exportação para ASS."
+---
+
+Um Arquivo-fonte HikariSub (`.hss`, versão 1) é o formato de legendas em UTF-8 puro do HikariSub, organizado em blocos para gerar diffs e merges limpos no Git sem ruído de estado de interface. Como reprodutores de mídia e o Aegisub não abrem `.hss`, ative [Gravar também um arquivo .ass ao salvar um .hss](#also-write-an-ass) ou use [Exportar como…](/pt/docs/basics/export) sempre que precisar de um `.ass`.
+
+## Novos documentos e padrões [#new-documents-and-defaults]
+
+Documentos novos salvam como `.hss` por padrão. Para mudar isso, acesse **Arquivo › Configurações › Geral › Salvamento › Novos documentos salvam como**:
+
+- **Arquivo-fonte HikariSub (*.hss)** (padrão)
+- **Legendas ASS (*.ass)**
+
+Arquivos já existentes sempre preservam o próprio formato, independentemente dessa opção.
+
+Ao salvar pela primeira vez um documento novo ainda não salvo, a extensão digitada define o formato: `.hss` grava um Arquivo-fonte HikariSub e `.ass` grava um arquivo ASS. No [painel Explorador de um projeto](/pt/docs/basics/projects), **Novo arquivo de legendas** e **Novo arquivo de legendas aqui** começam com `untitled.hss` quando **Novos documentos salvam como** está em **Arquivo-fonte HikariSub (*.hss)**, ou `untitled.ass` quando está em **Legendas ASS (*.ass)**.
+
+Se um vídeo tiver ao lado tanto um `.hss` quanto um `.ass` com o mesmo nome, o HikariSub abre o `.hss` primeiro.
+
+## Abrir e salvar arquivos `.ass` [#opening-and-saving-ass-files]
+
+Arquivos `.ass` existentes abrem e salvam como `.ass`; o HikariSub nunca converte um arquivo sem perguntar.
+
+Na primeira vez em que um `.ass` que não foi gerado a partir de `.hss` é aberto, uma barra oferece a conversão: *Um Arquivo-fonte HikariSub (.hss) mantém karaokê, efeitos, notas e grupos como estão e funciona bem com o Git.*, com os botões **Converter para .hss…** e **Agora não**. Também dá para converter qualquer `.ass` aberto a qualquer momento em **Arquivo › Converter para .hss…**, ou escolhendo **Arquivo-fonte HikariSub (*.hss)** em **Arquivo › Salvar como…**.
+
+A janela **Converter para .hss** mostra o arquivo `.hss` que será criado (com **Escolher outro nome…** se quiser mudar o caminho), informa se a aparência permanece idêntica (*As legendas ficam iguais.*, ou *As legendas ficam iguais, exceto pelas leituras abaixo.* quando leituras de karaokê ou marcas de destaque mudam) e lista:
+
+- **O que muda:** notas de QC preservadas como notas, grupos de linhas com blocos próprios no arquivo e linhas de karaokê cujas leituras (`|`) e marcas de destaque (`#`) deixam de aparecer como texto no vídeo.
+- **Não transferido** (ou *Tudo é transferido.*): por exemplo, um estilo duplicado substituído por outro posterior de mesmo nome, um arquivo anexado ilegível, um caminho absoluto que `.hss` não armazena, um caminho inacessível a partir da pasta do `.hss`, dados extras sem uso do Aegisub, seções desconhecidas, chaves de projeto ou seções de versões antigas do HikariSub.
+- **Scripts que podem ser carregados ao reabrir o .hss**, lembrando que o HikariSub pede permissão antes de executá-los, salvo se já tiverem sido autorizados.
+
+Duas opções aparecem antes de **Converter**:
+
+- **Excluir `{ass}` depois** envia o `.ass` para a lixeira somente após confirmar que o `.hss` foi salvo em segurança e enquanto o `.ass` continuar idêntico ao que o HikariSub leu. Se tiver sido alterado no meio tempo ou falhar ao ir para a lixeira, o `.ass` continua na pasta.
+- **Fazer commit das duas alterações juntas: “Convert `{ass}` to `{hss}`”** aparece quando o arquivo está em um repositório Git confiável. Apenas esses dois arquivos entram no commit; o resto permanece intocado.
+
+Depois que o arquivo vira `.hss`, **Arquivo › Salvar como…** salva somente como `.hss`. Para gerar um `.ass` ou outro formato, use [Arquivo › Exportar como…](#exporting-ass-from-hss).
+
+## Gravar também um `.ass` [#also-write-an-ass]
+
+O HikariSub pode manter uma cópia `.ass` sempre atualizada ao lado do `.hss` para reprodutores de mídia e outros programas.
+
+Na primeira vez em que um novo `.hss` é salvo (exibido uma única vez enquanto a opção estiver desligada), um aviso informa **Salvo em `{file}`** / *Reprodutores não conseguem abrir arquivos .hss.*, com dois botões:
+
+- **Exportar como…** abre a janela [Exportar como](/pt/docs/basics/export).
+- **Gravar também um .ass sempre** liga o salvamento do `.ass` auxiliar.
+
+A opção também pode ser alternada a qualquer momento em **Arquivo › Configurações › Geral › Salvamento › Gravar também um arquivo .ass ao salvar um .hss** (*Para reprodutores e outros programas. O .ass é gravado ao lado do .hss.*). Vem desligada por padrão.
+
+Quando está ligada:
+
+- Todo salvamento gera `<name>.ass` ao lado de `<name>.hss`, marcado com `HikariSub Source:` para que o HikariSub o reconheça como saída compilada.
+- Linhas geradas são compiladas durante a gravação do `.ass` (mostrando *Gerando `{count}` linhas…* com **Cancelar** enquanto roda).
+- Se já existir um `<name>.ass` no local que não veio de um `.hss`, o HikariSub não mexe nele e avisa: *`{ass}` não foi gerado a partir de um arquivo .hss, portanto permaneceu inalterado. Renomeie ou mova-o para gravar um .ass compilado aqui.*
+- Se o `.ass` auxiliar tiver sido editado em outro programa desde o último salvamento, o HikariSub não o sobrescreve e avisa: *`{ass}` foi modificado externamente e permaneceu inalterado.* Ao abrir o `.hss`, uma barra informa *`{ass}` foi alterado em outro programa. Gerar as linhas novamente perderia essas alterações.*, oferecendo **Fixar as edições** (quando o `.hss` ainda corresponde ao que originou o `.ass`) e **Gerar novamente…** (que pede confirmação: *Gerar as linhas novamente?* / *As alterações em `{ass}` serão perdidas.*). Depois de resolver e substituir o arquivo, a versão anterior fica guardada na pasta de Recuperação (em **Arquivo › Abrir salvamento automático…**).
+- Se algum problema impedir a compilação do `.hss` (como código Lua não autorizado, arquivo incluído ausente ou falta de vídeo para tempos em quadros), o `.ass` não é atualizado e um aviso indica linha, arquivo e motivo com o botão **Mostrar problemas**.
+
+## Exportar ASS a partir de `.hss` [#exporting-ass-from-hss]
+
+Use **Arquivo › Exportar como…** para gravar uma cópia de um `.hss` aberto em **ASS** ou qualquer outro formato (SRT, WebVTT, TTML, DFXP, Texto temporizado do YouTube etc.). O HikariSub compila o `.hss` aberto — incluindo edições não salvas e linhas geradas — antes de rodar etapas de exportação e gravar o arquivo.
+
+- **ASS** aparece em **Formato** para documentos `.hss` e `.ass`. Com **ASS** selecionado, ficam disponíveis **Incorporar fontes e gráficos** (ligado por padrão), **Incluir karaokê para o Aegisub** (desligado por padrão) e **Fazer mux no vídeo** (*Abre Fazer mux para MKV com o arquivo exportado.*).
+- Em **Versões**, dá para exportar **Tudo**, **Somente linhas forçadas**, **Sem descrições sonoras**, ou combinar várias de uma vez.
+- Arquivos exportados **não podem terminar em `.hss`**: *Arquivos exportados não podem usar a extensão .hss. Escolha outro nome.*
+- A exportação não sobrescreve o próprio arquivo aberto; use **Arquivo › Salvar** para isso.
+- Para **Texto temporizado do YouTube (srv3)**, opções de estilo alteradas voltam para o `.hss`, exceto para estilos vindos de arquivos incluídos, que preservam as opções do arquivo de origem.
+- Se não for possível compilar ou exportar, nada é gravado e a janela explica o motivo (linha e arquivo do erro com **Mostrar problemas**, arquivo incluído ausente, arquivo somente leitura ou alterações não salváveis). Ao medir texto durante a compilação, o HikariSub também usa fontes anexadas ao vídeo do `.hss`. Se um modelo ou grafo usar Lua ainda não autorizado, o HikariSub pergunta antes de executar.
+
+Veja [Exportar](/pt/docs/basics/export) para todos os formatos, versões, opções e relatórios.
+
+## Linhas geradas [#generated-lines]
+
+Dentro de um `.hss`, blocos `[template]`, `[graph]`, `[effect]` e `[motion]` criam suas linhas ao vivo conforme você edita, sem substituir as linhas-fonte de origem.
+
+### Alternar entre linhas geradas e linhas-fonte [#switching-between-generated-and-source-lines]
+
+Cada aba tem o seletor **Mostrar linhas geradas** no cabeçalho da grade (também em **Legendas › Linhas geradas › Mostrar linhas geradas**, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>). Ligado, tanto o vídeo quanto a grade exibem as linhas geradas; desligado, exibem as linhas-fonte. Pressione ou segure <kbd>\\</kbd> no painel de Vídeo ou no painel Grafo de nós para **Comparar com a origem**. A escolha é mantida por aba na sessão.
+
+Ao final da célula **Texto** de uma linha-fonte, um rótulo mostra quantas linhas foram produzidas e qual recurso as gerou (como `▸ 52 · template syl`, `graph`, `gradient`, `layers`, `frames` ou `motion`). Clique no rótulo para expandir ou recolher as linhas geradas na grade. Clique no ícone de olho ao lado para ocultar ou exibir as linhas geradas daquela origem no vídeo; as exportações continuam incluindo-as (*Oculto na prévia; exportações mantêm*). Enquanto um bloco roda, o rótulo exibe *Gerando…*; se interrompido, *Parado*; se falhar, `!` seguido do motivo.
+
+### Alterar ou omitir uma única linha gerada [#changing-or-leaving-out-one-generated-line]
+
+Ao selecionar uma linha gerada, uma barra indica a origem (*Esta linha é gerada a partir da linha `{line}`.*) com **Editar linha `{line}`**, **Alterar apenas esta linha** (ou **Omitir apenas esta linha** ao pressionar Delete) e **Fixar em linhas comuns**.
+
+Clique com o botão direito em uma linha gerada e escolha **Alterar apenas esta linha…** (<kbd>F2</kbd>) para sobrescrever **Texto**, **Início**, **Fim**, **Camada** ou **Estilo**, ou **Omitir esta linha** para deixá-la de fora. Os ajustes ficam ligados à linha-fonte e acompanham regenerações futuras. Uma linha modificada oferece **Desfazer esta alteração**, e o menu da linha-fonte oferece **Desfazer alterações nas linhas geradas**.
+
+### Copiar efeitos, sortear novamente e modelos de karaokê [#copying-effects-rerolling-and-karaoke-templates]
+
+- **Copiar efeito** e **Colar efeito** copiam o efeito ou movimento da linha ativa (ou o estilo com modelos e grafos de uma linha de karaokê) e aplicam às linhas selecionadas, substituindo qualquer efeito anterior.
+- **Sortear novamente** gera novos números aleatórios para uma linha-fonte que usa aleatoriedade. **Sortear novamente…** abre seis prévias animadas (*Tentativa 1*–*Tentativa 6*) com **Mais seis** para testar outro lote, avisando quando outras linhas compartilham o efeito ou quando a aleatoriedade não muda aquela linha. **Sortear tudo novamente** reexecuta o sorteio em todas as linhas geradas com aleatoriedade do arquivo.
+- **Modelos de karaokê…** (no menu de contexto de uma linha de karaokê) abre uma galeria dividida em **Neste arquivo**, **Seus modelos**, **Do HikariSub** e **De plugins**, com prévia na própria linha usando **Repetir linha**. **Aplicar** atribui os modelos ao estilo da linha (mostrando o que será substituído ou mantido). **Salvar nos seus modelos…** e **Excluir…** gerenciam sua coleção. Modelos de terceiros contendo Lua aguardam atrás de **Executar e mostrar…** até receberem confirmação.
+
+### Linhas lentas para reproduzir [#slow-to-play-lines]
+
+Quando as linhas geradas por uma origem ficam pesadas demais para reprodução em velocidade normal, um ícone de relógio marca a origem (*Lenta para reproduzir: `{count}` linhas*) e sugere ajustes mais leves (como tiras mais largas, maior espaçamento de máscara, menos brilhos, menos etapas de sombra, menos iterações de loop ou menos cópias de nós). Escolher uma sugestão exibe a prévia em uma barra (*Prévia: `{change}`. Um quadro leva `{ms}` ms em vez de `{before}` ms.*) com **Usar** para aplicar ou **Não avisar sobre esta linha** para silenciar o alerta.
+
+### Fixar e atualizar regras [#baking-and-updating-rules]
+
+- **Fixar** (em uma linha-fonte ou na barra de linha gerada) transforma as linhas geradas em linhas comuns editáveis e desativa a geração naquela origem. **Fixar tudo** aplica ao arquivo inteiro. Linhas vindas de um arquivo incluído permanecem geradas até serem fixadas dentro daquele arquivo.
+- **Atualizar regras…** (também em **Legendas › Propriedades do script…** sob **Linhas geradas**, que mostra o nível de regras em uso) atualiza as linhas geradas do arquivo para as regras da versão atual (*Atualizar as regras?* / *As linhas geradas podem ficar um pouco diferentes. Você pode desfazer isso.*).
+
+### Menu, confiança em Lua, cache e problemas [#menu-lua-trust-caching-and-problems]
+
+**Legendas › Linhas geradas** concentra as ações do arquivo e da linha ativa:
+
+- **Mostrar linhas geradas**
+- **Copiar efeito** e **Colar efeito**
+- **Fixar tudo**, **Sortear tudo novamente**, **Atualizar regras…** e **Executar modelos**
+
+**Confiança em Lua.** Código Lua dentro de blocos `[template]` ou `[graph]` de um `.hss` não roda até receber autorização. Uma barra de aviso traz **Executar modelos** (ou **Executar grafos**, ou **Executar modelos e grafos**) para liberar o texto Lua atual — se o texto mudar, o HikariSub pergunta de novo — e **Confiar na pasta…** para adicionar a pasta em **Arquivo › Configurações › Geral › Pastas confiáveis**. Exportar ou compilar também pede permissão antes de rodar Lua não autorizado.
+
+**Reaproveitar linhas prontas.** Em **Arquivo › Configurações › Geral › Salvamento › Linhas geradas** (*O que fazer quando já existe um .ass pronto com as mesmas linhas.*), escolha **Reutilizar as linhas prontas** (padrão) ou **Sempre gerar novamente**.
+
+**Problemas e grupos divididos.** O painel **Problemas** identifica cada bloco e linha com falha, com ações de edição quando disponíveis. Quando as linhas de um grupo deixam de ficar contíguas, Problemas relata *`“{name}”` está dividido.* com **Juntar novamente** para reuni-las.
+
+**Ferramentas de IA.** Ferramentas de IA ainda não escrevem blocos `[template]`.
+
+## Formato de texto legível para o Git [#readable-text-layout-for-git]
+
+Arquivos `.hss` usam UTF-8 sem BOM e quebras de linha LF. O HikariSub também lê arquivos com CRLF ou BOM inicial, gravando LF sem BOM no salvamento seguinte.
+
+Ao contrário do ASS — em que cada linha é um registro único separado por vírgulas e o estado de visualização muda a cada salvamento —, o `.hss` organiza cada item em seu próprio bloco com um ID aleatório estável em base32 (8 caracteres por padrão):
+
+```text
+HikariSub Source 1
+seed: q4m7d2xa
+title: Episode 4
+playres: 1920 1080
+video: ep04.mkv
+include: ../shared/styles.hss
+
+[style Default]
+font: 72 Gandhi Sans
+colours: &H00FFFFFF &H000000FF &H00201010 &H80000000
+margins: 120 120 60
+
+[group g4h2k7ma] Cold open
+
+@k3m5x2qa 1:02.35 1:04.8
+style: Default
+group: g4h2k7ma
+> Where are you going?
+
+[note n7c4k2pd]
+line: k3m5x2qa
+kind: review
+> Check this wording against the script.
+```
+
+O que entra em um arquivo `.hss`:
+
+- **Cabeçalho:** versão do formato (`HikariSub Source 1`), `seed:`, propriedades do script (`title:`, `playres:`, `layoutres:`, `wrap:`, `ycbcr:`, créditos, limites de leitura), caminhos de mídia (`video:`, `audio:`, `keyframes:`, `timecodes:`), entradas `include:` e referências com hash para fontes e gráficos externos.
+- **Estilos:** blocos `[style <name>]` com fonte, cores, margens, alinhamento, direção e configurações opcionais de `srv3`.
+- **Linhas e grupos:** blocos `@<id> <start> <end>` para diálogos e comentários, e cabeçalhos `[group <id>]`. A ordem no arquivo é a ordem das linhas.
+- **Karaokê:** blocos `[karaoke <id>] <start> <end>` com temporização estruturada de sílabas, destaques e pareamento de kanji em vez de apenas tags `\k` soltas.
+- **Notas:** blocos `[note <id>]` vinculados a uma linha pelo ID (como notas de revisão).
+- **Capítulos e dados de mux:** blocos `[edition <id>]`, `[chapter <id>]`, `[mux]`, `[mux-track]` e `[mux-attachment]`. Veja [Mux e capítulos](/pt/docs/basics/muxing-and-chapters).
+- **Origens de linhas geradas:** blocos `[template <id>]`, `[graph <id>]`, `[effect <id>]` e `[motion <id>]`.
+- **Extensões e campos futuros:** chaves `x-`, blocos `[plugin ...]` e campos ou tipos de bloco desconhecidos são preservados integralmente ao abrir e salvar.
+
+O estado da interface (linha ativa, rolagem, zoom do vídeo, layout dos painéis) nunca vai para o `.hss`, evitando ruído em diffs do Git ao abrir e salvar.
+
+Na grade e nos painéis, arquivos `.hss` acrescentam:
+
+- Linhas para diálogos e comentários, blocos de karaokê (com linhas de partes como traduções), linhas incluídas e linhas geradas recolhidas abaixo de sua origem.
+- Uma faixa ao vivo de temporização silábica nas linhas de bloco de karaokê que atualiza enquanto você digita.
+- Submenu **Detalhes da linha** no menu de contexto para **Falante…**, **Status** (*Rascunho*, *Traduzida*, *Editada*, *Revisada*, *Final*), **Forçada** e **Descrição sonora**, além das colunas filtráveis **Falante** e **Status** na grade.
+- Marcas na margem para blocos `[note]` abertos, contabilizados no painel **Problemas**.
+- Indicadores de bloqueio e status: linhas incluídas e blocos de karaokê permanecem bloqueados; linhas-fonte ligadas a um gerador exibem uma marca de ferramenta junto ao número; arquivos `.hss` somente leitura mostram uma barra de aviso com **Mostrar problemas** (ou **Verificar atualizações**) e **Salvar cópia…**.
+
+### Inclusões [#includes]
+
+O cabeçalho pode incluir outros arquivos `.hss` usando caminhos relativos:
+
+```text
+include: ../shared/styles.hss
+include: songs/op.hss 1:30.2
+```
+
+- Os caminhos precisam ser relativos e permanecer dentro da pasta do [projeto](/pt/docs/basics/projects) do arquivo (ou na pasta do próprio `.hss` quando não há projeto).
+- Inclusões podem ser aninhadas em até 16 níveis, com limite de 256 arquivos incluídos e 256 MiB no total.
+- Linhas e estilos de arquivos incluídos aparecem no documento, e abas abertas atualizam inclusões ao vivo quando elas são salvas em outra aba ou alteradas no disco. Linhas incluídas ficam somente para leitura no arquivo principal; clicar com o botão direito em uma delas na grade oferece **Abrir `<file>`** para editá-la na origem, e editar um estilo incluído pergunta se a alteração vale **Somente neste arquivo** ou **Em `<file>`**.
+- Se um arquivo incluído não for encontrado ou não puder ser usado, uma barra avisa (*Não foi possível encontrar `{file}`, então as linhas e estilos dele estão ausentes aqui.* ou *Não foi possível usar `{file}`, então as linhas e estilos dele estão ausentes aqui. `{why}`*) com **Localizar arquivo…** (atualiza o caminho de `include:` relativo à pasta do `.hss` em uma etapa de desfazer) e **Remover deste arquivo** (remove em uma etapa de desfazer). As mesmas ações ficam no painel **Problemas**.
+
+### Drivers de merge e diff do Git [#git-merge-and-diff-drivers]
+
+Como cada bloco tem um ID persistente e as alterações ficam restritas a ele, edições comuns em linhas ou estilos diferentes normalmente fazem merge sem conflito. Para conflitos no mesmo ponto, o HikariSub oferece drivers de merge e diff do Git (`--git-merge-driver` e `--git-diff-driver`) que comparam blocos `.hss` pelo ID. Veja [Controle de versão](/pt/docs/basics/source-control) para configurar e usar Git no aplicativo.
+
+## Mover arquivos, linhas bloqueadas e limitações [#moving-files-locked-lines-and-limitations]
+
+- **Linhas e estilos bloqueados.** Linhas pertencentes a um arquivo incluído ou a um bloco de karaokê ficam bloqueadas: tentativas de edição mantêm essas linhas inalteradas com o aviso *Estas linhas foram ignoradas porque pertencem a um arquivo incluído ou bloco de karaokê:*. Estilos incluídos não podem ser removidos do arquivo principal.
+- **Salvamentos recusados.** Se alguma edição não puder ser representada em `.hss` (como mover linhas incluídas, alterar uma linha bloqueada, remover um estilo incluído, marcadores de grupo incompatíveis, fontes ou gráficos anexados que não podem ser preservados, ou propriedades e seções que o formato não comporta), o salvamento é interrompido com *Não salvo: o formato .hss não consegue representar tudo neste documento. O arquivo no disco permanece inalterado.*, listando o que se perderia.
+- **Mover para outra pasta.** Salvar um `.hss` em outra pasta avisa se algum arquivo incluído ou caminho relativo ficar inacessível a partir do novo local (*A partir da nova pasta, este arquivo .hss não alcança estes arquivos vinculados, portanto o conteúdo deles faltará ao reabrir:*).
+- **Caminhos locais.** Caminhos absolutos que não podem ser salvos com segurança no `.hss` são omitidos ao salvar, com o aviso *Estes caminhos não podem ser salvos no .hss e não acompanham o arquivo:*.
+- **Arquivos somente leitura.** Um `.hss` abre somente para leitura se usar uma versão de formato mais recente, nível `engine:` superior, recurso desconhecido em `requires:`, formato de texto incompatível, erros de análise ou marcadores de conflito do Git. Tentar salvar um `.hss` somente leitura é recusado (*Não salvo: o arquivo é somente leitura.*).

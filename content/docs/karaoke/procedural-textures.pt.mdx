@@ -1,0 +1,217 @@
+---
+title: "Texturas procedurais e vetorização de imagens"
+description: "Crie padrões procedurais ou vetorize imagens raster em efeitos de nós e converta tudo em desenhos vetoriais e recortes ASS."
+---
+
+Texturas procedurais permitem que um grafo de [efeitos de nós](/pt/docs/karaoke/node-effects) preencha texto, formas ou recortes com padrões controlados por semente (ruído, células, listras, xadrez, anéis e gradientes) ou vetorize uma imagem raster salva ao lado do script em desenhos vetoriais.
+
+Renderizadores padrão de legendas (`libass` e `xy-VSFilter`) não suportam preenchimentos por bitmap, então o HikariSub converte cada textura (inclusive o nó **Imagem**) em desenhos vetoriais ASS (`\p`) ou tags `\clip` em níveis discretos. Uma porta **Textura** transporta a receita do padrão em vez de pixels, avaliando a textura apenas onde algum nó a amostra ou vetoriza.
+
+## Predefinições integradas [#built-in-presets]
+
+Duas predefinições estão em **De uma predefinição ›** na [barra de modo](/pt/docs/karaoke/node-effects#presets) (*Para linhas de karaokê*):
+
+- **Preenchimento de ruído:** preenche o texto de cada linha com ruído suave em quatro tons de `#5AB4FF` a `#FFFFFF` (uma linha por tom), conectando **Ruído**, **Ajustar** e **Níveis de textura** (`clip` e `colour`).
+- **Texto listrado:** preenche o texto de cada linha com listras inclinadas em duas cores (uma linha por cor), conectando **Padrão** (**Listras**) e **Níveis de textura** com dois níveis.
+
+Insira qualquer uma das duas e ajuste **Tamanho**, **Cores** ou **Níveis** conferindo a amostra de prévia e o tamanho estimado do desenho no painel **Nó**.
+
+## Combinando texturas com desenhos, preenchimentos e recortes [#combining-textures-with-drawings-fills-and-clips]
+
+- **Preenchimentos de texto com recortes:** conecte **Para cada** › **Níveis de textura** › **Emitir** usando `clip` e `colour` (via **Tag** ou **Várias tags**) para manter o texto editável enquanto cada nível recorta uma cópia colorida. Em `libass` e `xy-VSFilter`, `\blur` não suaviza bordas de `\clip` vetorial, e recortes vetoriais não podem ser animados.
+- **Preenchimentos de formas e fundos:** conecte a saída `drawing` de **Níveis de textura** em **Emitir** com `\an7\pos(0,0)` e `colour`. Use camadas em modo **Empilhadas** ao aplicar `\blur` para evitar frestas entre níveis vizinhos.
+- **Recortando contornos ou formas:** vetorize uma textura com **Vetorizar** e passe `drawing` para **Combinar desenhos** junto com **Texto para desenho** (unir, subtrair, interseccionar ou excluir).
+- **Formas geométricas exatas:** no modo **Suave**, **Padrão** dispensa o algoritmo marching squares e gera retângulos ou paralelogramos exatos para **Listras** e **Xadrez**, além de polígonos de 64 lados para **Anéis** e **Gradiente radial**.
+- **Controlando valores de tags:** use **Amostrar** em um único ponto (como a posição da sílaba) e ligue `value` em escala, alfa, cor ou desfoque.
+
+## Como as texturas funcionam [#how-textures-work]
+
+Uma textura mapeia cada coordenada em pixels do script para um valor entre `0` e `1`. Os nós trocam dados pela porta **Textura** (que usa cor própria na tela, recorrendo à cor de desenho em temas sem uma cor específica) em três papéis:
+
+1. **Fontes** criam ou carregam padrões: **Ruído**, **Padrão**, **Células** e **Imagem** (em **Texturas** no menu **Adicionar nó**).
+2. **Modificadores** combinam ou remapeiam texturas: **Misturar** e **Ajustar** (em **Texturas**).
+3. **Consumidores** transformam texturas em saídas utilizáveis: **Níveis de textura** (em **Unidades**), **Vetorizar** (em **Desenhos**) e **Amostrar** (em **Texturas**).
+
+Texturas com semente (**Ruído** e **Células**) são determinísticas entre execuções e plataformas: a mesma semente do grafo, semente do nó e escopo geram exatamente o mesmo padrão com aritmética básica, tabelas de consulta e uma tabela de permutação de 256 entradas.
+
+### No painel Nó [#in-the-node-panel]
+
+- **Amostra de prévia:** selecionar qualquer nó de textura exibe uma prévia em tons de cinza sobre a região da linha de origem; **Níveis de textura** e **Vetorizar** mostram os níveis já vetorizados. Quando o grafo tem um erro, a última prévia continua visível e esmaecida.
+- **Indicador de tamanho:** abaixo de **Níveis** em **Níveis de textura**, um resumo mostra a quantidade de níveis e o tamanho do desenho por linha (como *4 níveis · 6,0 KB por linha*), ocultando-se quando há erros.
+- **Controles:** **Rugosidade** (**Ruído**) e **Mínimo** / **Máximo** (**Ajustar**) usam controles deslizantes, mas aceitam digitação fora de `0`–`1`; **Região** usa lista suspensa; e definir **Oitavas** como `1` esmaece **Rugosidade** e **Detalhe** por não terem efeito. **Cores** em **Níveis de textura** (e em **Gradiente por recorte**) mostra uma amostra de cor em cada linha.
+
+### Coordenadas e escopo [#coordinates-and-scope]
+
+Todo nó fonte possui **Deslocamento** (desloca o padrão em pixels antes da amostragem; aceita uma conexão **Ponto**) e **Espaço**: **Tela** (padrão, fixo nas coordenadas do script entre linhas e sílabas) ou **Unidade** (relativo ao canto superior esquerdo de cada unidade, fazendo o padrão acompanhar cada sílaba ou caractere).
+
+Fontes com semente (**Ruído** e **Células**) também trazem **Semente** (somada à semente do grafo) e **Escopo**: **Semente do grafo** (padrão, contínuo entre linhas), **Cada linha**, **Cada unidade** ou **Cada peça**.
+
+## Nós de textura [#texture-nodes]
+
+### Fontes [#sources]
+
+#### Ruído [#noise]
+
+Ruído de gradiente ou ruído de valor controlado por semente de `0` a `1`, somado por oitavas. Conectar um valor **Tempo** em `time` anima ao longo do terceiro eixo.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Tempo** | `0` | Qualquer tempo (ms) | Posição ao longo do terceiro eixo em ms |
+| **Deslocamento** | `(0, 0)` | Ponto (px) | Desloca o padrão antes da amostragem |
+| **Tipo** | **Ruído de gradiente** | **Ruído de gradiente**, **Ruído de valor** | Ruído de gradiente aprimorado ou ruído de valor |
+| **Tamanho** | `120` px | Mínimo `1` px | Tamanho dos detalhes em pixels |
+| **Oitavas** | `3` | `1` a `8` | Número de oitavas somadas (`1` é ruído simples) |
+| **Rugosidade** | `0.5` | Mínimo `0` | Multiplicador de amplitude por oitava |
+| **Detalhe** | `2` | Mínimo `1` | Multiplicador de frequência por oitava |
+| **Período** | `1000` ms | Mínimo `1` ms | Milissegundos por passo unitário no eixo de tempo |
+| **Semente** | `0` | Número inteiro | Somado à semente do grafo |
+| **Escopo** | **Semente do grafo** | **Semente do grafo**, **Cada linha**, **Cada unidade**, **Cada peça** | Compartilha o padrão em toda a execução, por linha, por unidade ou por peça |
+| **Espaço** | **Tela** | **Tela**, **Unidade** | Amostra em pixels do script ou a partir do canto superior esquerdo de cada unidade |
+
+Saída: **texture** (`Textura`).
+
+#### Padrão [#pattern]
+
+Padrão geométrico sem semente de `0` a `1`: listras, xadrez, anéis, gradiente linear ou gradiente radial.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Deslocamento** | `(0, 0)` | Ponto (px) | Desloca o padrão antes da amostragem |
+| **Forma** | **Listras** | **Listras**, **Xadrez**, **Anéis**, **Gradiente linear**, **Gradiente radial** | Forma do padrão |
+| **Tamanho** | `40` px | Mínimo `1` px | Tamanho da repetição em pixels |
+| **Ângulo** | `0`° | Graus | Rotação anti-horária |
+| **Proporção** | `0.5` | `0` a `1` | Fração de cada repetição igual a `1` (**Listras**, **Xadrez**, **Anéis**) |
+| **De** | `(0, 0)` | Ponto | Início (`0`) do gradiente linear/radial, ou centro dos anéis |
+| **Até** | `(100, 0)` | Ponto | Fim (`1`) do gradiente linear/radial |
+| **Espaço** | **Tela** | **Tela**, **Unidade** | Amostra em pixels do script ou a partir do canto superior esquerdo de cada unidade |
+
+Saída: **texture** (`Textura`).
+
+#### Células [#cells]
+
+Ruído celular com semente de `0` a `1` usando um ponto deslocado aleatoriamente por célula.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Deslocamento** | `(0, 0)` | Ponto (px) | Desloca o padrão antes da amostragem |
+| **Tamanho** | `80` px | Mínimo `1` px | Tamanho da célula em pixels |
+| **Desvio** | `1` | `0` a `1` | Deslocamento aleatório máximo a partir do centro da célula (`0` gera uma grade regular) |
+| **Saída** | **Distância ao ponto mais próximo** | **Distância ao ponto mais próximo**, **Bordas entre células**, **Um valor por célula** | Distância mais próxima, diferença entre o segundo mais próximo e o mais próximo (bordas) ou valor uniforme por célula |
+| **Semente** | `0` | Número inteiro | Somado à semente do grafo |
+| **Escopo** | **Semente do grafo** | **Semente do grafo**, **Cada linha**, **Cada unidade**, **Cada peça** | Compartilha o padrão em toda a execução, por linha, por unidade ou por peça |
+| **Espaço** | **Tela** | **Tela**, **Unidade** | Amostra em pixels do script ou a partir do canto superior esquerdo de cada unidade |
+
+Saída: **texture** (`Textura`).
+
+#### Imagem [#image]
+
+Carrega uma imagem raster (PNG, JPEG, WebP, GIF ou BMP) relativa ao script e a amostra de `0` a `1` para **Níveis de textura**, **Vetorizar**, **Amostrar**, **Misturar** e **Ajustar**, sujeita ao mesmo limite de 256 KB por linha.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Deslocamento** | `(0, 0)` | Ponto (px) | Desloca a imagem antes da amostragem |
+| **Arquivo** | Vazio | Caminho relativo | Caminho relativo para uma imagem ao lado do script (em `.hss`, o HikariSub também guarda o SHA-256) |
+| **Escala** | `100` % | Porcentagem | Escala em relação aos pixels da imagem original |
+| **Canal** | **Luminância** | **Luminância**, **Alfa**, **Vermelho**, **Verde**, **Azul** | Canal da imagem amostrado |
+| **Repetir** | **Uma vez** | **Uma vez**, **Ladrilho** | Posiciona uma vez ou repete em ambos os eixos |
+| **Espaço** | **Tela** | **Tela**, **Unidade** | Amostra em pixels do script ou a partir do canto superior esquerdo de cada unidade |
+
+Saída: **texture** (`Textura`).
+
+- Os caminhos devem ser relativos e ficar dentro da pasta do Projeto (ou da pasta do documento quando nenhum Projeto está aberto). Caminhos absolutos, caminhos que saem da pasta, arquivos acima de **64 MB** e imagens com mais de **8192 px** em qualquer lado ou **16 milhões de pixels** (`16.777.216`) são rejeitados.
+- O cache usa o SHA-256 do arquivo em disco como chave, então salvar edições na imagem atualiza automaticamente a prévia vetorizada.
+- O Controle de versão trata imagens como arquivos binários (arquivos acima de 50 MB disparam o aviso de arquivo grande), e o mux de MKV não as anexa.
+- **Imagem** não pode ser exportado para linhas de modelo (*Não é possível exportar para linhas de modelo: o gerador de modelos não consegue ler arquivos de imagem.*).
+
+### Modificadores [#modifiers]
+
+#### Misturar [#mix]
+
+Combina as texturas `a` e `b` ponto a ponto, restringindo o resultado a `0`–`1`.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Op** | **Misturar** | **Misturar**, **Somar**, **Multiplicar**, **Mínimo**, **Máximo** | Operação de mistura |
+| **Quantidade** | `0.5` | `0` a `1` | Exibido apenas em **Misturar**: peso de `b` (`0` = `a`, `1` = `b`) |
+
+Entradas: `a` (`Textura`), `b` (`Textura`), `amount` (`Número`). Saída: **texture** (`Textura`).
+
+#### Ajustar [#adjust]
+
+Remapeia uma textura levando **Mínimo** para `0` e **Máximo** para `1`, restringindo a `0`–`1`, com inversão opcional.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Mínimo** | `0` | Número | Valor de entrada mapeado para `0` |
+| **Máximo** | `1` | Número | Valor de entrada mapeado para `1` |
+| **Inverter** | Desligado | Ligado / Desligado | Troca `0` por `1` e `1` por `0` |
+
+Entrada: `texture` (`Textura`). Saída: **texture** (`Textura`).
+
+### Amostragem e vetorização [#sampling-and-tracing]
+
+#### Amostrar [#sample]
+
+Lê o valor de uma textura (`0` a `1`) em um único ponto para que qualquer textura controle números, escalas, alfas, desfoques ou cores sem precisar vetorizar desenhos.
+
+| Campo | Padrão | O que faz |
+| --- | --- | --- |
+| **Ponto** | `(0, 0)` | Posição de amostragem em pixels do script |
+
+Entradas: `texture` (`Textura`), `point` (`Ponto`). Saída: `value` (`Número`).
+
+#### Vetorizar [#trace]
+
+Fica em **Desenhos** no menu **Adicionar nó**. Vetoriza todas as áreas em que a textura está igual ou acima de **Limiar** em um único **Desenho** em pixels do script, pronto para **Combinar desenhos**, caminhos de **Matriz** ou `\clip`.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Limiar** | `0.5` | `0` a `1` | Valor de corte considerado interno |
+| **Região** | **Caixa da linha** | **Caixa da linha**, **Caixa da unidade**, **Quadro inteiro** | Área vetorizada: caixa da linha ou da unidade (ambas expandidas por **Margem**), ou toda a resolução do script |
+| **Margem** | `0` px | Número (px) | Margem extra adicionada aos quatro lados da caixa da linha ou da unidade |
+| **Célula** | `4` px | Mínimo `1` px | Passo da grade de amostragem em pixels |
+| **Tolerância** | `1` px | Mínimo `0` px | Desvio máximo na simplificação do caminho em pixels |
+| **Modo** | **Suave** | **Suave**, **Em blocos** | Contornos vetorizados suaves ou retângulos de células mesclados |
+| **Escala** | `1` | `1` a `16` | Escala `\p` do desenho gerado |
+
+Entradas: `units` (`Unidades`), `texture` (`Textura`), `threshold` (`Número`). Saída: `drawing` (`Desenho`).
+
+#### Níveis de textura [#texture-levels]
+
+Fica em **Unidades** no menu **Adicionar nó**. Emite cada unidade uma vez por nível da textura, vetorizado em desenhos prontos para `\an7\pos(0,0)`. Níveis vazios não emitem nada.
+
+| Campo | Padrão | Intervalo / Opções | O que faz |
+| --- | --- | --- | --- |
+| **Níveis** | `4` | `2` a `16` | Quantidade de níveis |
+| **Cores** | `#FFFFFF`, `#000000` | Lista de `#RRGGBB` | Paradas de gradiente entre os níveis (pelo menos uma) |
+| **Região** | **Caixa da linha** | **Caixa da linha**, **Caixa da unidade**, **Quadro inteiro** | Área vetorizada |
+| **Margem** | `0` px | Número (px) | Margem extra adicionada aos quatro lados da caixa da linha ou da unidade |
+| **Célula** | `4` px | Mínimo `1` px | Passo da grade de amostragem em pixels |
+| **Tolerância** | `1` px | Mínimo `0` px | Desvio máximo na simplificação do caminho em pixels |
+| **Modo** | **Suave** | **Suave**, **Em blocos** | Contornos vetorizados suaves ou retângulos de células mesclados |
+| **Camadas** | **Empilhadas** | **Empilhadas**, **Em faixas** | **Empilhadas** preenche tudo igual ou acima de cada limiar (evita frestas sob `\blur`); **Em faixas** coloca cada pixel em um único nível |
+| **Escala** | `1` | `1` a `16` | Escala `\p` dos desenhos gerados |
+| **Precisão** | **Auto (por tag)** | **Auto (por tag)**, `0` a `6` decimais | Casas decimais usadas nos números das tags geradas |
+
+Entradas: `units` (`Unidades`), `texture` (`Textura`), `padding` (`Número`). Saídas: `index` (`Número`), `count` (`Número`), `progress` (`Número`), `drawing` (`Desenho`), `clip` (`Tags`), `colour` (`Cor`).
+
+## Prévia, limites e exportação [#preview-limits-and-export]
+
+As prévias no vídeo atualizam ao vivo enquanto você edita, como em qualquer [efeito de nós](/pt/docs/karaoke/node-effects#preview-and-apply). Em um [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss), o grafo vive em um bloco `[graph]` e se atualiza automaticamente (**aplicado conforme você edita**); em um arquivo `.ass`, **Aplicar** grava as linhas `fx`. Linhas geradas reaproveitam o cache de execução sempre que a assinatura de emissão de um ramo, a semente do grafo, o layout da linha e o áudio não mudam (não existe cache separado por nível vetorizado).
+
+Três limites protegem contra saídas exageradas:
+
+- **Amostras:** ultrapassar `4 000 000` pontos de grade falha com *amostra mais de 4 000 000 pontos: use uma célula maior ou uma região menor*.
+- **Peças:** ultrapassar `200 000` peças vetorizadas falha com *gera mais de 200 000 peças: use um tamanho maior ou uma região menor*.
+- **Tamanho da linha:** qualquer linha gerada acima de `256 KB` marca o nó que mais contribuiu para ela (inclusive **Vetorizar**) com *gera uma linha maior que 256 KB: use menos níveis, célula ou tolerância maiores, modo em blocos ou uma região menor*.
+
+### Exportando como linhas de modelo [#exporting-as-template-lines]
+
+Grafos com texturas procedurais podem ser exportados via **Exportar como linhas de modelo** (**modelos karaOK** e **modelos Aegisub 3.2.2**). **Ruído**, **Padrão**, **Células**, **Misturar**, **Ajustar**, **Amostrar**, **Vetorizar** e **Níveis de textura** geram código Lua equivalente para que os modelos exportados reproduzam a saída do motor de nós.
+
+Dois casos não podem ser exportados:
+
+- **Níveis de textura** dentro de outro laço (como sob **Repetir** ou **Partículas**), que avisa *vetoriza uma textura dentro de outro laço, o que um modelo não consegue fazer*.
+- **Imagem** (`textures.image`), que avisa *Não é possível exportar para linhas de modelo: o gerador de modelos não consegue ler arquivos de imagem.*
+
+<PageCredits />

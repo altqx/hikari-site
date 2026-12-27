@@ -1,0 +1,172 @@
+---
+title: "Instalar"
+description: "Baixe, instale, verifique, atualize e remova o HikariSub no Windows ou no Linux."
+---
+
+O HikariSub 0.1 roda em Windows e Linux de 64 bits (x64 e ARM64).
+
+<DownloadTable />
+
+Os pacotes não têm assinatura de código. Cada lançamento traz um arquivo `SHA256SUMS` com o checksum SHA-256 de todos os pacotes, assinado com a chave de lançamento do HikariSub a partir da versão 0.1.0-beta.4; veja [Verificando um download](#checking-a-download).
+
+## Requisitos [#what-you-need]
+
+- **Windows:** Windows 10 versão 1809 ou posterior, ou Windows 11 em x64; Windows 11 (compilação 22000 ou posterior) em ARM64. O instalador recusa versões mais antigas ou de 32 bits do Windows.
+- **Linux:** uma distribuição `x86_64` ou `aarch64` (ARM64) com glibc 2.34 ou posterior, como Ubuntu 22.04, Debian 12, Fedora, openSUSE Tumbleweed, Arch Linux, AlmaLinux 9 ou versões mais novas. O HikariSub roda em X11 e Wayland e exige Vulkan (`libvulkan1` / `vulkan-loader`).
+
+## Windows [#windows]
+
+Vindo da versão `0.1.0-beta.6`? Instale direto por cima.
+
+### Instalador (recomendado) [#setup-recommended]
+
+Baixe `HikariSub-<version>-windows-x64-setup.exe` (ou `HikariSub-<version>-windows-arm64-setup.exe` no Windows 11 ARM64) e execute-o. Como o instalador não é assinado, o Windows pode avisar que o editor é desconhecido.
+
+1. **Instalar para:** escolha **Apenas para mim** para instalar em `%LOCALAPPDATA%\Programs\HikariSub` sem permissão de administrador, ou **Todos os usuários** para instalar em Arquivos de Programas (pede aprovação de administrador uma vez).
+2. **Componentes:** **Abrir arquivos de legendas e pastas** vem marcada por padrão (registra `.hss`, `.ass`, `.ssa`, `.srt` e `.sub`); **Atalho na área de trabalho** vem desmarcada. O HikariSub só vira o aplicativo padrão para extensões que nenhum outro programa reivindicou. O mesmo componente adiciona **Abrir com o HikariSub** ao menu de contexto de pastas, ou do espaço vazio dentro de uma pasta aberta, para abri-la como um [Projeto](/pt/docs/basics/files-and-formats#projects). No Windows 11, procure em **Mostrar mais opções**.
+3. Escolha a pasta de instalação, conclua o processo e marque **Iniciar o HikariSub** na última tela para abri-lo na hora.
+
+O instalador adiciona o HikariSub ao menu Iniciar e inclui o Git (`MinGit`, sem Git Credential Manager) com Git LFS para o painel **Controle de versão**, além do MKVToolNix 104.0 para mux de MKV (no Windows ARM64, o MKVToolNix incluso roda sob emulação Prism do Windows 11). Se o HikariSub já estiver instalado, o instalador atualiza por cima, inclusive a partir da 0.1.0-beta.6. Feche o HikariSub antes; o instalador aguarda o encerramento.
+
+Para trocar entre **Apenas para mim** e **Todos os usuários**, desinstale primeiro. Instalar uma versão mais antiga por cima de uma mais nova pede confirmação.
+
+<details>
+<summary>Instalação silenciosa</summary>
+
+O instalador aceita estas opções:
+
+| Opção | Efeito |
+| --- | --- |
+| `/S` | Instala sem abrir nenhuma janela. |
+| `/CURRENTUSER`, `/ALLUSERS` | Apenas para mim ou Todos os usuários. |
+| `/COMPONENTS=assoc,desktop` | Componentes a instalar. Padrão: `assoc`. |
+| `/D=<folder>` | Pasta de instalação. Precisa vir por último. |
+
+Códigos de saída: 0 concluído, 1 cancelado, 2 falha, 3 o HikariSub estava aberto, 4 aprovação de administrador recusada ou necessária, 5 versão mais nova já instalada, 6 instalado no outro escopo.
+
+</details>
+
+### Zip portátil [#portable-zip]
+
+Baixe `HikariSub-<version>-windows-x64.zip` (ou `HikariSub-<version>-windows-arm64.zip`), extraia onde quiser e execute `HikariSub_x64\HikariSub.exe` (ou `HikariSub_arm64\HikariSub.exe`). Nada é instalado e não é preciso permissão de administrador. Assim como o instalador, inclui Git (`MinGit`) com Git LFS e MKVToolNix 104.0.
+
+Uma cópia portátil guarda configurações, scripts e salvamentos automáticos em uma pasta `user` ao lado do executável; veja [A pasta do usuário](/pt/docs/automation/user-folder). Copie essa pasta `user` ao atualizar para uma versão nova. Cópias portáteis não se atualizam sozinhas; quando sai uma versão nova, o HikariSub abre a página de download.
+
+### Iniciando o HikariSub [#starting-hikarisub]
+
+O HikariSub abre direto na janela principal, sem tela de abertura, no Windows e no Linux. Betas anteriores (0.1.0-beta.3 a 0.1.0-beta.6) exibiam uma tela de abertura enquanto o runtime do Qt carregava.
+
+## Linux [#linux]
+
+Vindo da versão `0.1.0-beta.6`? Instale direto por cima.
+
+### AppImage [#appimage]
+
+Baixe `HikariSub-<version>-linux-x86_64.AppImage` (ou `HikariSub-<version>-linux-aarch64.AppImage` em ARM64), dê permissão de execução e rode:
+
+```sh
+chmod +x HikariSub-*-linux-*.AppImage
+./HikariSub-*-linux-*.AppImage
+```
+
+Se o FUSE não estiver instalado e o AppImage não abrir, coloque `APPIMAGE_EXTRACT_AND_RUN=1` antes do comando.
+
+O AppImage traz suas próprias bibliotecas nativas e programas auxiliares, enquanto drivers gráficos (incluindo Vulkan), áudio, fontes e glibc vêm do sistema. Um complemento opcional de WebView (`libhikari_webview.so`, 1,6 MiB, usando WebKitGTK 4.1) é usado quando um plugin de confiança total abre um painel web. O AppImage não se adiciona ao menu de aplicativos nem registra tipos de arquivo (incluindo arquivos-fonte `.hss` e sessões `.hksession`); ferramentas como Gear Lever ou AppImageLauncher fazem isso. Como o AppImage se atualiza sozinho (veja [Atualizações](#updates)), guarde-o em uma pasta com permissão de escrita.
+
+### Flatpak [#flatpak]
+
+Baixe `HikariSub-<version>-linux-x86_64.flatpak` (ou `HikariSub-<version>-linux-aarch64.flatpak`) e instale:
+
+```sh
+flatpak install ./HikariSub-<version>-linux-x86_64.flatpak
+```
+
+Abra pelo menu de aplicativos ou com `flatpak run io.github.altqx.HikariSub`. O pacote usa o runtime GNOME 48 (`org.gnome.Platform//48`) e registra o atalho no menu, os ícones e os tipos de arquivo de legendas. Para atualizar, instale o pacote `.flatpak` mais novo pela página de lançamentos.
+
+### Debian e Ubuntu (.deb) [#debian-and-ubuntu-deb]
+
+Baixe `hikarisub-<version>-linux-amd64.deb` (ou `hikarisub-<version>-linux-arm64.deb`) e instale:
+
+```sh
+sudo apt install ./hikarisub-<version>-linux-amd64.deb
+```
+
+### Fedora e openSUSE (.rpm) [#fedora-and-opensuse-rpm]
+
+Baixe `hikarisub-<version>-linux-x86_64.rpm` (ou `hikarisub-<version>-linux-aarch64.rpm`) e instale:
+
+```sh
+sudo dnf install ./hikarisub-<version>-linux-x86_64.rpm
+sudo zypper install ./hikarisub-<version>-linux-x86_64.rpm
+```
+
+Os pacotes não são assinados com GPG. Use `--nogpgcheck` no `dnf` ou `--allow-unsigned-rpm` no `zypper` se o gerenciador pedir.
+
+Tanto o `.deb` quanto o `.rpm` instalam o HikariSub em `/opt/hikarisub` com o comando `hikarisub`, entrada no menu, ícones e associações de arquivo para `.hss`, `.ass`, `.ssa`, `.srt`, `.sub` e `.hksession`. Clicar com o botão direito no ícone do lançador oferece **Abrir pasta…** para abrir uma pasta como [Projeto](/pt/docs/basics/files-and-formats#projects).
+
+### tar.gz portátil [#portable-targz]
+
+Baixe `hikarisub-<version>-linux-x86_64.tar.gz` (ou `hikarisub-<version>-linux-aarch64.tar.gz`), extraia e execute `hikarisub-linux-x86_64/hikarisub` (ou `hikarisub-linux-aarch64/hikarisub`). Como o `.deb` e o `.rpm`, ele usa as bibliotecas do sistema.
+
+Para adicionar entrada no menu, ícones, **Abrir pasta…** e associações de arquivo (incluindo `.hss` e `.hksession`), rode o script incluído. Ele grava apenas em `~/.local/share` e não precisa de root:
+
+```sh
+./install-desktop-integration.sh
+```
+
+A entrada no menu aponta para a pasta de onde o script foi executado; se mover o HikariSub, execute o script de novo. Use `./install-desktop-integration.sh --uninstall` para remover a integração.
+
+## Verificando um download [#checking-a-download]
+
+A partir da 0.1.0-beta.4, cada lançamento traz duas assinaturas [minisign](https://jedisct1.github.io/minisign/) feitas com a chave de lançamento do HikariSub: `SHA256SUMS.minisig` para `SHA256SUMS` e `hikarisub-update.json.minisig` para o feed de atualizações.
+
+Chave de lançamento (ID `A97C7A20EFD98999`):
+
+```
+RWSZidnvIHp8qW7ynpUV8iDc/FH3riGpLuA+tz6zSeqwE3Q9Y+jmY5TH
+```
+
+Coloque o pacote na mesma pasta que `SHA256SUMS` e `SHA256SUMS.minisig` daquele lançamento e execute:
+
+```sh
+minisign -Vm SHA256SUMS -P RWSZidnvIHp8qW7ynpUV8iDc/FH3riGpLuA+tz6zSeqwE3Q9Y+jmY5TH
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+O primeiro comando verifica se `SHA256SUMS` foi assinado pela chave de lançamento e imprime um comentário confiável com `hikarisub`, a tag do lançamento e `SHA256SUMS`; confira se a tag corresponde à versão baixada. O segundo confere o pacote com `SHA256SUMS`. No Windows, use `Get-FileHash` no PowerShell e compare o hash com a linha correspondente em `SHA256SUMS`.
+
+## Atualizações [#updates]
+
+O HikariSub pode verificar no GitHub se há uma versão nova uma vez por dia ao iniciar. Essa verificação vem **desativada** por padrão. Ative em **Arquivo › Configurações › Atualizações e privacidade › Verificar atualizações automaticamente**, ou na etapa Atualizações e privacidade da [janela de primeiros passos](/pt/docs/get-started/getting-started-window#updates-and-privacy). Para checar manualmente, clique em **Ajuda › Verificar atualizações**.
+
+- **Somente versões estáveis** acompanha a compilação instalada: desmarcada em versões beta ou release candidate (para receber o próximo pré-lançamento) e marcada em versões estáveis. Marque-a para receber apenas versões estáveis, mesmo estando em um beta. Depois de alterada, a preferência se mantém entre atualizações.
+- **Instalar atualizações automaticamente** (ativada por padrão) baixa atualizações em segundo plano e as instala ao fechar o aplicativo. Quando uma atualização estiver pronta, uma barra de aviso oferece **Reiniciar agora** ou **Depois**.
+
+O modo de instalação da atualização depende do pacote:
+
+| Pacote | Atualização |
+| --- | --- |
+| Instalador (Windows) | Baixa e instala sozinho. Instalações para Todos os usuários pedem aprovação de administrador. |
+| AppImage | Substitui o arquivo AppImage no local. Se a versão nova não iniciar, a antiga é restaurada. |
+| deb, rpm | Baixa o pacote e pede sua senha para instalar. |
+| Flatpak, zip portátil, tar.gz | Abre a página de download. |
+
+Todo download tem o checksum SHA-256 verificado antes de ser instalado. A partir da 0.1.0-beta.4, o HikariSub só instala atualizações assinadas com a chave de lançamento; lançamentos sem assinatura ou com assinatura inválida são ignorados, e um lançamento sem manifesto de atualização é apenas avisado com um link para a página. Dá para atualizar direto da 0.1.0-beta.6 para a 0.1.0-beta.8 sem passar pela 0.1.0-beta.7. Abra **Ajuda › Sobre** para ver a versão atual e o tipo de pacote.
+
+A mesma página **Atualizações e privacidade** contém a opção **Enviar dados anônimos de uso** (ativada por padrão). Veja [O que é enviado](/pt/docs/help/what-is-sent).
+
+## Desinstalar [#uninstall]
+
+- **Instalador (Windows):** remova o HikariSub em Configurações do Windows › Aplicativos, ou execute `Uninstall HikariSub.exe` na pasta de instalação.
+- **AppImage, zip portátil, tar.gz:** exclua o arquivo ou a pasta. Excluir a pasta de uma cópia portátil também apaga a pasta `user` dela. No tar.gz, rode `./install-desktop-integration.sh --uninstall` antes se tiver instalado a integração com a área de trabalho.
+- **deb, rpm:** `sudo apt remove hikarisub`, `sudo dnf remove hikarisub` ou `sudo zypper remove hikarisub`.
+- **Flatpak:** `flatpak uninstall io.github.altqx.HikariSub`.
+
+A desinstalação mantém configurações, salvamentos automáticos e scripts na [pasta do usuário](/pt/docs/automation/user-folder). Para removê-los também, exclua a pasta do usuário e a pasta de cache:
+
+- Windows: `%APPDATA%\HikariSub` e `%LOCALAPPDATA%\HikariSub\cache`
+- Linux: `~/.config/hikarisub` e `~/.cache/hikarisub`
+
+## Vindo da versão 0.0.x [#coming-from-00x]
+
+Uma instalação do HikariSub 0.1 substitui a instalação do 0.0.x porque ambos compartilham pasta de instalação e nomes de pacote. As configurações do 0.0.x continuam separadas e intactas. Veja [Migrando do legado](/pt/docs/get-started/moving-from-legacy).

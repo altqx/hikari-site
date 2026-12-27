@@ -1,0 +1,115 @@
+---
+title: "Ações inline"
+description: "Reescreva, encurte, revise ou traduza linhas selecionadas de uma só vez pela grade ou pelo editor de linha."
+---
+
+As ações inline executam uma tarefa de IA pontual nas linhas escolhidas — como reescrever ou traduzir — sem abrir uma conversa no [painel Agente](/pt/docs/ai/agent). Com exceção de [Traduzir](#translating), cada linha vai em sua própria solicitação e todas as ações alteram apenas o texto da linha. Ações inline nunca aparecem no painel Agente. Para enviar a seleção e a posição do vídeo direto para uma conversa do Agente, pressione <kbd>Ctrl</kbd>+<kbd>K</kbd> ou escolha **Perguntar à IA sobre a seleção…** no menu de contexto da grade: veja [Ações rápidas de IA](/pt/docs/ai/agent#quick-ai-actions).
+
+## Onde encontrá-las [#where-they-are]
+
+- **Ações de IA ›** no menu de contexto da grade (antes de **Selecionar linhas visíveis no vídeo**) atua sobre as linhas selecionadas.
+- **Ações de IA ›** no menu de contexto do texto do [Editor de linha](/pt/docs/basics/line-editor), ou o botão de IA no fim da barra de tags dele, atua sobre a linha ativa. Quando há um trecho selecionado dentro da caixa, apenas esse trecho muda, enquanto o resto da linha vai como contexto.
+
+Dois comandos vêm sem atalho padrão; atribua teclas em **Arquivo › Configurações › Atalhos**:
+
+- **Ações de IA** abre o menu de ações de IA na linha ativa, ou no botão de IA do editor de linha enquanto você digita.
+- **Repetir última ação de IA** repete a última ação usada sobre a seleção atual.
+
+Menus e comandos ficam ocultos enquanto a IA está desativada (ela começa desligada em instalações novas: veja [Ativar a IA](/pt/docs/ai/settings#turning-ai-on)). Uma ação fica disponível quando sua função tem um modelo em **Arquivo › Configurações › IA › Modelos**, ou quando Chat tem um (funções sem modelo próprio recorrem ao Chat). Agentes externos como o Claude Code não se aplicam aqui. Sem nenhum modelo configurado, o menu termina com **Adicione um modelo em Configurações › IA**; com um modelo configurado, termina com **Editar ações**. Ambos abrem **Arquivo › Configurações › IA**.
+
+## As ações [#the-actions]
+
+| Ação | Modelo | O que pede |
+| --- | --- | --- |
+| **Reescrever…** | Chat | Como reescrever, por exemplo *menos formal, menos palavras*. As cinco últimas instruções ficam salvas para reutilização |
+| **Encurtar para 15 CPS** | Chat | Nada. Envia apenas linhas acima de 15 caracteres por segundo, o limite exibido na grade e no editor de linha |
+| **Corrigir ortografia e gramática** | Revisor | Nada |
+| **Sugerir sinônimos ›** | Chat | Nada. Apenas no editor de linha, para uma única palavra: veja [Sugerir sinônimos](#suggesting-synonyms) |
+| **Traduzir para inglês** | Tradutor, depois Revisor | Nada. O idioma vem de **Traduzir para** em [Configurações](#settings) |
+| **Traduzir para…** | Tradutor, depois Revisor | Um idioma de destino |
+| Suas próprias ações | O modelo escolhido | Nada, ou uma instrução quando **Perguntar toda vez** está ativado. Aparecem abaixo das ações integradas; as que pedem instrução terminam em **…** |
+
+Cada função usa o modelo definido em **Arquivo › Configurações › IA › Modelos**, recorrendo ao modelo Chat se estiver sem modelo próprio.
+
+Linhas de comentário, vazias, somente com tags, desenhos e linhas de karaokê são ignoradas, e o HikariSub informa quantas ficaram de fora. As tags ASS ficam intactas: cada bloco de tags é trocado por um marcador numerado que o modelo precisa devolver uma única vez, na mesma ordem. Se algum marcador sumir, a linha não muda e recebe o aviso *Não alterada porque a resposta removeu uma tag*. Uma resposta idêntica ao original conta como sem alteração.
+
+## Sugerir sinônimos [#suggesting-synonyms]
+
+**Sugerir sinônimos ›**, no menu **Ações de IA** do editor de linha (entre **Corrigir ortografia e gramática** e **Traduzir para**), sugere alternativas para uma palavra na linha ativa. A opção aparece quando o cursor está sobre uma palavra ou uma palavra inteira está selecionada fora de blocos de tags, e não aparece no menu da grade.
+
+Abrir o submenu envia a palavra, a linha sem tags e as linhas vizinhas de contexto ao modelo **Chat**. O menu exibe *Buscando sinônimos…* e depois lista até 8 opções (ou *Nenhum sinônimo para* e a palavra).
+
+Escolher uma palavra substitui somente aquela palavra como uma etapa de desfazer (*IA: Sinônimo*) e coloca a alteração em [Revisão](/pt/docs/ai/review), mesmo no modo Manual, já que a palavra foi escolhida por você. Se a linha mudar antes de as sugestões chegarem, nada é aplicado. As solicitações contam para o [limite diário de custo](/pt/docs/ai/agent#cost-caps); ao atingir o teto, o submenu mostra *Limite diário de custo atingido.*
+
+## Traduzir [#translating]
+
+Traduzir executa um tradutor e um revisor nas linhas, mantendo nomes e termos consistentes com `GLOSSARY.md` e `CHARACTERS.md` do Honya. As duas ações **Traduzir para** funcionam assim em uma ou várias linhas:
+
+- As linhas seguem na ordem da grade em blocos de cerca de 1.000 tokens sem partir nenhuma linha. Cada bloco inclui termos de glossário e personagens correspondentes, notas de estilo e as cinco linhas anteriores já traduzidas.
+- O HikariSub confere cada resposta primeiro (todas as linhas presentes, todos os marcadores de tags preservados na ordem, termos fixos do glossário mantidos). Em seguida, o revisor aprova o bloco ou devolve correções em até três tentativas; esgotadas as tentativas, o melhor rascunho é mantido e sinalizado para revisão.
+- Em execuções com vários blocos, o revisor confere o conjunto inteiro em busca de nomes, honoríficos ou termos inconsistentes.
+- Blocos aprovados acrescentam novos termos e personagens ao glossário sem mexer nas entradas existentes.
+
+O modelo **Tradutor** traduz e o modelo **Revisor** revisa (usando o Tradutor se Revisor não estiver definido). Traduzir envia o campo Ator de cada linha em vez de linhas vizinhas de contexto. O [idioma de origem](/pt/docs/basics/project-tiers#export-format-and-translation-languages) do projeto é informado quando definido; caso contrário, os modelos o detectam. A estimativa de custo considera três passagens pelas linhas, e novas tentativas somam a esse valor.
+
+### O resultado [#the-result]
+
+- No [Modo de tradução](/pt/docs/translation/translation-mode), a tradução preenche o campo Tradução e mantém o Texto original intacto. Qualquer linha não aprovada pelo revisor é marcada como **Não confirmada**, com o aviso: *O revisor não aprovou a linha 4, então ela foi marcada como Não confirmada.*
+- Fora do Modo de tradução, a tradução substitui o texto da linha e a barra lista as linhas não aprovadas com *Verifique antes de usar.*
+- No modo Manual, cada linha não aprovada informa *Não aprovada pelo revisor:* e o motivo.
+
+Os arquivos de glossário só são atualizados quando as linhas são gravadas: ao fim da execução, ou ao clicar em **Aplicar** no modo Manual.
+
+### O glossário [#the-glossary]
+
+Traduzir compartilha os arquivos de projeto do Honya (`PROJECT.md`, `GLOSSARY.md`, `CHARACTERS.md` e `STYLE.md`) e não altera campos que não utiliza. O HikariSub procura esses arquivos em:
+
+- na pasta do projeto aberto, ou na subpasta indicada por `glossary` em `[translation]` dentro de `.hikari/project.toml` (restrita ao interior do projeto);
+- fora de um projeto, na pasta indicada por `Honya Project` em `[Script Info]`, relativa ao arquivo de legendas (como `Honya Project: ../honya`).
+
+Se nenhum dos dois existir, Traduzir roda sem glossário e não salva termos descobertos.
+
+### Modelos de um projeto [#a-projects-models]
+
+Um projeto pode declarar modelos de tradutor e revisor em `.hikari/project.toml` no formato `"<id do provedor>/<modelo>"`, sem nenhuma chave:
+
+```toml
+version = 1
+
+[translation]
+glossary = "honya"
+translator = "openrouter/google/gemini-3-flash"
+```
+
+Nesse exemplo, `glossary` aponta para a pasta `honya` do projeto, e `reviewer` segue o mesmo formato de `translator`. O ID do provedor é o campo **Id** exibido abaixo de **Nome** em **Arquivo › Configurações › IA**: `openrouter`, `openai`, `anthropic`, `gemini` ou `custom`, seguido de `-2`, `-3` etc. para provedores extras do mesmo tipo (como `openrouter-2`).
+
+- Esse provedor precisa já estar configurado em **Arquivo › Configurações › IA**; caso contrário, roda o seu próprio modelo.
+- Os modelos do projeto só passam a valer depois que você confia na pasta do projeto. Antes disso, rodam os seus próprios modelos com o aviso *Os modelos de tradutor e revisor deste projeto passam a ser usados quando você confiar na pasta dele; os seus foram usados no lugar.*
+- Entradas cujos nomes pareçam chaves, tokens, senhas, URLs ou endpoints (ou valores contendo endereço ou chave) são ignoradas e registradas como avisos. As chaves ficam sempre no chaveiro.
+
+## Aplicar os resultados [#applying-the-results]
+
+As ações inline seguem **Arquivo › Configurações › IA › Agente › Modo para novas conversas**:
+
+- **Automático e Acesso total:** ao terminar, todas as alterações entram juntas como um único turno em [Revisão](/pt/docs/ai/review) e uma etapa de desfazer (como *IA: Reescrever (10 linhas)*), onde cada linha aguarda **Manter** ou **Desfazer**.
+- **Manual:** os resultados aguardam em uma lista marcada acima da grade. Clique em uma linha para selecioná-la na grade, clique em **Aplicar 3** (mostrando a quantidade marcada) para aplicá-las, ou clique em **Descartar** para abandonar tudo. Qualquer linha editada depois de enviada fica marcada como *Desatualizada* e não pode ser aplicada.
+
+## Execução [#running]
+
+Apenas uma ação inline roda por vez. Uma barra acima da grade acompanha o progresso (como *4 de 10 concluídas*) e o custo acumulado. Clicar em **Parar** ou pressionar <kbd>Esc</kbd> mantém as linhas já prontas e cancela o restante. Editar uma linha enquanto a solicitação dela está em andamento remove essa linha da execução.
+
+Ações com mais de 50 linhas pedem confirmação antes, informando quantidade de solicitações, provedor, modelo, custo estimado e saldo do limite diário. Ações inline contam para o [limite diário de custo](/pt/docs/ai/agent#cost-caps), não para o limite de conversa; atingir o teto diário interrompe a execução como **Parar**.
+
+Linhas que falharam aparecem abaixo da barra com o erro e um botão **Tentar novamente**.
+
+## Configurações [#settings]
+
+**Arquivo › Configurações › IA › Ações no texto**:
+
+| Configuração | Padrão | O que faz |
+| --- | --- | --- |
+| Suas ações | Nenhuma | **Adicionar ação** define **Nome**, **Instrução**, **Modelo** (Chat, Tradutor ou Revisor) e **Perguntar toda vez, partindo desta instrução**. Organize a lista com **Mover para cima**, **Mover para baixo**, **Editar** e **Excluir** |
+| **Traduzir para** | Inglês | Idioma de destino padrão para **Traduzir para**. O [idioma de destino](/pt/docs/basics/project-tiers#export-format-and-translation-languages) de um projeto tem prioridade nas janelas dele |
+| **Linhas de contexto** | 2 | Quantidade de linhas anteriores e posteriores enviadas como contexto para cada linha (0 a 5; 0 não envia nenhuma). Traduzir não envia linhas de contexto |
+
+As alterações entram em vigor imediatamente. Veja [O que é enviado](/pt/docs/help/what-is-sent#ai) para conferir tudo o que vai em uma solicitação.

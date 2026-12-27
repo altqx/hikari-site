@@ -1,0 +1,70 @@
+---
+title: "Encaixe nos inícios vocais"
+description: "Encaixe divisas de sílabas arrastadas e marcações por toque nos inícios vocais detectados."
+---
+
+import menuLight from './images/tap-menu-light.webp';
+import menuDark from './images/tap-menu-dark.webp';
+
+Com **Encaixar nos inícios vocais** ativado, arrastar uma divisa de sílaba no painel de Áudio ou pressionar uma tecla em [Temporizar por toque](/pt/docs/karaoke/tap-to-time) encaixa no *início vocal* mais próximo (o ponto em que uma sílaba cantada começa) quando houver um por perto.
+
+A opção vem desligada por padrão porque a detecção de inícios tem dificuldade em vocais muito suaves, nos quais as sílabas deslizam umas nas outras sem aumento de volume. Experimente na faixa e desligue se atrapalhar.
+
+## Ativando [#turning-it-on]
+
+No modo **Karaokê** do painel de Áudio, abra **Opções de toque** na seta ao lado de Toque e marque **Encaixar nos inícios vocais** (em um painel estreito, abra **» › Opções de toque**).
+
+<figure>
+  <ThemedImage
+    light={menuLight}
+    dark={menuDark}
+    alt="O menu Toque, com Encaixar nos inícios vocais entre a opção Cada sílaba e Velocidade"
+    width={424}
+    height={226}
+    className="rounded-lg border"
+  />
+</figure>
+
+A opção não tem atalho nem aparece em Configurações; o HikariSub lembra se ficou ligada ou desligada. Ela atua apenas no modo Karaokê e não move divisas já posicionadas.
+
+## Encontrando os inícios vocais [#finding-the-onsets]
+
+Assim que há áudio carregado com a opção ligada no modo Karaokê, o HikariSub faz a análise em segundo plano enquanto você continua editando. O encaixe passa a atuar quando a análise termina. A barra de status exibe *Localizando inícios vocais…* e depois *Inícios vocais encontrados* por cinco segundos, sem porcentagem de progresso nem marcadores na forma de onda.
+
+Os inícios detectados ficam em cache por arquivo de áudio até você fechar o aplicativo, evitando reanálise ao reabrir o mesmo áudio. Fechar ou trocar o áudio, desativar a opção ou sair do modo Karaokê cancela uma análise em andamento.
+
+Um início vocal é um aumento súbito de intensidade na faixa vocal (150 a 4000 Hz), medido em uma grade de 10 ms:
+
+- Notas sustentadas com vibrato disparam apenas uma vez; oscilações de altura dentro de um semitom não criam novo início.
+- Subidas separadas por até 50 ms se fundem em um único início.
+- Cada início se alinha à subida de volume mais acentuada entre 50 ms antes e 30 ms depois; transições vocais suaves sem ataque marcante ficam no ponto inicial detectado.
+- Sons abaixo de cerca de −48 dBFS e graves abaixo da faixa vocal são ignorados.
+
+A análise cobre as primeiras seis horas de áudio.
+
+## Arrastando uma divisa [#dragging-a-boundary]
+
+Divisas arrastadas encaixam no início vocal mais próximo dentro de 100 ms do cursor ou 16 pixels no zoom atual, o que for menor (aumentar o zoom reduz o alcance). Em caso de empate, vence o início anterior.
+
+Durante o arraste, a divisa salta para o início próximo e se solta assim que você se afasta. Por exemplo, com inícios em 3,87, 4,53 e 5,00 s, arrastar para 3,90 ou 3,96 s encaixa em 3,87 s, enquanto arrastar para 4,08 s permanece em 4,08 s.
+
+- O início precisa estar entre as divisas vizinhas; caso contrário, o HikariSub tenta o próximo início mais próximo ou mantém a divisa sob o cursor.
+- A divisa final também encaixa e move o tempo final da linha junto.
+- Arrastar com o botão direito desloca as sílabas seguintes pela diferença já encaixada, sem encaixar essas divisas posteriores individualmente.
+
+As alças de início e fim de linha não encaixam em inícios vocais; elas mantêm o encaixe padrão nos quadros-chave e nas linhas vizinhas.
+
+## Marcação por toque [#tapping]
+
+Em Temporizar por toque, cada pressionamento encaixa no início vocal mais próximo dentro de 100 ms a partir da divisa anterior (o pressionamento marca o início da sílaba no modo Segurar, ou a divisa entre sílabas no modo Pressionar). Soltar a tecla nunca encaixa, então no modo Segurar as sílabas terminam e as pausas começam exatamente no instante em que você solta.
+
+## O que não encaixa [#what-doesnt-snap]
+
+- Clicar em uma divisa ou movê-la via **Mover a linha da sílaba após clicar**.
+- Soltar a tecla em Temporizar por toque.
+- Divisão automática, **Dividir sílaba no cursor** e junções de sílabas.
+- Divisas já posicionadas antes de ativar a opção.
+
+## Desfazer [#undo]
+
+O encaixe não cria uma etapa separada de desfazer: arrastes encaixados se desfazem junto com o arraste, e toques encaixados se desfazem com a etapa *Temporização por toque* da linha. Ligar ou desligar a opção não modifica as legendas.

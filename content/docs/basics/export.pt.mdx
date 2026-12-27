@@ -1,0 +1,165 @@
+---
+title: "Exportar"
+description: "Exporte uma cópia das suas legendas para ASS, SRT, WebVTT, TTML, srv3 e outros formatos, execute etapas antes de exportar e escolha a codificação de texto."
+---
+
+**Arquivo › Exportar como…** grava uma cópia do arquivo em outro formato. O documento aberto não muda: continua `.hss` ou ASS, com o mesmo histórico de desfazer e sem ser marcado como modificado. A única exceção ocorre ao alterar [opções de estilo do srv3](#style-options), que são salvas no próprio arquivo. Texto digitado no Editor de linha e ainda não aplicado também entra na cópia exportada.
+
+Para converter um arquivo de legendas mais simples em ASS, use [Salvar como ASS](/pt/docs/basics/files-and-formats#saving-as-ass). Já para [arquivos `.hss`](/pt/docs/basics/hss), a exportação para **ASS** é feita por aqui, e não por **Salvar como…**.
+
+## A janela Exportar como [#the-export-as-window]
+
+- **Formato:** qualquer um dos [formatos suportados](#formats). **ASS** aparece apenas para documentos `.hss` e ASS (*Apenas arquivos .hss e ASS podem ser exportados como ASS. Use Arquivo › Salvar como… para converter este documento.*).
+- **Linhas:** **Todas**, **Selecionadas** (marcadas na grade) ou **Exibidas** (linhas visíveis na grade após [filtros](/pt/docs/basics/grid#hiding-lines) e [recolhimento](/pt/docs/basics/grid#folding-generated-lines)). Cada opção informa quantas linhas inclui.
+- **Salvar em:** começa com o nome e a pasta do arquivo atual, usando a extensão do formato escolhido. Trocar o formato atualiza a extensão. **Procurar…** escolhe outro destino.
+- **Opções:** exibe apenas as opções referentes ao formato escolhido. Com **ASS** selecionado, aparece **Fazer mux no vídeo** (*Abre Fazer mux para MKV com o arquivo exportado.*); para arquivos `.hss`, também aparecem **Incorporar fontes e gráficos** (marcado por padrão) e **Incluir karaokê para o Aegisub** (desmarcado por padrão).
+- **Versões** (para arquivos `.hss` em formatos nativos): exporta uma ou várias versões de uma vez. Veja [Exportar a partir de `.hss`](#exporting-from-hss).
+- **Antes de exportar:** etapas que transformam a cópia antes da gravação. Veja [Antes de exportar](#before-export).
+- **Codificação**, para formatos de texto: veja [Codificação](#encoding).
+
+**Exportar** grava o arquivo. Se já houver um arquivo com o mesmo nome, o HikariSub pede confirmação antes de substituí-lo.
+
+Arquivos exportados não podem terminar em `.hss`: *Arquivos exportados não podem usar a extensão .hss. Escolha outro nome.* A exportação também recusa sobrescrever o próprio arquivo aberto; use **Arquivo › Salvar** para isso.
+
+O HikariSub lembra o formato e as opções usados em cada arquivo, retomando a mesma configuração na exportação seguinte. Um arquivo nunca exportado começa com a última exportação realizada, ou com o [formato de exportação do projeto](/pt/docs/basics/project-tiers#export-format-and-translation-languages) quando definido.
+
+### Exportar a partir de `.hss` [#exporting-from-hss]
+
+Ao exportar um [arquivo `.hss`](/pt/docs/basics/hss) aberto, o HikariSub compila o documento — incluindo edições não salvas e [linhas geradas](/pt/docs/basics/hss#generated-lines) — antes de rodar as etapas de **Antes de exportar** e gravar a saída. Se algum modelo ou grafo contiver código Lua ainda não autorizado, o HikariSub pergunta antes de executá-lo (*Executar o código Lua deste arquivo?*).
+
+Em **Versões** (disponível para formatos nativos, não de plugins), marque qualquer combinação para gerar várias versões do `.hss` de uma só vez:
+
+- **Tudo** grava `<name>.<ext>`.
+- **Somente linhas forçadas** grava `<name>.forced.<ext>`.
+- **Sem descrições sonoras** grava `<name>.no-sdh.<ext>`.
+
+Cada linha exibe o nome da versão, o nome do arquivo de saída e a contagem de linhas (por exemplo, *Somente linhas forçadas · ep.04.forced.ass · 12 linhas*). O HikariSub lembra as versões escolhidas para a próxima vez. Ao exportar mais de uma versão, pede confirmação antes de sobrescrever arquivos existentes e lista cada arquivo adicional gerado (*Também salvo `{file}` · `{count}` linhas*).
+
+Em exportações **ASS** a partir de `.hss`, **Incorporar fontes e gráficos** (ligado por padrão) inclui fontes e gráficos do arquivo, enquanto **Incluir karaokê para o Aegisub** (desligado por padrão) preserva o karaokê e os modelos no formato que o Aegisub lê.
+
+Nada é gravado se o `.hss` não puder ser compilado:
+
+- **Problema no arquivo:** *Não exportado: há um problema na linha `{line}` de `{file}`.*
+- **Arquivo incluído ausente:** *Não exportado: não foi possível encontrar `{file}`, então as linhas dele faltariam.*
+- **Arquivo somente leitura:** *Não exportado: este arquivo tem um problema e está aberto somente para leitura.*
+- **Alterações que não podem ser salvas:** *Não exportado: um arquivo .hss não consegue representar algumas das alterações. Salve-o para ver quais.*
+
+No **Texto temporizado do YouTube (srv3)**, opções de estilo modificadas são salvas de volta no `.hss`, exceto para estilos vindos de arquivos incluídos, que mantêm as opções definidas em seu próprio arquivo.
+
+## Formatos [#formats]
+
+| Formato | Extensão | Tempos | O que preserva | Opções |
+| --- | --- | --- | --- | --- |
+| **ASS** | `.ass` | Centésimos de segundo | Script ASS completo, estilos e linhas (somente de documentos `.hss` e ASS) | **Fazer mux no vídeo** (desligado) |
+| **SubRip (SRT)** | `.srt` | Milissegundos | Negrito, itálico e sublinhado; alinhamento como `{\anN}` | **Alinhamento como tags `{\an}`** (ligado), **Cores de texto como tags font** (desligado), mesclagem (desligado) |
+| **WebVTT** | `.vtt` | Milissegundos | Negrito, itálico e sublinhado; posições e alinhamento; cores, fonte, contorno e caixa de cada estilo; cores do texto | **Posições e alinhamento** (ligado), **Estilos e cores** (ligado), **Temporização de karaokê** (desligado) |
+| **YouTube SBV** | `.sbv` | Milissegundos | Somente texto | Mesclagem |
+| **Texto simples** | `.txt` | Nenhum | Somente texto, uma linha por registro | **Tempos inicial e final**, **Nomes dos atores** |
+| **MicroDVD** | `.sub` | Quadros | Negrito, itálico, sublinhado, tachado e cor aplicados à linha inteira | **Taxa de quadros**, mesclagem |
+| **MPL2** | `.txt` | Décimos de segundo | Itálico aplicado à linha inteira | Mesclagem |
+| **TMPlayer** | `.txt` | Segundos inteiros, somente início | Somente texto | Nenhuma |
+| **TTML (IMSC1)** | `.ttml` | Milissegundos ou quadros | Fonte, tamanho, cores e contorno de cada estilo; caixa opaca; negrito, itálico, sublinhado, tachado e cores do texto; faixa superior, central ou inferior conforme o alinhamento | **Estilo de texto temporizado da Netflix** (desligado), **Tempos em quadros** (desligado), **Idioma** |
+| **DFXP** | `.dfxp` | Como TTML | Como TTML | Como TTML |
+| **Texto temporizado do YouTube (srv3)** | `.ytt` | Milissegundos | Tudo o que o YTSubConverter 1.6.5 suporta: veja [Texto temporizado do YouTube (srv3)](#youtube-timed-text-srv3) | Opções por estilo |
+
+- **Mesclar linhas sobrepostas em uma legenda:** onde há sobreposição, o intervalo é cortado em cada início e fim, e cada trecho vira uma legenda com as linhas presentes na tela naquele instante. Linhas do topo vêm primeiro, depois meio, depois base.
+- **Taxa de quadros** (MicroDVD, e TTML ou DFXP em quadros) começa pela última taxa usada neste arquivo, ou pela do vídeo aberto, ou por 23.976. Com um vídeo aberto, **Usar taxa de quadros do vídeo** restaura o valor do vídeo.
+- **Texto simples** com **Tempos inicial e final** coloca os tempos antes do texto, separados por tabulação.
+- **TTML (IMSC1)** e **DFXP** são ambos documentos TTML; TTML declara ainda o perfil de texto IMSC1. Cada estilo usado vira um estilo TTML com fonte, tamanho, cores e contorno até a espessura permitida pelo IMSC1 (TTML não suporta sombra). Cada linha vai para a faixa superior, central ou inferior conforme o alinhamento — à esquerda, ao centro ou à direita. Linhas com `\pos` ficam na faixa onde a posição cai.
+- **Tempos em quadros** grava tempos como números de quadro na **Taxa de quadros** informada. **Idioma** recebe um código como `en` ou `pt-BR` e pode ficar vazio.
+- **Estilo de texto temporizado da Netflix** aplica as regras mais rígidas da Netflix: tempos em quadros, texto branco na fonte e tamanho padrão, centralizado no topo ou na base e apenas itálico. O relatório lista cores, negrito, sublinhado, tachado e posições removidos ou deslocados.
+- **TMPlayer** não tem tempo final, então linhas sobrepostas são sempre mescladas e uma legenda vazia limpa a tela quando nenhuma linha vem logo em seguida.
+
+Plugins podem adicionar formatos extras. Eles aparecem abaixo dos formatos nativos com o nome do plugin entre parênteses, e o próprio plugin gera o arquivo.
+
+## Codificação [#encoding]
+
+**Codificação** — disponível para SRT, YouTube SBV, Texto simples, MicroDVD, MPL2 e TMPlayer — grava o arquivo em outra codificação de caracteres. Começa em UTF-8 e oferece as mesmas opções de [Reabrir com codificação](/pt/docs/basics/files-and-formats#files-that-arent-utf-8), como Shift-JIS ou Windows-1252. WebVTT, TTML, DFXP, srv3 e o salvamento em ASS usam sempre UTF-8.
+
+- Arquivos UTF-16 começam com marca de ordem de bytes (BOM).
+- Se a codificação escolhida não comportar algum caractere do arquivo, nada é gravado ainda: o HikariSub pergunta antes (como "Shift-JIS não comporta todos os caracteres deste arquivo") e lista até 40 deles. **Gravar mesmo assim** troca cada caractere incompatível pelo substituto da codificação; **Cancelar** interrompe sem gravar.
+- A codificação fica salva junto com as demais escolhas de exportação do arquivo.
+
+## Antes de exportar [#before-export]
+
+**Antes de exportar** executa etapas sobre uma cópia do documento antes da gravação, como os filtros de exportação do Aegisub. O arquivo aberto não é alterado.
+
+| Etapa | Ação | Filtro no Aegisub |
+| --- | --- | --- |
+| **Aplicar modelo de karaokê** | Executa os [modelos de karaokê](/pt/docs/karaoke/templater) do arquivo | Karaoke template |
+| **Transformar taxa de quadros** | Converte cada tempo dos quadros da **Taxa de quadros de entrada** para os da **Taxa de quadros de saída** (**Constante** ou **Variável**, do vídeo ou dos códigos de tempo). **Inverter transformação** troca entrada e saída | Transform Framerate |
+| **Remover tags** | Remove os tipos de tags selecionados | Clean Tags |
+| **Definir estilos desconhecidos como Default** | Atribui o estilo Default a linhas cujo estilo não existe | Fix Styles |
+
+Filtros de exportação de scripts carregados também entram como etapas com suas próprias opções.
+
+O menu da linha oferece **Sem etapas**, suas receitas e as do projeto, **Deste arquivo (Aegisub)**, **Salvar receita…** e **Gerenciar receitas…**. **Adicionar etapas** abre uma nova lista com todas as etapas desligadas.
+
+Cada etapa tem uma caixa de seleção para ativá-la, com os ajustes logo abaixo; **Mover para cima**, **Mover para baixo** e **Mover para o topo** definem a ordem. **Deste arquivo (Aegisub)** carrega a lista de filtros salva pelo Aegisub no arquivo; após uma exportação que rodou etapas, o próximo salvamento grava as etapas ativas sob os nomes do Aegisub para manter compatibilidade.
+
+Uma receita guarda uma lista nomeada de etapas e configurações, independente do formato. **Salvar receita…** salva em suas receitas ou, em um projeto, nas [do projeto](/pt/docs/basics/project-tiers). Com linhas **Selecionadas** ou **Exibidas**, linhas geradas pelas etapas (como as de um modelo) também entram na saída.
+
+Se uma etapa falhar, a exportação para sem gravar nada e sem alterar o arquivo. **Desativar e exportar** exporta sem ela. Etapas de scripts que não estejam carregados são ignoradas e a exportação prossegue; etapas de script não podem rodar enquanto uma macro estiver em execução. O relatório lista as etapas executadas. Formatos adicionados por plugins não executam etapas.
+
+## Texto temporizado do YouTube (srv3) [#youtube-timed-text-srv3]
+
+O srv3 é o formato de texto temporizado exibido pelo YouTube com estilos, cores e posições. O HikariSub gera esse formato com um porte do [YTSubConverter](https://github.com/arcusmaximus/YTSubConverter) 1.6.5 (MIT, creditado em **Ajuda › Sobre**), produzindo arquivos byte a byte iguais aos do YTSubConverter. As linhas saem como aparecem no vídeo. Fontes e gráficos anexados ao arquivo não são exportados, e as regras de [O que entra na exportação](#what-goes-out) não se aplicam. Se o YTSubConverter recusar o arquivo, nada é gravado e a janela explica o motivo.
+
+### Opções de estilo [#style-options]
+
+Com srv3 escolhido, **Opções** lista uma linha para cada estilo usado pelas linhas selecionadas. **Mostrar todos os estilos** exibe os demais.
+
+- **Sombra:** como o YouTube desenha a sombra do estilo — **Brilho**, **Suave**, **Forte** ou **Chanfro**, podendo combinar mais de um. Ficam esmaecidos quando a Sombra do estilo é 0. Contornos sempre saem como brilho.
+- **Karaokê**, definindo as cores de texto, contorno e sombra da palavra atual, ou sem cor.
+- Estilos com nomes nativos do YTSubConverter, como `YTGlow`, já herdam as opções daquele estilo e exibem o selo **YTSubConverter**. Os demais começam com sombra suave e sem karaokê, como no YTSubConverter. Um ponto indicador e o botão **Redefinir** marcam linhas alteradas.
+
+**Exportar** grava as opções modificadas no arquivo de legendas em uma única etapa de desfazer (*Opções de estilo srv3*), marcando o documento como alterado. A janela informa quantos estilos mudaram. **Cancelar** descarta as alterações. Renomear, excluir ou duplicar um estilo no Gerenciador de estilos ou no painel Estilos leva essas opções junto. O Aegisub e o libass as ignoram e as preservam ao salvar. Em arquivos `.hss`, estilos vindos de arquivos incluídos mantêm as opções de seu próprio arquivo.
+
+### Abrir arquivos srv3 [#opening-srv3-files]
+
+**Arquivo › Abrir legendas…** também abre `.ytt` e `.srv3`: basta escolher **Texto temporizado do YouTube (\*.ytt \*.srv3)** no seletor. Eles também abrem pela [linha de comando](/pt/docs/reference/command-line#files) ou arrastando para a janela. O HikariSub converte o arquivo de volta para ASS exatamente como o YTSubConverter 1.6.5:
+
+- Os dez estilos `YT` do YTSubConverter, em 1280×720.
+- Fontes, tamanhos, negrito, itálico, sublinhado, cores e transparência como tags, e posições de janela como `\an` e `\pos`.
+- Texto vertical e da direita para a esquerda como `\ytvert` e `\ytdir`, ruby como `\ytruby`, subscrito e sobrescrito como `\ytsub` e `\ytsup`, e temporização de karaokê como `\k`.
+
+Os tempos são ajustados aos limites de quadro, e linhas sobrepostas voltam divididas como o YTSubConverter grava. Ao exportar e reabrir, cada linha preserva texto, tempos com precisão de até um quadro, negrito, itálico, sublinhado e cores.
+
+O arquivo abre como um novo documento ASS não salvo, assim como ao importar [letras](/pt/docs/basics/files-and-formats#opening), sem alterar o `.ytt` original. Salvar pergunta onde gravar o `.ass` sugerindo o mesmo nome: `clip.ytt` vira `clip.ass`.
+
+Se o YTSubConverter não conseguir ler o arquivo, nada abre e uma mensagem explica o motivo (*Não foi possível importar clip.ytt como texto temporizado do YouTube.*), como XML corrompido, cor inválida ou sequência ruby malformada. Arquivos com declaração de tipo de documento (DOCTYPE) também são recusados.
+
+## O que entra na exportação [#what-goes-out]
+
+- Somente linhas de diálogo. Comentários são ignorados.
+- Linhas sem conteúdo visível (como desenhos ou texto vazio) e linhas sem duração são ignoradas. Texto simples mantém linhas sem duração, pois não registra tempos.
+- Formatos temporizados ordenam as linhas pelo tempo inicial. Texto simples preserva a ordem do arquivo.
+- `\N` inicia nova linha: `|` em MicroDVD, MPL2 e TMPlayer, e espaço em Texto simples. `\n` vira espaço, ou nova linha quando o [Estilo de quebra](/pt/docs/basics/files-and-formats#the-files-properties) do arquivo é **2: Sem quebra**. `\h` vira espaço não separável.
+- Comentários entre chaves sem tags são removidos. Espaços no início e fim de cada linha interna são aparados e linhas vazias são removidas, porque uma linha em branco encerra a legenda em SRT, WebVTT e SBV.
+- Tags de karaokê são removidas mantendo o texto. WebVTT com **Temporização de karaokê** preserva o tempo de cada sílaba.
+
+## O que cada exportação não conseguiu manter [#what-each-export-couldnt-keep]
+
+Após gravar, a janela mostra quantas linhas foram exportadas e quantas foram ignoradas. Abaixo, lista cada linha que perdeu algum recurso ou sofreu aproximação, com o número da linha. Clique em um item para selecionar a linha na grade.
+
+| O relatório informa | Quando a linha tem |
+| --- | --- |
+| Desenho removido | Um desenho (`\p1` em diante) |
+| Recorte removido | `\clip` ou `\iclip` |
+| Animação (`\t`) removida | `\t` |
+| Movimento removido | `\move`. Em WebVTT aparece **Movimento mantido como posição inicial** |
+| Fade removido | `\fad` ou `\fade` |
+| Rotação ou inclinação removida | `\org`, ou rotação ou inclinação diferente de 0 |
+| Tags de fonte, tamanho, escala ou espaçamento removidas | `\fn`, `\fs`, `\fscx`, `\fscy` ou `\fsp` |
+| Borda, sombra, desfoque, transparência ou outras cores removidas | Bordas, sombras, `\be`, `\blur`, transparência, `\2c`, `\3c` ou `\4c` |
+| Cor do texto removida | `\c` ou `\1c`, quando o formato ou as opções não suportam |
+| Algumas tags de negrito, itálico, sublinhado ou tachado removidas | `\b`, `\i`, `\u` ou `\s`, quando o formato não suporta. SRT e WebVTT perdem apenas tachado |
+| Posição ou alinhamento removido | `\pos`, ou alinhamento diferente de inferior central, quando o formato ou as opções não suportam |
+| Posição aproximada para a região mais próxima | Em TTML e DFXP, `\pos` ou margens diferentes das usadas pela maioria das linhas. No estilo Netflix, também linhas movidas para o topo ou a base |
+| Temporização de karaokê removida | Tags de karaokê, exceto em WebVTT com **Temporização de karaokê** |
+| Efeito de rolagem removido | Efeito `Banner;`, `Scroll up;` ou `Scroll down;` |
+| Mesclada com linhas sobrepostas | Uma legenda compartilhada com outra linha sobreposta |
+
+Para srv3, o relatório lista tudo o que o YTSubConverter ignora: desenhos, recortes, rotação e `\org`, `\fscx`, `\fscy` e `\fsp`, tags de borda, sombra e desfoque, `\s1`, `\a`, `\kf`, `\ko` e `\K`, além dos efeitos Banner e Scroll.
+
+**Fechar** fecha a janela. **Copiar lista** copia o relatório, e **Mostrar arquivo** revela o arquivo exportado na pasta.

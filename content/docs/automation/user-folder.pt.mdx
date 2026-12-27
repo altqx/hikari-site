@@ -1,0 +1,193 @@
+---
+title: "A pasta do usuário"
+description: "Encontre a pasta do usuário do HikariSub, veja o que cada arquivo e subpasta guarda e faça backup ou migre sua configuração."
+---
+
+import helpMenuLight from './images/help-open-user-folder-light.webp';
+import helpMenuDark from './images/help-open-user-folder-dark.webp';
+
+Suas configurações, atalhos, scripts e módulos de automação, dicionários, catálogos, layouts salvos e salvamentos automáticos ficam reunidos em uma única **pasta do usuário**. Fazer backup dessa pasta salva toda a configuração. Atualizar ou desinstalar o HikariSub nunca apaga essa pasta.
+
+Em scripts de automação, `?user` aponta para essa pasta, como no Aegisub.
+
+## Onde ela fica [#where-it-is]
+
+| Instalação | Pasta do usuário |
+| --- | --- |
+| Instalador do Windows | `%APPDATA%\HikariSub` |
+| Linux: AppImage, deb, rpm | `~/.config/hikarisub`, ou `$XDG_CONFIG_HOME/hikarisub` se definida |
+| Linux: Flatpak | `~/.var/app/io.github.altqx.HikariSub/config/hikarisub` |
+| Cópia portátil (zip ou tar.gz) | `user` dentro da pasta descompactada |
+
+Abra a pasta em **Ajuda › Abrir pasta do usuário**, em **Arquivo › Configurações › Geral › Pastas › Pasta do usuário** (**Abrir**) ou em **Abrir pasta** na etapa **Seus arquivos** da [janela de primeiros passos](/pt/docs/get-started/getting-started-window#your-files).
+
+<figure>
+  <ThemedImage
+    light={helpMenuLight}
+    dark={helpMenuDark}
+    alt="Menu Ajuda aberto sobre a página Início: Primeiros passos, Guia do usuário em F1, Novidades, Relatar um problema…, Abrir pasta do usuário (em destaque), Verificar atualizações, Sobre e Créditos"
+    width={640}
+    height={290}
+    className="rounded-lg border"
+  />
+  <figcaption>Ajuda › Abrir pasta do usuário.</figcaption>
+</figure>
+
+Índices de vídeo e caches de áudio ficam fora da pasta do usuário porque o HikariSub consegue recriá-los: `%LOCALAPPDATA%\HikariSub\cache` no Windows e `~/.cache/hikarisub` no Linux (inclusive em cópias portáteis). Essa pasta de cache também armazena [relatórios de falha e travamento](/pt/docs/help/reporting-problems#crash-and-freeze-reports) e [dados de uso](/pt/docs/help/what-is-sent) na fila de envio.
+
+Para alterar o local, inicie o HikariSub com a variável `HIKARISUB_USER_DIR` apontando para outra pasta.
+
+## O que há nela [#whats-in-it]
+
+```text
+settings.toml           suas configurações
+hotkeys.toml            seus atalhos
+state.json              estado lembrado pelo HikariSub: posições de janela, arquivos recentes e mais
+layout.json             o layout atual dos painéis
+last-session.json       a última sessão
+shapes.toml             suas formas de Editar formas
+tags.toml               suas tags de Editar tags
+AGENTS.md               suas instruções para o agente, se criadas
+ai/                     dados da IA do HikariSub: conversas, token MCP e mais
+  skills/               suas habilidades para o agente, uma pasta por habilidade com um SKILL.md
+  scripts/              scripts Lua escritos pelo agente e executados por você
+automation/
+  autoload/             scripts carregados ao iniciar: os integrados e os seus
+  include/              módulos carregados pelos scripts com require
+dictionaries/           dicionários ortográficos (.dic e .aff) e UserDic.udic
+Harper/                 dicionário e dados do verificador gramatical, mantidos pelo harper-ls
+Import/                 cópias da importação de configurações da versão anterior, para Reverter…
+ReplaceBackup/          cópias de segurança feitas antes de Substituir em arquivos alterar arquivos
+catalogs/               catálogos de estilos (.sty) e fonts.toml, seus catálogos de fontes
+presets/                layouts.json, seus layouts salvos
+node-effects/           sua biblioteca de efeitos de nós: um arquivo por grafo, de Salvar na biblioteca
+recovery/               cópias de salvamento automático e salvamentos anteriores em saves/
+automation-backup-<date>/  suas antigas pastas automation e config, criadas na redefinição da pasta de automação
+config/  cache/         dados mantidos por scripts, incluindo configurações e feeds do DependencyControl
+log/  temp/  autosave/  pastas onde scripts gravam arquivos
+.bundled-files          versão integrada de origem de cada arquivo copiado
+.old-folders            oculto: marca que as pastas antigas já foram movidas para não repetir
+.automation-reset       oculto: marca que a redefinição da pasta de automação já rodou
+```
+
+Alguns itens só aparecem depois de usar o recurso correspondente. Instalações atualizadas podem conter ainda cópias `.old` de versões antigas, como `hikari.ini.old` ou `ShapesSettings.txt.old`.
+
+[Reverter…](/pt/docs/get-started/moving-from-legacy) lê de `Import`, e [Substituir em arquivos](/pt/docs/basics/find-and-replace#searching-a-folder) salva cópias em `ReplaceBackup` (apague backups antigos dessa pasta quando não precisar mais deles). Deixe `.old-folders` no lugar para que o HikariSub não repita a [migração de pastas](#moving-in-from-earlier-versions). `node-effects` guarda a [biblioteca de efeitos de nós](/pt/docs/karaoke/node-effects#the-library), onde **Salvar na biblioteca** grava `<name>.json` e **Da biblioteca…** carrega grafos.
+
+Coloque scripts pessoais de carregamento automático em `automation/autoload` e dicionários Hunspell extras (`.dic` e `.aff`) em `dictionaries`. Veja [Escrever scripts](/pt/docs/automation/writing-scripts#where-scripts-live) e [Ortografia](/pt/docs/checking/spelling#dictionaries).
+
+## Arquivos de configurações [#settings-files]
+
+As configurações ficam divididas em três arquivos, cada um armazenando apenas valores diferentes do padrão:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `settings.toml` | Suas preferências: páginas de Configurações, botões de tags, barra de ferramentas e predefinições de caixas de diálogo de scripts |
+| `hotkeys.toml` | Atalhos alterados por escopo: `[global]`, `[grid]`, `[editor]`, `[video]`, `[audio]` e `[automation]` para scripts |
+| `state.json` | Estado lembrado da interface: posições de janelas e caixas de diálogo, pastas de seletores, arquivos recentes, buscas, cores, últimas respostas de scripts, atualizações ignoradas e ID de dados de uso |
+
+Cada arquivo começa com `version = 1` (`"version": 1` em `state.json`). Em `settings.toml`, chaves com ponto viram seções, então `audio.cacheFilesLimit` fica como `cacheFilesLimit` dentro de `[audio]`. Em `hotkeys.toml`, cada linha associa um comando ao atalho e traz um comentário com o nome do comando:
+
+```toml
+[global]
+GLOBAL_SAVE_SUBS = "Ctrl+Shift+S"  # Save
+```
+
+`""` remove um atalho padrão. Cada comando aceita um atalho por janela; se houver uma lista, apenas a primeira entrada é usada e o Registro lista o restante como ignorado. Alterar atalhos em **Arquivo › Configurações › Atalhos** costuma ser mais prático; veja [Atalhos](/pt/docs/customize/hotkeys).
+
+### Editar manualmente [#editing-them-by-hand]
+
+O HikariSub monitora `settings.toml` e aplica edições na hora sem reiniciar, atualizando também a janela Configurações. **Abrir arquivo de configurações** em **Arquivo › Configurações** abre `settings.toml` (ou `hotkeys.toml` na página **Atalhos**). O HikariSub remove comentários personalizados na próxima vez que grava o arquivo, preservando chaves desconhecidas.
+
+Se uma edição salva introduzir erro de sintaxe em `settings.toml`, o HikariSub mantém os últimos valores válidos, exibe "settings.toml tem um erro na linha N." na janela Configurações e segura edições feitas pela interface até o arquivo voltar a ser válido.
+
+Apenas `settings.toml` é monitorado. Edite `hotkeys.toml` e `state.json` com o HikariSub fechado, senão o aplicativo em execução sobrescreve suas alterações com os dados da memória.
+
+Se algum desses arquivos falhar na leitura ao iniciar (incluindo falta de `version` ou versão maior que `1`), o HikariSub nunca sobrescreve o arquivo. Ele renomeia para `settings.toml.broken` (ou `.broken-2` etc.), volta aos padrões e mostra um aviso explicando que o arquivo foi preservado como `.broken`, com detalhes de linha e coluna. Feche o HikariSub, corrija o arquivo e devolva o nome original.
+
+### Vindo do hikari.ini [#from-hikariini]
+
+Versões antigas guardavam configurações e atalhos em `hikari.ini`. Na primeira inicialização de uma versão mais recente sem `settings.toml`, o HikariSub converte `hikari.ini` uma única vez nos três arquivos, renomeia o original para `hikari.ini.old` e registra "Configurações migradas de hikari.ini para settings.toml, hotkeys.toml e state.json. Um backup foi mantido como hikari.ini.old." Apague `hikari.ini.old` depois de conferir que tudo está certo.
+
+**Arquivo › Configurações › Geral › Versão anterior › Importar configurações…** continua importando configurações do HikariSub 0.0.x para esses arquivos e também lê atalhos do Aegisub; veja [Atalhos do Aegisub](/pt/docs/get-started/moving-from-legacy#shortcuts-from-aegisub).
+
+### Arquivos de listas [#list-files]
+
+Listas salvas também usam TOML com `version = 1`:
+
+| Arquivo | Conteúdo | Era |
+| --- | --- | --- |
+| `shapes.toml` | Formas de [Editar formas](/pt/docs/typesetting/shapes-and-tags-editors), um bloco `[[shape]]` por item | `ShapesSettings.txt` |
+| `tags.toml` | Tags de [Editar tags](/pt/docs/typesetting/shapes-and-tags-editors), um bloco `[[tag]]` por item | `AllTagsSettings.txt` |
+| `catalogs/fonts.toml` | [Catálogos de fontes](/pt/docs/typesetting/fonts#where-catalogues-are-kept), um bloco `[[catalog]]` por item, com cópias de segurança de `fonts.autosave-0.toml` a `fonts.autosave-2.toml` | `FontCatalogs.txt` e `FontCatalogsAutosave0.txt` a `2.txt` |
+
+Quando um arquivo TOML de lista não existe, o HikariSub converte o arquivo `.txt` correspondente uma vez ao iniciar, renomeia o antigo com `.old` (como `ShapesSettings.txt.old`) e registra a migração. Se o arquivo antigo falhar na leitura, fica intacto, os padrões são carregados e a conversão tenta de novo na próxima inicialização.
+
+Edite arquivos de listas apenas com o HikariSub fechado. Arquivos ilegíveis seguem o mesmo fluxo de recuperação `.broken`. Se um arquivo de lista ficar ilegível com o HikariSub aberto, o próximo salvamento move o arquivo com erro para `.broken` e grava a lista da memória acompanhada de um aviso.
+
+## Scripts e dicionários integrados [#bundled-scripts-and-dictionaries]
+
+O HikariSub copia seus scripts, módulos e dicionários ortográficos integrados para a pasta do usuário para permitir edições e atualizações pelo [DependencyControl](/pt/docs/automation/dependencycontrol). A cada inicialização, compara os arquivos integrados com as cópias da pasta do usuário:
+
+- Arquivos ausentes são copiados de volta. Para desativar um script integrado sem apagá-lo, desmarque a caixa dele no [painel Automação](/pt/docs/automation/automation-panel#script-rows).
+- Arquivos intactos são substituídos quando o HikariSub traz uma versão mais nova.
+- Arquivos editados por você ou atualizados pelo DependencyControl são mantidos, com uma anotação única no Registro informando que a cópia alterada foi preservada.
+- Arquivos removidos de uma versão nova são apagados se estiverem intactos, ou mantidos se tiverem sido editados.
+
+Para restaurar um arquivo integrado modificado, retire sua cópia da pasta do usuário e reinicie o HikariSub.
+
+O HikariSub também consulta a pasta do programa depois da pasta do usuário, então sua cópia tem prioridade sobre a cópia de mesmo nome no programa. O [dicionário de furigana](/pt/docs/karaoke/furigana#the-reading-dictionary) não é copiado e permanece na pasta do programa.
+
+## Migração de versões anteriores [#moving-in-from-earlier-versions]
+
+Versões anteriores dividiam os arquivos do usuário em duas pastas:
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Configurações | `%LOCALAPPDATA%\HikariSub\HikariSub` | `~/.config/HikariSub/HikariSub` |
+| Dados: salvamentos automáticos e scripts | `%APPDATA%\HikariSub\HikariSub` | `~/.local/share/HikariSub/HikariSub` |
+
+Na primeira vez que o HikariSub inicia com uma pasta do usuário sem configurações (`settings.toml`, `hikari.ini` ou `hikari.ini.old`), ele migra essas pastas uma vez e mostra um aviso com as pastas de origem em **Detalhes**:
+
+- `hikari.ini` é convertido [como descrito acima](#from-hikariini). `Dictionary` vai para `dictionaries`, `Catalog` e catálogos de fontes vão para `catalogs`, layouts salvos vão para `presets`, `Recovery` vai para `recovery`, e o conteúdo da pasta Automation sobe para o nível principal com `automation/Autoload` e `Include` mesclados em `autoload` e `include`.
+- Índices de vídeo e caches de áudio vão para a pasta de cache.
+- Qualquer arquivo que conflite com um arquivo já existente na pasta do usuário fica onde estava e aparece em **Não movidos** dentro de **Detalhes**.
+- Arquivos antigos do DependencyControl permanecem onde estavam, pois o HikariSub inclui uma versão mais recente.
+- Pastas antigas vazias são removidas. O que sobrar não é mais usado e pode ser apagado após conferência. No Windows, a antiga pasta de dados ficava dentro da nova pasta do usuário, então uma subpasta `HikariSub` remanescente pode conter arquivos pulados.
+
+Cópias portáteis e execuções com `HIKARISUB_USER_DIR` pulam essa migração. Pastas do HikariSub 0.0.x nunca são movidas nem alteradas; importe-as em **Arquivo › Configurações › Geral › Versão anterior › Importar configurações…** (veja [Migrando do legado](/pt/docs/get-started/moving-from-legacy)).
+
+## Redefinição da pasta de automação [#the-automation-folder-reset]
+
+O HikariSub 0.1.0-beta.4 faz uma redefinição única das pastas `automation` e `config` porque o gerador de modelos de karaokê e vários scripts passaram a ser integrados, e cópias antigas poderiam conflitar com eles.
+
+Na primeira inicialização da 0.1.0-beta.4 ou posterior, o HikariSub move as pastas `automation` e `config` existentes para `automation-backup-<date>` na pasta do usuário (adicionando `-2`, `-3` etc. se o nome já existir), cria uma nova pasta `automation` preenchida com os scripts integrados e deixa o restante intacto. Nada é apagado. Se a pasta continha apenas os scripts integrados do HikariSub, eles são atualizados sem criar backup nem exibir caixa de diálogo.
+
+Quando arquivos personalizados foram movidos, a janela *Pasta de automação redefinida* lista os itens em **Movidos** e exibe o caminho em **Backup** com **Abrir pasta de backup** e **OK**:
+
+- Se o DependencyControl tinha scripts instalados, **Reinstalar** (mostrando a quantidade) reinstala esses scripts e suas bibliotecas nas versões atuais, exibindo o progresso por script e **Tentar novamente** em caso de falha.
+- Scripts substituídos por recursos nativos aparecem em **Agora integrados**, indicando o comando integrado correspondente, e não são reinstalados.
+- Scripts copiados manualmente ficam na pasta de backup; copie de volta apenas os que ainda precisar.
+
+Um marcador oculto `.automation-reset` garante que a redefinição ocorra uma só vez, mesmo após reinstalações ou redefinições de configurações. Se mover as pastas falhar, nada muda, a caixa exibe *Pasta de automação não redefinida* com o motivo e o HikariSub tenta de novo na próxima inicialização.
+
+## Fazer backup e mover para outro computador [#backing-up-and-moving-to-another-computer]
+
+1. Feche o HikariSub.
+2. Copie a pasta do usuário inteira, incluindo arquivos ocultos.
+3. No computador de destino, feche o HikariSub e substitua a pasta do usuário dele pela sua cópia.
+
+Mantenha `.bundled-files` no backup; sem ele, arquivos integrados de uma versão antiga parecem edições locais e deixam de receber atualizações.
+
+Em uma cópia portátil, copie a pasta `user` para dentro da pasta descompactada da nova versão.
+
+## Quando algo dá errado [#when-something-goes-wrong]
+
+| Problema | O que fazer |
+| --- | --- |
+| Após uma atualização, as configurações voltaram aos padrões | Cópias portáteis não migram arquivos de pastas antigas, e a migração pula pastas do usuário que já têm configurações. Copie os arquivos manualmente com o HikariSub fechado |
+| Um aviso informa erro de leitura em `settings.toml` (ou outro arquivo de configurações/lista) | O arquivo tem um erro de sintaxe; veja [Editar manualmente](#editing-them-by-hand) |
+| O aviso informa que alguns itens permaneceram onde estavam | A pasta do usuário já tinha arquivos com aqueles nomes. Confira **Não movidos** em **Detalhes** e copie o que precisar |
+| Um script integrado editado não recebe correções do HikariSub | Cópias modificadas são preservadas; mova a sua para fora da pasta do usuário e reinicie para restaurar a versão integrada |
+| Um script integrado apagado volta a aparecer | A inicialização restaura arquivos integrados ausentes. Desmarque a caixa dele no [painel Automação](/pt/docs/automation/automation-panel#script-rows) |
+| O Registro informa erro ao copiar um arquivo integrado para a pasta do usuário | Verifique o espaço em disco e as permissões de gravação da pasta; o HikariSub tenta novamente na próxima inicialização |

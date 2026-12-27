@@ -1,0 +1,147 @@
+---
+title: "Temporizador de kanji"
+description: "Copie a temporização de karaokê das linhas em romaji para as linhas em kanji de uma música inteira."
+---
+
+import kanjiTimerLight from './images/kanji-timer-light.webp';
+import kanjiTimerDark from './images/kanji-timer-dark.webp';
+
+Quando uma música já tem linhas em romaji temporizadas (com tags `\k`) e linhas correspondentes em kanji, o Temporizador de kanji copia essa temporização. Basta parear as sílabas em romaji com cada trecho em kanji, e o HikariSub soma as durações em uma única tag de karaokê por grupo.
+
+As linhas em romaji e em kanji precisam usar estilos separados (como *Song romaji* e *Song kanji*). Todo o pareamento acontece em uma única janela, e nada altera as legendas até clicar em **Aplicar**.
+
+## Abrindo a janela [#opening-the-window]
+
+Abra **Legendas › Temporizador de kanji** (sem atalho padrão; atribua um em **Arquivo › Configurações › Atalhos**).
+
+Ao abrir pela primeira vez, o HikariSub tenta identificar os dois estilos: **Romaji** escolhe o estilo com mais linhas contendo `\k`, e **Kanji** escolhe o primeiro outro estilo cujo nome contenha *kanji* ou *jp* (ou o próximo estilo com linhas). Trocar qualquer um dos estilos reinicia o agrupamento e descarta pares ainda não aplicados.
+
+<figure>
+  <ThemedImage
+    light={kanjiTimerLight}
+    dark={kanjiTimerDark}
+    alt="O Temporizador de kanji: estilos e opções no topo, lista de pares de linhas à esquerda e, à direita, as sílabas do par atual sobre seus kanji, a linha Resultado e as dicas de teclado"
+    width={976}
+    height={512}
+    className="rounded-lg border"
+  />
+  <figcaption>Quatro grupos do terceiro par estão vinculados, e 聞, o quinto de oito, é o grupo atual. Destaque múltiplo (#) e Furigana estão desligados.</figcaption>
+</figure>
+
+A faixa superior reúne os dois seletores de estilo junto de **Sugerir agrupamentos**, **Destaque múltiplo (#)** e **Furigana**. A coluna esquerda lista todos os pares de linhas e seus estados. O painel direito exibe a temporização em romaji do par atual, as sílabas acima dos kanji e a prévia de **Resultado** com a duração total.
+
+## Como as linhas são pareadas [#how-lines-pair]
+
+As linhas são pareadas por sobreposição de tempo: cada linha em romaji corresponde à linha em kanji com a qual mais se sobrepõe, enquanto linhas sem par aparecem sozinhas. Se as linhas em kanji não estiverem temporizadas e não houver sobreposição, o pareamento segue a ordem do arquivo.
+
+Linhas vazias e linhas `fx` do gerador de modelos são ignoradas.
+
+| Estado | Significado |
+| --- | --- |
+| Sugerida | Sugestão pronta para aceitar |
+| Verificar | A sugestão precisa de revisão (um grupo sem kanji, ou kanji sobrando) |
+| Pendente | Sugerir agrupamentos está desligado e o par ainda não foi concluído |
+| Concluída | Aceita na janela, aguardando Aplicar |
+| Aplicada | Já gravada nas legendas |
+| Alterada | As linhas de origem mudaram depois de o par ficar pronto; reagrupe-o |
+| Sem linha de kanji, Sem linha de romaji | A linha não tem par |
+
+O par ativo exibe seu progresso no lugar do estado (como *5 de 8 grupos*). Clique em qualquer par com ambas as linhas para abri-lo.
+
+## Agrupando uma linha [#grouping-a-line]
+
+Cada grupo vincula uma ou mais sílabas em romaji aos kanji cantados nelas. Com **Sugerir agrupamentos** ativado (padrão), o HikariSub propõe grupos para a linha inteira, destacando o grupo atual e contornando as demais sugestões com tracejado. Com ele desligado, cada grupo começa com uma sílaba e um caractere.
+
+Ajuste o grupo atual e vincule-o para avançar ao próximo:
+
+| Tecla | O que faz |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Adiciona ou remove uma sílaba do grupo atual |
+| <kbd>→</kbd> <kbd>←</kbd> | Adiciona ou remove um kanji do grupo atual |
+| <kbd>Enter</kbd> | Vincula o grupo, ou aceita a linha quando todas as sílabas estiverem vinculadas |
+| <kbd>Backspace</kbd> | Desvincula o último grupo vinculado |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Aceita a linha usando o restante da sugestão |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Desfaz a última alteração na janela |
+
+Também é possível clicar: clicar em uma sílaba ou kanji não vinculado encerra o grupo atual ali, e clicar em um grupo já vinculado reabre esse grupo (desvinculando-o junto com tudo o que vem depois). Os botões **Vincular**, **Desvincular** e **Aceitar linha** executam os mesmos comandos do teclado.
+
+Abaixo da faixa, o HikariSub mostra o grupo ativo e sua leitura em hiragana (como *聞 ← ki (き) · 22 cs*).
+
+Quando uma sílaba não tiver kanji restante, vincule-a sozinha como grupo *vazio*; sua duração é gravada logo antes da tag do grupo seguinte. **Aceitar linha** aceita o restante de uma sugestão apenas quando não há grupos vazios, portanto vincule grupos vazios manualmente. Kanji que sobrarem após o último grupo entram nesse grupo final.
+
+**Pular linha de romaji** e **Pular linha de kanji** excluem uma linha sem par do pareamento para que a linha mantida possa formar outro par. **Anterior** volta ao par anterior exatamente como estava.
+
+**Aplicar** salva os pulos nas legendas para que sobrevivam ao reabrir o arquivo ou ao passar pelo Aegisub 3.4+. Linhas puladas exibem **Parear novamente** para restaurá-las no próximo **Aplicar**.
+
+### Espaços [#spaces]
+
+Espaços nunca contam como caracteres nem como sílabas. Isso vale para espaços comuns, espaços de largura total, espaços inquebráveis, tabulações, `\h`, `\N` e `\n`.
+
+- Na linha em kanji, espaços separam kanji vizinhos sem serem absorvidos por um grupo; <kbd>→</kbd> passa direto por cima deles.
+- Na linha em romaji, uma sílaba contendo apenas espaço entra no grupo sugerido anterior (ou no primeiro grupo, se vier no começo) e soma sua duração ali. Com **Sugerir agrupamentos** desligado, inclua-a manualmente em um grupo.
+- As linhas gravadas preservam todos os espaços no lugar, inclusive espaços iniciais, finais e consecutivos.
+
+```
+Romaji  {\k20}ki{\k20}mi{\k30}no
+Kanji   君 の
+Result  {\k40}君 {\k30}の
+```
+
+## Aceitando e aplicando [#accepting-and-applying]
+
+Aceitar uma linha marca o par como Concluída e avança para o próximo par pendente. **Aceitar todas as sugestões** marca cada par *Sugerida* como Concluída, deixando pares *Verificar* para revisão manual.
+
+**Aplicar** grava o texto em kanji de todos os pares marcados como Concluída nas legendas em uma única etapa de desfazer (*Temporização de kanji*) e mantém a janela aberta. Os tempos inicial e final das linhas não mudam.
+
+Fechar a janela com pares Concluída ainda não aplicados pergunta se deseja **Aplicar**, **Descartar** ou **Cancelar**. Fechar o arquivo de legendas também pergunta, mesmo sem outras alterações pendentes (**Salvar** aplica antes de salvar).
+
+Você pode continuar editando as legendas com a janela aberta: alterar qualquer uma das linhas de um par Concluída marca o par como *Alterada*. Com várias abas abertas, cada documento guarda seus próprios pares e agrupamentos.
+
+## O que é gravado [#what-it-writes]
+
+Cada grupo recebe uma tag de karaokê antes do seu primeiro kanji, somando as durações de suas sílabas e mantendo o tipo de tag da primeira sílaba (`\kf` continua `\kf`). Tags de karaokê anteriores na linha em kanji são substituídas; as demais tags permanecem intactas.
+
+```
+Romaji  {\k18}ki{\k22}mi {\k30}no {\k20}ko{\k25}e {\k35}ga {\k22}ki{\k18}ko{\k20}e{\k60}ru
+Kanji   君の声が聞こえる
+Result  {\k40}君{\k30}の{\k45}声{\k35}が{\k22}聞{\k18}こ{\k20}え{\k60}る
+```
+
+## Destaque múltiplo (#) [#multi-highlight-]
+
+Normalmente, um grupo unido acende inteiro de uma só vez, não importa quantas sílabas combine. Modelos com o modificador `multi` conseguem destacar cada sílaba cantada separadamente quando as sílabas extras são gravadas como `#`. Ative **Destaque múltiplo (#)** para gerar esse formato.
+
+Com a opção ligada, o kanji fica com a duração da primeira sílaba e cada sílaba seguinte do grupo aparece logo depois como `{\k7}#`, mantendo sua própria duração e tipo de tag. A duração total da linha não muda.
+
+```
+Romaji      {\k20}ge{\kf10}ki{\k30}no
+Kanji       撃の
+Off         {\k30}撃{\k30}の
+On          {\k20}撃{\kf10}#{\k30}の
+```
+
+Grupos de uma única sílaba e grupos vazios são gravados normalmente. Kanji extras no final ficam antes das sílabas `#` (`{\k20}撃！{\k10}#`).
+
+Desligada por padrão e lembrada entre execuções, esta opção atua no momento da gravação — você pode ligá-la ou desligá-la pouco antes de clicar em **Aplicar** e acompanhar a prévia em **Resultado**.
+
+Linhas de kanji que já contenham sílabas `#` (ou `＃` de largura total) recarregam como grupos: marcadores `#` ficam ocultos na lista de pares e, se as tags existentes cobrirem todas as sílabas em romaji, o par abre já vinculado.
+
+### Juntando uma sílaba # [#joining-a--syllable]
+
+No modo Karaokê do painel de Áudio, sílabas `#` aparecem como `#`. Clicar com o botão do meio ou com Shift+clique em uma divisa junta as sílabas vizinhas. O resultado continua `#` apenas quando ambas as metades são `#`; nos demais casos, o `#` some e a sílaba unida mantém o outro texto com a duração somada:
+
+| Junção | Resultado |
+| --- | --- |
+| `撃` + `#` | `撃` |
+| `#` + `腐` | `腐` |
+| `#` + `#` | `#` |
+
+Um `#` misturado a outro texto (como `#b`) é texto comum e se junta normalmente.
+
+## Furigana [#furigana]
+
+Com **Furigana** ativado, o temporizador também grava a leitura de cada grupo logo após o kanji (como `{\k40}君|きみ`), sugerida a partir do romaji e do UniDic e editável no campo **Leitura**. Veja [Furigana](/pt/docs/karaoke/furigana#in-the-kanji-timer).
+
+## Desfazer [#undo]
+
+Cada edição dentro da janela (redimensionar um grupo, vincular, desvincular, aceitar, pular, parear novamente, editar leitura ou restaurar sugestão) conta como uma etapa de desfazer. <kbd>Ctrl</kbd>+<kbd>Z</kbd> recua um passo e volta para o par correspondente. Trocar de par não entra no histórico. **Aplicar** limpa o histórico interno da janela assim que as alterações passam para o histórico do documento de legendas.

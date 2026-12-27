@@ -1,0 +1,97 @@
+---
+title: "Configurações de IA"
+description: "Ative ou desative a IA, adicione provedores e chaves de API, atribua modelos a funções e atualize o componente de IA."
+---
+
+**Arquivo › Configurações › IA** (entre **Atalhos** e **Atualizações e privacidade**) configura provedores, chaves de API, funções de modelos, agentes externos, MCP e o componente de IA. Todas as alterações valem na hora.
+
+As seções cobrem:
+
+- **Recursos de IA**: [Ativar a IA](#turning-ai-on) e [Desativar a IA](#turning-ai-off)
+- **Provedores** e **Modelos**: [Provedores](#providers) e [Modelos](#models)
+- **Pesquisa na web**: [Pesquisar na web](/pt/docs/ai/agent#searching-the-web)
+- **Agentes externos**: [Agentes neste computador](/pt/docs/ai/agent#agents-on-this-computer) e [Atualizar Claude Code e Codex](#updating-claude-code-and-codex)
+- **MCP**: [Conectar um agente](/pt/docs/ai/connect-an-agent), [Servidores MCP](/pt/docs/ai/agent#mcp-servers) e **Permitir que leiam suas habilidades** (desativado por padrão: veja [Agentes fora do HikariSub](/pt/docs/ai/skills#agents-outside-hikarisub))
+- **Agente**, **Habilidades** e **Ações no texto**: [Configurações do Agente](/pt/docs/ai/agent#settings), [Habilidades em Configurações](/pt/docs/ai/skills#in-settings) e [Configurações das ações inline](/pt/docs/ai/inline-actions#settings)
+- **Componentes de IA**: [Componentes de IA](#ai-components)
+- **Privacidade**: **Nunca enviar para IA** (lista caminhos excluídos, com **Abrir arquivo de configurações** para editá-los), **Usar cache de prompts** e **O que é enviado aos provedores** ([O que é enviado](/pt/docs/help/what-is-sent#ai)). Se `project.toml` ou `project.local.toml` de um projeto existir mas não puder ser lido, todos os arquivos desse projeto também ficam fora da IA.
+
+## Ativar a IA [#turning-ai-on]
+
+A IA começa desativada em instalações novas; nada ligado à IA é baixado ou executado até que seja ativado. Atualizações que já possuem um provedor ou o componente de IA mantêm a IA ligada.
+
+Ative a IA clicando em **Ativar IA** no [painel Agente](/pt/docs/ai/agent#opening-the-panel) (aberto em **Editar › Ativar IA…**) ou desmarcando **Desativar todos os recursos de IA** em **Arquivo › Configurações › IA**.
+
+A ativação acontece sem reiniciar. Se o [componente de IA](#ai-components) ainda não estiver instalado, o HikariSub o baixa na hora independentemente de **Atualizar componentes de IA automaticamente**, mostrando o progresso em **Componentes de IA** e em uma faixa no topo do painel Agente. Em caso de erro, a faixa exibe *O componente de IA não foi baixado. Verifique sua conexão e tente novamente.* com um botão **Tentar novamente** nos dois lugares.
+
+## Provedores [#providers]
+
+O HikariSub não contata nenhum provedor até você adicionar um. **Adicionar provedor** suporta **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter** e **Endpoint personalizado…**:
+
+- **Nome**: rótulo exibido nas listas de modelos.
+- **Id**: identificador fixo e copiável (`openrouter`, `openai`, `anthropic`, `gemini` ou `custom`, seguido de `-2`, `-3` etc. para entradas adicionais do mesmo tipo). Projetos referenciam provedores por esse ID para [modelos de tradutor e revisor](/pt/docs/ai/inline-actions#a-projects-models) e [chaves de IA](/pt/docs/basics/files-and-formats#project-ai-keys).
+- **Chave**: oculta ao digitar, com **Mostrar chave**. **Google Gemini** usa uma **chave de API do Gemini** (com o link **Obter uma chave no Google AI Studio**); Vertex AI e login do Google Cloud não são suportados.
+- **Entrar com OpenRouter…**: abre `openrouter.ai` no navegador para criar uma chave para o HikariSub, salva no chaveiro e adiciona e testa o provedor na hora.
+- **URL base** e **API** (**Chat Completions** ou **Responses**): para endpoints personalizados. A chave é opcional em servidores locais como Ollama ou LM Studio; chaves só são enviadas por HTTPS, para localhost ou para um par Tailscale.
+- **Testar conexão** busca a lista de modelos do provedor sem salvar; **Adicionar** salva o provedor.
+
+Se o [componente de IA](#ai-components) ainda não estiver instalado, adicionar o primeiro provedor faz o download dele (exibindo o tamanho antes). Um provedor só é salvo depois que a chave entra no chaveiro; sem chaveiro disponível ou com acesso negado, o HikariSub informa *Nenhum chaveiro do sistema disponível* ou *Acesso ao chaveiro negado*.
+
+Cada linha de provedor mostra o resultado do último teste (como *Conectado*), quantidade de modelos e estado no chaveiro, com **Testar conexão**, **Editar** e **Excluir**:
+
+- **Editar** mantém a chave salva se o campo ficar em branco; digitar uma nova chave a substitui. Chaves salvas nunca são exibidas novamente. Se o provedor recusar uma chave, a linha exibe *Substitua a chave em Editar*.
+- **Sair** (no formulário **Editar** de um provedor OpenRouter) remove a chave deste computador; exclua-a separadamente no OpenRouter se desejar.
+- **Excluir** pede confirmação, apaga a chave do chaveiro e devolve ao modelo Chat as funções que usavam modelos daquele provedor.
+
+### Chaves no Windows [#keys-on-windows]
+
+No Windows, o HikariSub guarda chaves e logins de IA em uma pasta privada `ai/secrets` dentro da pasta do usuário, em vez do Gerenciador de Credenciais do Windows. Cada chave fica em um arquivo próprio criptografado para a sua conta do Windows, inacessível a agentes externos de permissões reduzidas. Se não for possível restringir a pasta à sua conta (por exemplo, em uma unidade FAT32 ou exFAT), nada é salvo e Configurações informa *Nada foi salvo porque a pasta de chaves do HikariSub não pode ser restringida a você, por exemplo em uma unidade FAT32 ou exFAT.* No Linux, as chaves ficam no chaveiro do sistema.
+
+## Modelos [#models]
+
+**Modelos** atribui um modelo dos seus provedores a cada função:
+
+| Função | Para que serve |
+| --- | --- |
+| **Chat** | O [agente](/pt/docs/ai/agent) e [ações inline](/pt/docs/ai/inline-actions) exceto Traduzir e Corrigir ortografia e gramática |
+| **Tradutor** | Traduzir |
+| **Revisor** | Corrigir ortografia e gramática |
+| **Visão** | Modelos com suporte a imagem (filtrados apenas para modelos com visão) |
+| **Avaliador** | [O avaliador](/pt/docs/ai/agent#the-judge) que revisa edições do agente no modo Automático |
+
+Cada botão de função abre o mesmo [seletor de modelos](/pt/docs/ai/agent#choosing-a-model) com busca do painel Agente, listando apenas os modelos dos seus provedores agrupados por provedor (sem o grupo **Recentes** nem agentes externos). Pesquise por nome do modelo, ID ou nome do provedor.
+
+Todas as funções exceto **Chat** podem usar **Igual ao chat** (a primeira linha), e qualquer função sem modelo recorre ao Chat. **Atualizar modelos** busca novamente as listas de modelos de todos os provedores. Seu primeiro provedor preenche **Chat** automaticamente quando estiver vazio, e adicionar ou entrar em um provedor atualiza na hora as listas daqui e do painel Agente.
+
+## Componentes de IA [#ai-components]
+
+O componente de IA se comunica com os provedores. Ele não vem embutido no instalador do HikariSub; [ativar a IA](#turning-ai-on) faz o download dele. **Componentes de IA** mostra:
+
+- versão do **Componente de IA**, **Executa em** (versão do Bun) e **Bibliotecas de provedores** (versões dos SDKs da Anthropic, OpenAI e Google Gen AI)
+- **Status**: *Não instalado* (com **Instalar**), *Baixando o componente de IA* (com progresso e **Cancelar**), motivo de falha (com **Tentar novamente**) ou, uma vez instalado: *Instalado*, *Atualizado* (com o horário da última verificação), *Verificando…*, atualização disponível (com tamanho e **Atualizar agora**), progresso do download (com **Cancelar**) ou *pronto · inicia quando a IA ficar ociosa por 2 minutos*
+- **Verificar agora** (após instalado) e **Novidades** (notas de lançamento)
+
+Verificações com falha informam *Não foi possível verificar: sem conexão* (com o horário da última verificação bem-sucedida) ou *Não foi possível verificar: assinatura inválida*, mantendo a versão instalada. *Mais recente compatível com este HikariSub* acompanhado de *Atualize o HikariSub para ter recursos de IA mais novos.* indica que um componente mais novo exige uma versão mais nova do HikariSub.
+
+**Atualizar componentes de IA automaticamente** vem ativado. O HikariSub verifica a cada hora enquanto a IA está ligada, baixa atualizações em segundo plano e faz a troca quando a IA ficar ociosa por 2 minutos. Desativar a opção mantém as verificações de hora em hora, mas aguarda **Atualizar agora**. Se um administrador desabilitou atualizações automáticas, a seção exibe *Seu administrador desativou atualizações automáticas neste computador.*, enquanto **Verificar agora** e **Atualizar agora** continuam funcionando. Veja [O que é enviado](/pt/docs/help/what-is-sent#ai).
+
+Se uma versão nova falhar ao iniciar, o HikariSub volta à anterior e bloqueia a versão com problema (por exemplo, *O componente de IA 1.5.0 parou de funcionar. O HikariSub voltou para 1.4.0 e não reinstalará 1.5.0.*). Com **Sempre enviar relatórios de falha** ativado, acrescenta *Um relatório de falha foi enviado.* A faixa fica visível até clicar em **Fechar**.
+
+## Atualizar Claude Code e Codex [#updating-claude-code-and-codex]
+
+Em **Agentes externos**, Claude Code e Codex mostram a versão encontrada no `PATH`, a versão mais recente, o método de instalação e um selo de status: **Atualizado**, **Atualização disponível**, **Versão não suportada** ou **Versão com falha conhecida**. O HikariSub consulta a versão mais recente no máximo uma vez por dia enquanto esta página está aberta.
+
+- **Atualizar agora** aparece sempre que o selo não for **Atualizado**, rodando o atualizador oficial do método de instalação do agente (como `claude update`, `codex update` ou o gerenciador de pacotes). Conversas ativas continuam na versão antiga, e a linha mostra *Atualizar agora aguarda o encerramento dela*.
+- **A atualização não teve efeito** aparece se a versão não mudou, junto com o comando de terminal para diagnosticar.
+- Para gerenciadores de pacotes que o HikariSub não executa diretamente (como WinGet ou Chocolatey), um comando copiável substitui **Atualizar agora**. Métodos desconhecidos informam que você deve atualizar o agente do mesmo jeito que o instalou.
+
+## Desativar a IA [#turning-ai-off]
+
+Marque **Desativar todos os recursos de IA**. A IA desliga sem reiniciar e recolhe o restante da página, resumindo o que fica salvo e o que fica oculto:
+
+- **Mantido:** seus provedores, chaves no chaveiro, conversas do agente e o componente de IA baixado.
+- **Oculto:** ações inline de IA, itens de IA nos menus, comandos de IA na busca de comandos (com seus atalhos e botões de barra de ferramentas) e etapas de IA em Primeiros passos e Novidades. O painel Agente mostra apenas **Ativar IA**, e o servidor MCP para de escutar.
+
+Enquanto a IA está desligada, nada ligado a ela baixa arquivos, roda em segundo plano ou lê o chaveiro. Desmarque a caixa para ligá-la novamente: veja [Ativar a IA](#turning-ai-on).
+
+**Redefinir página…** nesta página e **Redefinir tudo…** também desativam a IA, já que desativada é o padrão. Na próxima abertura, a IA religa automaticamente se ainda existir um provedor configurado ou o componente de IA instalado.

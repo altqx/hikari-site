@@ -1,0 +1,124 @@
+---
+title: "Rastreamento de movimento"
+description: "Rastreie placas com dados de movimento do After Effects vindos do Mocha ou do Blender, reverta ou copie trilhas, estenda o rastreamento e amostre cores ou fades do vídeo."
+---
+
+**Vídeo › Rastreamento** faz placas acompanharem o movimento do vídeo, trazendo de forma nativa os fluxos do Aegisub-Motion, Derive Track, Derive Perspective Track, Extrapolate Move e Extrapolate Tracking:
+
+| Comando | O que faz |
+| --- | --- |
+| **Aplicar dados de movimento…** | Move as linhas selecionadas com dados de movimento do After Effects, gerando uma linha por quadro |
+| **Aplicar dados Power-Pin…** | Ajusta as linhas selecionadas a um plano rastreado com dados Power-Pin. Veja [Rastreamento de perspectiva](/pt/docs/typesetting/perspective#perspective-tracking) |
+| **Reverter dados de movimento** | Restaura linhas rastreadas de volta à linha original |
+| **Copiar dados de movimento das linhas** | Copia o movimento quadro a quadro das linhas como dados de quadros-chave do After Effects |
+| **Copiar dados Power-Pin das linhas** | Copia planos de perspectiva das linhas como dados Power-Pin |
+| **Estender linhas rastreadas…** | Prolonga linhas rastreadas por quadros extras antes ou depois da trilha |
+| **Extrapolar \move para a linha** | Estende um `\move` temporizado na mesma velocidade por toda a duração da linha |
+
+Todos os comandos, exceto **Reverter dados de movimento** e **Extrapolar \move para a linha**, exigem um vídeo aberto, porque os dados de rastreamento são por quadro. Nenhum tem atalho padrão; atribua-os em **Arquivo › Configurações › Atalhos**.
+
+Cada comando que modifica linhas cria uma única etapa de desfazer e seleciona as linhas resultantes ao final.
+
+## Aplicando dados de movimento [#applying-motion-data]
+
+1. Rastreie a placa no Mocha ou no Blender e copie o resultado como dados de quadros-chave do After Effects (o mesmo formato lido pelo Aegisub-Motion).
+2. Faça o typesetting da placa em um quadro e selecione suas linhas, temporizadas para cobrir os quadros abrangidos pelos dados.
+3. Abra **Vídeo › Rastreamento › Aplicar dados de movimento…**.
+4. Carregue os dados em **Dados de movimento** colando, clicando em **Colar** ou clicando em **Abrir arquivo…** para um arquivo `.txt`. Se a área de transferência já contiver dados de movimento, o HikariSub preenche o campo automaticamente.
+5. Defina **Relativo ao quadro** para o quadro em que a placa foi montada. A contagem começa em 1 (o primeiro quadro da seleção), com o número do quadro do vídeo mostrado ao lado; o padrão é o quadro atual do vídeo quando ele cai dentro da seleção.
+6. Escolha quais propriedades acompanham a trilha e clique em **Aplicar**.
+
+Em um arquivo `.ass`, cada linha selecionada é dividida em uma linha por quadro com posição, escala e rotação daquele instante. Em um [Arquivo-fonte HikariSub (`.hss`)](/pt/docs/basics/hss), os dados ficam gravados em um bloco `[motion]` vivo: a linha de origem continua editável e as linhas rastreadas se atualizam conforme você edita. Clique com o botão direito na linha de origem para acessar **Editar movimento…**, **Copiar efeito**, **Colar efeito**, **Remover movimento** ou **Fixar**. Toda a operação entra como uma única etapa de desfazer, *Aplicar dados de movimento*.
+
+A entrada usa dados de quadros-chave do After Effects 6.0 contendo **Posição**, **Escala** e **Rotação**. Abaixo da caixa de texto, a janela exibe a contagem de quadros, taxa de quadros e resolução do rastreamento, quais quadros da seleção estão cobertos e eventuais erros. **Aplicar** permanece desabilitado até os dados cobrirem a seleção.
+
+As opções escolhidas ficam salvas para a próxima execução.
+
+### O que acompanha os dados [#what-follows-the-data]
+
+| Opção | O que faz | Padrão |
+| --- | --- | --- |
+| **Posição**, com **x** e **y** | Move as linhas com a posição rastreada nos dois eixos ou em apenas um | Ligado, ambos |
+| **Absoluto** | Posiciona as linhas nas coordenadas rastreadas em vez de aplicar deslocamento a partir do quadro relativo | Desligado |
+| **Escala** | Escala as linhas junto com a trilha; **Contorno**, **Sombra** e **Desfoque** acompanham a escala (o desfoque pelo fator em **%** ao lado) | Ligado, os três, 100% |
+| **Rotação** | Gira as linhas conforme a trilha | Desligado |
+| **Origem** | Move o `\org` de cada linha junto com a trilha | Desligado |
+| **Recortes retangulares**, **Recortes vetoriais** | Move recortes junto com a trilha | Ligado, ambos |
+| **Retangular para vetorial** | Converte recortes retangulares em recortes vetoriais durante o rastreamento | Desligado |
+| **Apenas recortes** | Move os recortes sem deslocar o texto | Desligado |
+| **Usar dados de rastreamento separados para os recortes** | Abre o campo **Dados de recorte** para rastrear recortes à parte (precisa ter a mesma contagem de quadros e o mesmo quadro relativo) | Desligado |
+| **Fixar transformações e fades** | Avalia `\t` e fades em valores por quadro; quando desligado, mantém-nos deslocados para o tempo de cada quadro | Ligado |
+| **Uma linha com \move e \t** | Grava uma única linha usando `\move` e `\t` em vez de linhas quadro a quadro (funciona com karaokê) | Desligado |
+| **Extrapolar além dos dados** | Estende dados de rastreamento mais curtos para preencher a seleção (detalhes abaixo) | Desligado |
+
+### Dados mais curtos que as linhas [#data-shorter-than-the-lines]
+
+Quando os dados de rastreamento têm menos quadros que a seleção, marque **Extrapolar além dos dados** para estendê-los aos quadros restantes. Ajuste **Os dados começam no quadro** para posicionar a trilha dentro da seleção; os quadros anteriores e posteriores são extrapolados. A janela mostra quantos quadros serão extrapolados em cada ponta e avisa se alguma curva se ajustar mal, como *Posição se ajusta mal no fim; confira os quadros 1210–1214.*
+
+Com a extrapolação desligada, dados mais curtos ou mais longos que a seleção não podem ser aplicados, e a janela mostra ambas as contagens de quadros.
+
+## Revertendo [#reverting]
+
+**Vídeo › Rastreamento › Reverter dados de movimento** restaura cada linha rastreada selecionada de volta à linha original em todos os quadros da trilha, em uma única etapa de desfazer. Também reverte linhas geradas pelo script Aegisub-Motion, e o Aegisub-Motion consegue reverter linhas rastreadas pelo HikariSub.
+
+## Copiando o rastreamento das linhas [#copying-tracking-out-of-lines]
+
+Ambos os comandos de cópia colocam os dados na área de transferência e exibem um aviso com o número de quadros copiados.
+
+- **Copiar dados de movimento das linhas** lê linhas quadro a quadro selecionadas de uma mesma placa (quadros consecutivos com o mesmo texto e camada) e copia `\pos` (ou `\move`), `\fscx`, `\fscy` e `\frz` como dados de quadros-chave do After Effects na taxa de quadros do vídeo. Reaplicar esses dados na primeira linha reproduz exatamente as mesmas linhas.
+- **Copiar dados Power-Pin das linhas** copia os planos de perspectiva das linhas selecionadas como dados Power-Pin para o [Rastreamento de perspectiva](/pt/docs/typesetting/perspective#perspective-tracking). Linhas sem plano salvo exportam o próprio quadrilátero do texto. Linhas sobrepostas e linhas com `\move` não podem ser copiadas; copie uma placa por vez.
+
+## Estendendo linhas rastreadas [#extending-tracked-lines]
+
+**Vídeo › Rastreamento › Estender linhas rastreadas…** continua uma trilha antes do início ou depois do fim quando o rastreador perdeu a placa cedo ou tarde demais.
+
+1. Selecione duas ou mais linhas quadro a quadro da mesma placa, cada uma estática em seu quadro com `\pos`.
+2. Abra **Estender linhas rastreadas…**.
+3. Em **Adicionar**, defina quantos quadros acrescentar (4 por padrão) e escolha **antes da primeira linha** ou **após a última linha**.
+4. Mantenha **Mover a origem (\org)** marcada (padrão) para acompanhar a curva com o `\org` de cada linha nova.
+5. Clique em **Estender**.
+
+O HikariSub ajusta uma curva à posição, escala e rotação das linhas e acrescenta quadros rastreados no início ou no fim usando esse ajuste. A janela informa a qualidade do ajuste, como *Ajusta posição, escala e rotação nas 12 linhas selecionadas (grau 2, erro 0,41 px)* (ou *…nos 12 quadros dos dados de movimento…* em um arquivo `.hss`), e alerta quando o ajuste fica ruim. Toda a extensão entra como uma etapa de desfazer, *Estender linhas rastreadas*.
+
+## Extrapolando \move [#extrapolating-move]
+
+**Vídeo › Rastreamento › Extrapolar \move para a linha** prolonga o `\move` temporizado de cada linha selecionada mantendo a mesma velocidade ao longo de toda a duração da linha, e informa quantas linhas foram alteradas.
+
+## Rastreando uma cor [#tracking-a-colour]
+
+**Vídeo › Rastrear cor…** amostra a cor de um único pixel do vídeo nos quadros das linhas selecionadas e grava as tags correspondentes, fazendo a placa acompanhar mudanças de iluminação ou cor na cena. Exige um vídeo aberto e não tem atalho padrão (use <kbd>Shift</kbd>+clique no item do menu ou defina um em **Arquivo › Configurações › Atalhos**).
+
+O comando pausa a reprodução e abre no quadro atual (amostrado sem legendas). Clique no quadro para escolher um ponto, digite **X** e **Y** ou ajuste com as setas do teclado. **Seguir dados de rastreamento** desloca esse ponto ao longo dos quadros usando dados de rastreamento do After Effects na área de transferência (uma linha por quadro da linha ativa, relativo ao quadro atual).
+
+- **Cor** grava os canais marcados entre `\c`, `\2c`, `\3c` e `\4c` (`\c` vem marcado por padrão).
+- **Alfa** grava `\alpha` ou as tags `\1a`–`\4a` marcadas de acordo com a proximidade do pixel amostrado entre **Cor da placa** (`&H00&`) e **Cor do fundo** (`&HFF&`), de modo que o cinza médio entre preto e branco resulta em `&H7F&`. Elas começam em preto e branco; **Usar a cor do ponto** copia a cor amostrada no quadro atual.
+- **Pular cores repetidas** (ativada por padrão) omite tags nos quadros cujo valor repete o quadro anterior.
+
+Cada linha selecionada recebe os valores de seus próprios quadros: tags diretas no primeiro quadro e tags `\t` nos seguintes (por exemplo, `\alpha&H00&\t(40,40,\alpha&H7F&)`). Quadros em que o ponto não pode ser lido não gravam nada. As tags novas entram no primeiro bloco de tags da linha, substituindo tags equivalentes que já estejam ali. A janela mostra a prévia das cores amostradas e das tags resultantes, e o vídeo atualiza ao vivo antes de clicar em **Aplicar** (uma etapa de desfazer, *Rastrear cor*).
+
+## Detectando um fade [#finding-a-fade]
+
+**Vídeo › Detectar fade…** calcula uma tag `\fad` para a linha ativa identificando onde a placa surge e desaparece no vídeo. Assim como **Rastrear cor…**, exige um vídeo aberto e não tem atalho padrão.
+
+Primeiro vá até um quadro da linha onde a placa esteja totalmente visível. O comando pausa a reprodução e amostra esse quadro sem legendas. Escolha um ponto na placa exatamente como em [Rastrear cor](#tracking-a-colour). Se a linha já tiver um recorte de ponto único (como `\clip(m 385 93)`), o comando usa esse ponto automaticamente e remove o recorte ao aplicar o fade. **Seguir dados de rastreamento** funciona da mesma forma que em Rastrear cor.
+
+- **Fade de entrada** termina no primeiro quadro da linha (até o quadro atual) cuja cor amostrada esteja dentro da **Tolerância** em relação à cor do quadro atual.
+- **Fade de saída** começa no primeiro quadro após o quadro atual cuja cor saia da **Tolerância**. Cada quadro é conferido, então uma oscilação breve pode disparar o fade mais cedo.
+- **Tolerância** (5 por padrão) é a distância RGB máxima ainda tratada como a mesma cor.
+- Quadros em que o ponto não pode ser lido não contam para nenhum lado, e qualquer fade menor que meio quadro vira 0.
+
+A janela traça um gráfico com a distância de cor de cada quadro junto do fim do fade de entrada e início do fade de saída detectados, avisando se nenhum quadro anterior corresponder ou se a cor permanecer igual até o fim da linha. Desmarque **Fade de entrada** ou **Fade de saída** para detectar apenas um dos lados; o lado desmarcado mantém seu valor atual (ou 0). O `\fad` calculado substitui um `\fad` existente ou entra no primeiro bloco de tags (`{\pos(1,2)}x` vira `{\fad(220,300)\pos(1,2)}x`). O vídeo pré-visualiza o fade antes de clicar em **Aplicar** (uma etapa de desfazer, *Detectar fade*).
+
+## Vindo do Aegisub-Motion [#coming-from-aegisub-motion]
+
+O Aegisub-Motion 1.1.2 e os demais scripts de rastreamento continuam incluídos sem alterações no HikariSub. **Aplicar dados de movimento…** produz as mesmas linhas que o Aegisub-Motion, com estas diferenças:
+
+- **Relativo ao quadro** conta de 1 até o número de quadros; zero, valores negativos e números absolutos de quadro não são usados.
+- Dados de rotoshape do Shake não são suportados.
+- Caminhos de arquivo digitados na caixa de texto não são lidos; use **Abrir arquivo…**.
+- Um `\move` mantém as posições inicial e final fora do seu intervalo de tempo antes do rastreamento (como faz o renderizador), evitando ultrapassagem.
+- Com **Fixar transformações e fades** ligado, `\1a`, `\3a` e `\4a` do estilo só são adicionados a linhas que realmente têm um fade para fixar.
+- Aplicar e Reverter selecionam as linhas geradas ou restauradas.
+- **Uma linha com \move e \t** funciona com linhas de karaokê.
+- Os dois comandos de cópia usam a taxa de quadros real do vídeo em vez de fixar 23,976.
+- Os tempos das linhas quadro a quadro são truncados para centésimos de segundo, seguindo o padrão ASS. O Aegisub-Motion arredonda para o centésimo mais próximo, o que desloca algumas linhas em 10 ms junto com tempos de `\k`, `\t`, `\fade` ou `\move` derivados delas.
