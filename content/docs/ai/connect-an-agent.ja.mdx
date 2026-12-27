@@ -1,0 +1,115 @@
+---
+title: "Claude Code や Codex を接続"
+description: "Claude Code、Codex、その他の MCP エージェントを接続して、HikariSub で開いている字幕ファイルを読み取り・編集できます。"
+---
+
+HikariSub は Model Context Protocol（MCP `2026-07-28`。`2025-11-25`、`2025-06-18`、`2025-03-26`、`2024-11-05` との後方互換あり）を通じて、開いているファイルを Claude Code や Codex などの外部 AI エージェントに公開できます。外部エージェントが読み取ったファイルに加えた編集はすべて[レビューパネル](/ja/docs/ai/review)に保留され、採用するか元に戻すかを選べます。
+
+外部エージェントは自身の AI アカウントで動作するため、HikariSub 側で AI プロバイダーを設定する必要はありません。
+
+## 始める前に [#before-you-start]
+
+- エージェントに参照させたいファイルを開いた状態で HikariSub を起動しておきます。
+- AI がオンになっている必要があります（新規インストール時はオフです。[AI をオンにする](/ja/docs/ai/settings#turning-ai-on)を参照）。**ファイル › 設定 › AI** で **すべての AI 機能をオフにする** をオンにすると、MCP セクションが非表示になりサーバーも停止します。
+- HikariSub の AI コンポーネントがインストールされている必要があります。AI をオンにすると自動でダウンロードされますが、ダウンロード失敗などで未導入の場合は MCP サーバーを有効にするときにダウンロードを案内します。AI プロバイダーの設定は不要です。
+
+## MCP サーバーを有効にする [#turning-on-the-mcp-server]
+
+**ファイル › 設定 › AI** を開き、**MCP** の **HikariSub 外部のエージェントに MCP 経由での編集を許可** をオンにします。初期状態ではオフで、オンにするとこのコンピューター上でローカル待機がすぐ始まります。
+
+AI コンポーネントが未インストールのときは *MCP には AI コンポーネントの初回ダウンロードが必要です* とサイズが表示され、**ダウンロード** を押すまでチェックはオフのままです。**キャンセル** を押すとオフのまま維持され（*MCP はオフのままです。AI コンポーネントが必要です。*）、ダウンロードに失敗した場合はその場にエラーが表示されます。
+
+有効にすると、下に 4 つの操作が現れます：**http://127.0.0.1 でも待機する**、**スキルの読み取りを許可**、**設定をコピー**、**トークンをリセット**。**スキルの読み取りを許可**（既定はオフ）をオンにすると、接続中のエージェントが[スキル](/ja/docs/ai/skills#agents-outside-hikarisub)の一覧表示と読み取りをできるようになります。
+
+同じセクションにある **MCP サーバー** 一覧は逆方向の機能で、HikariSub 内蔵のエージェントパネルから外部の MCP サーバーを利用するための設定です（[MCP サーバー](/ja/docs/ai/agent#mcp-servers)を参照）。
+
+## Claude Code を接続する [#connecting-claude-code]
+
+1. **MCP** で **設定をコピー › Claude Code コマンド** を選びます（*コピーしました。ターミナルで実行してください。*）。
+2. コピーしたコマンドをターミナルで実行します（お使いの HikariSub バイナリまたは AppImage のパスになります）。
+
+   ```sh
+   claude mcp add hikari -- "/path/to/hikarisub" --mcp
+   ```
+
+3. Claude Code を起動します。Claude Code が `hikarisub --mcp` を起動して、実行中の HikariSub ウィンドウに接続します。
+
+## Codex を接続する [#connecting-codex]
+
+1. **設定をコピー › Codex config.toml** を選びます（*コピーしました。エージェントの設定に貼り付けてください。*）。
+2. コピーした設定を Codex の `config.toml` に貼り付けます。
+
+   ```toml
+   [mcp_servers.hikari]
+   command = "/path/to/hikarisub"
+   args = ["--mcp"]
+   ```
+
+3. Codex を起動します。
+
+## その他のエージェント [#other-agents]
+
+stdio 対応の MCP クライアントであれば、HikariSub のバイナリパスに `--mcp` を付けて起動するだけで接続できます。
+
+HTTP 経由で接続するエージェントを使う手順は次のとおりです。
+
+1. **http://127.0.0.1 でも待機する** をオンにします。`http://127.0.0.1:41234` のようにローカルポートが表示され、他プログラムに使用されない限り再起動後も同じポートを再利用します。
+2. **設定をコピー › アドレスとトークンを含む JSON**（*トークンが含まれます。他人と共有しないでください。*。HTTP 待機がオンになるまで無効）を選び、エージェントの設定に貼り付けます。
+
+JSON には HikariSub 経由で開いているファイルを編集できる Bearer トークンが含まれます。共有ファイルなどに入れず厳重に管理してください。このエンドポイントはこのコンピューター上からのみ、そのトークン付きで接続を受け付けます。
+
+Streamable HTTP クライアントには `Mcp-Session-Id` ヘッダーで独立したセッションが割り当てられます。そのヘッダーを付けて `DELETE` を送るとセッションを終了できます。
+
+### ツールプロファイルとグループ [#tool-profiles-and-groups]
+
+HikariSub の MCP サーバーは初期ツール一覧を 4,500 トークン未満に抑えるため、既定で**段階的ツール開示**（`progressive` プロファイル）を使用します。最初に読み込まれるのは基本ツール（`documents_list`、`lines_find`、`lines_list`、`styles_list`、`info_list`、`document_apply`、`document_script`）と `search_tools` のみです。エージェントが `search_tools` を呼ぶと、該当する専門グループ（`typeset`、`visual`、`fonts`、`qc`、`translate`、`karaoke`、`timing`、`automation`、`hss`、`effects`、`plugins`、`git`、`media`、`workspace`、`app`）が有効になり、`notifications/tools/list_changed` が通知されます。
+
+接続ごとにプロファイルを選んだり、最大 32 グループを事前有効化したりできます。
+
+- `--mcp`（stdio）経由：`--mcp-profile <progressive|code-mode|full>` と `--mcp-groups <カンマ区切りのグループ名>` を渡すか、環境変数 `HIKARI_MCP_PROFILE` と `HIKARI_MCP_GROUPS` を設定します。
+- Streamable HTTP 経由：エンドポイント URL に `?profile=progressive|code-mode|full` や `?groups=fonts,typeset` を付けます。
+
+| プロファイル | 最初に読み込まれるツール |
+| --- | --- |
+| `progressive` *(既定)* | ドキュメント・行・スタイル・スクリプト情報の基本ツール、`document_script`、`search_tools`。専門グループは必要時に有効化 |
+| `code-mode` | スクリプト中心の作業向け軽量セット（`search_tools`、`documents_list`、`documents_get`、`lines_find`、`blocks_list`、`document_script`、`document_apply`、`hss_patch`、`hss_check`、`video_info`、`audio_info`、`files_read`） |
+| `full` | 利用可能なすべてのツールを最初から読み込み |
+
+### トークンが漏れたとき [#if-the-token-leaks]
+
+**設定をコピー** の横にある **トークンをリセット** を押します。新しいトークンがすぐ生成され（*新しいトークンを保存しました。*）、接続中の全エージェントが切断されて古いトークンは無効になります。
+
+- `hikarisub --mcp` を起動するエージェント（Claude Code や Codex など）は次回起動時に新しいトークンを自動で取得します。
+- JSON で設定した HTTP エージェントは **設定をコピー › アドレスとトークンを含む JSON** を再度コピーして設定を更新するまで再接続できません。
+
+## エージェントにできること [#what-the-agent-can-do]
+
+- **読み取り**：開いているすべてのファイル（行、スタイル、スクリプトプロパティ）、HikariSub の[AI ツール](#the-agents-tools)、Git リポジトリ（状態、行差分、コミット、行の履歴。AI 除外ファイルは省略）を参照できます。
+- **編集**：開いているファイルへの字幕編集の適用のみ可能です。Git リポジトリの変更やプルリクエスト操作を含むそれ以外の書き込み要求はすべて拒否されます。編集はすぐ適用され、*Claude Code* のようにエージェント名の付いたターンとして[レビューパネル](/ja/docs/ai/review)に保留されます（接続ごとに別のターンになります）。
+
+接続中の MCP エージェントを示す専用インジケーターはありません。レビューパネルに表示される編集内容で確認します。
+
+### エージェントのツール、リソース、プロンプト、スキル、タスク [#the-agents-tools]
+
+- **アノテーションと構造化出力を備えたツール**：エージェントは HikariSub の 170 種の HA1 オペレーション（行、スタイル、フォント、サンドボックス化された `document_script`、`hss.check`/`hss.patch`、タイミング・音声・キーフレーム・アライメント、QC・スペル・文法・MeCab・比較、ビジュアルタイプセット・スポイト・バウンディングボックス・パースペクティブ・モーション追跡・`node.trace_image`、プロジェクト・リサンプル・書き出し・意味単位 ASS VCS、メディア・Mux・焼き込み・クリップ操作）を利用できます。各ツールは MCP ツールアノテーション（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）と `outputSchema` / `structuredContent` 応答を持ち、`progressive` では `search_tools` 経由で専門グループを読み込みます。ツール属性を信頼したプラグインの読み取り専用 [AI ツール](/ja/docs/plugins/using-plugins#ai-tools)も公開されます（プラグインの書き込みツールは公開されません）。
+- **ライブ `hikari://` リソース**
+  - ワークスペースと現在の状態：`hikari://document/hss`、`hikari://nodes/catalogue`、`hikari://media/active`、`hikari://fonts/active`、`hikari://app/commands`、`hikari://app/panels`
+  - 開いているドキュメント：`hikari://documents`、`hikari://documents/<id>`、および `/lines`、`/styles`、`/info`、`/hss`、`/blocks`、`/diagnostics`、`/selection`
+  - 隔離された一時クリップ：`hikari://clips/<id>`
+  - 内蔵機能仕様（`text/markdown`）：`hikari://spec/hss`、`hikari://spec/node-editor`、`hikari://spec/motion-and-perspective`、`hikari://spec/karaoke-templates`、`hikari://spec/fonts-and-styles`、`hikari://spec/mux-and-burn`
+- **SEP-2640 スキル（`skills/list`、`skills/get`、`skill://<name>/<path>`）**：**スキルの読み取りを許可** をオンにすると、MCP クライアントは SEP-2640 メソッドと `skill://` URI（フォールバックとして `read_skill`）を使って、HikariSub 内蔵の 9 スキル（`episode-swarm` を含む）、個人スキル、プロジェクトスキルを一覧・読み取りできます。スキルはテキストのみで権限は付与しません。
+- **プロンプト（`prompts/list`、`prompts/get`）**：5 つの内蔵ワークフローがあります：`inspect-document`（*Inspect Document*）、`typeset-sign`（*Typeset Onscreen Sign*）、`qc-scene`（*QC Scene*）、`translate-lines`（*Translate Lines*）、`episode-swarm`（*Episode Production Swarm*）。
+- **非同期タスクとリッチコンテンツ**：クライアントは `tools/call` に `task: {}` を渡して非同期 MCP タスク（`io.modelcontextprotocol/tasks`、`media.extract_audio`・`media.burn_clip`・`mux.cut`・`mux.run` など）を実行できます。ツール結果ではテキストや画像に加えて `audio` と `resource_link` も返せます。
+
+## 接続できないとき [#if-the-agent-cant-connect]
+
+エージェントには `hikarisub --mcp` が返したメッセージが表示されます。
+
+- *HikariSub isn't running with its MCP server on. Start HikariSub, turn the MCP server on in Settings > AI, then connect again.*：HikariSub が起動していること、MCP のチェックボックスがオンになっていること、**すべての AI 機能をオフにする** がオフになっていることを確認してください。
+- *HikariSub's AI sidecar isn't installed; install it in Settings > AI.*：**ファイル › 設定 › AI** の **AI コンポーネント** で **インストール** を押すか、**HikariSub 外部のエージェントに MCP 経由での編集を許可** を一度オフにして再びオンにし、ダウンロードを開始してください。
+
+## オフにする [#turning-it-off]
+
+**HikariSub 外部のエージェントに MCP 経由での編集を許可** をオフにすると待機が止まり、接続中のエージェントはすべて即座に切断されます。**すべての AI 機能をオフにする** でもサーバーが停止します。
+
+MCP サーバーが共有する情報とローカルにとどまる情報の詳細は[送信される内容](/ja/docs/help/what-is-sent#ai)を参照してください。

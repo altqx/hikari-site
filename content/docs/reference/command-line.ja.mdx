@@ -1,0 +1,144 @@
+---
+title: "コマンドライン"
+description: "ターミナルからファイルやプロジェクトを開き、CLI スイッチの指定やウィンドウなしでの compile・mux 実行ができます。"
+---
+
+ターミナルやスクリプトから HikariSub にファイル、フォルダー、スイッチを渡せます。
+
+| パッケージ | コマンド |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb、rpm、tar.gz | `hikarisub` |
+| AppImage | `.AppImage` ファイル本体 |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## スイッチ [#switches]
+
+| スイッチ | 動作 |
+| --- | --- |
+| `-h`、`--help` | 使い方の概要を表示し、ウィンドウを開かずに終了します |
+| `--version` | バージョンとパッケージ種別（例：`0.1.0 (deb)`）を表示し、ウィンドウを開かずに終了します |
+| `--export-docs <folder>` | コマンド、設定、ガイドリンクを JSON 形式で `<folder>` に書き出して終了します |
+| `--test-plugin <folder> <tests.jsonl>` | ウィンドウを開かずにプラグインのテストを実行して終了します。`--document <file.ass>` で先にテストファイルを開き、`--timeout <ms>` で 10 秒のステップ上限を上書き、`--json` でレポートを出力します（[テストする](/ja/docs/plugins/write-your-first-plugin#test-it)を参照） |
+| `-n`、`--new-window` | 指定したファイルやフォルダーを新しいウィンドウで開きます |
+| `-r`、`--reuse-window` | 使用中でも現在のウィンドウでフォルダーを開きます |
+| `--open-folder` | フォルダーを[プロジェクト](/ja/docs/basics/files-and-formats#projects)として開くため **フォルダーを開く** ダイアログを表示します |
+| `--mcp` | 起動中の HikariSub MCP サーバー（`2026-07-28`）に AI エージェントを接続します。任意の `--mcp-profile <progressive\|code-mode\|full>` と `--mcp-groups <groups>`（または環境変数 `HIKARI_MCP_PROFILE`・`HIKARI_MCP_GROUPS`）で初期ツールプロファイルと事前有効化グループを指定できます（[Claude Code や Codex を接続](/ja/docs/ai/connect-an-agent)を参照） |
+| `--` | スイッチ解析を終了し、それ以降の引数は `-` で始まっていてもすべてファイルまたはフォルダーとして扱います |
+
+`-n` と `-r` の両方を指定した場合は後ろに書いた方が優先されます。`-` で始まる未知の引数は無視され、それ以外の引数（および `--` 以降すべて）はファイルまたはフォルダーとして開かれます。
+
+`--version` が返すパッケージ種別は `nsis-user` / `nsis-machine`（Windows インストーラー）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR パッケージ公開後）、`portable-windows` / `portable-linux`（zip・tar.gz）のいずれかです。Windows の `HikariSub.exe` は GUI バイナリのため、出力を読むにはリダイレクトしてください：`HikariSub.exe --version > version.txt`。
+
+`--export-docs`（または `--export-docs=<folder>`）は `commands.json`、`settings.json`、`guide-links.json`、`api.json`、`api.md`、`hikari.lua`、`hikari.d.ts`、`meta.json` を書き出します。これらは[ショートカット](/ja/docs/reference/hotkeys)、[設定](/ja/docs/reference/settings)、[Hikari API](/ja/docs/plugins/api-reference)の各リファレンスやプラグイン型定義の生成元です。ローカル設定の影響を受けないよう、初期状態の英語プロファイルでヘッドレス実行されます。各リリースには同じ一式が `hikarisub-docs-<version>.zip` として添付されます。
+
+WebAssembly プラグイン向けには `hikari-plugin-host` ヘルパーでも `--test-plugin <folder> --script <tests.jsonl>` を使えます（[テストする](/ja/docs/plugins/write-your-first-plugin#test-it)を参照）。
+
+`--hikari-` で始まるスイッチはアップデーター専用です。
+
+## サブコマンド [#commands]
+
+どちらのサブコマンドもディスプレイ不要のヘッドレスで動作します。後ろに `--help` を付けると使い方が表示されます。
+
+### `compile` [#compile]
+
+`.hss` ソースファイルを字幕ファイルへコンパイルします。
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| オプション | 動作 |
+| --- | --- |
+| `-o`、`--output <out>` | 出力ファイルパス。既存のファイルは上書きします（入力の `.hss` 自体やインクルード先ファイルは除く） |
+| `--format <format>` | 出力形式（`ass`、`srt`、`vtt`、`ttml`、`srv3`）。省略時は `<out>` の拡張子から自動判別します |
+| `--include-sources` | Aegisub 形式のカラオケ行も併記します（ASS のみ） |
+| `--embed-fonts` | `.hss` が参照するフォントと画像を埋め込みます（ASS のみ） |
+| `--trust` | 信頼済みフォルダーなしで `.hss` 内の Lua ブロックを実行します |
+
+`[template]`、`[graph]`、`[effect]`、`[motion]` のいずれかのブロックで行生成に失敗した場合、ファイルは一切書き出されません。フレーム時刻が必要なブロックは `.hss` ヘッダーで宣言された動画（`video: ep01.mkv` など）を読み込みます。診断メッセージは `path:line:column: message` 形式で出力されます。
+
+### `mux` [#mux]
+
+MKVToolNix（Windows は同梱、Linux はシステム導入済みを使用）で字幕・動画・チャプター・フォントを MKV ファイルへ Mux します。
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| オプション | 動作 |
+| --- | --- |
+| `-o`、`--output <out>` | 出力ファイルパス（単一ファイルの Mux、`--export-recipe`、`--import-mtxcfg`） |
+| `--video <file>` | `.hss` ヘッダーやレシピに記載がない場合に Mux する動画ファイル |
+| `--preset <name>` | 保存済み Mux プリセットまたはプロジェクトテンプレートを使用します |
+| `--all [<folder>]` | プロジェクトフォルダー（または現在のフォルダー）内で Mux レシピのある全話数を Mux します |
+| `--changed [<folder>]` | 以前 Mux した話数のうち、レシピや入力が変わったものだけを Mux します |
+| `--jobs <1-4>` | `--all` や `--changed` での並列 Mux ジョブ数（1〜4） |
+| `--force` | 既存の出力ファイルを上書きします |
+| `--dry-run` | ファイルを書き出さずに予定されている Mux 内容を表示します |
+| `--trust` | `.hss` 内の Lua を実行し、プロジェクトルート外のプロジェクトフォントフォルダーも許可します |
+| `--export-recipe <file>` | 字幕ファイル用の `.mux.hss` レシピと MKVToolNix オプション JSON を書き出します |
+| `--import-mtxcfg <file>` | MKVToolNix GUI の `.mtxcfg` ファイルを `.mux.hss` レシピへ変換します |
+
+## ファイル [#files]
+
+HikariSub は各パスの拡張子から開き方を判断します。
+
+| 拡張子 | 開き方 |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | 字幕 |
+| `.lrc` `.ttml` `.krc` `.qrc` | [歌詞](/ja/docs/basics/files-and-formats#opening)として新規 ASS ファイルで開く（KRC と QRC はテキストへのデコード済みが必要） |
+| `.ytt` `.srv3` | [YouTube 字幕ファイル](/ja/docs/basics/export#opening-srv3-files)として新規 ASS ファイルで開く |
+| `.lua` `.moon` | 自動化スクリプト（読み込み） |
+| `.pass` `.stats` `.log`、または `_keyframes.txt` で終わる名前 | キーフレーム（単独指定時のみ） |
+| `.hksession` `.kls` | [セッション](/ja/docs/basics/files-and-formats#sessions)として **ファイルからセッションを読み込む…** と同様に読み込む（単独指定時のみ。他ファイルとの併用は拒否） |
+| `.exe` `.zip` `.rar` `.7z` | 拒否 |
+| フォルダー | [プロジェクト](/ja/docs/basics/files-and-formats#projects) |
+| その他すべて | 動画（音声トラック付き） |
+
+相対パスは現在の作業ディレクトリを基準に解決されます。ウィンドウへドロップしたファイルにも同じ規則が適用されます。
+
+- 字幕ファイルを 1 つ渡すと先頭タブで開き、対応する動画や音声の参照がある場合は一緒に開くか尋ねます。
+- 動画を 1 つ渡すと新しいタブで開き、**ファイル › 設定 › 動画 › フルスクリーン中の右クリックメニューから動画を開けるようにする** が有効な場合はフルスクリーンで開きます。
+- 複数ファイルを渡すと名前順に並べ替えて対応付けます。1 番目の字幕と 1 番目の動画、2 番目同士を同じタブで開き、残りはそれぞれ別タブで開きます。
+
+## フォルダー [#folders]
+
+フォルダーは[プロジェクト](/ja/docs/basics/files-and-formats#projects)として開きます。
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+現在のウィンドウが空ならそのウィンドウで開き、使用中なら新しいウィンドウで開きます（`-n` で常に新規ウィンドウ、`-r` で現在のウィンドウを再利用）。すでに開いているフォルダーを渡すとそのウィンドウが前面に出ます。フォルダーと一緒に渡したファイルは、そのフォルダーのウィンドウで開きます。
+
+ファイルを指定して起動したときは前回のセッションを自動復元せず、前回のセッションがある場合はタブの下に復元バーを表示します。
+
+## すでに HikariSub が起動しているとき [#when-hikarisub-is-already-running]
+
+ユーザーおよびデスクトップセッションごとに起動する HikariSub は 1 インスタンスです。再度起動すると、渡したファイル・フォルダーと `-n`・`-r`・`--open-folder` スイッチを起動中のインスタンスへ転送して終了します。
+
+- ファイルは既存の作業を上書きせず新しいタブで開きます。
+- ファイルマネージャーから複数ファイルを連続で開いた場合など、短時間の連続起動はまとめて処理されます。
+- モーダルダイアログが開いている間は、ダイアログが閉じてから新しいファイルを開きます。
+
+引数なしで起動すると、起動中のウィンドウを前面に出します。
+
+Windows では管理者権限で起動した HikariSub が通常のインスタンスとは別扱いになり、ファイルをやり取りしません。
+
+## 終了コード [#exit-codes]
+
+| コード | 状況 |
+| --- | --- |
+| 0 | 正常終了、`-h`/`--help`、`--version`、`--export-docs` 成功、警告なしで `compile` / `mux` 成功、`--test-plugin` の全ステップ合格、または起動中インスタンスへの引数転送 |
+| 1 | 警告付きで `compile` / `mux` 完了、`--export-docs` の書き出し失敗（理由を表示）、または `--test-plugin` のステップ失敗 |
+| 2 | `compile` / `mux` 失敗、`--export-docs` にフォルダー未指定、ウィンドウ作成失敗、または `--test-plugin` のテスト実行不可 |
