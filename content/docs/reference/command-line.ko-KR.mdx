@@ -1,0 +1,144 @@
+---
+title: "명령줄"
+description: "터미널에서 파일과 프로젝트를 열고, CLI 옵션을 전달하며, 창 없이 compile이나 mux를 실행하는 방법을 안내합니다."
+---
+
+터미널이나 스크립트에서 HikariSub에 파일, 폴더, 옵션을 전달할 수 있습니다.
+
+| 패키지 | 명령 |
+| --- | --- |
+| Windows | `HikariSub.exe` |
+| deb, rpm, tar.gz | `hikarisub` |
+| AppImage | `.AppImage` 파일 직접 실행 |
+| Flatpak | `flatpak run io.github.altqx.HikariSub` |
+
+```sh
+hikarisub episode.ass episode.mkv
+```
+
+## 옵션 [#switches]
+
+| 옵션 | 동작 |
+| --- | --- |
+| `-h`, `--help` | 사용법 요약을 출력하고 창을 열지 않고 종료 |
+| `--version` | `0.1.0 (deb)`처럼 버전과 패키지 종류를 출력하고 창을 열지 않고 종료 |
+| `--export-docs <folder>` | 명령, 설정, 가이드 링크를 JSON으로 `<folder>`에 기록하고 종료 |
+| `--test-plugin <folder> <tests.jsonl>` | 창 없이 플러그인 테스트를 실행하고 종료. `--document <file.ass>`로 테스트 파일을 먼저 열고, `--timeout <ms>`로 10초 단계 제한을 재정의하며, `--json`으로 보고서 출력([테스트하기](/ko-KR/docs/plugins/write-your-first-plugin#test-it) 참고) |
+| `-n`, `--new-window` | 지정한 파일이나 폴더를 새 창에서 열기 |
+| `-r`, `--reuse-window` | 현재 창을 사용 중이어도 같은 창에서 폴더 열기 |
+| `--open-folder` | 폴더를 [프로젝트](/ko-KR/docs/basics/files-and-formats#projects)로 열기 위한 **폴더 열기** 선택기 표시 |
+| `--mcp` | 실행 중인 HikariSub MCP 서버(`2026-07-28`)에 AI 에이전트 연결. 선택 옵션 `--mcp-profile <progressive\|code-mode\|full>`과 `--mcp-groups <groups>`(또는 `HIKARI_MCP_PROFILE`, `HIKARI_MCP_GROUPS`)로 초기 도구 프로필과 사전 활성화 그룹 지정([Claude Code 또는 Codex 연결](/ko-KR/docs/ai/connect-an-agent) 참고) |
+| `--` | 옵션 해석 종료. 뒤따르는 모든 인수는 `-`로 시작하더라도 파일이나 폴더로 취급 |
+
+`-n`과 `-r`을 함께 전달하면 나중에 나온 옵션이 적용됩니다. `-`로 시작하는 알 수 없는 인수는 무시되며, 그 외 모든 인수(및 `--` 뒤의 모든 인수)는 파일이나 폴더로 열립니다.
+
+`--version`이 보고하는 패키지 종류는 `nsis-user` 또는 `nsis-machine`(Windows 설치 프로그램), `appimage`, `flatpak`, `deb`, `rpm`, `arch`(AUR 패키지 출시 후), `portable-windows`·`portable-linux`(zip 및 tar.gz) 중 하나입니다. Windows의 `HikariSub.exe`는 GUI 실행 파일이므로 출력을 읽으려면 `HikariSub.exe --version > version.txt`처럼 리디렉션하십시오.
+
+`--export-docs`(또는 `--export-docs=<folder>`)는 `commands.json`, `settings.json`, `guide-links.json`, `api.json`, `api.md`, `hikari.lua`, `hikari.d.ts`, `meta.json`을 생성하며, 이를 바탕으로 [단축키](/ko-KR/docs/reference/hotkeys), [설정](/ko-KR/docs/reference/settings), [Hikari API](/ko-KR/docs/plugins/api-reference) 참고 자료와 플러그인 타입 정의가 만들어집니다. 로컬 설정이 결과에 섞이지 않도록 깨끗한 영어 프로필로 창 없이 실행됩니다. 각 릴리스에는 같은 묶음이 `hikarisub-docs-<version>.zip`으로 첨부됩니다.
+
+WebAssembly 플러그인용 `hikari-plugin-host` 도우미도 `--test-plugin <folder> --script <tests.jsonl>`을 지원합니다([테스트하기](/ko-KR/docs/plugins/write-your-first-plugin#test-it) 참고).
+
+`--hikari-`로 시작하는 옵션은 업데이터 전용으로 예약되어 있습니다.
+
+## 하위 명령 [#commands]
+
+두 하위 명령 모두 디스플레이 없이 헤드리스로 실행됩니다. 각 하위 명령 뒤에 `--help`를 붙이면 사용법 요약이 출력됩니다.
+
+### `compile` [#compile]
+
+`.hss` 소스 파일을 자막 파일로 컴파일합니다.
+
+```sh
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+```
+
+| 옵션 | 동작 |
+| --- | --- |
+| `-o`, `--output <out>` | 출력 파일 경로. 기존 파일은 덮어쓰되 `.hss` 자체나 포함된 파일은 덮어쓰지 않음 |
+| `--format <format>` | 출력 형식(`ass`, `srt`, `vtt`, `ttml`, `srv3`). 생략하면 `<out>` 확장자에서 추정 |
+| `--include-sources` | 노래방 줄을 Aegisub 형식으로 함께 기록(ASS 전용) |
+| `--embed-fonts` | `.hss`가 참조하는 글꼴과 그래픽 내장(ASS 전용) |
+| `--trust` | 신뢰하는 폴더가 아니어도 `.hss` 안의 Lua 블록 실행 |
+
+`[template]`, `[graph]`, `[effect]`, `[motion]` 블록에서 줄 생성에 실패하면 출력 파일을 쓰지 않습니다. 프레임 타임스탬프가 필요한 블록은 `.hss` 헤더에 선언된 영상(`video: ep01.mkv` 등)을 읽습니다. 진단 메시지는 `path:line:column: message` 형식으로 출력됩니다.
+
+### `mux` [#mux]
+
+MKVToolNix(Windows는 기본 포함, Linux는 시스템 설치본 사용)를 사용해 자막, 영상, 챕터, 글꼴을 MKV 파일로 먹싱합니다.
+
+```sh
+hikarisub mux <file.hss|file.ass> [-o <out.mkv>] [--video <file>] [--preset <name>] [--force] [--dry-run] [--trust]
+hikarisub mux --all [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --changed [<folder>] [--preset <name>] [--jobs <1-4>] [--force] [--dry-run] [--trust]
+hikarisub mux --export-recipe <file.hss|file.ass> [-o <name>] [--video <file>] [--preset <name>] [--force] [--trust]
+hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
+```
+
+| 옵션 | 동작 |
+| --- | --- |
+| `-o`, `--output <out>` | 출력 파일 경로(단일 파일 먹싱, `--export-recipe`, `--import-mtxcfg`) |
+| `--video <file>` | `.hss` 헤더나 레시피에 지정되지 않았을 때 먹싱할 원본 영상 |
+| `--preset <name>` | 저장된 먹싱 프리셋이나 프로젝트 템플릿 사용 |
+| `--all [<folder>]` | 프로젝트 폴더(또는 현재 폴더)에서 먹싱 레시피가 있는 모든 에피소드 먹싱 |
+| `--changed [<folder>]` | 이전에 먹싱한 에피소드 중 레시피나 입력 파일이 바뀐 항목만 먹싱 |
+| `--jobs <1-4>` | `--all` 또는 `--changed` 실행 시 동시 먹싱 작업 수(1~4) |
+| `--force` | 기존 출력 파일 덮어쓰기 |
+| `--dry-run` | 파일을 쓰지 않고 예정된 먹싱 작업만 출력 |
+| `--trust` | `.hss`의 Lua 실행 및 프로젝트 루트 바깥의 프로젝트 글꼴 폴더 허용 |
+| `--export-recipe <file>` | 자막 파일에 대한 `.mux.hss` 레시피와 MKVToolNix 옵션 JSON 생성 |
+| `--import-mtxcfg <file>` | MKVToolNix GUI `.mtxcfg` 파일을 `.mux.hss` 레시피로 변환 |
+
+## 파일 [#files]
+
+HikariSub은 확장자를 보고 각 경로를 어떻게 열지 결정합니다.
+
+| 확장자 | 열기 방식 |
+| --- | --- |
+| `.hss` `.ass` `.ssa` `.srt` `.sub` `.txt` | 자막 |
+| `.lrc` `.ttml` `.krc` `.qrc` | [가사](/ko-KR/docs/basics/files-and-formats#opening), 새 ASS 파일로 열기(KRC와 QRC는 텍스트로 복호화되어 있어야 함) |
+| `.ytt` `.srv3` | [YouTube 시간 지정 텍스트](/ko-KR/docs/basics/export#opening-srv3-files), 새 ASS 파일로 열기 |
+| `.lua` `.moon` | 자동화 스크립트(불러오기) |
+| `.pass` `.stats` `.log`, 또는 `_keyframes.txt`로 끝나는 파일 | 키 프레임(단독으로 전달한 경우에만) |
+| `.hksession` `.kls` | [세션](/ko-KR/docs/basics/files-and-formats#sessions), **파일에서 세션 불러오기…**와 동일(단독 전달 시에만 허용, 다른 파일과 함께 전달하면 거부) |
+| `.exe` `.zip` `.rar` `.7z` | 거부 |
+| 폴더 | [프로젝트](/ko-KR/docs/basics/files-and-formats#projects) |
+| 그 외 모든 파일 | 영상(소리 트랙 포함) |
+
+상대 경로는 현재 작업 디렉터리를 기준으로 해석됩니다. 창에 파일을 끌어다 놓을 때도 같은 규칙이 적용됩니다.
+
+- 자막 파일 하나를 넘기면 첫 번째 탭에서 열리며, 참조된 영상이나 소리 파일이 일치하면 함께 열지 묻습니다.
+- 영상 하나를 넘기면 별도 탭으로 열리며, **파일 › 설정 › 영상 › 컨텍스트 메뉴에서 영상을 전체 화면으로 열기**가 켜져 있으면 전체 화면으로 들어갑니다.
+- 여러 파일을 넘기면 이름순으로 정렬해 짝을 맞춥니다. 첫 번째 자막 파일과 첫 번째 영상이 한 탭에, 두 번째끼리 다음 탭에 열리고 남는 파일은 각자 탭으로 열립니다.
+
+## 폴더 [#folders]
+
+폴더는 [프로젝트](/ko-KR/docs/basics/files-and-formats#projects)로 열립니다.
+
+```sh
+hikarisub ~/subs/my-show
+hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
+```
+
+현재 창이 비어 있으면 현재 창에서, 사용 중이면 새 창에서 열립니다(`-n`은 강제로 새 창, `-r`은 현재 창 재사용). 이미 열려 있는 폴더를 넘기면 해당 창에 포커스를 옮깁니다. 폴더와 함께 넘긴 파일은 그 폴더의 창에서 열립니다.
+
+파일을 넘겨 실행하면 마지막 세션 복원은 건너뛰며, 이전 세션이 있을 경우 탭 아래 막대에서 복원할 수 있습니다.
+
+## HikariSub이 이미 실행 중일 때 [#when-hikarisub-is-already-running]
+
+사용자 및 데스크톱 세션당 HikariSub 인스턴스 하나만 실행됩니다. 다시 실행하면 파일, 폴더, `-n`·`-r`·`--open-folder` 옵션을 실행 중인 인스턴스로 넘기고 종료합니다.
+
+- 기존 작업을 덮어쓰지 않고 새 탭에서 파일을 엽니다.
+- 파일 관리자에서 여러 파일을 여는 것처럼 짧은 시간 안에 연달아 호출된 요청은 한 묶음으로 처리합니다.
+- 열려 있는 모달 대화 상자가 있으면 닫힐 때까지 들어온 파일 열기를 기다립니다.
+
+인수 없이 실행하면 실행 중인 창을 맨 앞으로 가져옵니다.
+
+Windows에서는 관리자 권한으로 실행한 HikariSub과 일반 권한 인스턴스가 별도로 동작하며 서로 파일을 주고받지 않습니다.
+
+## 종료 코드 [#exit-codes]
+
+| 코드 | 상황 |
+| --- | --- |
+| 0 | 정상 종료, `-h`/`--help`, `--version`, `--export-docs` 성공, 경고 없는 `compile`·`mux` 성공, 모든 `--test-plugin` 단계 통과, 또는 실행 중인 인스턴스로 인수 전달 완료 |
+| 1 | 경고가 있는 `compile`·`mux` 완료, `--export-docs` 파일 쓰기 실패(사유 출력), 또는 `--test-plugin` 단계 실패 |
+| 2 | `compile`·`mux` 실패, `--export-docs`에 폴더 미지정, 창 생성 실패, 또는 `--test-plugin` 테스트 실행 불가 |
