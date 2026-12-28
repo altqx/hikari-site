@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | 將 AI 代理程式連至執行中的 HikariSub MCP 伺服器（`2026-07-28`）。可選用 `--mcp-profile <progressive\|code-mode\|full>` 與 `--mcp-groups <groups>`（或環境變數 `HIKARI_MCP_PROFILE`、`HIKARI_MCP_GROUPS`）設定初始工具設定檔與預啟用群組：詳見[連結 Claude Code 或 Codex](/zh-Hant/docs/ai/connect-an-agent) |
 | `--` | 結束開關解析；之後所有參數皆視為檔案或資料夾，即使開頭為 `-` 亦然 |
 
-同時傳入 `-n` 與 `-r` 時，以最後出現者為準。未知的 `-` 開頭參數會被忽略；其餘所有參數（及 `--` 之後的全部參數）皆當成檔案或資料夾開啟。
+同時傳入 `-n` 與 `-r` 時，以最後出現者為準。未知的 `-` 開頭開關會以結束代碼 `2` 失敗結束；其餘所有參數（及 `--` 之後的全部參數）皆當成檔案或資料夾開啟。
 
 `--version` 回報的套件類型包含：`nsis-user` 或 `nsis-machine`（Windows 安裝程式）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR 套件推出後），以及 `portable-windows` 與 `portable-linux`（zip 與 tar.gz）。因 Windows 上的 `HikariSub.exe` 為視窗化執行檔，需重新導向輸出才能檢視：`HikariSub.exe --version > version.txt`。
 
@@ -42,14 +42,14 @@ hikarisub episode.ass episode.mkv
 
 ## 子命令 [#commands]
 
-兩個子命令皆可無頭執行，不需圖形顯示環境；在子命令後加上 `--help` 可檢視完整用法。
+三個子命令皆可無頭執行，不需圖形顯示環境；在任一子命令後加上 `--help` 可檢視完整用法。
 
 ### `compile` [#compile]
 
 將 `.hss` 原始檔編譯為字幕檔：
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | 選項 | 功能 |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | 一併以 Aegisub 格式寫出卡拉OK 來源列（僅限 ASS） |
 | `--embed-fonts` | 嵌入 `.hss` 參照的字型與圖片（僅限 ASS） |
 | `--trust` | 不需信任資料夾即執行 `.hss` 中的 Lua 區塊 |
+| `--timeout <seconds>` | Lua 執行的最長秒數上限（預設 `10`） |
+| `--json` | 以英文向標準輸出寫出單一 JSON 結果物件（含警告與語法提示） |
+| `--english` | 以英文而非應用程式語系輸出命令列診斷訊息（設定 `LC_ALL=C` 效果相同） |
 
-若 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 區塊產生字幕列失敗，系統不會寫出檔案。需要影格時間戳的區塊會讀取 `.hss` 標頭宣告的影片（如 `video: ep01.mkv`）。診斷訊息格式為 `path:line:column: message`。
+若 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 區塊產生字幕列失敗，系統不會寫出檔案。需要影格時間戳的區塊會讀取 `.hss` 標頭宣告的影片（如 `video: ep01.mkv`）。診斷訊息格式為 `path:line:column: message`，並附有上下文語法提示與語意警告（例如時間戳反轉或未定義的樣式）。
+
+### `convert` [#convert]
+
+不開啟視窗，直接將 `.ass` 字幕檔轉換為 `.hss` 原始檔：
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| 選項 | 功能 |
+| --- | --- |
+| `-o`、`--output <out.hss>` | 輸出 `.hss` 檔案路徑；預設在 `<in.ass>` 同目錄輸出為 `<in>.hss` |
+| `--strip-fx` | 移除特效欄為 `fx` 的卡拉OK 產生列（不區分大小寫） |
+| `--no-karaoke-blocks` | 將卡拉OK 列與範本列保留為一般字幕列，不轉成區塊 |
+| `--extract-styles <styles.hss>` | 將 `[style]` 區塊移至 `<styles.hss>` 並加入 `include:` 指示 |
+| `--force` | 覆寫既有輸出檔案（以及抽出的 `<styles.hss>`）；絕不覆寫 `<in.ass>` |
+| `--json` | 向標準輸出寫出可供程式讀取的 JSON |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | 僅重新封裝曾封裝過且方案或輸入檔有變動的集數 |
 | `--jobs <1-4>` | `--all` 或 `--changed` 的並行封裝工作數（1 至 4） |
 | `--force` | 覆寫既有輸出檔案 |
-| `--dry-run` | 印出預計執行的封裝動作，不實際寫出檔案 |
+| `--dry-run` | 印出預計執行的封裝動作（包含字型差異），不實際寫出檔案 |
 | `--trust` | 執行 `.hss` 中的 Lua 並允許存取位於專案根目錄外的專案字型資料夾 |
-| `--export-recipe <file>` | 為字幕檔輸出 `.mux.hss` 封裝方案與 MKVToolNix 選項 JSON |
+| `--export-recipe <file>` | 為字幕檔輸出完整的 `.mux.hss` 封裝方案與 MKVToolNix 選項 JSON |
 | `--import-mtxcfg <file>` | 將 MKVToolNix GUI 的 `.mtxcfg` 轉為 `.mux.hss` 封裝方案 |
 
 ## 檔案 [#files]
@@ -139,6 +159,6 @@ hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
 
 | 代碼 | 情況 |
 | --- | --- |
-| 0 | 正常結束、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile` 或 `mux` 無警告完成、所有 `--test-plugin` 步驟皆通過，或參數已成功轉交至執行中的執行個體 |
-| 1 | `compile` 或 `mux` 完成但帶有警告、`--export-docs` 寫檔失敗（會印出原因），或任一 `--test-plugin` 步驟失敗 |
-| 2 | `compile` 或 `mux` 失敗、`--export-docs` 未提供資料夾、建立視窗失敗，或 `--test-plugin` 無法執行測試 |
+| 0 | 正常結束、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile`、`convert` 或 `mux` 無警告完成、所有 `--test-plugin` 步驟皆通過，或參數已成功轉交至執行中的執行個體 |
+| 1 | `compile`、`convert` 或 `mux` 完成但帶有警告、`--export-docs` 寫檔失敗（會印出原因），或任一 `--test-plugin` 步驟失敗 |
+| 2 | 未知的命令列開關、`compile`／`convert`／`mux` 失敗、`--export-docs` 未提供資料夾、建立視窗失敗，或 `--test-plugin` 無法執行測試 |

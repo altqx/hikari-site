@@ -5,6 +5,39 @@ description: "HikariSub 0.1 的版本更新记录，按最新优先排列。"
 
 版本按发布时间倒序排列。获取最新安装包请前往[安装指南](/zh-Hans/docs/get-started/install)。
 
+## 0.1.0-rc.5 [#010-rc5]
+
+发布于 2026-12-28。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)
+
+### 0.1.0-rc.5 新增内容 [#new-in-010-rc5]
+
+#### 工作区界面翻新与原生对话框窗口 [#modernised-workspace-ui-and-native-dialog-windows]
+
+- **统一控件与主题**：重构了浅色、深色、高对比度白与高对比度黑四套主题下的开关（`36×20` 胶囊开关）、滑块、进度条、复选框、单选框、按钮与弹出菜单。
+- **文档标签页、设置、主页与工具面板**：非活动标签页支持悬停显示关闭按钮，未保存圆点在悬停时切换为关闭图标，新增顶部强调色指示条；更新了面板空状态；精简了设置侧边栏与分区卡片，搜索框支持行内一键清空；同步刷新了主页卡片以及问题、样式和字体面板。
+- **状态栏与字幕列表行分组**：状态栏改用等宽数字胶囊，视频时长以 `.` 分隔毫秒（`HH:MM:SS.mmm`）显示完整片尾时长，并同步显示 `Fit` 缩放读数；字幕列表中的行分组改为通栏淡色标题带，展示成员行的起止时间跨度，修复了 `[+]` 方框重复或溢出的问题。
+- **原生对话框窗口**：将剩余的窗口内模态浮层（智能体工作流管理器、行内 AI 输入框、会话与分组对话框、自动化及节点对话框）改为可移动、可调整大小的原生窗口。
+
+#### 资源管理器升级、内置文本编辑器与干净标签页自动重载 [#explorer-upgrades-built-in-text-editor-and-clean-tab-auto-reload]
+
+- **VS Code 风格资源管理器**：支持显示点文件与隐藏文件，异步展示 Git 状态徽章，目录树层级更紧凑，并新增**新建文件…**、**新建文件夹…**、**全部折叠**、**剪切**、**复制**、**粘贴**、**创建副本**、**复制相对路径**与**作为文本打开**。详见[项目](/zh-Hans/docs/basics/projects)。
+- **内置 UTF-8 文本编辑器**：可从资源管理器或快速打开中直接以可编辑标签页打开纯文本文件，支持行号显示、保留 BOM 与 LF/CRLF 换行符、原子保存，以及二进制文件与符号链接防护。
+- **干净标签页自动重载**：已打开且无未保存修改的字幕标签页在磁盘文件变动时会自动重新加载，同时保护未保存改动、进行中的保存以及待审阅的 AI 修改。
+
+#### `.hss` 工作流、MKV ASS 迁移与命令行工具 [#hss-workflow-mkv-ass-migration-and-cli-tooling]
+
+- **无头 ASS 转 HSS**：新增 `hikarisub convert` 命令行子命令（支持 `--strip-fx`、`--no-karaoke-blocks`、`--extract-styles`、`--force` 与 `--json`）以及只读的 `hss_convert` MCP 工具。详见[命令行](/zh-Hans/docs/reference/command-line#convert)。
+- **MKV 内嵌 ASS 迁移**：从 MKV 导入 ASS 轨道后，会显示该标签页专属的 `.hss` 迁移提示条，并允许对未保存的 MKV 导入标签页直接使用**文件 › 转换为 .hss…** 以及另存为 `*.hss`。
+- **引入文件中的 `[group]` 块与编译器诊断**：被引入 `.hss` 文件中的 `[group]` 块会同步进入宿主字幕列表与 API 返回列表，并在实时刷新时保持同步；`hikarisub compile` 新增语法错误提示、语义警告、`--json`、`--english` / `LC_ALL=C` 以及加固后的 `--timeout <seconds>` Lua 执行时长上限（默认 `10 s`），同时修复了 `char` `\N` 卡拉OK 拆分问题并实现无 BOM 的 `srv3` 导出。
+- **MKV 封装**：`[mux-track this]` 保留源视频与音轨的排列顺序及默认标记，`--export-recipe` 写出完整 `.mux.hss` 封装方案，`mux --dry-run` 列出字体差异，蓝光 FLAC 剪切（`mux.cut` 与命令行分段）通过 ffmpeg 平稳回退。
+
+#### 泰文与东南亚文拼写检查、音频、插件、稳定性与 MCP [#thai-and-sea-spellchecking-audio-plugins-reliability-and-mcp]
+
+- **泰文与东南亚文拼写检查**：拼写检查器与**全部替换**现对无空格分隔的泰文及东南亚文字启用 ICU 与词典辅助分词，并在 `qc.audit` 中加入确定性泰文 Unicode 规范检查，改进 `fonts.audit` 的文字系统不匹配建议。详见[拼写检查](/zh-Hans/docs/checking/spelling)。
+- **音频与插件**：音频面板会跨标签页切换记住选定的音轨并保存至 `.ass`/`.hss`，频谱瓦片同步跟随纵向缩放与主题配色；插件面板新增行内胶囊开关并支持插件实时重载。
+- **稳定性与语言即时切换修复**：运行时切换界面语言现会立即刷新面板标题与行编辑器无障碍标签；修复了卡拉OK `CPS`/`Wraps` 显示、行编辑器 `说话人` 标签及未使用的 `边距` 置灰状态、崩溃报告对含空格与 Unicode 字符文件名的完整脱敏、未知命令行开关返回退出码 `2`，以及在 `--export-docs` 中补充构建提交号与 `textures.image`。
+- **Hikari API（HA1）与外部 MCP 对齐**：`documents_list` / `documents_get` 现会报告 `.hss` 格式；外部 MCP 开放了 `hss_patch`、`project_open_document`、只读 `hss_convert`、仅限干净标签页的 `document_reload` 以及 `dryRun: true` 预览；已关闭标签页的诊断接口返回 404；审计与检查操作新增限定在项目范围内的 `path`/`paths` 与 `folder` 参数，`qc.audit` 支持排除卡拉OK、绘图与屏幕字，`grammar.check` 支持按语言检查，`fonts.search` 对可变字体去重，新增 `.hss` `karaoke.template_preview`，并在 `formats.list` 加入 `"hss"`、在 `document.export` 加入 `"ttml"`。
+
 ## 0.1.0-rc.4 [#010-rc4]
 
 发布于 2026-12-27。[发行说明](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.4)
