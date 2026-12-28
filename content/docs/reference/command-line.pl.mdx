@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Łączy agenta AI z działającym serwerem MCP HikariSub (`2026-07-28`). Opcjonalne `--mcp-profile <progressive\|code-mode\|full>` i `--mcp-groups <grupy>` (lub zmienne `HIKARI_MCP_PROFILE` i `HIKARI_MCP_GROUPS`) ustawiają początkowy profil narzędzi i wstępnie aktywowane grupy — zobacz [Podłączanie Claude Code lub Codexa](/pl/docs/ai/connect-an-agent) |
 | `--` | Kończy analizowanie przełączników; każdy kolejny argument traktowany jest jako plik lub folder, nawet jeśli zaczyna się od `-` |
 
-Jeśli podasz jednocześnie `-n` i `-r`, wygrywa ostatni. Nieznane argumenty zaczynające się od `-` są ignorowane; wszystkie pozostałe argumenty (oraz wszystko po `--`) otwierane są jako pliki lub foldery.
+Jeśli podasz jednocześnie `-n` i `-r`, wygrywa ostatni. Nieznane przełączniki zaczynające się od `-` kończą działanie z kodem wyjścia `2`; wszystkie pozostałe argumenty (oraz wszystko po `--`) otwierane są jako pliki lub foldery.
 
 `--version` podaje jeden z rodzajów pakietu: `nsis-user` lub `nsis-machine` (instalator Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (pakiety AUR, gdy się ukażą) albo `portable-windows` i `portable-linux` (zip i tar.gz). Ponieważ `HikariSub.exe` jest aplikacją okienkową w Windowsie, przekieruj wyjście, aby je odczytać: `HikariSub.exe --version > version.txt`.
 
@@ -42,14 +42,14 @@ Przełączniki zaczynające się od `--hikari-` są zarezerwowane dla mechanizmu
 
 ## Polecenia [#commands]
 
-Oba podpolecenia działają bez interfejsu graficznego. Dodaj `--help` po nazwie podpolecenia, aby zobaczyć pełny opis składni.
+Trzy podpolecenia działają bez interfejsu graficznego. Dodaj `--help` po nazwie dowolnego podpolecenia, aby zobaczyć pełny opis składni.
 
 ### `compile` [#compile]
 
 Kompiluje plik źródłowy `.hss` do pliku napisów:
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | Opcja | Działanie |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Zapisuje dodatkowo linijki karaoke w formacie Aegisuba (tylko ASS) |
 | `--embed-fonts` | Osadza czcionki i grafiki używane przez plik `.hss` (tylko ASS) |
 | `--trust` | Uruchamia bloki Lua w `.hss` bez wymogu zaufanego folderu |
+| `--timeout <seconds>` | Maksymalny czas wykonania Lua w sekundach (domyślnie `10`) |
+| `--json` | Wypisuje na standardowe wyjście jeden obiekt JSON z wynikiem (w tym ostrzeżeniami i podpowiedziami składniowymi) po angielsku |
+| `--english` | Wypisuje komunikaty diagnostyczne CLI po angielsku zamiast w języku aplikacji (`LC_ALL=C` działa tak samo) |
 
-Jeśli blok `[template]`, `[graph]`, `[effect]` lub `[motion]` nie zdoła wygenerować swoich linijek, plik wynikowy nie zostanie zapisany. Bloki wymagające znaczników czasu klatek czytają wideo zadeklarowane w nagłówku `.hss` (np. `video: ep01.mkv`). Komunikaty diagnostyczne mają postać `path:line:column: message`.
+Jeśli blok `[template]`, `[graph]`, `[effect]` lub `[motion]` nie zdoła wygenerować swoich linijek, plik wynikowy nie zostanie zapisany. Bloki wymagające znaczników czasu klatek czytają wideo zadeklarowane w nagłówku `.hss` (np. `video: ep01.mkv`). Komunikaty diagnostyczne mają postać `path:line:column: message` wraz z kontekstowymi podpowiedziami składniowymi i ostrzeżeniami semantycznymi (np. odwrócone znaczniki czasu lub niezdefiniowane style).
+
+### `convert` [#convert]
+
+Konwertuje plik napisów `.ass` na plik źródłowy `.hss` bez otwierania okna:
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| Opcja | Działanie |
+| --- | --- |
+| `-o`, `--output <out.hss>` | Docelowy plik `.hss`. Domyślnie `<in>.hss` obok `<in.ass>` |
+| `--strip-fx` | Usuwa wygenerowane linijki karaoke z efektem `fx` (bez rozróżniania wielkości liter) |
+| `--no-karaoke-blocks` | Zachowuje linijki karaoke i szablonów jako zwykłe linijki zamiast bloków |
+| `--extract-styles <styles.hss>` | Przenosi bloki `[style]` do `<styles.hss>` i dodaje dyrektywę `include:` |
+| `--force` | Nadpisuje istniejący plik wyjściowy (oraz `<styles.hss>` przy wydzielaniu stylów); nigdy nie nadpisuje `<in.ass>` |
+| `--json` | Wypisuje na standardowe wyjście wynik w formacie JSON do przetwarzania maszynowego |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | Muksuje tylko wcześniej muksowane odcinki, których przepis lub pliki wejściowe się zmieniły |
 | `--jobs <1-4>` | Liczba równoległych zadań dla `--all` lub `--changed` (od 1 do 4) |
 | `--force` | Nadpisuje istniejący plik wyjściowy |
-| `--dry-run` | Wypisuje planowane operacje muksowania bez zapisywania plików |
+| `--dry-run` | Wypisuje planowane operacje muksowania (w tym różnice czcionek) bez zapisywania plików |
 | `--trust` | Uruchamia Lua w plikach `.hss` i pozwala na foldery czcionek Projektu poza katalogiem głównym Projektu |
-| `--export-recipe <file>` | Zapisuje przepis `.mux.hss` i plik JSON z opcjami MKVToolNix dla pliku napisów |
+| `--export-recipe <file>` | Zapisuje pełny przepis `.mux.hss` i plik JSON z opcjami MKVToolNix dla pliku napisów |
 | `--import-mtxcfg <file>` | Konwertuje plik `.mtxcfg` z MKVToolNix GUI na przepis `.mux.hss` |
 
 ## Pliki [#files]
@@ -139,6 +159,6 @@ W Windowsie instancja uruchomiona jako administrator działa oddzielnie od zwyk�
 
 | Kod | Kiedy występuje |
 | --- | --- |
-| 0 | Normalne zamknięcie, `-h`/`--help`, `--version`, udany `--export-docs`, `compile` lub `mux` zakończone bez ostrzeżeń, wszystkie kroki `--test-plugin` zaliczone albo argumenty przekazane do działającej instancji |
-| 1 | `compile` lub `mux` zakończone z ostrzeżeniami, `--export-docs` nie mógł zapisać plików (powód wypisany na wyjściu) albo nieudany krok `--test-plugin` |
-| 2 | Błąd `compile` lub `mux`, brak folderu dla `--export-docs`, nieudane utworzenie okna albo `--test-plugin` nie mógł uruchomić testów |
+| 0 | Normalne zamknięcie, `-h`/`--help`, `--version`, udany `--export-docs`, `compile`, `convert` lub `mux` zakończone bez ostrzeżeń, wszystkie kroki `--test-plugin` zaliczone albo argumenty przekazane do działającej instancji |
+| 1 | `compile`, `convert` lub `mux` zakończone z ostrzeżeniami, `--export-docs` nie mógł zapisać plików (powód wypisany na wyjściu) albo nieudany krok `--test-plugin` |
+| 2 | Nieznany przełącznik CLI, błąd `compile`/`convert`/`mux`, brak folderu dla `--export-docs`, nieudane utworzenie okna albo `--test-plugin` nie mógł uruchomić testów |
