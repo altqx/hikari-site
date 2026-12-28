@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Menghubungkan agen AI ke server MCP HikariSub yang sedang berjalan (`2026-07-28`). Opsi `--mcp-profile <progressive\|code-mode\|full>` dan `--mcp-groups <kelompok>` (atau `HIKARI_MCP_PROFILE` dan `HIKARI_MCP_GROUPS`) menentukan profil alat awal dan kelompok yang diaktifkan sejak awal: lihat [Menghubungkan Claude Code atau Codex](/id/docs/ai/connect-an-agent) |
 | `--` | Mengakhiri pembacaan opsi; seluruh argumen setelahnya diperlakukan sebagai berkas atau folder meski diawali `-` |
 
-Jika `-n` dan `-r` diberikan bersamaan, yang terakhir yang berlaku. Argumen tak dikenal yang diawali `-` diabaikan; semua argumen lain (dan segala sesuatu setelah `--`) dibuka sebagai berkas atau folder.
+Jika `-n` dan `-r` diberikan bersamaan, yang terakhir yang berlaku. Opsi tak dikenal yang diawali `-` gagal dengan kode keluar `2`; semua argumen lain (dan segala sesuatu setelah `--`) dibuka sebagai berkas atau folder.
 
 `--version` melaporkan salah satu jenis paket berikut: `nsis-user` atau `nsis-machine` (pemasang Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (paket AUR, jika sudah tersedia), atau `portable-windows` dan `portable-linux` (zip dan tar.gz). Karena `HikariSub.exe` adalah biner berjendela di Windows, arahkan keluarannya ke berkas untuk membacanya: `HikariSub.exe --version > version.txt`.
 
@@ -42,14 +42,14 @@ Opsi yang diawali `--hikari-` dicadangkan untuk pembaru aplikasi.
 
 ## Subperintah [#commands]
 
-Kedua subperintah berjalan tanpa tampilan layar (headless). Berikan `--help` setelah salah satu subperintah untuk melihat ringkasan penggunaannya.
+Ketiga subperintah berjalan tanpa tampilan layar (headless). Berikan `--help` setelah salah satu subperintah untuk melihat ringkasan penggunaannya.
 
 ### `compile` [#compile]
 
 Mengompilasi berkas sumber `.hss` menjadi berkas subtitel:
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | Opsi | Fungsi |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Menulis juga baris karaoke dalam format Aegisub (khusus ASS) |
 | `--embed-fonts` | Menyematkan fon dan grafis yang dirujuk `.hss` (khusus ASS) |
 | `--trust` | Menjalankan blok Lua di dalam `.hss` tanpa memerlukan folder tepercaya |
+| `--timeout <seconds>` | Batas waktu eksekusi Lua maksimum dalam detik (bawaan `10`) |
+| `--json` | Menulis satu objek hasil JSON (termasuk peringatan dan petunjuk sintaks) ke stdout dalam bahasa Inggris |
+| `--english` | Menulis pesan diagnostik CLI dalam bahasa Inggris alih-alih bahasa aplikasi (`LC_ALL=C` melakukan hal yang sama) |
 
-Jika blok `[template]`, `[graph]`, `[effect]`, atau `[motion]` gagal menghasilkan barisnya, tidak ada berkas yang ditulis. Blok yang memerlukan stempel waktu bingkai membaca video yang dinyatakan di tajuk `.hss` (seperti `video: ep01.mkv`). Pesan diagnostik dicetak dengan format `path:line:column: message`.
+Jika blok `[template]`, `[graph]`, `[effect]`, atau `[motion]` gagal menghasilkan barisnya, tidak ada berkas yang ditulis. Blok yang memerlukan stempel waktu bingkai membaca video yang dinyatakan di tajuk `.hss` (seperti `video: ep01.mkv`). Pesan diagnostik dicetak dengan format `path:line:column: message` beserta petunjuk sintaks sesuai konteks dan peringatan semantik (seperti stempel waktu terbalik atau gaya yang tidak terdefinisi).
+
+### `convert` [#convert]
+
+Mengonversi berkas subtitel `.ass` menjadi berkas sumber `.hss` tanpa membuka jendela:
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| Opsi | Fungsi |
+| --- | --- |
+| `-o`, `--output <out.hss>` | Berkas keluaran `.hss`. Secara bawaan `<in>.hss` di samping `<in.ass>` |
+| `--strip-fx` | Menghapus baris karaoke hasil generasi dengan efek `fx` (tidak peka huruf besar-kecil) |
+| `--no-karaoke-blocks` | Mempertahankan baris karaoke dan templat sebagai baris biasa alih-alih blok |
+| `--extract-styles <styles.hss>` | Memindahkan blok `[style]` ke `<styles.hss>` dan menambahkan direktif `include:` |
+| `--force` | Menimpa berkas keluaran yang sudah ada (serta `<styles.hss>` bila diekstrak); tidak pernah menimpa `<in.ass>` |
+| `--json` | Menulis JSON yang dapat dibaca mesin ke stdout |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | Hanya melakukan mux episode yang sebelumnya sudah di-mux dan resep atau masukannya berubah |
 | `--jobs <1-4>` | Jumlah tugas mux paralel untuk `--all` atau `--changed` (1 hingga 4) |
 | `--force` | Menimpa berkas keluaran yang sudah ada |
-| `--dry-run` | Mencetak rencana tindakan mux tanpa menulis berkas |
+| `--dry-run` | Mencetak rencana tindakan mux (termasuk perbedaan fon) tanpa menulis berkas |
 | `--trust` | Menjalankan Lua di berkas `.hss` dan mengizinkan folder fon Proyek di luar akar Proyek |
-| `--export-recipe <file>` | Menulis resep `.mux.hss` dan JSON opsi MKVToolNix untuk satu berkas subtitel |
+| `--export-recipe <file>` | Menulis resep `.mux.hss` lengkap dan JSON opsi MKVToolNix untuk satu berkas subtitel |
 | `--import-mtxcfg <file>` | Mengonversi berkas `.mtxcfg` dari MKVToolNix GUI menjadi resep `.mux.hss` |
 
 ## Berkas [#files]
@@ -139,6 +159,6 @@ Di Windows, HikariSub yang dijalankan sebagai administrator terpisah dari instan
 
 | Kode | Kondisi |
 | --- | --- |
-| 0 | Keluar normal, `-h`/`--help`, `--version`, `--export-docs` berhasil, `compile` atau `mux` berhasil tanpa peringatan, semua langkah `--test-plugin` lulus, atau argumen diteruskan ke instans yang berjalan |
-| 1 | `compile` atau `mux` selesai dengan peringatan, `--export-docs` gagal menulis berkas (alasannya dicetak), atau satu langkah `--test-plugin` gagal |
-| 2 | `compile` atau `mux` gagal, `--export-docs` tidak menerima folder, pembuatan jendela gagal, atau `--test-plugin` tidak dapat menjalankan pengujiannya |
+| 0 | Keluar normal, `-h`/`--help`, `--version`, `--export-docs` berhasil, `compile`, `convert`, atau `mux` berhasil tanpa peringatan, semua langkah `--test-plugin` lulus, atau argumen diteruskan ke instans yang berjalan |
+| 1 | `compile`, `convert`, atau `mux` selesai dengan peringatan, `--export-docs` gagal menulis berkas (alasannya dicetak), atau satu langkah `--test-plugin` gagal |
+| 2 | Opsi CLI tak dikenal, `compile`/`convert`/`mux` gagal, `--export-docs` tidak menerima folder, pembuatan jendela gagal, atau `--test-plugin` tidak dapat menjalankan pengujiannya |

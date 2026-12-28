@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Conecta um agente de IA ao servidor MCP do HikariSub em execução (`2026-07-28`). As opções `--mcp-profile <progressive\|code-mode\|full>` e `--mcp-groups <groups>` (ou `HIKARI_MCP_PROFILE` e `HIKARI_MCP_GROUPS`) definem o perfil inicial de ferramentas e grupos pré-ativados: veja [Conectar Claude Code ou Codex](/pt/docs/ai/connect-an-agent) |
 | `--` | Encerra a leitura de opções; todo argumento seguinte é tratado como arquivo ou pasta, mesmo começando com `-` |
 
-Se `-n` e `-r` forem passados juntos, vale o último. Argumentos desconhecidos que começam com `-` são ignorados; todos os demais argumentos (e tudo após `--`) são abertos como arquivos ou pastas.
+Se `-n` e `-r` forem passados juntos, vale o último. Opções desconhecidas que começam com `-` falham com código de saída `2`; todos os demais argumentos (e tudo após `--`) são abertos como arquivos ou pastas.
 
 `--version` informa um destes tipos de pacote: `nsis-user` ou `nsis-machine` (instalador Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (pacotes do AUR, quando forem publicados), ou `portable-windows` e `portable-linux` (zip e tar.gz). Como `HikariSub.exe` é um executável gráfico no Windows, redirecione a saída para lê-la: `HikariSub.exe --version > version.txt`.
 
@@ -42,14 +42,14 @@ Opções iniciadas por `--hikari-` são reservadas ao atualizador.
 
 ## Comandos [#commands]
 
-Os dois subcomandos rodam sem tela nem interface gráfica. Passe `--help` após qualquer subcomando para ver o resumo de uso.
+Os três subcomandos rodam sem tela nem interface gráfica. Passe `--help` após qualquer subcomando para ver o resumo de uso.
 
 ### `compile` [#compile]
 
 Compila um arquivo-fonte `.hss` em um arquivo de legendas:
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | Opção | O que faz |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Também grava linhas de karaokê no formato do Aegisub (somente ASS) |
 | `--embed-fonts` | Embute fontes e gráficos referenciados pelo `.hss` (somente ASS) |
 | `--trust` | Executa blocos Lua no `.hss` sem exigir uma pasta confiável |
+| `--timeout <seconds>` | Tempo máximo de execução Lua em segundos (padrão `10`) |
+| `--json` | Grava um único objeto JSON de resultado (incluindo avisos e dicas de sintaxe) em stdout em inglês |
+| `--english` | Imprime diagnósticos da CLI em inglês em vez do idioma do aplicativo (`LC_ALL=C` faz o mesmo) |
 
-Se algum bloco `[template]`, `[graph]`, `[effect]` ou `[motion]` falhar ao gerar suas linhas, nada é gravado. Blocos que precisam de carimbos de tempo de quadros leem o vídeo declarado no cabeçalho do `.hss` (como `video: ep01.mkv`). Diagnósticos são impressos no formato `path:line:column: message`.
+Se algum bloco `[template]`, `[graph]`, `[effect]` ou `[motion]` falhar ao gerar suas linhas, nada é gravado. Blocos que precisam de carimbos de tempo de quadros leem o vídeo declarado no cabeçalho do `.hss` (como `video: ep01.mkv`). Diagnósticos são impressos no formato `path:line:column: message`, com dicas de sintaxe conforme o contexto e avisos semânticos (como tempos invertidos ou estilos não definidos).
+
+### `convert` [#convert]
+
+Converte um arquivo de legendas `.ass` em um arquivo-fonte `.hss` sem abrir janela:
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| Opção | O que faz |
+| --- | --- |
+| `-o`, `--output <out.hss>` | Arquivo `.hss` de saída. Por padrão, `<in>.hss` ao lado de `<in.ass>` |
+| `--strip-fx` | Remove linhas de karaokê geradas com efeito `fx` (sem diferenciar maiúsculas de minúsculas) |
+| `--no-karaoke-blocks` | Mantém linhas de karaokê e modelos como linhas comuns em vez de blocos |
+| `--extract-styles <styles.hss>` | Move blocos `[style]` para `<styles.hss>` e adiciona uma diretiva `include:` |
+| `--force` | Sobrescreve um arquivo de saída existente (e `<styles.hss>`, se extraído); nunca sobrescreve `<in.ass>` |
+| `--json` | Grava saída JSON legível por máquina em stdout |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | Faz mux apenas dos episódios já muxados antes cuja receita ou arquivos de entrada mudaram |
 | `--jobs <1-4>` | Trabalhos paralelos de mux para `--all` ou `--changed` (1 a 4) |
 | `--force` | Sobrescreve um arquivo de saída já existente |
-| `--dry-run` | Imprime as ações planejadas de mux sem gravar arquivos |
+| `--dry-run` | Imprime as ações planejadas de mux (incluindo diferenças de fontes) sem gravar arquivos |
 | `--trust` | Executa Lua em arquivos `.hss` e permite pastas de fontes do projeto fora da raiz do projeto |
-| `--export-recipe <file>` | Gera uma receita `.mux.hss` e o JSON de opções do MKVToolNix para um arquivo de legendas |
+| `--export-recipe <file>` | Gera uma receita `.mux.hss` completa e o JSON de opções do MKVToolNix para um arquivo de legendas |
 | `--import-mtxcfg <file>` | Converte um arquivo `.mtxcfg` da interface do MKVToolNix em uma receita `.mux.hss` |
 
 ## Arquivos [#files]
@@ -139,6 +159,6 @@ No Windows, uma instância do HikariSub executada como administrador roda separa
 
 | Código | Quando ocorre |
 | --- | --- |
-| 0 | Encerramento normal, `-h`/`--help`, `--version`, `--export-docs` bem-sucedido, `compile` ou `mux` concluídos sem avisos, todas as etapas de `--test-plugin` aprovadas ou argumentos encaminhados para uma instância já em execução |
-| 1 | `compile` ou `mux` concluídos com avisos, `--export-docs` não conseguiu gravar arquivos (motivo impresso) ou alguma etapa de `--test-plugin` falhou |
-| 2 | `compile` ou `mux` falharam, `--export-docs` não recebeu pasta, falha ao criar a janela ou `--test-plugin` não conseguiu executar os testes |
+| 0 | Encerramento normal, `-h`/`--help`, `--version`, `--export-docs` bem-sucedido, `compile`, `convert` ou `mux` concluídos sem avisos, todas as etapas de `--test-plugin` aprovadas ou argumentos encaminhados para uma instância já em execução |
+| 1 | `compile`, `convert` ou `mux` concluídos com avisos, `--export-docs` não conseguiu gravar arquivos (motivo impresso) ou alguma etapa de `--test-plugin` falhou |
+| 2 | Opção desconhecida de CLI, falha em `compile`/`convert`/`mux`, `--export-docs` não recebeu pasta, falha ao criar a janela ou `--test-plugin` não conseguiu executar os testes |
