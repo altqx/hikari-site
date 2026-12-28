@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Kết nối AI agent với máy chủ MCP đang chạy của HikariSub (`2026-07-28`). Tuỳ chọn `--mcp-profile <progressive\|code-mode\|full>` và `--mcp-groups <groups>` (hoặc biến `HIKARI_MCP_PROFILE` và `HIKARI_MCP_GROUPS`) đặt hồ sơ công cụ ban đầu và các nhóm bật sẵn: xem [Kết nối Claude Code hoặc Codex](/vi/docs/ai/connect-an-agent) |
 | `--` | Kết thúc phần phân tích cờ; mọi tham số phía sau đều xem là tệp hoặc thư mục, kể cả khi bắt đầu bằng `-` |
 
-Nếu truyền cả `-n` và `-r`, cờ đứng sau được ưu tiên. Các tham số lạ bắt đầu bằng `-` bị bỏ qua; mọi tham số còn lại (và mọi thứ sau `--`) được mở như tệp hoặc thư mục.
+Nếu truyền cả `-n` và `-r`, cờ đứng sau được ưu tiên. Các cờ lạ bắt đầu bằng `-` sẽ báo lỗi với mã thoát `2`; mọi tham số còn lại (và mọi thứ sau `--`) được mở như tệp hoặc thư mục.
 
 `--version` báo một trong các loại gói sau: `nsis-user` hoặc `nsis-machine` (trình cài đặt Windows), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (các gói AUR, khi phát hành), hoặc `portable-windows` và `portable-linux` (zip và tar.gz). Vì `HikariSub.exe` trên Windows là tệp thực thi dạng cửa sổ, hãy chuyển hướng đầu ra để đọc kết quả: `HikariSub.exe --version > version.txt`.
 
@@ -42,14 +42,14 @@ Các cờ bắt đầu bằng `--hikari-` được dành riêng cho trình cập
 
 ## Lệnh con [#commands]
 
-Cả hai lệnh con đều chạy không cần màn hình hiển thị. Truyền `--help` sau từng lệnh con để xem tóm tắt cách dùng.
+Ba lệnh con đều chạy không cần màn hình hiển thị. Truyền `--help` sau bất kỳ lệnh con nào để xem tóm tắt cách dùng.
 
 ### `compile` [#compile]
 
 Biên dịch một tệp nguồn `.hss` ra tệp phụ đề:
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | Tuỳ chọn | Tác dụng |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Ghi kèm các dòng karaoke ở định dạng Aegisub (chỉ ASS) |
 | `--embed-fonts` | Nhúng phông chữ và đồ hoạ được `.hss` tham chiếu (chỉ ASS) |
 | `--trust` | Cho phép chạy khối Lua trong `.hss` mà không yêu cầu thư mục tin cậy |
+| `--timeout <seconds>` | Thời gian chạy Lua tối đa tính bằng giây (mặc định `10`) |
+| `--json` | Ghi một đối tượng JSON kết quả duy nhất (gồm cảnh báo và gợi ý cú pháp) ra stdout bằng tiếng Anh |
+| `--english` | Ghi thông báo chẩn đoán CLI bằng tiếng Anh thay vì ngôn ngữ ứng dụng (`LC_ALL=C` có tác dụng tương tự) |
 
-Nếu một khối `[template]`, `[graph]`, `[effect]` hoặc `[motion]` gặp lỗi khi sinh dòng, sẽ không có tệp nào được ghi ra. Các khối cần mốc thời gian khung hình sẽ đọc video khai báo ở phần đầu `.hss` (ví dụ `video: ep01.mkv`). Thông báo chẩn đoán in theo dạng `path:line:column: message`.
+Nếu một khối `[template]`, `[graph]`, `[effect]` hoặc `[motion]` gặp lỗi khi sinh dòng, sẽ không có tệp nào được ghi ra. Các khối cần mốc thời gian khung hình sẽ đọc video khai báo ở phần đầu `.hss` (ví dụ `video: ep01.mkv`). Thông báo chẩn đoán in theo dạng `path:line:column: message` kèm gợi ý cú pháp theo ngữ cảnh và cảnh báo ngữ nghĩa (như mốc thời gian đảo ngược hoặc kiểu chữ chưa định nghĩa).
+
+### `convert` [#convert]
+
+Chuyển đổi một tệp phụ đề `.ass` sang tệp nguồn `.hss` mà không mở cửa sổ:
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| Tuỳ chọn | Tác dụng |
+| --- | --- |
+| `-o`, `--output <out.hss>` | Tệp `.hss` đầu ra. Mặc định là `<in>.hss` nằm cạnh `<in.ass>` |
+| `--strip-fx` | Loại bỏ các dòng karaoke tạo tự động có hiệu ứng `fx` (không phân biệt hoa/thường) |
+| `--no-karaoke-blocks` | Giữ dòng karaoke và dòng mẫu ở dạng dòng thường thay vì chuyển thành khối |
+| `--extract-styles <styles.hss>` | Tách các khối `[style]` sang `<styles.hss>` và thêm chỉ thị `include:` |
+| `--force` | Ghi đè tệp đầu ra đã tồn tại (và `<styles.hss>` nếu có tách); không bao giờ ghi đè `<in.ass>` |
+| `--json` | Ghi JSON để máy đọc ra stdout |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | Chỉ đóng gói lại các tập từng đóng gói trước đó có cấu hình hoặc tệp đầu vào thay đổi |
 | `--jobs <1-4>` | Số tác vụ đóng gói chạy song song cho `--all` hoặc `--changed` (1 đến 4) |
 | `--force` | Ghi đè tệp đầu ra đã tồn tại |
-| `--dry-run` | In kế hoạch đóng gói mà không ghi tệp |
+| `--dry-run` | In kế hoạch đóng gói (gồm cả chênh lệch phông chữ) mà không ghi tệp |
 | `--trust` | Chạy Lua trong tệp `.hss` và cho phép thư mục phông Dự án nằm ngoài thư mục gốc Dự án |
-| `--export-recipe <file>` | Xuất cấu hình đóng gói `.mux.hss` và JSON tuỳ chọn MKVToolNix cho một tệp phụ đề |
+| `--export-recipe <file>` | Xuất cấu hình đóng gói `.mux.hss` đầy đủ và JSON tuỳ chọn MKVToolNix cho một tệp phụ đề |
 | `--import-mtxcfg <file>` | Chuyển đổi tệp `.mtxcfg` từ MKVToolNix GUI thành cấu hình đóng gói `.mux.hss` |
 
 ## Tệp [#files]
@@ -139,6 +159,6 @@ Trên Windows, một phiên bản HikariSub chạy với quyền quản trị vi
 
 | Mã | Trường hợp |
 | --- | --- |
-| 0 | Thoát bình thường, `-h`/`--help`, `--version`, `--export-docs` thành công, `compile` hoặc `mux` thành công không cảnh báo, mọi bước `--test-plugin` đều đạt, hoặc tham số đã chuyển tiếp sang tiến trình đang chạy |
-| 1 | `compile` hoặc `mux` hoàn tất kèm cảnh báo, `--export-docs` không ghi được tệp (có in lý do), hoặc một bước `--test-plugin` thất bại |
-| 2 | `compile` hoặc `mux` thất bại, `--export-docs` thiếu tham số thư mục, không tạo được cửa sổ, hoặc `--test-plugin` không chạy được kiểm thử |
+| 0 | Thoát bình thường, `-h`/`--help`, `--version`, `--export-docs` thành công, `compile`, `convert` hoặc `mux` thành công không cảnh báo, mọi bước `--test-plugin` đều đạt, hoặc tham số đã chuyển tiếp sang tiến trình đang chạy |
+| 1 | `compile`, `convert` hoặc `mux` hoàn tất kèm cảnh báo, `--export-docs` không ghi được tệp (có in lý do), hoặc một bước `--test-plugin` thất bại |
+| 2 | Cờ CLI lạ, `compile`/`convert`/`mux` thất bại, `--export-docs` thiếu tham số thư mục, không tạo được cửa sổ, hoặc `--test-plugin` không chạy được kiểm thử |

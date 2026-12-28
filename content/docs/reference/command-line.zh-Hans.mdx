@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | 将 AI 智能体连接到正在运行的 HikariSub MCP 服务器（`2026-07-28`）。可选 `--mcp-profile <progressive\|code-mode\|full>` 与 `--mcp-groups <groups>`（或环境变量 `HIKARI_MCP_PROFILE`、`HIKARI_MCP_GROUPS`）设定初始工具配置档与预激活分组，详见[连接 Claude Code 或 Codex](/zh-Hans/docs/ai/connect-an-agent) |
 | `--` | 结束参数开关解析；其后所有参数一律视为文件或文件夹，即使以 `-` 开头 |
 
-同时传入 `-n` 与 `-r` 时，以靠后的为准。未识别的 `-` 开头参数会被忽略；其余所有参数（及 `--` 之后的一切）均按文件或文件夹打开。
+同时传入 `-n` 与 `-r` 时，以靠后的为准。未识别的 `-` 开头参数开关会以退出码 `2` 报错退出；其余所有参数（及 `--` 之后的一切）均按文件或文件夹打开。
 
 `--version` 报告的安装包类型包括：`nsis-user` 或 `nsis-machine`（Windows 安装程序）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR 包推出后使用），以及 `portable-windows` 与 `portable-linux`（zip 与 tar.gz 便携版）。由于 Windows 上的 `HikariSub.exe` 为图形界面可执行文件，查看输出需先重定向：`HikariSub.exe --version > version.txt`。
 
@@ -42,14 +42,14 @@ hikarisub episode.ass episode.mkv
 
 ## 子命令 [#commands]
 
-以下两个子命令均以无头模式运行，无需图形显示环境。在子命令后加上 `--help` 可查看完整用法。
+以下三个子命令均以无头模式运行，无需图形显示环境。在任意子命令后加上 `--help` 可查看完整用法。
 
 ### `compile` [#compile]
 
 将 `.hss` 源文件编译为目标字幕文件：
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | 选项 | 作用 |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | 同时以 Aegisub 格式保留源卡拉OK 行（仅限 ASS） |
 | `--embed-fonts` | 嵌入 `.hss` 引用的字体与图像附件（仅限 ASS） |
 | `--trust` | 允许直接运行 `.hss` 中的 Lua 块，无需文件夹处于受信任列表 |
+| `--timeout <seconds>` | Lua 执行最长时间（单位：秒，默认 `10`） |
+| `--json` | 向标准输出写入单个英文 JSON 结果对象（包含警告与语法提示） |
+| `--english` | 以英文而非当前界面语言输出命令行诊断信息（设置 `LC_ALL=C` 效果相同） |
 
-若任一 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 块生成失败，不会写入任何输出文件。需要帧时间戳的块会读取 `.hss` 头部声明的视频（如 `video: ep01.mkv`）。诊断信息按 `path:line:column: message` 格式输出。
+若任一 `[template]`、`[graph]`、`[effect]` 或 `[motion]` 块生成失败，不会写入任何输出文件。需要帧时间戳的块会读取 `.hss` 头部声明的视频（如 `video: ep01.mkv`）。诊断信息按 `path:line:column: message` 格式输出，并附带上下文语法提示与语义警告（如起止时间倒置或未定义样式）。
+
+### `convert` [#convert]
+
+无需打开窗口，将 `.ass` 字幕文件转换为 `.hss` 源文件：
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `-o`、`--output <out.hss>` | 输出 `.hss` 文件路径；省略时默认在 `<in.ass>` 同目录生成 `<in>.hss` |
+| `--strip-fx` | 剔除特效字段为 `fx` 的卡拉OK 生成行（不区分大小写） |
+| `--no-karaoke-blocks` | 将卡拉OK 行与模板行保留为普通字幕行，不转为块 |
+| `--extract-styles <styles.hss>` | 将 `[style]` 块移至 `<styles.hss>` 并添加 `include:` 指令 |
+| `--force` | 覆盖已存在的输出文件（以及提取出的 `<styles.hss>`）；绝不覆盖 `<in.ass>` |
+| `--json` | 向标准输出写入机器可读的 JSON |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | 仅重新封装此前已封装过、且方案或输入文件发生变动的剧集 |
 | `--jobs <1-4>` | `--all` 或 `--changed` 的并行封装任务数（1 至 4） |
 | `--force` | 覆盖已存在的输出文件 |
-| `--dry-run` | 仅打印计划执行的封装操作，不写入文件 |
+| `--dry-run` | 仅打印计划执行的封装操作（含字体差异），不写入文件 |
 | `--trust` | 运行 `.hss` 中的 Lua，并允许使用位于项目根目录之外的项目字体目录 |
-| `--export-recipe <file>` | 为指定字幕文件导出 `.mux.hss` 封装方案及 MKVToolNix 选项 JSON |
+| `--export-recipe <file>` | 为指定字幕文件导出完整的 `.mux.hss` 封装方案及 MKVToolNix 选项 JSON |
 | `--import-mtxcfg <file>` | 将 MKVToolNix GUI 的 `.mtxcfg` 文件转换为 `.mux.hss` 封装方案 |
 
 ## 文件类型识别 [#files]
@@ -139,6 +159,6 @@ hikarisub ~/subs/my-show ~/subs/my-show/ep01.ass
 
 | 退出码 | 含义 |
 | --- | --- |
-| 0 | 正常退出、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile` 或 `mux` 无警告完成、`--test-plugin` 所有步骤通过，或已将参数转发给运行中的实例 |
-| 1 | `compile` 或 `mux` 完成但存在警告、`--export-docs` 无法写入文件（会打印原因），或 `--test-plugin` 中有步骤失败 |
-| 2 | `compile` 或 `mux` 失败、`--export-docs` 未传入目录、窗口创建失败，或 `--test-plugin` 无法执行测试 |
+| 0 | 正常退出、`-h`/`--help`、`--version`、`--export-docs` 成功、`compile`、`convert` 或 `mux` 无警告完成、`--test-plugin` 所有步骤通过，或已将参数转发给运行中的实例 |
+| 1 | `compile`、`convert` 或 `mux` 完成但存在警告、`--export-docs` 无法写入文件（会打印原因），或 `--test-plugin` 中有步骤失败 |
+| 2 | 未知命令行开关、`compile`/`convert`/`mux` 失败、`--export-docs` 未传入目录、窗口创建失败，或 `--test-plugin` 无法执行测试 |

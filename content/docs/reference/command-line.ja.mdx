@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | 起動中の HikariSub MCP サーバー（`2026-07-28`）に AI エージェントを接続します。任意の `--mcp-profile <progressive\|code-mode\|full>` と `--mcp-groups <groups>`（または環境変数 `HIKARI_MCP_PROFILE`・`HIKARI_MCP_GROUPS`）で初期ツールプロファイルと事前有効化グループを指定できます（[Claude Code や Codex を接続](/ja/docs/ai/connect-an-agent)を参照） |
 | `--` | スイッチ解析を終了し、それ以降の引数は `-` で始まっていてもすべてファイルまたはフォルダーとして扱います |
 
-`-n` と `-r` の両方を指定した場合は後ろに書いた方が優先されます。`-` で始まる未知の引数は無視され、それ以外の引数（および `--` 以降すべて）はファイルまたはフォルダーとして開かれます。
+`-n` と `-r` の両方を指定した場合は後ろに書いた方が優先されます。`-` で始まる未知のスイッチは終了コード `2` で失敗し、それ以外の引数（および `--` 以降すべて）はファイルまたはフォルダーとして開かれます。
 
 `--version` が返すパッケージ種別は `nsis-user` / `nsis-machine`（Windows インストーラー）、`appimage`、`flatpak`、`deb`、`rpm`、`arch`（AUR パッケージ公開後）、`portable-windows` / `portable-linux`（zip・tar.gz）のいずれかです。Windows の `HikariSub.exe` は GUI バイナリのため、出力を読むにはリダイレクトしてください：`HikariSub.exe --version > version.txt`。
 
@@ -42,14 +42,14 @@ WebAssembly プラグイン向けには `hikari-plugin-host` ヘルパーでも 
 
 ## サブコマンド [#commands]
 
-どちらのサブコマンドもディスプレイ不要のヘッドレスで動作します。後ろに `--help` を付けると使い方が表示されます。
+3 つのサブコマンドはディスプレイ不要のヘッドレスで動作します。いずれのサブコマンドも後ろに `--help` を付けると使い方が表示されます。
 
 ### `compile` [#compile]
 
 `.hss` ソースファイルを字幕ファイルへコンパイルします。
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | オプション | 動作 |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Aegisub 形式のカラオケ行も併記します（ASS のみ） |
 | `--embed-fonts` | `.hss` が参照するフォントと画像を埋め込みます（ASS のみ） |
 | `--trust` | 信頼済みフォルダーなしで `.hss` 内の Lua ブロックを実行します |
+| `--timeout <seconds>` | Lua 実行時間の最大値（秒単位、既定は `10`） |
+| `--json` | 警告と構文ヒントを含む単一の JSON 結果オブジェクトを英語で標準出力に書き出します |
+| `--english` | アプリの表示言語ではなく英語で CLI 診断メッセージを出力します（`LC_ALL=C` も同じ） |
 
-`[template]`、`[graph]`、`[effect]`、`[motion]` のいずれかのブロックで行生成に失敗した場合、ファイルは一切書き出されません。フレーム時刻が必要なブロックは `.hss` ヘッダーで宣言された動画（`video: ep01.mkv` など）を読み込みます。診断メッセージは `path:line:column: message` 形式で出力されます。
+`[template]`、`[graph]`、`[effect]`、`[motion]` のいずれかのブロックで行生成に失敗した場合、ファイルは一切書き出されません。フレーム時刻が必要なブロックは `.hss` ヘッダーで宣言された動画（`video: ep01.mkv` など）を読み込みます。診断メッセージは `path:line:column: message` 形式で、文脈に応じた構文ヒントや意味チェックの警告（逆転したタイムスタンプや未定義スタイルなど）とあわせて出力されます。
+
+### `convert` [#convert]
+
+ウィンドウを開かずに `.ass` 字幕ファイルを `.hss` ソースファイルへ変換します。
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| オプション | 動作 |
+| --- | --- |
+| `-o`、`--output <out.hss>` | 出力する `.hss` ファイル。省略時は `<in.ass>` の隣に `<in>.hss` を作成します |
+| `--strip-fx` | エフェクト欄が `fx`（大文字・小文字を区別しない）の生成済みカラオケ行を取り除きます |
+| `--no-karaoke-blocks` | カラオケ行やテンプレート行をブロックにせず通常の行として残します |
+| `--extract-styles <styles.hss>` | `[style]` ブロックを `<styles.hss>` へ移し、`include:` 行を追加します |
+| `--force` | 既存の出力ファイル（抽出時の `<styles.hss>` を含む）を上書きします。`<in.ass>` は上書きしません |
+| `--json` | 機械読み取り用の JSON を標準出力に書き出します |
 
 ### `mux` [#mux]
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | 以前 Mux した話数のうち、レシピや入力が変わったものだけを Mux します |
 | `--jobs <1-4>` | `--all` や `--changed` での並列 Mux ジョブ数（1〜4） |
 | `--force` | 既存の出力ファイルを上書きします |
-| `--dry-run` | ファイルを書き出さずに予定されている Mux 内容を表示します |
+| `--dry-run` | ファイルを書き出さずに予定されている Mux 内容（フォントの差分を含む）を表示します |
 | `--trust` | `.hss` 内の Lua を実行し、プロジェクトルート外のプロジェクトフォントフォルダーも許可します |
-| `--export-recipe <file>` | 字幕ファイル用の `.mux.hss` レシピと MKVToolNix オプション JSON を書き出します |
+| `--export-recipe <file>` | 字幕ファイル用の完全な `.mux.hss` レシピと MKVToolNix オプション JSON を書き出します |
 | `--import-mtxcfg <file>` | MKVToolNix GUI の `.mtxcfg` ファイルを `.mux.hss` レシピへ変換します |
 
 ## ファイル [#files]
@@ -139,6 +159,6 @@ Windows では管理者権限で起動した HikariSub が通常のインスタ�
 
 | コード | 状況 |
 | --- | --- |
-| 0 | 正常終了、`-h`/`--help`、`--version`、`--export-docs` 成功、警告なしで `compile` / `mux` 成功、`--test-plugin` の全ステップ合格、または起動中インスタンスへの引数転送 |
-| 1 | 警告付きで `compile` / `mux` 完了、`--export-docs` の書き出し失敗（理由を表示）、または `--test-plugin` のステップ失敗 |
-| 2 | `compile` / `mux` 失敗、`--export-docs` にフォルダー未指定、ウィンドウ作成失敗、または `--test-plugin` のテスト実行不可 |
+| 0 | 正常終了、`-h`/`--help`、`--version`、`--export-docs` 成功、警告なしで `compile`・`convert`・`mux` 成功、`--test-plugin` の全ステップ合格、または起動中インスタンスへの引数転送 |
+| 1 | 警告付きで `compile`・`convert`・`mux` 完了、`--export-docs` の書き出し失敗（理由を表示）、または `--test-plugin` のステップ失敗 |
+| 2 | 未知の CLI スイッチ、`compile`・`convert`・`mux` 失敗、`--export-docs` にフォルダー未指定、ウィンドウ作成失敗、または `--test-plugin` のテスト実行不可 |

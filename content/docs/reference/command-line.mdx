@@ -30,7 +30,7 @@ hikarisub episode.ass episode.mkv
 | `--mcp` | Connects an AI agent to the running HikariSub MCP server (`2026-07-28`). Optional `--mcp-profile <progressive\|code-mode\|full>` and `--mcp-groups <groups>` (or `HIKARI_MCP_PROFILE` and `HIKARI_MCP_GROUPS`) set the initial tool profile and pre-activated groups: see [Connect Claude Code or Codex](/en/docs/ai/connect-an-agent) |
 | `--` | Ends switch parsing; every following argument is treated as a file or folder, even if it starts with `-` |
 
-If both `-n` and `-r` are passed, the last one wins. Unknown arguments starting with `-` are ignored; all other arguments (and everything after `--`) are opened as files or folders.
+If both `-n` and `-r` are passed, the last one wins. Unknown switches starting with `-` fail with exit code `2`; all other arguments (and everything after `--`) are opened as files or folders.
 
 `--version` reports one of these package kinds: `nsis-user` or `nsis-machine` (Windows installer), `appimage`, `flatpak`, `deb`, `rpm`, `arch` (the AUR packages, when they are out), or `portable-windows` and `portable-linux` (zip and tar.gz). Because `HikariSub.exe` is a windowed binary on Windows, redirect output to read it: `HikariSub.exe --version > version.txt`.
 
@@ -42,14 +42,14 @@ Switches starting with `--hikari-` are reserved for the updater.
 
 ## Commands
 
-Both subcommands run headless without a display. Pass `--help` after either subcommand for its usage summary.
+Three subcommands run headless without a display. Pass `--help` after any subcommand for its usage summary.
 
 ### `compile`
 
 Compiles a `.hss` source file into a subtitle file:
 
 ```sh
-hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust]
+hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-sources] [--embed-fonts] [--trust] [--timeout <seconds>] [--json] [--english]
 ```
 
 | Option | Does |
@@ -59,8 +59,28 @@ hikarisub compile <in.hss> -o <out> [--format ass|srt|vtt|ttml|srv3] [--include-
 | `--include-sources` | Also writes karaoke lines in Aegisub format (ASS only) |
 | `--embed-fonts` | Embeds fonts and graphics referenced by the `.hss` (ASS only) |
 | `--trust` | Runs Lua blocks in the `.hss` without requiring a trusted folder |
+| `--timeout <seconds>` | Maximum Lua execution time in seconds (default `10`) |
+| `--json` | Writes a single JSON result object (including warnings and syntax hints) to stdout in English |
+| `--english` | Writes CLI diagnostics in English instead of the app locale (`LC_ALL=C` does the same) |
 
-If a `[template]`, `[graph]`, `[effect]` or `[motion]` block fails to generate its lines, nothing is written. Blocks requiring frame timestamps read the video declared in the `.hss` header (such as `video: ep01.mkv`). Diagnostics print as `path:line:column: message`.
+If a `[template]`, `[graph]`, `[effect]` or `[motion]` block fails to generate its lines, nothing is written. Blocks requiring frame timestamps read the video declared in the `.hss` header (such as `video: ep01.mkv`). Diagnostics print as `path:line:column: message` with context-aware syntax hints and semantic warnings (such as reversed timestamps or undefined styles).
+
+### `convert`
+
+Converts an `.ass` subtitle file into a `.hss` source file without opening a window:
+
+```sh
+hikarisub convert <in.ass> [-o <out.hss>] [--strip-fx] [--no-karaoke-blocks] [--extract-styles <styles.hss>] [--force] [--json]
+```
+
+| Option | Does |
+| --- | --- |
+| `-o`, `--output <out.hss>` | Output `.hss` file. Defaults to `<in>.hss` beside `<in.ass>` |
+| `--strip-fx` | Strips generated karaoke lines with effect `fx` (case-insensitive) |
+| `--no-karaoke-blocks` | Keeps karaoke and template lines as regular lines instead of blocks |
+| `--extract-styles <styles.hss>` | Moves `[style]` blocks into `<styles.hss>` and adds an `include:` directive |
+| `--force` | Overwrites an existing output file (and `<styles.hss>` if extracted); never overwrites `<in.ass>` |
+| `--json` | Writes machine-readable JSON to stdout |
 
 ### `mux`
 
@@ -83,9 +103,9 @@ hikarisub mux --import-mtxcfg <file.mtxcfg> -o <recipe.mux.hss> [--force]
 | `--changed [<folder>]` | Muxes only previously muxed episodes whose recipe or inputs changed |
 | `--jobs <1-4>` | Parallel mux jobs for `--all` or `--changed` (1 to 4) |
 | `--force` | Overwrites an existing output file |
-| `--dry-run` | Prints planned mux actions without writing files |
+| `--dry-run` | Prints planned mux actions (including font diffs) without writing files |
 | `--trust` | Runs Lua in `.hss` files and allows Project font folders outside the Project root |
-| `--export-recipe <file>` | Writes a `.mux.hss` recipe and MKVToolNix options JSON for a subtitle file |
+| `--export-recipe <file>` | Writes a full `.mux.hss` recipe and MKVToolNix options JSON for a subtitle file |
 | `--import-mtxcfg <file>` | Converts an MKVToolNix GUI `.mtxcfg` file into a `.mux.hss` recipe |
 
 ## Files
@@ -139,6 +159,6 @@ On Windows, an elevated (administrator) HikariSub runs separately from a standar
 
 | Code | When |
 | --- | --- |
-| 0 | Normal quit, `-h`/`--help`, `--version`, successful `--export-docs`, `compile` or `mux` succeeding without warnings, all `--test-plugin` steps passing, or arguments forwarded to a running instance |
-| 1 | `compile` or `mux` finished with warnings, `--export-docs` couldn't write files (reason printed), or a `--test-plugin` step failed |
-| 2 | `compile` or `mux` failed, `--export-docs` received no folder, window creation failed, or `--test-plugin` couldn't run its tests |
+| 0 | Normal quit, `-h`/`--help`, `--version`, successful `--export-docs`, `compile`, `convert` or `mux` succeeding without warnings, all `--test-plugin` steps passing, or arguments forwarded to a running instance |
+| 1 | `compile`, `convert` or `mux` finished with warnings, `--export-docs` couldn't write files (reason printed), or a `--test-plugin` step failed |
+| 2 | Unknown CLI switch, `compile`/`convert`/`mux` failed, `--export-docs` received no folder, window creation failed, or `--test-plugin` couldn't run its tests |
