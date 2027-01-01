@@ -5,6 +5,60 @@ description: Release history for HikariSub 0.1, newest first.
 
 Releases are listed newest first. For the current downloads, see [Install](/en/docs/get-started/install).
 
+## 0.1.0-rc.6
+
+Published 2027-01-01. [Release notes](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.6)
+
+### New in 0.1.0-rc.6
+
+More than 400 bugs found by reading through the whole codebase are fixed, including several that could lose subtitle text or overwrite files.
+
+#### Safer text and files
+
+- **SRT files:** subtitles imported from an MKV's SRT track no longer save as an empty file. **Replace in files** keeps subtitle lines that contain only digits and no longer treats a whole CRLF file as one line. Pasting an SRT translation keeps its last subtitle.
+- **ASS files:** in a file that didn't end with a line break, lines you add at the end no longer join into one when you save. Edits made through the API or AI no longer write raw line breaks that lose text on reopen.
+- **Text file tabs:** if a file changed on disk since you opened it, saving asks whether to overwrite it, reload it or cancel. See [Projects](/en/docs/basics/projects).
+- **Settings sync:** resolving a conflict keeps the changes you made since it appeared, and a local file that can't be read is no longer synced as if you had emptied it.
+- **Notes and glossaries:** saving a QC note can't overwrite a different one, and locking a term no longer replaces a `GLOSSARY.md` that HikariSub can't read.
+- **Safer saving:** AI threads, Node Graphs, updater state and caches are saved the same safe way as subtitles.
+
+#### AI swarms and agents
+
+- **Swarm workers now run:** in rc.5 a swarm could be planned, but its workers never started. The coordinator now runs up to four workers at a time. Each edits only the part it was given, and its edits are a separate change to keep or undo. See [Swarms](/en/docs/ai/agent#swarms-and-the-swarm-view).
+- **Costs and stopping:** with three or more workers, the estimate card counts all of them, including those waiting for a slot. Workers count towards **Cost cap per thread** and **Cost cap per day**, and **Stop** on the coordinator's turn stops the whole swarm.
+- **`ai.exclude`:** patterns that start with `/` now work, and patterns with `**/` also match files directly in the folder, so `**/notes.txt` covers `notes.txt` in the project folder. The AI could read those files before.
+- **Agent panel:** the reasoning effort you choose reaches the model. **Keep** and **Undo** work on change cards, removing one queued message no longer clears the whole queue, and retrying a turn keeps its attachments.
+
+#### Video, audio and MKV
+
+- **Video panel:** resizing or maximizing the window, or leaving full screen, no longer makes the panel drift away from the size and zoom you set.
+- **Large subtitle tracks:** ASS tracks over 64 MiB open from MKV files. The new limit is 512 MiB.
+- **Linux audio devices:** the list hides duplicate and internal ALSA entries and shows readable names such as `HDA NVidia, 22E1W (HDMI)`. A device you already chose keeps working.
+- **Freezes and crashes:** burning a clip or muxing through the AI or API no longer freezes the window while fonts are collected. Dragging with the position shifter on a line with non-ASCII text no longer crashes, and very long lines no longer freeze the text editor when a screen reader is connected.
+- **Frame accuracy:** jumping the video to a line's start no longer lands one frame too early. Shift times, the timing assistant and the postprocessor use the real frame times in videos that start before 0 ms.
+
+#### Editing, typesetting and tools
+
+- **Splitting lines:** scripts without `PlayRes` are treated as 384 × 288, as players do, and splitting into words or characters keeps comments and mid-line tags.
+- **Translations:** spelling fixes and line breaks land in the right place when a translation carries leading tags.
+- **Visual tools:** nudging several lines with the Move tool no longer throws them across the frame, and baking `\fad` keeps the fade after a `\r`.
+- **Fonts and node effects:** fonts used only through a `\r` style are collected, and converting an `.ass` with a grouped Node Graph to `.hss` keeps the graph working.
+- **Explorer and Home:** Git badges update as soon as you commit, stage or switch branches, and **What's new** on Home has a new picture that follows the light or dark theme.
+
+#### Windows, Linux and accessibility
+
+- **Windows:** clicks and the caret line up in right-to-left text. Dialogs open on the same monitor as the app, and a window restored at a different size draws correctly.
+- **Linux X11:** dropping many files at once no longer cuts off the list, and pasting no longer loses the text when the clipboard holds both text and an image.
+- **Linux ARM64:** plugin programs that run without network access start, and the sandbox for plugins, Lua nodes and the AI component enforces all its limits, as on x86_64.
+- **Screen readers:** tables, lists, buttons and text fields report their state and position more accurately.
+- **Security updates:** the D-Bus libraries HikariSub uses on Linux have fixes for `RUSTSEC-2026-0740`, `RUSTSEC-2026-0741`, `RUSTSEC-2026-0751` and `RUSTSEC-2026-0752`.
+
+#### Before you update
+
+- Check your `ai.exclude` patterns: files the AI could read in rc.5 may now be hidden from it.
+- If you clear every shortcut through a settings import or the API, the list stays empty after a restart. In rc.5 the defaults came back.
+- For script authors: `aegisub.internal.argcheck` behaves like the more lenient `aegisub.argcheck`, and exported karaoke templates no longer define the undocumented `hk_fnum`.
+
 ## 0.1.0-rc.5
 
 Published 2026-12-28. [Release notes](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)

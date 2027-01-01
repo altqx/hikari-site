@@ -5,6 +5,60 @@ description: "Lịch sử phát hành HikariSub 0.1, xếp theo thứ tự mới
 
 Các bản phát hành xếp theo thứ tự mới nhất ở trên. Để tải phiên bản hiện tại, xem [Cài đặt](/vi/docs/get-started/install).
 
+## 0.1.0-rc.6 [#010-rc6]
+
+Phát hành ngày 2027-01-01. [Ghi chú phát hành](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.6)
+
+### Điểm mới trong 0.1.0-rc.6 [#new-in-010-rc6]
+
+Đã sửa hơn 400 lỗi phát hiện được khi đọc qua toàn bộ mã nguồn, trong đó có một số lỗi có thể làm mất văn bản phụ đề hoặc ghi đè tệp.
+
+#### Văn bản và tệp an toàn hơn [#safer-text-and-files]
+
+- **Tệp SRT:** phụ đề nhập từ rãnh SRT của MKV không còn bị lưu thành tệp trống. **Thay thế trong tệp** giữ lại các dòng phụ đề chỉ có chữ số và không còn coi cả tệp CRLF là một dòng. Dán bản dịch SRT giữ được phụ đề cuối cùng.
+- **Tệp ASS:** với tệp không kết thúc bằng ký tự ngắt dòng, các dòng thêm vào cuối không còn bị dính thành một dòng khi lưu. Chỉnh sửa qua API hoặc AI không còn ghi ký tự ngắt dòng thô làm mất văn bản khi mở lại.
+- **Thẻ tệp văn bản:** nếu tệp đã thay đổi trên đĩa kể từ khi bạn mở, khi lưu, HikariSub sẽ hỏi bạn muốn ghi đè, tải lại hay huỷ. Xem [Dự án](/vi/docs/basics/projects).
+- **Đồng bộ cài đặt:** giải quyết xung đột giữ lại các thay đổi bạn đã thực hiện từ lúc xung đột xuất hiện, và tệp cục bộ không đọc được không còn bị đồng bộ như thể bạn đã xoá hết nội dung của nó.
+- **Ghi chú và bảng thuật ngữ:** lưu một ghi chú QC không thể ghi đè lên ghi chú khác, và khoá một thuật ngữ không còn thay thế tệp `GLOSSARY.md` mà HikariSub không đọc được.
+- **Lưu an toàn hơn:** luồng AI, Đồ thị nút, trạng thái trình cập nhật và bộ nhớ đệm được lưu theo cùng cách an toàn như phụ đề.
+
+#### Swarm và agent AI [#ai-swarms-and-agents]
+
+- **Worker của swarm nay đã chạy:** ở rc.5 có thể lập kế hoạch cho swarm nhưng các worker không bao giờ khởi động. Nay bộ điều phối chạy tối đa bốn worker cùng lúc. Mỗi worker chỉ chỉnh sửa phần được giao, và các chỉnh sửa của nó là một thay đổi riêng để giữ lại hoặc hoàn tác. Xem [Swarm](/vi/docs/ai/agent#swarms-and-the-swarm-view).
+- **Chi phí và việc dừng:** khi có từ ba worker trở lên, thẻ ước tính bao gồm tất cả worker, kể cả những worker đang chờ tới lượt. Chi phí của worker được tính vào **Giới hạn chi phí mỗi luồng** và **Giới hạn chi phí mỗi ngày**, và nhấn **Dừng** ở lượt của bộ điều phối sẽ dừng toàn bộ swarm.
+- **`ai.exclude`:** mẫu bắt đầu bằng `/` nay đã có tác dụng, và mẫu có `**/` cũng khớp với tệp nằm ngay trong thư mục, nên `**/notes.txt` bao gồm cả `notes.txt` trong thư mục dự án. Trước đây AI có thể đọc các tệp này.
+- **Bảng Agent:** mức độ suy luận bạn chọn nay được gửi tới mô hình. **Giữ lại** và **Hoàn tác** hoạt động trên thẻ thay đổi, xoá một tin nhắn trong hàng đợi không còn xoá sạch cả hàng đợi, và thử lại một lượt giữ nguyên các tệp đính kèm.
+
+#### Video, âm thanh và MKV [#video-audio-and-mkv]
+
+- **Bảng video:** đổi kích thước hoặc phóng to cửa sổ, hay thoát chế độ toàn màn hình, không còn làm bảng lệch dần khỏi kích thước và mức thu phóng bạn đã đặt.
+- **Rãnh phụ đề lớn:** mở được rãnh ASS trên 64 MiB từ tệp MKV. Giới hạn mới là 512 MiB.
+- **Thiết bị âm thanh trên Linux:** danh sách ẩn các mục ALSA trùng lặp và nội bộ, đồng thời hiện tên dễ đọc như `HDA NVidia, 22E1W (HDMI)`. Thiết bị bạn đã chọn vẫn hoạt động.
+- **Treo và sập ứng dụng:** ghép cứng phụ đề vào clip hoặc đóng gói MKV qua AI hay API không còn làm treo cửa sổ trong lúc thu thập phông chữ. Kéo bằng công cụ dịch chuyển vị trí trên dòng có văn bản ngoài ASCII không còn làm sập ứng dụng, và các dòng rất dài không còn làm treo trình chỉnh sửa văn bản khi có trình đọc màn hình kết nối.
+- **Chính xác theo khung hình:** đưa video tới điểm bắt đầu của một dòng không còn dừng sớm một khung hình. Dịch chuyển thời gian, trợ lý canh thời gian và công cụ hậu xử lý thời gian dùng thời gian khung hình thực ở các video bắt đầu trước 0 ms.
+
+#### Chỉnh sửa, typeset và công cụ [#editing-typesetting-and-tools]
+
+- **Tách dòng:** kịch bản không có `PlayRes` được coi là 384 × 288 giống như các trình phát, và tách thành từng từ hoặc từng ký tự giữ nguyên chú thích cùng các thẻ giữa dòng.
+- **Bản dịch:** các sửa đổi chính tả và chỗ ngắt dòng được đặt đúng vị trí khi bản dịch có thẻ ở đầu.
+- **Công cụ trực quan:** dịch nhẹ nhiều dòng bằng công cụ Di chuyển không còn hất chúng văng ngang khung hình, và cố định `\fad` giữ được hiệu ứng mờ dần sau `\r`.
+- **Phông chữ và hiệu ứng nút:** phông chữ chỉ dùng qua kiểu chữ `\r` cũng được thu thập, và chuyển tệp `.ass` có Đồ thị nút được gom nhóm sang `.hss` giữ cho đồ thị vẫn hoạt động.
+- **Trình duyệt tệp và Trang chủ:** huy hiệu Git cập nhật ngay khi bạn commit, stage hoặc chuyển nhánh, và mục **Có gì mới** trên Trang chủ có hình mới thay đổi theo giao diện sáng hoặc tối.
+
+#### Windows, Linux và trợ năng [#windows-linux-and-accessibility]
+
+- **Windows:** vị trí nhấp chuột và con trỏ văn bản nay khớp đúng trong văn bản viết từ phải sang trái. Hộp thoại mở trên cùng màn hình với ứng dụng, và cửa sổ được khôi phục ở kích thước khác hiển thị đúng.
+- **Linux X11:** thả nhiều tệp cùng lúc không còn làm danh sách bị cắt cụt, và dán không còn mất văn bản khi khay nhớ tạm chứa cả văn bản lẫn hình ảnh.
+- **Linux ARM64:** các chương trình của plugin chạy không có quyền truy cập mạng nay khởi động được, và hộp cát cho plugin, nút Lua và thành phần AI áp dụng đầy đủ mọi giới hạn như trên x86_64.
+- **Trình đọc màn hình:** bảng, danh sách, nút và ô văn bản báo trạng thái và vị trí chính xác hơn.
+- **Cập nhật bảo mật:** các thư viện D-Bus mà HikariSub dùng trên Linux có bản sửa cho `RUSTSEC-2026-0740`, `RUSTSEC-2026-0741`, `RUSTSEC-2026-0751` và `RUSTSEC-2026-0752`.
+
+#### Trước khi cập nhật [#before-you-update]
+
+- Kiểm tra các mẫu `ai.exclude` của bạn: những tệp AI đọc được ở rc.5 nay có thể bị ẩn khỏi AI.
+- Nếu bạn xoá hết phím tắt bằng cách nhập cài đặt hoặc qua API, danh sách vẫn trống sau khi khởi động lại. Ở rc.5, các phím tắt mặc định sẽ quay trở lại.
+- Dành cho người viết tập lệnh: `aegisub.internal.argcheck` hoạt động giống `aegisub.argcheck` vốn dễ tính hơn, và các mẫu karaoke đã xuất không còn định nghĩa `hk_fnum` vốn không có trong tài liệu.
+
 ## 0.1.0-rc.5 [#010-rc5]
 
 Phát hành ngày 2026-12-28. [Ghi chú phát hành](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)

@@ -5,6 +5,60 @@ description: "Riwayat rilis HikariSub 0.1, dimulai dari yang terbaru."
 
 Rilis diurutkan dari yang terbaru. Untuk unduhan saat ini, lihat [Pemasangan](/id/docs/get-started/install).
 
+## 0.1.0-rc.6 [#010-rc6]
+
+Diterbitkan 2027-01-01. [Catatan rilis](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.6)
+
+### Baru di 0.1.0-rc.6 [#new-in-010-rc6]
+
+Lebih dari 400 bug yang ditemukan dengan membaca seluruh basis kode telah diperbaiki, termasuk beberapa yang dapat menghilangkan teks subtitel atau menimpa berkas.
+
+#### Teks dan berkas lebih aman [#safer-text-and-files]
+
+- **Berkas SRT:** subtitel yang diimpor dari trek SRT di MKV tidak lagi tersimpan sebagai berkas kosong. **Ganti di berkas** mempertahankan baris subtitel yang hanya berisi angka dan tidak lagi memperlakukan seluruh berkas CRLF sebagai satu baris. Menempelkan terjemahan SRT mempertahankan subtitel terakhirnya.
+- **Berkas ASS:** pada berkas yang tidak diakhiri ganti baris, baris yang ditambahkan di akhir tidak lagi bergabung menjadi satu saat disimpan. Suntingan lewat API atau AI tidak lagi menulis ganti baris mentah yang membuat teks hilang saat berkas dibuka kembali.
+- **Tab berkas teks:** jika berkas berubah di disk sejak dibuka, saat menyimpan, Anda akan ditanya apakah ingin menimpanya, memuatnya ulang, atau membatalkan. Lihat [Proyek](/id/docs/basics/projects).
+- **Sinkronisasi pengaturan:** menyelesaikan konflik mempertahankan perubahan yang Anda buat sejak konflik itu muncul, dan berkas lokal yang tidak dapat dibaca tidak lagi disinkronkan seolah-olah Anda telah mengosongkannya.
+- **Catatan dan glosarium:** menyimpan sebuah catatan QC tidak bisa menimpa catatan lain, dan mengunci istilah tidak lagi mengganti `GLOSSARY.md` yang tidak dapat dibaca HikariSub.
+- **Penyimpanan lebih aman:** utas AI, Grafik simpul, status pembaru, dan tembolok disimpan dengan cara aman yang sama seperti subtitel.
+
+#### Swarm dan agen AI [#ai-swarms-and-agents]
+
+- **Pekerja swarm kini berjalan:** di rc.5 swarm bisa direncanakan, tetapi pekerjanya tidak pernah mulai bekerja. Koordinator kini menjalankan hingga empat pekerja sekaligus. Tiap pekerja hanya menyunting bagian yang diberikan kepadanya, dan suntingannya menjadi perubahan terpisah yang bisa dipertahankan atau diurungkan. Lihat [Swarm](/id/docs/ai/agent#swarms-and-the-swarm-view).
+- **Biaya dan penghentian:** dengan tiga pekerja atau lebih, kartu estimasi menghitung semuanya, termasuk yang menunggu slot. Pekerja ikut dihitung ke **Batas biaya per utas** dan **Batas biaya per hari**, dan **Hentikan** pada giliran koordinator menghentikan seluruh swarm.
+- **`ai.exclude`:** pola yang diawali `/` kini berfungsi, dan pola dengan `**/` juga cocok dengan berkas yang langsung berada di dalam folder, sehingga `**/notes.txt` mencakup `notes.txt` di folder proyek. Sebelumnya AI dapat membaca berkas-berkas itu.
+- **Panel Agen:** tingkat penalaran yang dipilih kini sampai ke model. **Pertahankan** dan **Urungkan** berfungsi pada kartu perubahan, menghapus satu pesan dalam antrean tidak lagi mengosongkan seluruh antrean, dan mengulangi giliran mempertahankan lampirannya.
+
+#### Video, audio, dan MKV [#video-audio-and-mkv]
+
+- **Panel video:** mengubah ukuran atau memaksimalkan jendela, atau keluar dari layar penuh, tidak lagi membuat panel bergeser dari ukuran dan zum yang Anda atur.
+- **Trek subtitel besar:** trek ASS di atas 64 MiB dapat dibuka dari berkas MKV. Batas barunya 512 MiB.
+- **Perangkat audio Linux:** daftar menyembunyikan entri ALSA yang ganda dan internal serta menampilkan nama yang mudah dibaca seperti `HDA NVidia, 22E1W (HDMI)`. Perangkat yang sudah Anda pilih tetap berfungsi.
+- **Macet dan crash:** membuat klip hardsub atau melakukan mux lewat AI atau API tidak lagi membekukan jendela saat fon dikumpulkan. Menyeret dengan penggeser posisi pada baris berisi teks non-ASCII tidak lagi menyebabkan crash, dan baris yang sangat panjang tidak lagi membekukan penyunting teks saat pembaca layar terhubung.
+- **Ketepatan bingkai:** melompatkan video ke awal baris tidak lagi mendarat satu bingkai terlalu awal. Geser waktu, asisten pengaturan waktu, dan pascaproses waktu memakai waktu bingkai sebenarnya pada video yang dimulai sebelum 0 ms.
+
+#### Penyuntingan, typesetting, dan alat [#editing-typesetting-and-tools]
+
+- **Memisahkan baris:** skrip tanpa `PlayRes` diperlakukan sebagai 384 × 288, seperti pada pemutar media, dan pemisahan menjadi kata atau karakter mempertahankan komentar serta tag di tengah baris.
+- **Terjemahan:** perbaikan ejaan dan pindah baris jatuh di tempat yang benar saat terjemahan diawali tag.
+- **Alat visual:** menggeser tipis beberapa baris dengan alat Pindah tidak lagi melemparnya jauh melintasi bingkai, dan mematenkan `\fad` mempertahankan efek pudar setelah `\r`.
+- **Fon dan efek simpul:** fon yang hanya dipakai lewat gaya `\r` ikut dikumpulkan, dan mengonversi `.ass` dengan Grafik simpul berkelompok ke `.hss` membuat grafik tetap berfungsi.
+- **Penjelajah dan Beranda:** lencana Git diperbarui begitu Anda melakukan commit, stage, atau berpindah cabang, dan **Yang baru** di Beranda memiliki gambar baru yang mengikuti tema terang atau gelap.
+
+#### Windows, Linux, dan aksesibilitas [#windows-linux-and-accessibility]
+
+- **Windows:** posisi klik dan kursor teks kini tepat pada teks kanan-ke-kiri. Dialog terbuka di monitor yang sama dengan aplikasi, dan jendela yang dipulihkan dengan ukuran berbeda ditampilkan dengan benar.
+- **Linux X11:** menjatuhkan banyak berkas sekaligus tidak lagi memotong daftarnya, dan menempel tidak lagi menghilangkan teks saat papan klip berisi teks sekaligus gambar.
+- **Linux ARM64:** program plugin yang berjalan tanpa akses jaringan kini dapat dijalankan, dan sandbox untuk plugin, simpul Lua, dan komponen AI menegakkan semua batasnya, seperti di x86_64.
+- **Pembaca layar:** tabel, daftar, tombol, dan kotak teks melaporkan status dan posisinya dengan lebih akurat.
+- **Pembaruan keamanan:** pustaka D-Bus yang dipakai HikariSub di Linux memuat perbaikan untuk `RUSTSEC-2026-0740`, `RUSTSEC-2026-0741`, `RUSTSEC-2026-0751`, dan `RUSTSEC-2026-0752`.
+
+#### Sebelum memperbarui [#before-you-update]
+
+- Periksa pola `ai.exclude` Anda: berkas yang dapat dibaca AI di rc.5 kini mungkin tersembunyi darinya.
+- Jika Anda mengosongkan semua pintasan lewat impor pengaturan atau API, daftarnya tetap kosong setelah aplikasi dimulai ulang. Di rc.5, pintasan bawaan muncul kembali.
+- Untuk penulis skrip: `aegisub.internal.argcheck` berperilaku seperti `aegisub.argcheck` yang lebih longgar, dan templat karaoke yang diekspor tidak lagi mendefinisikan `hk_fnum` yang tidak terdokumentasi.
+
 ## 0.1.0-rc.5 [#010-rc5]
 
 Diterbitkan 2026-12-28. [Catatan rilis](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)

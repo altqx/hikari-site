@@ -5,6 +5,60 @@ description: "Historia wydań HikariSub 0.1 od najnowszych."
 
 Wydania są ułożone od najnowszego. Bieżące pliki do pobrania znajdziesz na stronie [Instalacja](/pl/docs/get-started/install).
 
+## 0.1.0-rc.6 [#010-rc6]
+
+Wydano 2027-01-01. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.6)
+
+### Nowości w 0.1.0-rc.6 [#new-in-010-rc6]
+
+Naprawiono ponad 400 błędów znalezionych podczas przeglądu całego kodu, w tym kilka, przez które można było stracić tekst napisów lub nadpisać pliki.
+
+#### Bezpieczniejszy tekst i pliki [#safer-text-and-files]
+
+- **Pliki SRT:** napisy zaimportowane ze ścieżki SRT w pliku MKV nie zapisują się już jako pusty plik. **Zamień w plikach** zachowuje linijki napisów złożone z samych cyfr i nie traktuje już całego pliku CRLF jako jednego wiersza. Przy wklejaniu tłumaczenia SRT nie ginie ostatni napis.
+- **Pliki ASS:** jeśli plik nie kończył się podziałem wiersza, linijki dodane na końcu nie łączą się już w jedną przy zapisie. Zmiany wprowadzane przez API lub AI nie zapisują już surowych podziałów wiersza, przez które po ponownym otwarciu ginął tekst.
+- **Zakładki plików tekstowych:** jeśli plik zmienił się na dysku od czasu otwarcia, przy zapisie pojawia się pytanie, czy go nadpisać, wczytać ponownie, czy anulować zapis. Zobacz [Projekty](/pl/docs/basics/projects).
+- **Synchronizacja ustawień:** rozwiązanie konfliktu zachowuje zmiany wprowadzone od jego pojawienia się, a lokalny plik, którego nie da się odczytać, nie jest już synchronizowany tak, jakby go opróżniono.
+- **Notatki i słowniczki:** zapisanie notatki QC nie może nadpisać innej, a zablokowanie terminu nie zastępuje już pliku `GLOSSARY.md`, którego HikariSub nie może odczytać.
+- **Bezpieczniejszy zapis:** wątki AI, grafy węzłów, stan aktualizatora i pamięci podręczne są zapisywane w ten sam bezpieczny sposób co napisy.
+
+#### Roje i agenci AI [#ai-swarms-and-agents]
+
+- **Agenci roboczy w roju teraz działają:** w rc.5 można było zaplanować rój, ale jego agenci roboczy nigdy się nie uruchamiali. Koordynator uruchamia teraz do czterech naraz. Każdy edytuje tylko przydzieloną mu część, a jego edycje są osobną zmianą, którą można zachować lub cofnąć. Zobacz [Roje](/pl/docs/ai/agent#swarms-and-the-swarm-view).
+- **Koszty i zatrzymywanie:** przy trzech lub więcej agentach roboczych karta szacowanych kosztów uwzględnia wszystkich, także czekających na wolne miejsce. Koszty agentów roboczych wliczają się do limitów **Limit kosztów na wątek** i **Limit kosztów na dzień**, a **Zatrzymaj** w turze koordynatora zatrzymuje cały rój.
+- **`ai.exclude`:** wzorce zaczynające się od `/` teraz działają, a wzorce z `**/` pasują też do plików leżących bezpośrednio w folderze, więc `**/notes.txt` obejmuje `notes.txt` w folderze projektu. Wcześniej AI mogło czytać te pliki.
+- **Panel Agent:** wybrany poziom rozumowania dociera do modelu. **Zachowaj** i **Cofnij** działają na kartach zmian, usunięcie jednej wiadomości z kolejki nie czyści już całej kolejki, a ponowienie tury zachowuje jej załączniki.
+
+#### Wideo, audio i MKV [#video-audio-and-mkv]
+
+- **Panel Wideo:** zmiana rozmiaru lub maksymalizacja okna albo wyjście z pełnego ekranu nie powoduje już, że panel stopniowo odbiega od ustawionego rozmiaru i powiększenia.
+- **Duże ścieżki napisów:** ścieżki ASS większe niż 64 MiB otwierają się z plików MKV. Nowy limit to 512 MiB.
+- **Urządzenia audio w Linuksie:** lista ukrywa zduplikowane i wewnętrzne pozycje ALSA oraz pokazuje czytelne nazwy, takie jak `HDA NVidia, 22E1W (HDMI)`. Wybrane wcześniej urządzenie działa nadal.
+- **Zawieszanie i awarie:** wypalanie klipu lub muksowanie przez AI albo API nie zawiesza już okna na czas zbierania czcionek. Przeciąganie narzędziem Przesuwanie pozycji na linijce ze znakami spoza ASCII nie powoduje już awarii, a bardzo długie wiersze nie zawieszają już edytora tekstu, gdy podłączony jest czytnik ekranu.
+- **Dokładność co do klatki:** przejście wideo na początek linijki nie trafia już o jedną klatkę za wcześnie. Przesuwanie czasów, asystent timingu i postprocesor używają rzeczywistych czasów klatek w nagraniach, które zaczynają się przed 0 ms.
+
+#### Edycja, typesetting i narzędzia [#editing-typesetting-and-tools]
+
+- **Dzielenie linijek:** skrypty bez `PlayRes` są traktowane jako 384 × 288, tak jak w odtwarzaczach, a podział na słowa lub znaki zachowuje komentarze i tagi w środku linijki.
+- **Tłumaczenia:** poprawki pisowni i podziały wierszy trafiają we właściwe miejsce, gdy tłumaczenie ma tagi na początku.
+- **Narzędzia wizualne:** przesuwanie kilku linijek małymi krokami narzędziem Ruch nie rozrzuca ich już po kadrze, a utrwalanie `\fad` zachowuje przenikanie po `\r`.
+- **Czcionki i efekty węzłowe:** zbierane są też czcionki używane wyłącznie przez styl w `\r`, a po konwersji pliku `.ass` z pogrupowanym grafem węzłów do `.hss` graf nadal działa.
+- **Eksplorator i Strona główna:** plakietki Git aktualizują się zaraz po zatwierdzeniu lub przygotowaniu zmian albo przełączeniu gałęzi, a **Co nowego** na Stronie głównej ma nowy obrazek dopasowany do jasnego lub ciemnego motywu.
+
+#### Windows, Linux i dostępność [#windows-linux-and-accessibility]
+
+- **Windows:** kliknięcia i kursor trafiają we właściwe miejsce w tekście pisanym od prawej do lewej. Okna dialogowe otwierają się na tym samym monitorze co program, a okno przywrócone w innym rozmiarze wyświetla się poprawnie.
+- **Linux X11:** upuszczenie wielu plików naraz nie ucina już listy, a wklejanie nie gubi już tekstu, gdy schowek zawiera i tekst, i obraz.
+- **Linux ARM64:** programy wtyczek działające bez dostępu do sieci uruchamiają się, a piaskownica wtyczek, węzłów Lua i komponentu AI egzekwuje wszystkie swoje ograniczenia, tak jak na x86_64.
+- **Czytniki ekranu:** tabele, listy, przyciski i pola tekstowe dokładniej podają swój stan i położenie.
+- **Aktualizacje zabezpieczeń:** biblioteki D-Bus, z których HikariSub korzysta w Linuksie, zawierają poprawki dla `RUSTSEC-2026-0740`, `RUSTSEC-2026-0741`, `RUSTSEC-2026-0751` i `RUSTSEC-2026-0752`.
+
+#### Zanim zaktualizujesz [#before-you-update]
+
+- Sprawdź swoje wzorce `ai.exclude`: pliki, które AI mogło czytać w rc.5, mogą być teraz przed nim ukryte.
+- Jeśli wyczyścisz wszystkie skróty przez import ustawień lub API, lista pozostanie pusta po ponownym uruchomieniu. W rc.5 wracały skróty domyślne.
+- Dla autorów skryptów: `aegisub.internal.argcheck` działa jak bardziej wyrozumiałe `aegisub.argcheck`, a wyeksportowane szablony karaoke nie definiują już nieudokumentowanego `hk_fnum`.
+
 ## 0.1.0-rc.5 [#010-rc5]
 
 Wydano 2026-12-28. [Informacje o wydaniu](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)

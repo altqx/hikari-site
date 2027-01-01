@@ -5,6 +5,60 @@ description: "Histórico de lançamentos do HikariSub 0.1, do mais recente ao ma
 
 Os lançamentos estão listados do mais recente ao mais antigo. Para os downloads atuais, veja [Instalar](/pt/docs/get-started/install).
 
+## 0.1.0-rc.6 [#010-rc6]
+
+Publicado em 2027-01-01. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.6)
+
+### Novidades na 0.1.0-rc.6 [#new-in-010-rc6]
+
+Mais de 400 bugs encontrados na leitura de todo o código foram corrigidos, incluindo vários que podiam causar perda de texto das legendas ou sobrescrever arquivos.
+
+#### Texto e arquivos mais seguros [#safer-text-and-files]
+
+- **Arquivos SRT:** legendas importadas da faixa SRT de um MKV não são mais salvas como um arquivo vazio. **Substituir nos arquivos** mantém linhas de legenda que contêm apenas dígitos e não trata mais um arquivo CRLF inteiro como uma única linha. Colar uma tradução em SRT mantém a última legenda.
+- **Arquivos ASS:** em um arquivo que não terminava com quebra de linha, as linhas adicionadas no final não se juntam mais em uma só ao salvar. Edições feitas pela API ou pela IA não gravam mais quebras de linha brutas que causavam perda de texto ao reabrir.
+- **Abas de arquivos de texto:** se um arquivo mudou no disco desde que você o abriu, o HikariSub pergunta, ao salvar, se você quer sobrescrevê-lo, recarregá-lo ou cancelar. Veja [Projetos](/pt/docs/basics/projects).
+- **Sincronização de configurações:** resolver um conflito mantém as alterações que você fez desde que ele apareceu, e um arquivo local que não pode ser lido não é mais sincronizado como se você o tivesse esvaziado.
+- **Notas e glossários:** salvar uma nota de QC não pode sobrescrever outra, e travar um termo não substitui mais um `GLOSSARY.md` que o HikariSub não consegue ler.
+- **Salvamento mais seguro:** conversas de IA, grafos de nós, estado do atualizador e caches são salvos da mesma forma segura que as legendas.
+
+#### Swarms e agentes de IA [#ai-swarms-and-agents]
+
+- **Os agentes do Swarm agora rodam:** na rc.5 era possível planejar um Swarm, mas os agentes dele nunca iniciavam. Agora o coordenador roda até quatro agentes por vez. Cada um edita apenas a parte que recebeu, e suas edições formam uma alteração separada para manter ou desfazer. Veja [Swarms](/pt/docs/ai/agent#swarms-and-the-swarm-view).
+- **Custos e parada:** com três ou mais agentes, o cartão de estimativa conta todos eles, incluindo os que aguardam vaga. Os agentes contam para **Limite de custo por conversa** e **Limite de custo por dia**, e **Parar** no turno do coordenador interrompe o Swarm inteiro.
+- **`ai.exclude`:** padrões que começam com `/` agora funcionam, e padrões com `**/` também abrangem arquivos diretamente na pasta, então `**/notes.txt` cobre `notes.txt` na pasta do projeto. Antes, a IA conseguia ler esses arquivos.
+- **Painel Agente:** o nível de raciocínio escolhido chega ao modelo. **Manter** e **Desfazer** funcionam nos cartões de alteração, remover uma mensagem da fila não limpa mais a fila inteira, e repetir um turno mantém os anexos dele.
+
+#### Vídeo, áudio e MKV [#video-audio-and-mkv]
+
+- **Painel Vídeo:** redimensionar ou maximizar a janela, ou sair da tela cheia, não faz mais o painel se afastar aos poucos do tamanho e do zoom que você definiu.
+- **Faixas de legendas grandes:** faixas ASS com mais de 64 MiB abrem a partir de arquivos MKV. O novo limite é de 512 MiB.
+- **Dispositivos de áudio no Linux:** a lista oculta entradas ALSA duplicadas e internas e mostra nomes legíveis, como `HDA NVidia, 22E1W (HDMI)`. Um dispositivo que você já tinha escolhido continua funcionando.
+- **Travamentos e falhas:** gravar legendas em um clipe ou fazer mux pela IA ou pela API não congela mais a janela enquanto as fontes são coletadas. Arrastar com o Deslocamento de posição em uma linha com texto não ASCII não causa mais falha, e linhas muito longas não congelam mais o editor de texto quando há um leitor de tela conectado.
+- **Precisão de quadro:** levar o vídeo ao início de uma linha não para mais um quadro antes. Deslocar tempos, o assistente de temporização e o pós-processador usam os tempos reais dos quadros em vídeos que começam antes de 0 ms.
+
+#### Edição, typesetting e ferramentas [#editing-typesetting-and-tools]
+
+- **Divisão de linhas:** scripts sem `PlayRes` são tratados como 384 × 288, como fazem os reprodutores, e dividir em palavras ou caracteres mantém comentários e tags no meio da linha.
+- **Traduções:** correções ortográficas e quebras de linha caem no lugar certo quando a tradução tem tags no início.
+- **Ferramentas visuais:** ajustar aos poucos a posição de várias linhas com a ferramenta Mover não as espalha mais pelo quadro, e fixar `\fad` mantém o fade depois de um `\r`.
+- **Fontes e efeitos de nós:** fontes usadas apenas por um estilo em `\r` são coletadas, e converter um `.ass` com um grafo de nós agrupado para `.hss` mantém o grafo funcionando.
+- **Explorador e Início:** os selos do Git são atualizados assim que você faz commit, prepara alterações ou troca de branch, e **Novidades** no Início tem uma nova imagem que acompanha o tema claro ou escuro.
+
+#### Windows, Linux e acessibilidade [#windows-linux-and-accessibility]
+
+- **Windows:** os cliques e o cursor caem no lugar certo em textos da direita para a esquerda. As caixas de diálogo abrem no mesmo monitor do aplicativo, e uma janela restaurada em outro tamanho é desenhada corretamente.
+- **Linux X11:** soltar muitos arquivos de uma vez não corta mais a lista, e colar não perde mais o texto quando a área de transferência contém texto e imagem.
+- **Linux ARM64:** programas de plugins que rodam sem acesso à rede agora iniciam, e a sandbox dos plugins, dos nós Lua e do componente de IA aplica todos os seus limites, como em x86_64.
+- **Leitores de tela:** tabelas, listas, botões e campos de texto informam seu estado e posição com mais precisão.
+- **Atualizações de segurança:** as bibliotecas D-Bus que o HikariSub usa no Linux trazem correções para `RUSTSEC-2026-0740`, `RUSTSEC-2026-0741`, `RUSTSEC-2026-0751` e `RUSTSEC-2026-0752`.
+
+#### Antes de atualizar [#before-you-update]
+
+- Confira seus padrões de `ai.exclude`: arquivos que a IA conseguia ler na rc.5 agora podem ficar ocultos para ela.
+- Se você limpar todos os atalhos por uma importação de configurações ou pela API, a lista continua vazia após reiniciar. Na rc.5, os padrões voltavam.
+- Para autores de scripts: `aegisub.internal.argcheck` se comporta como o `aegisub.argcheck`, mais tolerante, e modelos de karaokê exportados não definem mais o `hk_fnum`, que não era documentado.
+
 ## 0.1.0-rc.5 [#010-rc5]
 
 Publicado em 2026-12-28. [Notas de lançamento](https://github.com/altqx/hikari/releases/tag/v0.1.0-rc.5)
