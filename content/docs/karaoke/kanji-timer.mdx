@@ -8,19 +8,19 @@ import kanjiTimerDark from './images/kanji-timer-dark.webp';
 
 When a song has timed romaji lines (`\k` tags) and matching kanji lines, the Kanji timer copies the timing across. You pair romaji syllables with each kanji stretch, and HikariSub sums their durations into one karaoke tag per group.
 
-The romaji and kanji lines need separate styles (such as *Song romaji* and *Song kanji*). You work through every pair in one window, and nothing touches the subtitles until you press **Apply**.
+The romaji and kanji lines need separate styles (such as *Song romaji* and *Song kanji*). You work through the pairs in one panel, and each line you accept is written to the subtitles at once.
 
-## Opening the window
+## Opening the panel [#opening-the-window]
 
-Open **Subtitles › Kanji timer** (no default shortcut; assign one in **File › Settings › Shortcuts**).
+Open **Subtitles › Kanji timer** (no default shortcut; assign one in **File › Settings › Shortcuts**) or **View › Panels › Kanji timer**. The panel first opens to the right of the Grid, or below the panels when there is too little room, and you can move or float it like any other.
 
-On first open, HikariSub guesses both styles: **Romaji** picks the style with the most `\k` lines, and **Kanji** picks the first other style whose name contains *kanji* or *jp* (otherwise the next populated style). Changing either style resets grouping and discards unapplied pairs.
+On first open, HikariSub guesses both styles: **Romaji** picks the style with the most `\k` lines, and **Kanji** picks the first other style whose name contains *kanji* or *jp* (otherwise the next populated style). Changing either style shows that style's pairs; the groups you linked come back when you switch back.
 
 <figure>
   <ThemedImage
     light={kanjiTimerLight}
     dark={kanjiTimerDark}
-    alt="The Kanji timer: the styles and options at the top, the list of line pairs on the left, and on the right the current pair's syllables over its kanji, the Result line and the key hints"
+    alt="The Kanji timer panel: the styles and options at the top, the list of line pairs on the left, and on the right the current pair's syllables over its kanji, the Result line and the key hints, with Previous and Accept line at the bottom"
     width={976}
     height={512}
     className="rounded-lg border"
@@ -28,7 +28,9 @@ On first open, HikariSub guesses both styles: **Romaji** picks the style with th
   <figcaption>Four groups of the third pair are linked, and 聞, the fifth of eight, is the current group. Multi-highlight (#) and Furigana are off.</figcaption>
 </figure>
 
-The top row holds the two style selectors plus **Suggest groupings**, **Multi-highlight (#)** and **Furigana**. The left column lists every line pair and its status. The right pane shows the current pair's romaji timing, syllables above kanji, and the **Result** preview with total duration.
+The top row holds the two style selectors plus **Suggest groupings**, **Multi-highlight (#)** and **Furigana**. One side lists every line pair and its status. The other shows the current pair's romaji timing, syllables above kanji, and the **Result** preview with total duration. In a narrow panel, the pairs sit below the matching.
+
+Selecting a romaji or kanji line in the Grid goes to its pair. Choosing a pair in the panel leaves the Grid's selection alone.
 
 ## How lines pair
 
@@ -41,9 +43,8 @@ Empty lines and templater `fx` lines are ignored.
 | Suggested | Ready-to-accept suggestion |
 | Check | Suggestion needs review (a group with no kanji, or leftover kanji) |
 | To do | Suggest groupings is off and the pair is unfinished |
-| Done | Accepted in the window, waiting for Apply |
 | Applied | Written to the subtitles |
-| Changed | Source lines changed after the pair was done; regroup it |
+| Changed | Source lines changed after the pair was accepted; check its groups and accept it again |
 | No kanji line, No romaji line | Line has no partner |
 
 The active pair shows your progress instead (such as *5 of 8 groups*). Click any pair that has both lines to open it.
@@ -61,7 +62,9 @@ Adjust the current group and link it to advance to the next:
 | <kbd>Enter</kbd> | Link the group, or accept the line once all syllables are linked |
 | <kbd>Backspace</kbd> | Unlink the last linked group |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Accept the line using the remaining suggestion |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo the last change in the window |
+| <kbd>PgUp</kbd> <kbd>PgDn</kbd> | Go to the previous or next pair |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo the last change (see [Undo](#undo)) |
+| <kbd>Esc</kbd> | Go back to the Grid |
 
 You can also click: clicking an unlinked syllable or kanji ends the current group there, and clicking a linked group reopens it (unlinking it and everything after it). **Link**, **Unlink** and **Accept line** match their keyboard shortcuts.
 
@@ -71,7 +74,7 @@ When a syllable has no remaining kanji, link it alone as a *blank* group; its du
 
 **Skip romaji line** and **Skip kanji line** exclude an unmatched line from pairing so the kept line can re-pair. **Previous** returns to the prior pair as you left it.
 
-**Apply** saves skips with the subtitles so they survive reopening the file or round-tripping through Aegisub 3.4+. Skipped rows show **Pair again** to restore them on the next **Apply**.
+Skips are saved with the subtitles, so they survive reopening the file or round-tripping through Aegisub 3.4+. Skipped rows show **Pair again** to restore them. Skipping and pairing again are one undo step each.
 
 ### Spaces
 
@@ -87,15 +90,13 @@ Kanji   君 の
 Result  {\k40}君 {\k30}の
 ```
 
-## Accepting and applying
+## Accepting lines [#accepting-and-applying]
 
-Accepting a line marks the pair Done and moves to the next unfinished pair. **Accept all suggestions** marks every *Suggested* pair Done while leaving *Check* pairs for manual review.
+Accepting a line writes its kanji text into the subtitles, marks the pair Applied and moves to the next unfinished pair. The button that counts the suggestions (such as **Accept 12 suggestions**) accepts every *Suggested* pair together and leaves *Check* pairs for manual review. Line start and end times stay untouched.
 
-**Apply** writes every Done pair's kanji text into the subtitles as one *Kanji timing* undo step and leaves the window open. Line start and end times stay untouched.
+Each accepted line, or all the suggestions accepted together, is one *Kanji timing* undo step, and a notice says how many lines were timed, with **Undo**. If the subtitles can't be edited, the panel says why and your groups stay as they were.
 
-Closing the window with unapplied Done pairs asks whether to **Apply**, **Discard** or **Cancel**. Closing the subtitles prompts as well even if the document has no other unsaved changes (**Save** applies first, then saves).
-
-You can keep editing subtitles while the window is open: editing either line of a Done pair marks it *Changed*. With multiple tabs open, each document tracks its own pairs and groupings.
+You can keep editing subtitles while the panel is open: editing either line of an Applied pair marks it *Changed*. Edits elsewhere leave your groups alone, and so does closing the panel. With multiple tabs open, each document tracks its own pairs and groupings.
 
 ## What it writes
 
@@ -122,7 +123,7 @@ On          {\k20}撃{\kf10}#{\k30}の
 
 Single-syllable and blank groups write as usual. Trailing leftover kanji sit before the `#` syllables (`{\k20}撃！{\k10}#`).
 
-Off by default and remembered between runs, this toggle takes effect at write time, so you can flip it right before clicking **Apply** and watch **Result** update.
+Off by default and remembered between runs, this toggle takes effect at write time, so you can flip it right before accepting a line and watch **Result** update.
 
 Kanji lines that already contain `#` (or full-width `＃`) syllables load back as groups: `#` markers hide in the pair list, and if existing tags cover every romaji syllable, the pair opens already linked.
 
@@ -144,4 +145,4 @@ With **Furigana** enabled, the timer also writes each group's reading after its 
 
 ## Undo
 
-Every edit inside the window (resizing a group, linking, unlinking, accepting, skipping, re-pairing, editing a reading or restoring a suggestion) is one undo step. <kbd>Ctrl</kbd>+<kbd>Z</kbd> steps back and returns to that pair. Switching pairs is not an undo step. **Apply** clears the window's undo history once changes move into the subtitle document's history.
+In the panel, <kbd>Ctrl</kbd>+<kbd>Z</kbd> first takes back your matching since the last accepted line (resizing a group, linking, unlinking, editing a reading or restoring a suggestion), one step at a time, and then the document's own steps. Undoing an accepted line brings back its groups as they were before you accepted it and returns to that pair. Switching pairs is not an undo step.

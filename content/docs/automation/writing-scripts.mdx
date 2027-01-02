@@ -98,7 +98,7 @@ A script can register multiple macros at its top level, each with a distinct nam
 - `selected`, an array of indices of selected dialogue lines in `subs`.
 - `active`, the index of the active line, or `0`.
 
-Return `selected_indices, active_index` to change the selection, or return nothing to keep it as is. Returning a selection without an active index makes the first selected line active.
+Return `selected_indices, active_index` to change the selection, or return nothing to keep the selection the user has when the macro ends. Returning a selection without an active index makes the first selected line active.
 
 The macro edits a copy of the document. HikariSub applies the result only when `process` finishes normally; errors and cancellations leave the document unchanged. Changes commit as one undo step unless the macro calls `aegisub.set_undo_point(description)` (see [Undo points](#undo-points)). While a macro runs, its file is read-only while other open files remain editable. Only one macro runs at a time.
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+The user can look around in the main window while a dialog is open, but your script doesn't see it: `subs` and `selected` stay as they were when the macro started, and the video position, zoom, audio selection and Line editor selection stay as they were when its first dialog opened. If the user opens or switches to other media meanwhile, `aegisub.get_frame` returns `nil`.
 
 The dialog title uses the macro's name. HikariSub remembers answers for presets and **Automation › Repeat last run**.
 
