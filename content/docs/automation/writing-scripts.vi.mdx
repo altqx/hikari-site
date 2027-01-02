@@ -88,7 +88,7 @@ Khi mở trình đơn, mỗi lần gọi `validate` và `is_active` có giới h
 
 Một tập lệnh có thể đăng ký nhiều macro ở cấp cao nhất, mỗi macro mang tên riêng.
 
-`aegisub.register_filter(name, description, priority, process, config)` đăng ký bộ lọc xuất Tự động hoá cho **Xuất thành**. `process` nhận bản sao phụ đề và bảng cài đặt theo tên trường điều khiển; `config` (nếu có) trả về bảng hộp thoại hiển thị cho bước xuất đó. Xem [Xuất tệp](/vi/docs/basics/export).
+`aegisub.register_filter(name, description, priority, process, config)` đăng ký bộ lọc xuất Tự động hoá cho **Xuất dưới dạng**. `process` nhận bản sao phụ đề và bảng cài đặt theo tên trường điều khiển; `config` (nếu có) trả về bảng hộp thoại hiển thị cho bước xuất đó. Xem [Xuất tệp](/vi/docs/basics/export).
 
 ## Tham số và giá trị trả về của macro [#the-macros-arguments-and-result]
 
@@ -98,7 +98,7 @@ Một tập lệnh có thể đăng ký nhiều macro ở cấp cao nhất, mỗ
 - `selected`, mảng chỉ số của các dòng hội thoại đang chọn trong `subs`.
 - `active`, chỉ số của dòng hiện tại, hoặc `0`.
 
-Trả về `selected_indices, active_index` để đổi vùng chọn, hoặc không trả về gì để giữ nguyên. Trả về vùng chọn mà không kèm `active_index` sẽ lấy dòng được chọn đầu tiên làm dòng hiện tại.
+Trả về `selected_indices, active_index` để đổi vùng chọn, hoặc không trả về gì để giữ vùng chọn mà người dùng đang có khi macro kết thúc. Trả về vùng chọn mà không kèm `active_index` sẽ lấy dòng được chọn đầu tiên làm dòng hiện tại.
 
 Macro luôn chỉnh sửa trên một bản sao của tài liệu. HikariSub chỉ áp dụng kết quả khi `process` kết thúc bình thường; lỗi hoặc thao tác huỷ giữ nguyên tài liệu. Toàn bộ chỉnh sửa gộp thành một bước hoàn tác trừ khi macro gọi `aegisub.set_undo_point(description)` (xem [Điểm hoàn tác](#undo-points)). Khi macro đang chạy, tệp của nó chuyển sang chỉ đọc còn các tệp khác vẫn sửa được. Chỉ một macro chạy tại một thời điểm.
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+Người dùng có thể xem quanh cửa sổ chính khi hộp thoại đang mở, nhưng tập lệnh của bạn không thấy điều đó: `subs` và `selected` giữ nguyên như lúc macro bắt đầu, còn vị trí video, mức thu phóng, vùng chọn âm thanh và vùng chọn trong trình chỉnh sửa dòng giữ nguyên như lúc hộp thoại đầu tiên của macro mở ra. Nếu trong lúc đó người dùng mở hoặc chuyển sang tệp phương tiện khác, `aegisub.get_frame` trả về `nil`.
 
 Tiêu đề hộp thoại lấy tên macro. HikariSub lưu lại câu trả lời cho cấu hình sẵn và **Tự động hoá › Chạy lại lần gần nhất**.
 

@@ -98,7 +98,7 @@ aegisub.register_macro(name, description, process [, validate [, is_active]])
 - `selected`: `subs`에서 선택된 대화 줄의 인덱스 배열.
 - `active`: 활성 줄의 인덱스(없으면 `0`).
 
-`selected_indices, active_index`를 반환하면 선택 영역이 바뀌고, 아무것도 반환하지 않으면 기존 선택을 유지합니다. `active_index` 없이 선택 배열만 반환하면 첫 번째 선택 줄이 활성 줄이 됩니다.
+`selected_indices, active_index`를 반환하면 선택 영역이 바뀌고, 아무것도 반환하지 않으면 매크로가 끝날 때 사용자가 선택해 둔 줄을 그대로 유지합니다. `active_index` 없이 선택 배열만 반환하면 첫 번째 선택 줄이 활성 줄이 됩니다.
 
 매크로는 문서의 사본을 편집합니다. `process`가 정상 종료할 때만 결과를 적용하며, 오류나 취소 시 문서는 바뀌지 않습니다. 매크로가 `aegisub.set_undo_point(description)`을 호출하지 않으면([실행 취소 지점](#undo-points) 참고) 전체 편집이 하나의 실행 취소 단계로 적용됩니다. 매크로 실행 중 해당 파일은 읽기 전용이지만 다른 열린 파일은 계속 편집할 수 있습니다. 매크로는 한 번에 하나만 실행됩니다.
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+대화 상자가 열려 있는 동안 사용자는 메인 창을 둘러볼 수 있지만 스크립트에는 보이지 않습니다. `subs`와 `selected`는 매크로를 시작했을 때 그대로이고, 영상 위치, 확대/축소, 소리 선택 구간, 줄 편집기 선택 영역은 첫 대화 상자가 열렸을 때 그대로입니다. 그사이 사용자가 다른 미디어를 열거나 전환하면 `aegisub.get_frame`은 `nil`을 반환합니다.
 
 대화 상자 제목에는 매크로 이름이 쓰입니다. HikariSub은 프리셋과 **자동화 › 마지막 실행 반복**을 위해 답변을 기억합니다.
 

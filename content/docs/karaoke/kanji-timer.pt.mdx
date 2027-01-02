@@ -8,19 +8,19 @@ import kanjiTimerDark from './images/kanji-timer-dark.webp';
 
 Quando uma música já tem linhas em romaji temporizadas (com tags `\k`) e linhas correspondentes em kanji, o Temporizador de kanji copia essa temporização. Basta parear as sílabas em romaji com cada trecho em kanji, e o HikariSub soma as durações em uma única tag de karaokê por grupo.
 
-As linhas em romaji e em kanji precisam usar estilos separados (como *Song romaji* e *Song kanji*). Todo o pareamento acontece em uma única janela, e nada altera as legendas até clicar em **Aplicar**.
+As linhas em romaji e em kanji precisam usar estilos separados (como *Song romaji* e *Song kanji*). Você trabalha nos pares em um único painel, e cada linha aceita é gravada nas legendas na hora.
 
-## Abrindo a janela [#opening-the-window]
+## Abrindo o painel [#opening-the-window]
 
-Abra **Legendas › Temporizador de kanji** (sem atalho padrão; atribua um em **Arquivo › Configurações › Atalhos**).
+Abra **Legendas › Temporizador de kanji** (sem atalho padrão; atribua um em **Arquivo › Configurações › Atalhos**) ou **Exibir › Painéis › Temporizador de kanji**. O painel abre inicialmente à direita da grade, ou abaixo dos painéis quando há pouco espaço, e você pode movê-lo ou deixá-lo flutuante como qualquer outro.
 
-Ao abrir pela primeira vez, o HikariSub tenta identificar os dois estilos: **Romaji** escolhe o estilo com mais linhas contendo `\k`, e **Kanji** escolhe o primeiro outro estilo cujo nome contenha *kanji* ou *jp* (ou o próximo estilo com linhas). Trocar qualquer um dos estilos reinicia o agrupamento e descarta pares ainda não aplicados.
+Ao abrir pela primeira vez, o HikariSub tenta identificar os dois estilos: **Romaji** escolhe o estilo com mais linhas contendo `\k`, e **Kanji** escolhe o primeiro outro estilo cujo nome contenha *kanji* ou *jp* (ou o próximo estilo com linhas). Trocar qualquer um dos estilos mostra os pares daquele estilo; os grupos que você vinculou voltam quando você retorna ao estilo anterior.
 
 <figure>
   <ThemedImage
     light={kanjiTimerLight}
     dark={kanjiTimerDark}
-    alt="O Temporizador de kanji: estilos e opções no topo, lista de pares de linhas à esquerda e, à direita, as sílabas do par atual sobre seus kanji, a linha Resultado e as dicas de teclado"
+    alt="O painel Temporizador de kanji: estilos e opções no topo, lista de pares de linhas à esquerda e, à direita, as sílabas do par atual sobre seus kanji, a linha Resultado e as dicas de teclado, com Anterior e Aceitar linha na parte inferior"
     width={976}
     height={512}
     className="rounded-lg border"
@@ -28,7 +28,9 @@ Ao abrir pela primeira vez, o HikariSub tenta identificar os dois estilos: **Rom
   <figcaption>Quatro grupos do terceiro par estão vinculados, e 聞, o quinto de oito, é o grupo atual. Destaque múltiplo (#) e Furigana estão desligados.</figcaption>
 </figure>
 
-A faixa superior reúne os dois seletores de estilo junto de **Sugerir agrupamentos**, **Destaque múltiplo (#)** e **Furigana**. A coluna esquerda lista todos os pares de linhas e seus estados. O painel direito exibe a temporização em romaji do par atual, as sílabas acima dos kanji e a prévia de **Resultado** com a duração total.
+A faixa superior reúne os dois seletores de estilo junto de **Sugerir agrupamentos**, **Destaque múltiplo (#)** e **Furigana**. Um lado lista todos os pares de linhas e seus estados. O outro exibe a temporização em romaji do par atual, as sílabas acima dos kanji e a prévia de **Resultado** com a duração total. Em um painel estreito, os pares ficam abaixo da correspondência.
+
+Selecionar uma linha em romaji ou em kanji na grade leva ao par dela. Escolher um par no painel não mexe na seleção da grade.
 
 ## Como as linhas são pareadas [#how-lines-pair]
 
@@ -41,9 +43,8 @@ Linhas vazias e linhas `fx` do gerador de modelos são ignoradas.
 | Sugerida | Sugestão pronta para aceitar |
 | Verificar | A sugestão precisa de revisão (um grupo sem kanji, ou kanji sobrando) |
 | Pendente | Sugerir agrupamentos está desligado e o par ainda não foi concluído |
-| Concluída | Aceita na janela, aguardando Aplicar |
 | Aplicada | Já gravada nas legendas |
-| Alterada | As linhas de origem mudaram depois de o par ficar pronto; reagrupe-o |
+| Alterada | As linhas de origem mudaram depois de o par ser aceito; confira os grupos e aceite-o de novo |
 | Sem linha de kanji, Sem linha de romaji | A linha não tem par |
 
 O par ativo exibe seu progresso no lugar do estado (como *5 de 8 grupos*). Clique em qualquer par com ambas as linhas para abri-lo.
@@ -61,7 +62,9 @@ Ajuste o grupo atual e vincule-o para avançar ao próximo:
 | <kbd>Enter</kbd> | Vincula o grupo, ou aceita a linha quando todas as sílabas estiverem vinculadas |
 | <kbd>Backspace</kbd> | Desvincula o último grupo vinculado |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Aceita a linha usando o restante da sugestão |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Desfaz a última alteração na janela |
+| <kbd>PgUp</kbd> <kbd>PgDn</kbd> | Vai para o par anterior ou seguinte |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Desfaz a última alteração (veja [Desfazer](#undo)) |
+| <kbd>Esc</kbd> | Volta para a grade |
 
 Também é possível clicar: clicar em uma sílaba ou kanji não vinculado encerra o grupo atual ali, e clicar em um grupo já vinculado reabre esse grupo (desvinculando-o junto com tudo o que vem depois). Os botões **Vincular**, **Desvincular** e **Aceitar linha** executam os mesmos comandos do teclado.
 
@@ -71,7 +74,7 @@ Quando uma sílaba não tiver kanji restante, vincule-a sozinha como grupo *vazi
 
 **Pular linha de romaji** e **Pular linha de kanji** excluem uma linha sem par do pareamento para que a linha mantida possa formar outro par. **Anterior** volta ao par anterior exatamente como estava.
 
-**Aplicar** salva os pulos nas legendas para que sobrevivam ao reabrir o arquivo ou ao passar pelo Aegisub 3.4+. Linhas puladas exibem **Parear novamente** para restaurá-las no próximo **Aplicar**.
+Os pulos são salvos com as legendas, então sobrevivem ao reabrir o arquivo ou ao passar pelo Aegisub 3.4+. Linhas puladas exibem **Parear novamente** para restaurá-las. Pular e parear novamente contam, cada um, como uma etapa de desfazer.
 
 ### Espaços [#spaces]
 
@@ -87,15 +90,13 @@ Kanji   君 の
 Result  {\k40}君 {\k30}の
 ```
 
-## Aceitando e aplicando [#accepting-and-applying]
+## Aceitando linhas [#accepting-and-applying]
 
-Aceitar uma linha marca o par como Concluída e avança para o próximo par pendente. **Aceitar todas as sugestões** marca cada par *Sugerida* como Concluída, deixando pares *Verificar* para revisão manual.
+Aceitar uma linha grava o texto em kanji dela nas legendas, marca o par como Aplicada e avança para o próximo par pendente. O botão que conta as sugestões (como **Aceitar 12 sugestões**) aceita de uma vez todos os pares *Sugerida* e deixa os pares *Verificar* para revisão manual. Os tempos inicial e final das linhas não mudam.
 
-**Aplicar** grava o texto em kanji de todos os pares marcados como Concluída nas legendas em uma única etapa de desfazer (*Temporização de kanji*) e mantém a janela aberta. Os tempos inicial e final das linhas não mudam.
+Cada linha aceita, ou todas as sugestões aceitas de uma vez, conta como uma etapa de desfazer (*Temporização de kanji*), e um aviso informa quantas linhas foram temporizadas, com **Desfazer**. Se as legendas não puderem ser editadas, o painel explica o motivo e seus grupos ficam como estavam.
 
-Fechar a janela com pares Concluída ainda não aplicados pergunta se deseja **Aplicar**, **Descartar** ou **Cancelar**. Fechar o arquivo de legendas também pergunta, mesmo sem outras alterações pendentes (**Salvar** aplica antes de salvar).
-
-Você pode continuar editando as legendas com a janela aberta: alterar qualquer uma das linhas de um par Concluída marca o par como *Alterada*. Com várias abas abertas, cada documento guarda seus próprios pares e agrupamentos.
+Você pode continuar editando as legendas com o painel aberto: alterar qualquer uma das linhas de um par Aplicada marca o par como *Alterada*. Edições em outros pontos não afetam seus grupos, nem fechar o painel. Com várias abas abertas, cada documento guarda seus próprios pares e agrupamentos.
 
 ## O que é gravado [#what-it-writes]
 
@@ -122,7 +123,7 @@ On          {\k20}撃{\kf10}#{\k30}の
 
 Grupos de uma única sílaba e grupos vazios são gravados normalmente. Kanji extras no final ficam antes das sílabas `#` (`{\k20}撃！{\k10}#`).
 
-Desligada por padrão e lembrada entre execuções, esta opção atua no momento da gravação — você pode ligá-la ou desligá-la pouco antes de clicar em **Aplicar** e acompanhar a prévia em **Resultado**.
+Desligada por padrão e lembrada entre execuções, esta opção atua no momento da gravação — você pode ligá-la ou desligá-la pouco antes de aceitar uma linha e acompanhar a prévia em **Resultado**.
 
 Linhas de kanji que já contenham sílabas `#` (ou `＃` de largura total) recarregam como grupos: marcadores `#` ficam ocultos na lista de pares e, se as tags existentes cobrirem todas as sílabas em romaji, o par abre já vinculado.
 
@@ -144,4 +145,4 @@ Com **Furigana** ativado, o temporizador também grava a leitura de cada grupo l
 
 ## Desfazer [#undo]
 
-Cada edição dentro da janela (redimensionar um grupo, vincular, desvincular, aceitar, pular, parear novamente, editar leitura ou restaurar sugestão) conta como uma etapa de desfazer. <kbd>Ctrl</kbd>+<kbd>Z</kbd> recua um passo e volta para o par correspondente. Trocar de par não entra no histórico. **Aplicar** limpa o histórico interno da janela assim que as alterações passam para o histórico do documento de legendas.
+No painel, <kbd>Ctrl</kbd>+<kbd>Z</kbd> primeiro desfaz, um passo por vez, o que você fez na correspondência desde a última linha aceita (redimensionar um grupo, vincular, desvincular, editar uma leitura ou restaurar uma sugestão) e depois as etapas do próprio documento. Desfazer uma linha aceita traz os grupos dela de volta como estavam antes de você aceitá-la e retorna àquele par. Trocar de par não conta como etapa de desfazer.

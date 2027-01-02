@@ -98,7 +98,7 @@ aegisub.register_macro(name, description, process [, validate [, is_active]])
 - `selected`：当前选中对白行在 `subs` 中的索引数组。
 - `active`：当前行的索引，若无则为 `0`。
 
-返回 `selected_indices, active_index` 可更改选区，不返回值则维持原选区。若只返回选区而省略当前行索引，则默认以选区第一行作为当前行。
+返回 `selected_indices, active_index` 可更改选区，不返回值则保留宏结束时用户所在的选区。若只返回选区而省略当前行索引，则默认以选区第一行作为当前行。
 
 宏始终在文档副本上操作。只有 `process` 正常结束时，HikariSub 才会将结果写回文档；报错或取消均不会改动文档。除非显式调用 `aegisub.set_undo_point(description)`（见[撤销点](#undo-points)），否则全部改动合并为一次撤销步骤。宏运行期间，目标文件为只读，其余已打开文件不受影响；同一时间只运行一个宏。
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+对话框打开期间，用户可以在主窗口中四处查看，但脚本不会感知到这些操作：`subs` 与 `selected` 保持宏启动时的状态，视频位置、缩放、音频选区与行编辑器选区则保持首个对话框打开时的状态。如果用户在此期间打开或切换到其他媒体，`aegisub.get_frame` 会返回 `nil`。
 
 对话框标题自动取自宏名。HikariSub 会记住用户的填写值，用于预设与**自动化 › 重复上次运行**。
 
