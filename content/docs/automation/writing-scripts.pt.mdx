@@ -98,7 +98,7 @@ Um script pode registrar várias macros no nível superior, cada uma com nome di
 - `selected`, um array com os índices das linhas de diálogo selecionadas em `subs`.
 - `active`, o índice da linha ativa, ou `0`.
 
-Retorne `selected_indices, active_index` para mudar a seleção, ou não retorne nada para mantê-la como está. Retornar uma seleção sem índice ativo torna ativa a primeira linha selecionada.
+Retorne `selected_indices, active_index` para mudar a seleção, ou não retorne nada para manter a seleção que o usuário tiver quando a macro terminar. Retornar uma seleção sem índice ativo torna ativa a primeira linha selecionada.
 
 A macro edita uma cópia do documento. O HikariSub aplica o resultado apenas quando `process` termina normalmente; erros e cancelamentos deixam o documento intacto. As alterações entram como uma única etapa de desfazer, a menos que a macro chame `aegisub.set_undo_point(description)` (veja [Pontos de desfazer](#undo-points)). Enquanto uma macro roda, o arquivo dela fica somente leitura, enquanto outros arquivos abertos continuam editáveis. Apenas uma macro roda por vez.
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+O usuário pode navegar pela janela principal enquanto uma caixa de diálogo está aberta, mas seu script não percebe isso: `subs` e `selected` continuam como estavam quando a macro começou, e a posição do vídeo, o zoom, a seleção de áudio e a seleção do Editor de linha continuam como estavam quando a primeira caixa de diálogo dela abriu. Se, nesse meio-tempo, o usuário abrir outra mídia ou mudar para outra, `aegisub.get_frame` retorna `nil`.
 
 O título da caixa usa o nome da macro. O HikariSub lembra as respostas para predefinições e **Automação › Repetir última execução**.
 

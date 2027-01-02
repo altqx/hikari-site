@@ -98,7 +98,7 @@ aegisub.register_macro(name, description, process [, validate [, is_active]])
 - `selected`：目前選取對話列在 `subs` 中的索引陣列。
 - `active`：目前列的索引，無選取時為 `0`。
 
-回傳 `selected_indices, active_index` 可更新選取範圍，不回傳則維持原選取。若僅回傳選取陣列而未指定 `active_index`，會以第一個選取列作為目前列。
+回傳 `selected_indices, active_index` 可更新選取範圍，不回傳則保留巨集結束時使用者的選取範圍。若僅回傳選取陣列而未指定 `active_index`，會以第一個選取列作為目前列。
 
 巨集操作的是文件副本。唯有 `process` 正常結束時，HikariSub 才會套用結果；發生錯誤或取消時原文件維持不變。除非巨集呼叫 `aegisub.set_undo_point(description)`（見[復原點](#undo-points)），否則所有修改會合併為單一復原步驟。巨集執行期間目標檔案為唯讀，其餘開啟檔案仍可編輯。同一時間僅能執行一個巨集。
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+對話方塊開啟期間，使用者可在主視窗中四處檢視，但指令碼不會察覺這些操作：`subs` 與 `selected` 維持巨集啟動時的狀態，影片位置、縮放、音訊選取範圍與字幕列編輯器的選取範圍則維持第一個對話方塊開啟時的狀態。若使用者在此期間開啟或切換至其他媒體，`aegisub.get_frame` 會回傳 `nil`。
 
 對話方塊標題採用巨集名稱。HikariSub 會記住填寫結果，供預設集與**自動化 › 重複上次執行**使用。
 

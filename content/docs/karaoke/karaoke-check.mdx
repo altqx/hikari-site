@@ -3,32 +3,30 @@ title: Karaoke check
 description: Find karaoke lines with mismatched totals, zero-length or out-of-range syllables, unclosed tags, or audio-editor differences.
 ---
 
-**Subtitles › Check karaoke** opens the **Check karaoke** window, listing every karaoke problem in the active document (one row per problem). Select a row to jump to its line, fix it in the Line editor, Grid or Audio panel, and click **Re-check**.
+The [**Problems** panel](/en/docs/checking/qc-notes#problems) lists every karaoke problem in the active document (one row per problem), and **Subtitles › Check karaoke** shows only those. Select a row to jump to its line and fix it in the Line editor, Grid or Audio panel; the row goes away once it is fixed.
 
-The window is read-only: it never modifies the file and adds nothing to undo history.
+The check never modifies the file and adds nothing to undo history.
 
-## Opening the window
+## Opening the list [#opening-the-window]
 
 Choose **Subtitles › Check karaoke** (below **Check spelling**) with a subtitle document open. **Check karaoke** has no default shortcut; <kbd>Shift</kbd>+click the menu item or set one in [Shortcuts](/en/docs/customize/hotkeys).
 
-Choosing it runs a fresh check and raises the window if it is already open. You can keep editing while it stays open; HikariSub remembers its size and position. Click **Help** on its title bar or press <kbd>F1</kbd> to open this guide.
+It opens the Problems panel with the **Karaoke** source chosen. Click **All sources** to see the other problems too. Karaoke problems are always in the panel, whether or not you run the command.
 
 ## The list
 
-Rows appear in line order with three columns: **Line** (Grid line number), **Check** (which rule failed) and **Detail** (what is wrong). When no problems are found, the window displays *No karaoke problems found*.
-
-Up to 1000 problems appear at once. Beyond that, a note below reports the remainder, such as *1234 more problems not listed; fix these and check again*.
+Rows appear in line order, each with its line number, severity, message and source (**Karaoke**). Zero-length syllables are listed as info and the other problems as warnings. When no problems are found, the panel displays *No karaoke problems found*.
 
 ## The checks
 
-| Check | Detail | Means |
-| --- | --- | --- |
-| **Unclosed syllable** | A karaoke tag is missing a duration or has an unclosed override block | A tag such as `{\k}` lacks a number, or `{` has no closing `}` |
-| **Not read by the audio editor** | No karaoke tag starts with a numeric duration (such as `\k50`), so the audio editor splits the line again | Every tag uses syntax like `\k+50`, `\k(50)` or `\k.5`; video playback reads them, but Audio Karaoke mode ignores them and re-splits from scratch |
-| **Other syllables in the audio editor** | The audio editor splits at every `\k` tag and parses its duration differently, so tags like `\keep`, `\kfo50` or `\k(50)` won’t match playback | The Audio panel would show different syllable counts or lengths than video playback |
-| **Syllables don't match the line** | Syllables total 0.70 s; the line is 1.00 s | Syllable durations do not add up to the line's duration |
-| **Zero-length syllable** | Syllable 2 | A syllable has zero duration, such as `{\k0}` |
-| **Syllable outside the line** | Syllables 1, 2 | A syllable starts before the line, ends after it, or runs backwards (such as `{\k-20}`) |
+| Message | Means |
+| --- | --- |
+| A karaoke tag is missing a duration or has an unclosed override block | A tag such as `{\k}` lacks a number, or `{` has no closing `}` |
+| No karaoke tag starts with a numeric duration (such as `\k50`), so the audio editor splits the line again | Every tag uses syntax like `\k+50`, `\k(50)` or `\k.5`; video playback reads them, but Audio Karaoke mode ignores them and re-splits from scratch |
+| The audio editor splits at every `\k` tag and parses its duration differently, so tags like `\keep`, `\kfo50` or `\k(50)` won’t match playback | The Audio panel would show different syllable counts or lengths than video playback |
+| Syllables total 0.70 s; the line is 1.00 s | Syllable durations do not add up to the line's duration |
+| Zero-length syllables: 2 | A syllable has zero duration, such as `{\k0}` |
+| Syllables outside the line: 1, 2 | A syllable starts before the line, ends after it, or runs backwards (such as `{\k-20}`) |
 
 A line failing multiple checks produces one row per check. Syllables are 1-indexed, listing up to 20 before "…". Durations display in seconds, using three decimals when not whole centiseconds (such as *1.001*).
 
@@ -37,11 +35,11 @@ Examples on a 1.00 s line:
 | Text | Rows |
 | --- | --- |
 | `{\k50}fi{\k50}ne` | None |
-| `{\k100}un{\k0closed` | **Unclosed syllable** |
-| `{\k50}too {\k20}short` | **Syllables don't match the line**: *Syllables total 0.70 s; the line is 1.00 s* |
-| `{\k0}zero {\k100}length` | **Zero-length syllable**: *Syllable 1* |
-| `{\k-10}out{\k110}side` | **Syllable outside the line**: *Syllables 1, 2* |
-| `{\k100}are{\k30} so` | **Syllables don't match the line**, and **Syllable outside the line**: *Syllable 2* |
+| `{\k100}un{\k0closed` | *A karaoke tag is missing a duration or has an unclosed override block* |
+| `{\k50}too {\k20}short` | *Syllables total 0.70 s; the line is 1.00 s* |
+| `{\k0}zero {\k100}length` | *Zero-length syllables: 1* |
+| `{\k-10}out{\k110}side` | *Syllables outside the line: 1, 2* |
+| `{\k100}are{\k30} so` | *Syllables total 1.30 s; the line is 1.00 s*, and *Syllables outside the line: 2* |
 
 ### How syllables are counted
 
@@ -63,18 +61,14 @@ Audio Karaoke mode parses tags differently: it recognises karaoke only when a ta
 - Template, code and mixin lines (Effect starting with `template`, `code` or `mixin`) are skipped.
 - Non-comment generated lines (Effect `fx` from the [templater](/en/docs/karaoke/templater), and generated lines in a [HikariSub Source file (`.hss`)](/en/docs/basics/hss)) are skipped because they regenerate from their source lines.
 - In Translation mode, checks inspect the translation (the text that plays).
-- The active line is checked using its current Line editor text, even before you apply edits.
+- The active line is checked as it was last applied; text you are still typing in the Line editor counts once you apply it.
 
 Lines written by the [Kanji timer](/en/docs/karaoke/kanji-timer) with **Multi-highlight (#)** pass: each `#` syllable counts as its own timed syllable.
 
 ## Going to a line
 
-Click a row or navigate with <kbd>↑</kbd> and <kbd>↓</kbd> to select that line alone as active in the Grid. Press <kbd>Enter</kbd> to reselect the highlighted row's line.
-
-If the target line can no longer be shown (because another tab is active, the line was deleted, or the Line editor holds an unapplicable edit), the window re-checks instead.
+Click a row to select its line in the Grid and seek the video to its start. A line with a problem also has a coloured mark in the Grid's number column; click the mark to open the Problems panel on that line.
 
 ## Checking again
 
-The list does not live-update as you edit or switch tabs: fixed rows remain and new issues stay hidden until you click **Re-check** or run **Subtitles › Check karaoke** again.
-
-Click **Close** or press <kbd>Esc</kbd> to close the window.
+The list follows your edits and the active tab, so there is nothing to run again: fixed rows go and new problems appear as soon as an edit is applied.

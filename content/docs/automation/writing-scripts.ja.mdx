@@ -98,7 +98,7 @@ aegisub.register_macro(name, description, process [, validate [, is_active]])
 - `selected`: `subs` 内で選択されているセリフ行のインデックス配列
 - `active`: 現在の行のインデックス（ない場合は `0`）
 
-`selected_indices, active_index` を返すと選択範囲を変更でき、何も返さなければ元の選択を維持します。選択配列だけを返して `active_index` を省くと、選択された先頭行が現在の行になります。
+`selected_indices, active_index` を返すと選択範囲を変更でき、何も返さなければマクロ終了時点でユーザーが選択している行がそのまま維持されます。選択配列だけを返して `active_index` を省くと、選択された先頭行が現在の行になります。
 
 マクロはドキュメントのコピーを編集します。HikariSub が結果を反映するのは `process` が正常終了したときだけで、エラーやキャンセルではドキュメントは変わりません。変更は 1 回の元に戻す操作として確定されますが、`aegisub.set_undo_point(description)` を呼ぶと区切りを入れられます（[元に戻すポイント](#undo-points)を参照）。マクロの実行中、対象ファイルは読み取り専用になりますが、他の開いているファイルは引き続き編集できます。同時に実行できるマクロは 1 つだけです。
 
@@ -178,6 +178,8 @@ local pressed, results = aegisub.dialog.display({
 }, { "Apply", "Cancel" }, { ok = "Apply", cancel = "Cancel" })
 if not pressed then aegisub.cancel() end
 ```
+
+ダイアログを開いている間もユーザーはメインウィンドウを操作できますが、スクリプトからは見えません。`subs` と `selected` はマクロ開始時点のまま、動画の位置、ズーム、音声の選択範囲、行エディターの選択範囲は最初のダイアログを開いた時点のままです。その間にユーザーが別のメディアを開いたり切り替えたりすると、`aegisub.get_frame` は `nil` を返します。
 
 ダイアログのタイトルにはマクロ名が使われます。HikariSub はプリセットや**自動化 › 前回の実行を繰り返す**のために入力値を記憶します。
 
